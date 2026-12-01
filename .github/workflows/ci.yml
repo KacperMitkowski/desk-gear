@@ -85,7 +85,8 @@ jobs:
   e2e:
     name: E2E (Playwright on production build)
     needs: [unit-integration, build]
-    runs-on: ubuntu-latest
+    # Playwright 1.60 nie wspiera Ubuntu 26.04 (obecne ubuntu-latest).
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:17
