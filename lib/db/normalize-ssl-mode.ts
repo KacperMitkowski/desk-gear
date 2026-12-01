@@ -8,8 +8,10 @@ const ALIASES = ["prefer", "require", "verify-ca"]
 // weryfikacji certu), użyć w URL `uselibpqcompat=true&sslmode=require`: wtedy nic nie zmieniamy.
 export function normalizeSslMode(connectionString: string): string {
   const url = new URL(connectionString)
-  if (url.searchParams.get("uselibpqcompat") === "true") return connectionString
-  if (!ALIASES.includes(url.searchParams.get("sslmode") ?? "")) return connectionString
+  // Przy powtórzonym parametrze pg-connection-string bierze ostatnią wartość.
+  const lastValue = (name: string) => url.searchParams.getAll(name).at(-1)
+  if (lastValue("uselibpqcompat") === "true") return connectionString
+  if (!ALIASES.includes(lastValue("sslmode") ?? "")) return connectionString
   url.searchParams.set("sslmode", "verify-full")
   return url.toString()
 }

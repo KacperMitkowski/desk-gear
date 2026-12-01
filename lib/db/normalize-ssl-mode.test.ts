@@ -13,8 +13,16 @@ describe("normalizeSslMode", () => {
     "postgresql://u:p@localhost:5432/app",
     "postgresql://u:p@db.example/app?sslmode=disable",
     "postgresql://u:p@db.example/app?uselibpqcompat=true&sslmode=require",
+    "postgresql://u:p@db.example/app?sslmode=require&sslmode=disable",
+    "postgresql://u:p@db.example/app?uselibpqcompat=false&uselibpqcompat=true&sslmode=require",
   ])("nie zmienia %s", (url) => {
     expect(normalizeSslMode(url)).toBe(url)
+  })
+
+  it("przy powtórzonym sslmode decyduje ostatnia wartość", () => {
+    expect(
+      normalizeSslMode("postgresql://u:p@db.example/app?sslmode=disable&sslmode=require"),
+    ).toBe("postgresql://u:p@db.example/app?sslmode=verify-full")
   })
 
   it("nie rusza hasła zawierającego tekst sslmode", () => {

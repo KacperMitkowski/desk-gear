@@ -27,6 +27,10 @@ test("logowanie z przefiltrowanej listy wraca na tę listę", async ({ page }) =
 
   await expect(page).toHaveURL(/\/products\?category=keyboards&category=mice$/)
   await expect(page.getByRole("button", { name: "Menu użytkownika" })).toBeVisible()
+
+  // Powtórzony callbackUrl (tablica) nie może wywrócić przekierowania zalogowanego usera.
+  await page.goto("/login?callbackUrl=/products&callbackUrl=/")
+  await expect(page).toHaveURL(new RegExp("/products$"))
 })
 
 test("złe dane logowania → komunikat błędu, brak redirectu", async ({ page }) => {
