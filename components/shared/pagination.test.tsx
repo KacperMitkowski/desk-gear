@@ -1,8 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
-// next/link sprowadzamy do zwykłego <a> (jsdom nie ma routera). Przekazujemy `rest`, żeby zachować
-// aria-disabled/tabIndex ustawiane przez komponent.
+// next/link sprowadzamy do zwykłego <a> (jsdom nie ma routera).
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: unknown; children: React.ReactNode }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
@@ -41,20 +40,16 @@ describe("Pagination", () => {
   it("na pierwszej stronie wyłącza 'Poprzednia', zostawia aktywne 'Następna'", () => {
     render(<Pagination page={1} pageCount={3} buildHref={(p) => `/x?page=${p}`} />)
 
-    expect(screen.getByRole("link", { name: "Poprzednia" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    )
-    expect(screen.getByRole("link", { name: "Następna" })).toHaveAttribute("aria-disabled", "false")
+    expect(screen.getByRole("button", { name: "Poprzednia" })).toBeDisabled()
+    expect(screen.queryByRole("link", { name: "Poprzednia" })).toBeNull()
+    expect(screen.getByRole("link", { name: "Następna" })).toHaveAttribute("href", "/x?page=2")
   })
 
   it("na ostatniej stronie wyłącza 'Następna'", () => {
     render(<Pagination page={3} pageCount={3} buildHref={(p) => `/x?page=${p}`} />)
 
-    expect(screen.getByRole("link", { name: "Następna" })).toHaveAttribute("aria-disabled", "true")
-    expect(screen.getByRole("link", { name: "Poprzednia" })).toHaveAttribute(
-      "aria-disabled",
-      "false",
-    )
+    expect(screen.getByRole("button", { name: "Następna" })).toBeDisabled()
+    expect(screen.queryByRole("link", { name: "Następna" })).toBeNull()
+    expect(screen.getByRole("link", { name: "Poprzednia" })).toHaveAttribute("href", "/x?page=2")
   })
 })

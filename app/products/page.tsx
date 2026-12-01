@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation"
+
 import { ProductCard } from "@/components/shared/product-card"
 import { t } from "@/i18n/translate"
 import { FilterSidebar } from "@/features/products/components/filter-sidebar"
@@ -16,8 +18,8 @@ export default async function ProductsPage({
 }) {
   const raw = await searchParams
   const filters = listProductsSchema.parse({
-    category: firstValue(raw.category),
-    brand: firstValue(raw.brand),
+    category: raw.category,
+    brand: raw.brand,
     priceMin: firstValue(raw.priceMin),
     priceMax: firstValue(raw.priceMax),
     inStock: firstValue(raw.inStock),
@@ -29,6 +31,8 @@ export default async function ProductsPage({
     listProducts(filters),
     getProductFilterOptions(),
   ])
+
+  if (page > pageCount) redirect(buildProductsQuery({ ...filters, page: pageCount }))
 
   return (
     <div className="mx-auto max-w-[1280px] px-6 py-8">

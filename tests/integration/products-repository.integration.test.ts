@@ -40,6 +40,34 @@ describe("product.repository.findMany (real DB + seed)", () => {
     expect(total).toBe(expected)
   })
 
+  it("wiele kategorii i marek: wartości w filtrze łączy LUB, filtry między sobą ORAZ", async () => {
+    const category = ["keyboards", "mice"]
+    const rows = await prisma.product.findMany({
+      where: { isActive: true, category: { slug: { in: category } }, brand: { not: null } },
+      select: { brand: true },
+      distinct: ["brand"],
+      orderBy: { brand: "asc" },
+      take: 2,
+    })
+    const brand = rows.map((row) => row.brand as string)
+    expect(brand).toHaveLength(2)
+
+    const { total } = await findMany(filters({ category, brand }))
+    const expected = await prisma.product.count({
+      where: {
+        isActive: true,
+        AND: [
+          { OR: category.map((slug) => ({ category: { slug } })) },
+          { OR: brand.map((name) => ({ brand: name })) },
+        ],
+      },
+    })
+
+    expect(total).toBe(expected)
+    const single = await findMany(filters({ category, brand: [brand[0]] }))
+    expect(total).toBeGreaterThan(single.total)
+  })
+
   it("przedział cen: total zgodny z liczbą produktów mających wariant w przedziale", async () => {
     const priceMin = 200
     const priceMax = 600

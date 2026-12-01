@@ -42,8 +42,8 @@ function buildVariantFilter(
 
 function buildWhere(filters: ListProductsFilters): Prisma.ProductWhereInput {
   const where: Prisma.ProductWhereInput = { isActive: true }
-  if (filters.category) where.category = { slug: filters.category }
-  if (filters.brand) where.brand = filters.brand
+  if (filters.category.length > 0) where.category = { slug: { in: filters.category } }
+  if (filters.brand.length > 0) where.brand = { in: filters.brand }
   const variantFilter = buildVariantFilter(filters)
   if (variantFilter) where.variants = { some: variantFilter }
   return where
@@ -92,7 +92,8 @@ export async function findMany(
       prisma.product.findMany({
         where,
         include: INCLUDE,
-        orderBy: { createdAt: "desc" },
+        // `id` rozstrzyga remisy: bez tego produkty z równym createdAt mogą się powtarzać między stronami.
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         skip,
         take: PAGINATION_SIZE,
       }),
@@ -101,7 +102,8 @@ export async function findMany(
     return { items: rows.map(toListItem), total }
   }
 
-  const rows = await prisma.product.findMany({ where, include: INCLUDE })
+  // Sortowanie w JS jest stabilne, więc `orderBy: id` rozstrzyga remisy cenowe.
+  const rows = await prisma.product.findMany({ where, include: INCLUDE, orderBy: { id: "asc" } })
   const items = rows.map(toListItem)
   items.sort((a, b) =>
     filters.sort === "price-asc"

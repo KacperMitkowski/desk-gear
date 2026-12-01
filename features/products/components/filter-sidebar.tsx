@@ -5,8 +5,8 @@ import { useEffect, useRef } from "react"
 import { FormProvider, useForm } from "react-hook-form"
 
 import { FormCheckbox } from "@/components/form/form-checkbox"
+import { FormMultiSelect, type MultiSelectOption } from "@/components/form/form-multi-select"
 import { FormRadioGroup, type RadioOption } from "@/components/form/form-radio-group"
-import { FormSelect, type SelectOption } from "@/components/form/form-select"
 import { Button } from "@/components/ui/button"
 import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
@@ -14,8 +14,7 @@ import { ROUTES } from "@/lib/routes"
 import { buildProductsQuery } from "../filters-url"
 import type { ProductSort } from "../schemas"
 
-// Wartość sentinel dla opcji "wszystkie" — Radix Select nie pozwala na pusty string jako value,
-// więc używamy `ALL` i mapujemy na `undefined` przy budowaniu URL-a.
+// Wartość radia "wszystkie ceny"; przy budowaniu URL-a oznacza brak priceMin/priceMax.
 const ALL = "all"
 
 // Gotowe przedziały cenowe (zamiast surowych pól od/do). `value` = klucz radia oraz sufiks i18n
@@ -36,8 +35,8 @@ function matchPriceRange(min?: number, max?: number): string {
 }
 
 type FilterFormValues = {
-  category: string
-  brand: string
+  category: string[]
+  brand: string[]
   priceRange: string
   inStock: boolean
   // Sortowanie ma własny control nad listą (ProductsSort), nie jest renderowane w sidebarze. Trzymamy
@@ -49,8 +48,8 @@ export type FilterSidebarProps = {
   categories: { slug: string; name: string }[]
   brands: string[]
   current: {
-    category?: string
-    brand?: string
+    category: string[]
+    brand: string[]
     priceMin?: number
     priceMax?: number
     inStock: boolean
@@ -58,13 +57,24 @@ export type FilterSidebarProps = {
   }
 }
 
-// Mapuje stan formularza na wartości URL-a (zdejmuje sentinel `ALL`) i zawsze resetuje stronę do 1
+// Mapuje filtry z URL-a na stan formularza.
+function toFormValues(current: FilterSidebarProps["current"]): FilterFormValues {
+  return {
+    category: current.category,
+    brand: current.brand,
+    priceRange: matchPriceRange(current.priceMin, current.priceMax),
+    inStock: current.inStock,
+    sort: current.sort,
+  }
+}
+
+// Mapuje stan formularza na wartości URL-a i zawsze resetuje stronę do 1
 // — zmiana filtra unieważnia bieżącą paginację.
 function toQuery(values: FilterFormValues): string {
   const range = PRICE_RANGES.find((r) => r.value === values.priceRange)
   return buildProductsQuery({
-    category: values.category !== ALL ? values.category : undefined,
-    brand: values.brand !== ALL ? values.brand : undefined,
+    category: values.category,
+    brand: values.brand,
     priceMin: range?.min,
     priceMax: range?.max,
     inStock: values.inStock,
@@ -76,26 +86,24 @@ function toQuery(values: FilterFormValues): string {
 export function FilterSidebar({ categories, brands, current }: FilterSidebarProps) {
   const router = useRouter()
   const form = useForm<FilterFormValues>({
-    defaultValues: {
-      category: current.category ?? ALL,
-      brand: current.brand ?? ALL,
-      priceRange: matchPriceRange(current.priceMin, current.priceMax),
-      inStock: current.inStock,
-      sort: current.sort,
-    },
+    defaultValues: toFormValues(current),
   })
+  // Ostatni URL zgodny z formularzem: wysłany przez sidebar albo przyjęty z zewnątrz.
+  const syncedQuery = useRef(toQuery(toFormValues(current)))
 
-  // Debounce — pola liczbowe (cena) zmieniają się na każdy keystroke; bez tego każda cyfra to
-  // osobna nawigacja. `replace` (nie `push`) żeby filtrowanie nie zaśmiecało historii przeglądarki.
+  // Debounce: zaznaczenie kilku opcji pod rząd to jedna nawigacja, a nie kilka. `replace` (nie `push`) żeby filtrowanie nie zaśmiecało historii przeglądarki.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
     // `form.watch(callback)` to udokumentowany wzorzec RHF na efekty uboczne przy zmianie pól;
     // React Compiler nie potrafi go zmemoizować, ale tu używamy go tylko do nawigacji (bez UI).
     // eslint-disable-next-line react-hooks/incompatible-library
-    const subscription = form.watch((values) => {
+    const subscription = form.watch((values, { name }) => {
       if (timer.current) clearTimeout(timer.current)
+      // Brak `name` = form.reset, czyli synchronizacja z URL-em, a nie zmiana filtra przez usera.
+      if (!name) return
       timer.current = setTimeout(() => {
-        router.replace(toQuery(values as FilterFormValues), { scroll: false })
+        syncedQuery.current = toQuery(values as FilterFormValues)
+        router.replace(syncedQuery.current, { scroll: false })
       }, 300)
     })
     return () => {
@@ -106,55 +114,34 @@ export function FilterSidebar({ categories, brands, current }: FilterSidebarProp
 
   // Synchronizacja URL → formularz. Komponent NIE remountuje się przy soft-nav, więc `defaultValues`
   // (ustawiane raz, na mount) nie odzwierciedlają zmiany filtra przychodzącej z zewnątrz — np. klik
-  // kategorii na górnej belce. Bez tego select kategorii pozostawałby na starej wartości. Resetujemy
-  // tylko gdy wartości z URL faktycznie różnią się od stanu formularza — inaczej (zmiana wywołana
-  // samym sidebarem: form → URL → te same `current`) byłby zbędny reset, a w trakcie szybkiej edycji
-  // mógłby skasować pole, które user właśnie zmienił, zanim nawigacja się dopięła.
+  // kategorii na górnej belce. Własne nawigacje sidebara pomijamy (`syncedQuery`): gdy ich wynik wraca,
+  // user mógł już zaznaczyć kolejną opcję i reset by ją skasował.
   useEffect(() => {
-    const v = form.getValues()
-    const next: FilterFormValues = {
-      category: current.category ?? ALL,
-      brand: current.brand ?? ALL,
-      priceRange: matchPriceRange(current.priceMin, current.priceMax),
-      inStock: current.inStock,
-      sort: current.sort,
-    }
-    const differs =
-      v.category !== next.category ||
-      v.brand !== next.brand ||
-      v.priceRange !== next.priceRange ||
-      v.inStock !== next.inStock ||
-      v.sort !== next.sort
-    if (differs) form.reset(next)
-  }, [
-    form,
-    current.category,
-    current.brand,
-    current.priceMin,
-    current.priceMax,
-    current.inStock,
-    current.sort,
-  ])
+    const next = toFormValues(current)
+    const query = toQuery(next)
+    if (query === syncedQuery.current) return
+    syncedQuery.current = query
+    form.reset(next)
+  }, [form, current])
 
   function handleReset() {
-    form.reset({
-      category: ALL,
-      brand: ALL,
+    const empty: FilterFormValues = {
+      category: [],
+      brand: [],
       priceRange: ALL,
       inStock: false,
       sort: "newest",
-    })
+    }
+    form.reset(empty)
+    syncedQuery.current = toQuery(empty)
     router.replace(ROUTES.PRODUCTS, { scroll: false })
   }
 
-  const categoryOptions: SelectOption[] = [
-    { value: ALL, label: t("products.list.filters.allCategories") },
-    ...categories.map((c) => ({ value: c.slug, label: c.name })),
-  ]
-  const brandOptions: SelectOption[] = [
-    { value: ALL, label: t("products.list.filters.allBrands") },
-    ...brands.map((b) => ({ value: b, label: b })),
-  ]
+  const categoryOptions: MultiSelectOption[] = categories.map((c) => ({
+    value: c.slug,
+    label: c.name,
+  }))
+  const brandOptions: MultiSelectOption[] = brands.map((b) => ({ value: b, label: b }))
   const priceOptions: RadioOption[] = [
     { value: ALL, label: t("products.list.filters.priceRanges.all") },
     ...PRICE_RANGES.map((r) => ({
@@ -172,14 +159,16 @@ export function FilterSidebar({ categories, brands, current }: FilterSidebarProp
       <FormProvider {...form}>
         {/* Filtrowanie jest live (watch → URL), więc form bez onSubmit; preventDefault na wszelki wypadek. */}
         <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-4">
-          <FormSelect<FilterFormValues>
+          <FormMultiSelect<FilterFormValues>
             name="category"
             label={t("products.list.filters.category")}
+            placeholder={t("products.list.filters.allCategories")}
             options={categoryOptions}
           />
-          <FormSelect<FilterFormValues>
+          <FormMultiSelect<FilterFormValues>
             name="brand"
             label={t("products.list.filters.brand")}
+            placeholder={t("products.list.filters.allBrands")}
             options={brandOptions}
           />
 

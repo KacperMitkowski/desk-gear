@@ -6,8 +6,8 @@ import type { ProductSort } from "./schemas"
 // sidebar (client, `router.replace`) oraz paginację (server, `<Link>`), żeby logika składania
 // query stringa żyła w jednym miejscu (single source of truth).
 export type ProductFilterValues = {
-  category?: string
-  brand?: string
+  category?: string[]
+  brand?: string[]
   priceMin?: number
   priceMax?: number
   inStock?: boolean
@@ -19,8 +19,8 @@ export type ProductFilterValues = {
 // był czysty (`/products?category=keyboards` zamiast `...&sort=newest&page=1`).
 export function buildProductsQuery(values: ProductFilterValues): string {
   const params = new URLSearchParams()
-  if (values.category) params.set("category", values.category)
-  if (values.brand) params.set("brand", values.brand)
+  values.category?.forEach((category) => params.append("category", category))
+  values.brand?.forEach((brand) => params.append("brand", brand))
   if (values.priceMin !== undefined && !Number.isNaN(values.priceMin)) {
     params.set("priceMin", String(values.priceMin))
   }

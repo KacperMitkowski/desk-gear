@@ -19,23 +19,27 @@ export function Pagination({ page, pageCount, buildHref }: PaginationProps) {
 
   return (
     <nav className="mt-8 flex items-center justify-center gap-4" aria-label={t("pagination.label")}>
-      <Button asChild variant="outline" size="sm" disabled={isFirst}>
-        <Link
-          href={buildHref(page - 1)}
-          aria-disabled={isFirst}
-          tabIndex={isFirst ? -1 : undefined}
-        >
+      {isFirst ? (
+        <Button variant="outline" size="sm" disabled>
           {t("pagination.prev")}
-        </Link>
-      </Button>
+        </Button>
+      ) : (
+        <Button asChild variant="outline" size="sm">
+          <Link href={buildHref(page - 1)}>{t("pagination.prev")}</Link>
+        </Button>
+      )}
       <span className="text-sm text-muted-foreground">
         {t("pagination.status", { page, pageCount })}
       </span>
-      <Button asChild variant="outline" size="sm" disabled={isLast}>
-        <Link href={buildHref(page + 1)} aria-disabled={isLast} tabIndex={isLast ? -1 : undefined}>
+      {isLast ? (
+        <Button variant="outline" size="sm" disabled>
           {t("pagination.next")}
-        </Link>
-      </Button>
+        </Button>
+      ) : (
+        <Button asChild variant="outline" size="sm">
+          <Link href={buildHref(page + 1)}>{t("pagination.next")}</Link>
+        </Button>
+      )}
     </nav>
   )
 }

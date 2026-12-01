@@ -85,9 +85,18 @@ const apparelAttrs = z.object({
 export const productSortSchema = z.enum(["newest", "price-asc", "price-desc"])
 export type ProductSort = z.infer<typeof productSortSchema>
 
+// Filtr wielokrotnego wyboru z URL-a: brak parametru, pojedyncza wartość (`?brand=A`) albo parametr
+// powtórzony (`?brand=A&brand=B`) → zawsze tablica bez pustych wartości i duplikatów.
+const multiValueSchema = z
+  .preprocess(
+    (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]),
+    z.array(z.string().trim()).transform((values) => [...new Set(values.filter(Boolean))]),
+  )
+  .catch([])
+
 export const listProductsSchema = z.object({
-  category: z.string().min(1).optional().catch(undefined), // slug liścia, np. "keyboards"
-  brand: z.string().min(1).optional().catch(undefined),
+  category: multiValueSchema, // slugi liści, np. ["keyboards", "mice"]
+  brand: multiValueSchema,
   priceMin: z.coerce.number().min(0).optional().catch(undefined),
   priceMax: z.coerce.number().min(0).optional().catch(undefined),
   inStock: z.preprocess((v) => v === "true" || v === "1" || v === true, z.boolean()),
