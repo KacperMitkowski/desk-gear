@@ -3,8 +3,6 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { t } from "@/i18n/translate"
 
-export const PAGINATION_SIZE = 12
-
 type PaginationProps = {
   page: number
   pageCount: number

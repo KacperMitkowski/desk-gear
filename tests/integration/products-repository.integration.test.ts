@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest"
 
-import { PAGINATION_SIZE } from "@/components/shared/pagination"
+import { PAGINATION_SIZE } from "@/features/products/constants"
 import { findMany, getFilterOptions } from "@/features/products/repositories/product.repository"
 import { listProductsSchema } from "@/features/products/schemas"
 import { prisma } from "@/lib/db/prisma"
@@ -16,9 +16,11 @@ afterAll(async () => {
 })
 
 describe("product.repository.findMany (real DB + seed)", () => {
-  it("bez filtrów: max PAGE_SIZE pozycji, total = liczba aktywnych produktów", async () => {
+  it("bez filtrów: max PAGE_SIZE pozycji, total = liczba aktywnych produktów z wariantem", async () => {
     const { items, total } = await findMany(filters())
-    const activeCount = await prisma.product.count({ where: { isActive: true } })
+    const activeCount = await prisma.product.count({
+      where: { isActive: true, variants: { some: {} } },
+    })
 
     expect(total).toBe(activeCount)
     expect(items.length).toBeGreaterThan(0)
@@ -33,7 +35,7 @@ describe("product.repository.findMany (real DB + seed)", () => {
     const slug = "keyboards"
     const { total } = await findMany(filters({ category: slug }))
     const expected = await prisma.product.count({
-      where: { isActive: true, category: { slug } },
+      where: { isActive: true, variants: { some: {} }, category: { slug } },
     })
 
     expect(expected).toBeGreaterThan(0)
@@ -43,7 +45,12 @@ describe("product.repository.findMany (real DB + seed)", () => {
   it("wiele kategorii i marek: wartości w filtrze łączy LUB, filtry między sobą ORAZ", async () => {
     const category = ["keyboards", "mice"]
     const rows = await prisma.product.findMany({
-      where: { isActive: true, category: { slug: { in: category } }, brand: { not: null } },
+      where: {
+        isActive: true,
+        variants: { some: {} },
+        category: { slug: { in: category } },
+        brand: { not: null },
+      },
       select: { brand: true },
       distinct: ["brand"],
       orderBy: { brand: "asc" },
@@ -56,6 +63,7 @@ describe("product.repository.findMany (real DB + seed)", () => {
     const expected = await prisma.product.count({
       where: {
         isActive: true,
+        variants: { some: {} },
         AND: [
           { OR: category.map((slug) => ({ category: { slug } })) },
           { OR: brand.map((name) => ({ brand: name })) },

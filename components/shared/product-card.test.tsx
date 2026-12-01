@@ -69,7 +69,7 @@ describe("ProductCard", () => {
 
   it("pokazuje placeholder zamiast obrazka gdy brak primaryImage", () => {
     render(<ProductCard product={makeProduct({ primaryImage: null })} />)
-    expect(screen.queryByRole("img")).not.toBeInTheDocument()
+    expect(screen.getByRole("img", { name: "Brak zdjęcia" })).toBeInTheDocument()
   })
 
   it("nie renderuje marki gdy brand jest null", () => {

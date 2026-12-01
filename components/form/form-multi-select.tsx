@@ -36,8 +36,15 @@ export function FormMultiSelect<T extends FieldValues>({
   const { value, onChange, ...fieldProps } = field
   const selected: string[] = value ?? []
   const labelId = `${name}-label`
+  // Wartość spoza opcji (np. nieaktualny link) też dostaje pozycję na liście, żeby dało się ją odznaczyć.
+  const allOptions = [
+    ...options,
+    ...selected
+      .filter((item) => !options.some((option) => option.value === item))
+      .map((item) => ({ value: item, label: item })),
+  ]
   const summary = selected
-    .map((item) => options.find((option) => option.value === item)?.label ?? item)
+    .map((item) => allOptions.find((option) => option.value === item)?.label)
     .join(", ")
 
   function toggle(item: string, checked: boolean) {
@@ -70,7 +77,7 @@ export function FormMultiSelect<T extends FieldValues>({
           aria-labelledby={labelId}
           className="max-h-(--radix-dropdown-menu-content-available-height) w-(--radix-dropdown-menu-trigger-width) overflow-y-auto"
         >
-          {options.map((option) => (
+          {allOptions.map((option) => (
             <DropdownMenuCheckboxItem
               key={option.value}
               checked={selected.includes(option.value)}

@@ -1,7 +1,6 @@
 "use client"
 
 import { LogOut, Package, User } from "lucide-react"
-import Link from "next/link"
 
 import {
   DropdownMenu,
@@ -33,17 +32,14 @@ export function UserMenu({ email }: { email: string }) {
         <DropdownMenuLabel className="truncate font-medium">{email}</DropdownMenuLabel>
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem asChild>
-          <Link href="#">
-            <User />
-            {t("nav.profile")}
-          </Link>
+        {/* Wyłączone do czasu powstania stron profilu i zamówień. */}
+        <DropdownMenuItem disabled>
+          <User />
+          {t("nav.profile")}
         </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="#">
-            <Package />
-            {t("nav.orders")}
-          </Link>
+        <DropdownMenuItem disabled>
+          <Package />
+          {t("nav.orders")}
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />

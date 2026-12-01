@@ -94,11 +94,19 @@ const multiValueSchema = z
   )
   .catch([])
 
+// Pusty parametr (`?priceMax=`) to brak granicy; bez tego coerce zamieniłoby "" na 0.
+const priceBoundSchema = z
+  .preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.coerce.number().min(0).optional(),
+  )
+  .catch(undefined)
+
 export const listProductsSchema = z.object({
   category: multiValueSchema, // slugi liści, np. ["keyboards", "mice"]
   brand: multiValueSchema,
-  priceMin: z.coerce.number().min(0).optional().catch(undefined),
-  priceMax: z.coerce.number().min(0).optional().catch(undefined),
+  priceMin: priceBoundSchema,
+  priceMax: priceBoundSchema,
   inStock: z.preprocess((v) => v === "true" || v === "1" || v === true, z.boolean()),
   page: z.coerce.number().int().min(1).catch(1),
   sort: productSortSchema.catch("newest"),

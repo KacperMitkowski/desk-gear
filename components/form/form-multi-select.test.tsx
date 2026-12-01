@@ -56,4 +56,16 @@ describe("FormMultiSelect", () => {
 
     expect(trigger).toHaveTextContent(/^Beta$/)
   })
+
+  it("wartość spoza opcji da się odznaczyć", async () => {
+    const user = userEvent.setup()
+    const trigger = renderField(["nieznana", "b"])
+    expect(trigger).toHaveTextContent("nieznana, Beta")
+
+    await user.click(trigger)
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "nieznana" }))
+
+    expect(trigger).toHaveTextContent(/^Beta$/)
+    expect(screen.queryByRole("menuitemcheckbox", { name: "nieznana" })).toBeNull()
+  })
 })

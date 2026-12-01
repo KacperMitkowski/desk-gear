@@ -1,8 +1,8 @@
-import { PAGINATION_SIZE } from "@/components/shared/pagination"
 import { prisma } from "@/lib/db/prisma"
 import type { Prisma } from "@/lib/generated/prisma"
 import { toMoney, type Money } from "@/lib/money/types"
 
+import { PAGINATION_SIZE } from "../constants"
 import { type ListProductsFilters } from "../schemas"
 
 // DTO pod kartę produktu (PLP). Repozytorium mapuje `Prisma.Decimal` → `Money` (string) tutaj,
@@ -28,36 +28,36 @@ type ProductRow = Prisma.ProductGetPayload<{
 
 // Buduje filtr na wariantach: cena (gte/lte) + dostępność. Łączymy w jeden `some`, żeby TEN SAM
 // wariant spełniał oba warunki ("pokaż produkty mające dostępny wariant w tym przedziale cen").
-function buildVariantFilter(
-  filters: ListProductsFilters,
-): Prisma.ProductVariantWhereInput | undefined {
+function buildVariantFilter(filters: ListProductsFilters): Prisma.ProductVariantWhereInput {
   const variant: Prisma.ProductVariantWhereInput = {}
   const price: Prisma.DecimalFilter = {}
   if (filters.priceMin !== undefined) price.gte = filters.priceMin
   if (filters.priceMax !== undefined) price.lte = filters.priceMax
   if (Object.keys(price).length > 0) variant.priceGross = price
   if (filters.inStock) variant.stockQuantity = { gt: 0 }
-  return Object.keys(variant).length > 0 ? variant : undefined
+  return variant
 }
 
+// Na liście są tylko aktywne produkty z co najmniej jednym wariantem: bez wariantu nie ma ceny "od".
+const LISTED = { isActive: true, variants: { some: {} } } satisfies Prisma.ProductWhereInput
+
 function buildWhere(filters: ListProductsFilters): Prisma.ProductWhereInput {
-  const where: Prisma.ProductWhereInput = { isActive: true }
+  const where: Prisma.ProductWhereInput = {
+    ...LISTED,
+    variants: { some: buildVariantFilter(filters) },
+  }
   if (filters.category.length > 0) where.category = { slug: { in: filters.category } }
   if (filters.brand.length > 0) where.brand = { in: filters.brand }
-  const variantFilter = buildVariantFilter(filters)
-  if (variantFilter) where.variants = { some: variantFilter }
   return where
 }
 
 function toListItem(p: ProductRow): ProductListItem {
   const primary = p.images[0] ?? null
   // "Cena od" = najtańszy wariant. Porównujemy po Number (ceny mają 2 miejsca, bezpieczne),
-  // a do `toMoney` przekazujemy Decimal (canonical X.YY). Produkt bez wariantów nie powinien
-  // istnieć w seedzie, ale zabezpieczamy się przed reduce na pustej tablicy.
-  const cheapest = p.variants.reduce<ProductRow["variants"][number] | null>((min, v) => {
-    if (!min) return v
-    return Number(v.priceGross) < Number(min.priceGross) ? v : min
-  }, null)
+  // a do `toMoney` przekazujemy Decimal (canonical X.YY). Wariant zawsze istnieje (patrz LISTED).
+  const cheapest = p.variants.reduce((min, v) =>
+    Number(v.priceGross) < Number(min.priceGross) ? v : min,
+  )
 
   return {
     id: p.id,
@@ -66,7 +66,7 @@ function toListItem(p: ProductRow): ProductListItem {
     brand: p.brand,
     isFeatured: p.isFeatured,
     primaryImage: primary ? { path: primary.path, alt: primary.alt } : null,
-    priceFrom: cheapest ? toMoney(cheapest.priceGross) : toMoney("0.00"),
+    priceFrom: toMoney(cheapest.priceGross),
     inStock: p.variants.some((v) => v.stockQuantity > 0),
   }
 }
@@ -121,12 +121,12 @@ export async function getFilterOptions(): Promise<{
 }> {
   const [categories, brandRows] = await Promise.all([
     prisma.category.findMany({
-      where: { products: { some: { isActive: true } } },
+      where: { products: { some: LISTED } },
       select: { slug: true, name: true },
       orderBy: { name: "asc" },
     }),
     prisma.product.findMany({
-      where: { isActive: true, brand: { not: null } },
+      where: { ...LISTED, brand: { not: null } },
       select: { brand: true },
       distinct: ["brand"],
       orderBy: { brand: "asc" },

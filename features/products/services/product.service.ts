@@ -1,5 +1,4 @@
-import { PAGINATION_SIZE } from "@/components/shared/pagination"
-
+import { PAGINATION_SIZE } from "../constants"
 import { type ListProductsFilters } from "../schemas"
 import * as productRepository from "../repositories/product.repository"
 

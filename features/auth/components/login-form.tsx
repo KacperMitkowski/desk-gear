@@ -29,6 +29,8 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
 
     if (result.status === "success") {
       router.push(result.data.redirectTo)
+      // Nagłówek jest w root layoucie, którego push nie renderuje ponownie: bez refresh zostaje stan gościa.
+      router.refresh()
       return
     }
 

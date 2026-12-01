@@ -17,6 +17,18 @@ test("user logs in and lands on home", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Menu użytkownika" })).toBeVisible()
 })
 
+test("logowanie z przefiltrowanej listy wraca na tę listę", async ({ page }) => {
+  await page.goto("/products?category=keyboards&category=mice")
+  await page.getByRole("link", { name: "Zaloguj się" }).click()
+
+  await page.getByLabel("Adres email").fill(ADMIN_EMAIL)
+  await page.getByLabel("Hasło", { exact: true }).fill(ADMIN_PASSWORD)
+  await page.getByRole("button", { name: "Zaloguj się" }).click()
+
+  await expect(page).toHaveURL(/\/products\?category=keyboards&category=mice$/)
+  await expect(page.getByRole("button", { name: "Menu użytkownika" })).toBeVisible()
+})
+
 test("złe dane logowania → komunikat błędu, brak redirectu", async ({ page }) => {
   await page.goto("/login")
 

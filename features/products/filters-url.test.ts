@@ -17,6 +17,20 @@ describe("buildProductsQuery", () => {
   })
 })
 
+describe("listProductsSchema: granice ceny", () => {
+  it("pusta wartość oznacza brak granicy", () => {
+    const { priceMin, priceMax } = listProductsSchema.parse({ priceMin: "", priceMax: " " })
+    expect(priceMin).toBeUndefined()
+    expect(priceMax).toBeUndefined()
+  })
+
+  it("jawne 0 pozostaje granicą, a niepoprawna wartość jest ignorowana", () => {
+    const { priceMin, priceMax } = listProductsSchema.parse({ priceMin: "0", priceMax: "abc" })
+    expect(priceMin).toBe(0)
+    expect(priceMax).toBeUndefined()
+  })
+})
+
 describe("listProductsSchema: filtry wielokrotnego wyboru", () => {
   it("brak parametru daje pustą tablicę", () => {
     expect(listProductsSchema.parse({})).toMatchObject({ category: [], brand: [] })
