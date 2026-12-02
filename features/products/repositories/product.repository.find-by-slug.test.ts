@@ -94,6 +94,10 @@ describe("findBySlug", () => {
       variants: [],
       images: [],
     })
+    // Bez filtra widoczności (isActive, warianty) w zapytaniu: tylko slug.
+    expect(product.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { slug: "old" } }),
+    )
   })
 
   it("odrzuca, gdy `attributes` jednego z wariantów nie pasuje do variantAttributesSchema", async () => {
