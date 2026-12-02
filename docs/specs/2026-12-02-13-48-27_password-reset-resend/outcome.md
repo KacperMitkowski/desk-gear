@@ -2,6 +2,17 @@
 
 Issue: #25
 
+## Summary
+
+Delivered: R1-R14 (T1-T5 done). A user can open /forgot-password from the login link, submit an email, and see the "Sprawdź skrzynkę" confirmation. For an existing account a hashed 60-minute token is created, the older tokens are deleted, and the reset email goes out through Resend. Unknown emails and Resend errors still return success. The Resend env pair is validated and listed in .env.example.
+Not delivered: none
+Spec drift: none
+Next:
+
+- Tests are FAIL. `npm run build` exits 1 on this machine because RESEND_API_KEY and EMAIL_FROM are not set in .env.local. R12 requires that failure in production, and the build passes with the pair set. The repair coder returned BLOCKED (work/blocked/test-fix.md). To fix it, set the pair in .env.local or .env.production.local, or change the spec.
+- The final-review Critical finding (CI build and e2e jobs lack the Resend pair) was fixed in .github/workflows/ci.yml, which has uncommitted changes. The fix was not reviewed again. The placeholders sit on the build and e2e job envs, not at workflow level.
+- Minor finding left standing: README.md:94-103 lists the Vercel production env without RESEND_API_KEY and EMAIL_FROM, so a deploy that follows it fails its build.
+
 ## Tasks
 
 - T1 - Validate the Resend env pair in env.ts: done 0973864
@@ -21,6 +32,8 @@ Issue: #25
     next.config.ts:5: `import "./env"`
     .github/workflows/ci.yml:17-19: `env:` / `AUTH_SECRET: ci-secret-min-32-chars-long-pad-pad` / `AUTH_URL: http://localhost:3000` (no RESEND_API_KEY / EMAIL_FROM)
     .github/workflows/ci.yml:80: `- run: npm run build` (build job); :116: `- run: npm run build` (e2e job)
+- tests | failing, the repair coder returned BLOCKED:
+  - Critical | env.ts | Test | build (npm run build): "Invalid environment variables" - RESEND_API_KEY i EMAIL_FROM są wymagane na produkcji (next.config.ts fails to load, exit=1) | npm run build
 
 ## Phases
 

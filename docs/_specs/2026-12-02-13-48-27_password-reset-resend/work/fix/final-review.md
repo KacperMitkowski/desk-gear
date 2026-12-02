@@ -1,5 +1,0 @@
-- Critical | .github/workflows/ci.yml:17 | Contract | The new production rule in env.ts breaks the CI `build` and `e2e` jobs. `next build` runs with NODE_ENV=production and loads next.config.ts, which imports "./env". The CI env defines neither RESEND_API_KEY nor EMAIL_FROM, so validation fails and `npm run build` aborts. The same happens to `npm run start` in the e2e job (playwright.config.ts: `command: process.env.CI ? "npm run start" : "npm run dev"`). | Add placeholder RESEND_API_KEY and EMAIL_FROM values to the workflow-level `env:` in .github/workflows/ci.yml. The e2e suite only uses an email with no account, so Resend is never called.
-  env.ts:46-47: `const productionMissing = value.NODE_ENV === "production" && !(resendKeySet && emailFromSet)` / `if (resendKeySet !== emailFromSet || productionMissing) {`
-  next.config.ts:5: `import "./env"`
-  .github/workflows/ci.yml:17-19: `env:` / `AUTH_SECRET: ci-secret-min-32-chars-long-pad-pad` / `AUTH_URL: http://localhost:3000` (no RESEND_API_KEY / EMAIL_FROM)
-  .github/workflows/ci.yml:80: `- run: npm run build` (build job); :116: `- run: npm run build` (e2e job)
