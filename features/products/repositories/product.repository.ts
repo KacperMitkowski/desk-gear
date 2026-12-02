@@ -138,3 +138,25 @@ export async function getFilterOptions(): Promise<{
     brands: brandRows.map((row) => row.brand).filter((b): b is string => b !== null),
   }
 }
+
+// DTO strony produktu (PDP). Na razie nagłówek: slug, nazwa, marka i opis.
+export type ProductDetail = {
+  slug: string
+  name: string
+  brand: string | null
+  description: string
+}
+
+// Produkt o danym slugu albo null. Widoczny jest tylko tam, gdzie widać go na liście
+// (aktywny, z wariantem), więc nieaktywny i bez wariantów też daje null.
+export async function findBySlug(slug: string): Promise<ProductDetail | null> {
+  const product = await prisma.product.findFirst({ where: { slug, ...LISTED } })
+  if (!product) return null
+
+  return {
+    slug: product.slug,
+    name: product.name,
+    brand: product.brand,
+    description: product.description,
+  }
+}

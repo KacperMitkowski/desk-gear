@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation"
+
 import { PAGINATION_SIZE } from "../constants"
 import { type ListProductsFilters } from "../schemas"
 import * as productRepository from "../repositories/product.repository"
@@ -22,4 +24,11 @@ export async function listProducts(filters: ListProductsFilters): Promise<Produc
 // Opcje filtrów (kategorie/marki) do sidebara — przekazujemy dalej z repozytorium.
 export async function getProductFilterOptions() {
   return productRepository.getFilterOptions()
+}
+
+// Produkt strony PDP. Brak produktu to 404 (ADR-017): `get*` rzuca `notFound()`, RSC bez try/catch.
+export async function getBySlug(slug: string): Promise<productRepository.ProductDetail> {
+  const product = await productRepository.findBySlug(slug)
+  if (!product) notFound()
+  return product
 }
