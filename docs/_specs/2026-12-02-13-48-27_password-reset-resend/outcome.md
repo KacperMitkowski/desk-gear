@@ -8,7 +8,7 @@ Issue: #25
 - T2 - Show forgot-password header and switch link: done ea6de39
 - T3 - Add the /forgot-password page with the request form: done b1a5f34
 - T4 - Create the reset token for an existing account: done b3927fc
-- T5 - Send the reset email through Resend: done
+- T5 - Send the reset email through Resend: done 4ff8f7d
 
 ## Phases
 
