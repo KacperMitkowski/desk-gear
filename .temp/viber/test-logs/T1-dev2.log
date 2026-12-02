@@ -1,0 +1,15 @@
+
+> desk-gear@0.1.0 dev
+> next dev
+
+▲ Next.js 16.2.6 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.0.87:3000
+- Environments: .env.local
+✓ Ready in 1314ms
+Error: An error occurred while loading instrumentation hook: Could not parse module '[project]/instrumentation.ts', file not found
+    at module evaluation (C:\Users\Dell\Desktop\Projekty\desk-gear\.next\dev\server\chunks\[project]_instrumentation_ts_0zq9-xz._.js:4:11)
+    at Object.<anonymous> (C:\Users\Dell\Desktop\Projekty\desk-gear\.next\dev\server\instrumentation.js:3:3) {
+  code: 'MODULE_UNPARSABLE'
+}
+[?25h

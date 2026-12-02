@@ -1,0 +1,82 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/products/services/product.service.get-by-slug.test.ts (2 tests | 2 failed) 12ms
+   ❯ getBySlug (2)
+     × zwraca produkt, który daje repozytorium 6ms
+     × rzuca NEXT_NOT_FOUND, gdy repozytorium nie znajduje produktu 1ms
+ ❯ |unit| features/products/repositories/product.repository.find-by-slug.test.ts (3 tests | 3 failed) 14ms
+   ❯ findBySlug (3)
+     × zwraca slug, nazwę, markę i opis produktu o danym slugu 7ms
+     × zwraca null, gdy nie ma produktu o takim slugu 1ms
+     × szuka tylko wśród produktów widocznych na liście: aktywnych i z wariantem 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/products/repositories/product.repository.find-by-slug.test.ts > findBySlug > zwraca slug, nazwę, markę i opis produktu o danym slugu
+TypeError: findBySlug is not a function
+ ❯ features/products/repositories/product.repository.find-by-slug.test.ts:21:18
+     19|     })
+     20|
+     21|     await expect(findBySlug("mx-keys")).resolves.toEqual({
+       |                  ^
+     22|       slug: "mx-keys",
+     23|       name: "MX Keys",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |unit| features/products/repositories/product.repository.find-by-slug.test.ts > findBySlug > zwraca null, gdy nie ma produktu o takim slugu
+TypeError: findBySlug is not a function
+ ❯ features/products/repositories/product.repository.find-by-slug.test.ts:32:18
+     30|     product.findFirst.mockResolvedValue(null)
+     31|
+     32|     await expect(findBySlug("nonexistent")).resolves.toBeNull()
+       |                  ^
+     33|   })
+     34|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |unit| features/products/repositories/product.repository.find-by-slug.test.ts > findBySlug > szuka tylko wśród produktów widocznych na liście: aktywnych i z wariantem
+TypeError: findBySlug is not a function
+ ❯ features/products/repositories/product.repository.find-by-slug.test.ts:39:11
+     37|     product.findFirst.mockResolvedValue(null)
+     38|
+     39|     await findBySlug("mx-keys")
+       |           ^
+     40|
+     41|     expect(product.findFirst).toHaveBeenCalledWith(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |unit| features/products/services/product.service.get-by-slug.test.ts > getBySlug > zwraca produkt, który daje repozytorium
+TypeError: getBySlug is not a function
+ ❯ features/products/services/product.service.get-by-slug.test.ts:17:18
+     15|     mockFindBySlug.mockResolvedValue(product)
+     16|
+     17|     await expect(getBySlug("mx-keys")).resolves.toEqual(product)
+       |                  ^
+     18|     expect(mockFindBySlug).toHaveBeenCalledWith("mx-keys")
+     19|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |unit| features/products/services/product.service.get-by-slug.test.ts > getBySlug > rzuca NEXT_NOT_FOUND, gdy repozytorium nie znajduje produktu
+TypeError: getBySlug is not a function
+ ❯ features/products/services/product.service.get-by-slug.test.ts:24:18
+     22|     mockFindBySlug.mockResolvedValue(null)
+     23|
+     24|     await expect(getBySlug("nonexistent")).rejects.toThrow("NEXT_NOT_F…
+       |                  ^
+     25|   })
+     26| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  5 failed (5)
+   Start at  10:43:15
+   Duration  5.20s (transform 342ms, setup 3.29s, import 188ms, tests 26ms, environment 6.12s)
+
+exit=1

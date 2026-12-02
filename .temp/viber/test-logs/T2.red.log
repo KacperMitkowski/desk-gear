@@ -1,0 +1,124 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/auth/components/auth-header.test.tsx (5 tests | 1 failed) 203ms
+   ❯ AuthHeader (5)
+     ✓ na /login pokazuje subtitle logowania 38ms
+     ✓ na /register pokazuje subtitle rejestracji 5ms
+     ✓ przy null/nieznanym pathname defaultuje do login (bezpieczna gałąź) 4ms
+     × na /forgot-password pokazuje własny subtitle zamiast logowania 12ms
+     ✓ logo DESKGEAR zawsze linkuje na / 140ms
+ ❯ |unit| features/auth/components/auth-switch-link.test.tsx (4 tests | 1 failed) 226ms
+   ❯ AuthSwitchLink (4)
+     ✓ na /login proponuje rejestrację i linkuje na /register 172ms
+     ✓ na /register proponuje logowanie i linkuje na /login 14ms
+     × na /forgot-password pokazuje link Wróć do logowania na /login 22ms
+     ✓ przy null pathname defaultuje do trybu login (link na /register) 15ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/auth/components/auth-header.test.tsx > AuthHeader > na /forgot-password pokazuje własny subtitle zamiast logowania
+TestingLibraryElementError: Unable to find an element with the text: Nie pamiętasz hasła? Wyślemy Ci link do zmiany. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mb-8 text-center"[39m
+    [36m>[39m
+      [36m<a[39m
+        [33mclass[39m=[32m"inline-flex items-baseline justify-center gap-2 text-2xl font-extrabold tracking-tight"[39m
+        [33mhref[39m=[32m"/"[39m
+      [36m>[39m
+        [36m<span[39m
+          [33mclass[39m=[32m"text-primary"[39m
+        [36m>[39m
+          [0m▮[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0mDESKGEAR[0m
+        [36m</span>[39m
+      [36m</a>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"mt-2 text-sm text-muted-foreground"[39m
+      [36m>[39m
+        [0mZaloguj się, aby kontynuować zakupy[0m
+      [36m</p>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/auth/components/auth-header.test.tsx:43:19
+     41|     render(<AuthHeader />)
+     42|
+     43|     expect(screen.getByText("Nie pamiętasz hasła? Wyślemy Ci link do z…
+       |                   ^
+     44|     expect(screen.queryByText(t("auth.login.subtitle"))).not.toBeInThe…
+     45|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| features/auth/components/auth-switch-link.test.tsx > AuthSwitchLink > na /forgot-password pokazuje link Wróć do logowania na /login
+TestingLibraryElementError: Unable to find an accessible element with the role "link" and name "Wróć do logowania"
+
+Here are the accessible roles:
+
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-center text-sm text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  link:
+
+  Name "Zarejestruj się":
+  [36m<a[39m
+    [33mclass[39m=[32m"text-primary underline underline-offset-4"[39m
+    [33mhref[39m=[32m"/register"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<p[39m
+      [33mclass[39m=[32m"text-center text-sm text-muted-foreground"[39m
+    [36m>[39m
+      [0mNie masz konta?[0m
+      [0m [0m
+      [36m<a[39m
+        [33mclass[39m=[32m"text-primary underline underline-offset-4"[39m
+        [33mhref[39m=[32m"/register"[39m
+      [36m>[39m
+        [0mZarejestruj się[0m
+      [36m</a>[39m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/auth/components/auth-switch-link.test.tsx:36:25
+     34|     render(<AuthSwitchLink />)
+     35|
+     36|     const link = screen.getByRole("link", { name: "Wróć do logowania" …
+       |                         ^
+     37|     expect(link).toHaveAttribute("href", "/login")
+     38|     expect(screen.queryByRole("link", { name: t("auth.login.createAcco…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  2 failed | 7 passed (9)
+   Start at  14:04:01
+   Duration  3.67s (transform 289ms, setup 1.40s, import 556ms, tests 429ms, environment 4.39s)
+
+exit=1

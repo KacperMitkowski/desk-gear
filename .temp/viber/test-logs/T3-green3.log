@@ -1,0 +1,14 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/products/[slug]/page.test.tsx (2 tests) 227ms
+   ✓ ProductPage (2)
+     ✓ pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu 206ms
+     ✓ nie pokazuje elementu marki dla produktu bez marki 16ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  10:46:10
+   Duration  4.04s (transform 110ms, setup 839ms, import 89ms, tests 227ms, environment 2.53s)
+
+exit=0

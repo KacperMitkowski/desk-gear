@@ -1,0 +1,67 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| app/products/[slug]/page.test.tsx (14 tests | 4 failed) 648ms
+   ✓ ProductPage (10)
+     ✓ pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu  414ms
+     ✓ nie pokazuje elementu marki dla produktu bez marki 58ms
+     ✓ pokazuje cenę wariantu startowego: najtańszego dostępnego, a nie najtańszego w ogóle 14ms
+     ✓ przy wariancie startowym ze stanem: stan > 0 pokazuje dostępność bez liczby sztuk 14ms
+     ✓ przy wariancie startowym ze stanem: stan 0 pokazuje dostępność bez liczby sztuk 14ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan > 0 jest wyłączony: 7 30ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan 0 jest wyłączony: 0 19ms
+     ✓ pokazuje galerię ze zdjęciami produktu: pierwsze duże i miniatury pod nim 49ms
+     ✓ dla produktu bez zdjęć pokazuje placeholder 16ms
+     ✓ odrzuca błąd serwisu zamiast go łapać, więc pokazuje się wspólny app/products/error.tsx 3ms
+   ❯ generateMetadata (4)
+     × czyta produkt przez getBySlug i podaje tytuł „{nazwa} | DeskGear” 7ms
+     × dla opisu dłuższego niż 160 znaków podaje dokładnie pierwsze 160 znaków 1ms
+     × dla opisu krótszego niż 160 znaków podaje cały opis 1ms
+     × dla opisu równego 160 znakom podaje cały opis 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| app/products/[slug]/page.test.tsx > generateMetadata > czyta produkt przez getBySlug i podaje tytuł „{nazwa} | DeskGear”
+TypeError: generateMetadata is not a function
+ ❯ app/products/[slug]/page.test.tsx:211:28
+    209|     mockGetBySlug.mockResolvedValue(productWith("Opis."))
+    210|
+    211|     const metadata = await generateMetadata({ params: Promise.resolve(…
+       |                            ^
+    212|
+    213|     expect(mockGetBySlug).toHaveBeenCalledWith("desk")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |unit| app/products/[slug]/page.test.tsx > generateMetadata > dla opisu dłuższego niż 160 znaków podaje dokładnie pierwsze 160 znaków
+TypeError: generateMetadata is not a function
+ ❯ app/products/[slug]/page.test.tsx:221:28
+    219|     mockGetBySlug.mockResolvedValue(productWith(description))
+    220|
+    221|     const metadata = await generateMetadata({ params: Promise.resolve(…
+       |                            ^
+    222|
+    223|     expect(metadata.description).toBe(description.slice(0, 160))
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |unit| app/products/[slug]/page.test.tsx > generateMetadata > dla opisu krótszego niż 160 znaków podaje cały opis
+ FAIL  |unit| app/products/[slug]/page.test.tsx > generateMetadata > dla opisu równego 160 znakom podaje cały opis
+TypeError: generateMetadata is not a function
+ ❯ app/products/[slug]/page.test.tsx:233:28
+    231|     mockGetBySlug.mockResolvedValue(productWith(description))
+    232|
+    233|     const metadata = await generateMetadata({ params: Promise.resolve(…
+       |                            ^
+    234|
+    235|     expect(metadata.description).toBe(description)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 10 passed (14)
+   Start at  11:21:39
+   Duration  8.27s (transform 525ms, setup 1.30s, import 1.41s, tests 648ms, environment 4.23s)
+
+exit=1

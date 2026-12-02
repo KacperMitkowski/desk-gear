@@ -186,6 +186,8 @@ describe("requestPasswordResetAction", () => {
 
     it("bez klucza Resend nie woła Resend i zwraca sukces", async () => {
       randomFill.byte = 0x01
+      envOverrides.RESEND_API_KEY = undefined
+      envOverrides.EMAIL_FROM = undefined
 
       const result = await requestPasswordResetAction({ email: TEST_EMAIL })
 

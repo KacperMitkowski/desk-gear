@@ -1,0 +1,106 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/products/repositories/product.repository.find-by-slug.test.ts (4 tests | 2 failed) 26ms
+   ❯ findBySlug (4)
+     × zwraca slug, nazwę, markę, opis, aktywność, warianty (SKU, stan, cena jako Money) i zdjęcia produktu o danym slugu 16ms
+     ✓ zwraca też produkt nieaktywny i produkt bez wariantów (o widoczności decyduje serwis) 1ms
+     × odrzuca, gdy `attributes` jednego z wariantów nie pasuje do variantAttributesSchema 3ms
+     ✓ zwraca null, gdy nie ma produktu o takim slugu 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/products/repositories/product.repository.find-by-slug.test.ts > findBySlug > zwraca slug, nazwę, markę, opis, aktywność, warianty (SKU, stan, cena jako Money) i zdjęcia produktu o danym slugu
+AssertionError: expected { slug: 'mx-keys', …(6) } to deeply equal { slug: 'mx-keys', …(6) }
+
+- Expected
++ Received
+
+@@ -14,28 +14,16 @@
+    "isActive": true,
+    "name": "MX Keys",
+    "slug": "mx-keys",
+    "variants": [
+      {
+-       "attributes": {
+-         "categoryType": "keyboard",
+-         "color": "Czarny",
+-         "layout": "TKL",
+-         "switch": "Brown",
+-       },
+        "id": "v1",
+        "price": "249.00",
+        "sku": "MX-KEYS-TKL",
+        "stock": 3,
+      },
+      {
+-       "attributes": {
+-         "categoryType": "keyboard",
+-         "color": "Czarny",
+-         "layout": "Full",
+-         "switch": "Brown",
+-       },
+        "id": "v2",
+        "price": "99.90",
+        "sku": "MX-KEYS-FULL",
+        "stock": 0,
+      },
+
+ ❯ features/products/repositories/product.repository.find-by-slug.test.ts:57:39
+     55|     })
+     56|
+     57|     await expect(findBySlug("mx-keys")).resolves.toEqual({
+       |                                       ^
+     58|       slug: "mx-keys",
+     59|       name: "MX Keys",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| features/products/repositories/product.repository.find-by-slug.test.ts > findBySlug > odrzuca, gdy `attributes` jednego z wariantów nie pasuje do variantAttributesSchema
+AssertionError: promise resolved "{ slug: 'broken', …(6) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "brand": null,
++   "description": "Opis.",
++   "images": [],
++   "isActive": true,
++   "name": "Zepsuty",
++   "slug": "broken",
++   "variants": [
++     {
++       "id": "v1",
++       "price": "10.00",
++       "sku": "OK",
++       "stock": 1,
++     },
++     {
++       "id": "v2",
++       "price": "10.00",
++       "sku": "BAD",
++       "stock": 1,
++     },
++   ],
+  }
+
+ ❯ features/products/repositories/product.repository.find-by-slug.test.ts:126:38
+    124|     })
+    125|
+    126|     await expect(findBySlug("broken")).rejects.toThrow()
+       |                                      ^
+    127|   })
+    128|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Start at  11:12:55
+   Duration  4.09s (transform 214ms, setup 882ms, import 259ms, tests 26ms, environment 2.57s)
+
+exit=1

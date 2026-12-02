@@ -1,0 +1,15 @@
+⚠ Port 3000 is in use by process 19728, using available port 3001 instead.
+▲ Next.js 16.2.6 (Turbopack)
+- Local:         http://localhost:3001
+- Network:       http://192.168.0.87:3001
+- Environments: .env.local
+✓ Ready in 1681ms
+⨯ Another next dev server is already running.
+
+- Local:        http://localhost:3000
+- PID:          19728
+- Dir:          C:\Users\Dell\Desktop\Projekty\desk-gear
+- Log:          .next\dev\logs\next-development.log
+
+Run taskkill /PID 19728 /F to stop it.
+[?25h
