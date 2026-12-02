@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation"
+
 import { PAGINATION_SIZE } from "../constants"
 import { type ListProductsFilters } from "../schemas"
 import * as productRepository from "../repositories/product.repository"
@@ -22,4 +24,12 @@ export async function listProducts(filters: ListProductsFilters): Promise<Produc
 // Opcje filtrów (kategorie/marki) do sidebara — przekazujemy dalej z repozytorium.
 export async function getProductFilterOptions() {
   return productRepository.getFilterOptions()
+}
+
+// Produkt strony PDP. Brak produktu, produkt nieaktywny i bez wariantów to 404 (ADR-017): `get*` rzuca
+// `notFound()`, RSC bez try/catch. Widoczność jak na liście: aktywny i z co najmniej jednym wariantem.
+export async function getBySlug(slug: string): Promise<productRepository.ProductDetail> {
+  const product = await productRepository.findBySlug(slug)
+  if (!product || !product.isActive || product.variants.length === 0) notFound()
+  return product
 }

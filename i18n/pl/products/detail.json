@@ -1,0 +1,16 @@
+{
+  "detail": {
+    "notFound": {
+      "title": "Produkt nie istnieje",
+      "backToList": "Wróć do listy produktów"
+    },
+    "gallery": {
+      "showImage": "Pokaż zdjęcie {index} z {total}"
+    },
+    "addToCart": "Dodaj do koszyka",
+    "availability": {
+      "inStock": "W magazynie",
+      "outOfStock": "Brak w magazynie"
+    }
+  }
+}

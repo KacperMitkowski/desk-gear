@@ -136,13 +136,13 @@ Stosujemy **standardową praktykę Next.js App Router**:
 
 ### 2.4. Tooling
 
-| Cel              | Narzędzie                                            |
-| ---------------- | ---------------------------------------------------- |
-| Linter           | ESLint 9 (flat config) + `@typescript-eslint`        |
-| Format           | Prettier + `prettier-plugin-tailwindcss`             |
-| Hooks Git        | Husky + lint-staged                                  |
-| Commit msg       | husky `commit-msg` (regex `#NN [opis]` — patrz 13.1) |
-| Bundler analyzer | `@next/bundle-analyzer` (na żądanie)                 |
+| Cel              | Narzędzie                                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| Linter           | ESLint 9 (flat config) + `@typescript-eslint`                                                      |
+| Format           | Prettier + `prettier-plugin-tailwindcss`                                                           |
+| Hooks Git        | Husky + lint-staged                                                                                |
+| Commit msg       | husky `commit-msg` (regex `#NN [opis]`, viber: `T<n> - <tytuł>`, `type(scope): opis` — patrz 13.1) |
+| Bundler analyzer | `@next/bundle-analyzer` (na żądanie)                                                               |
 
 ---
 
@@ -2142,7 +2142,7 @@ npm run typecheck && npm run test:unit
 
 #### 🪝 commit-msg — uruchamia się **po** wpisaniu wiadomości commit, **przed** zapisaniem commita
 
-**Cel**: wymuszenie, by każda pierwsza linia commita zaczynała się od `#NN` (numer taska / issue na GitHubie). Dzięki temu GitHub automatycznie linkuje commit jako komentarz pod odpowiednim issue — pełna ścieżka audytowa „zadanie → commit" bez ręcznego klikania.
+**Cel**: wymuszenie, by każda pierwsza linia commita zaczynała się od `#NN` (numer taska / issue na GitHubie) albo miała jeden z formatów commitów generowanych przez viber (`T<n> - <tytuł>`, `type(scope): opis`). Dzięki temu GitHub automatycznie linkuje commit jako komentarz pod odpowiednim issue — pełna ścieżka audytowa „zadanie → commit" bez ręcznego klikania.
 
 Typ zmiany (feature, hotfix, refactor itd.) przenosimy do **nazwy brancha** (sekcja 13.5), bo przy squash & merge i tak liczy się tytuł PR-a, a nie poszczególne commit messages.
 
@@ -2151,22 +2151,23 @@ Typ zmiany (feature, hotfix, refactor itd.) przenosimy do **nazwy brancha** (sek
 ```sh
 # .husky/commit-msg
 MSG=$(head -n1 "$1")
-if ! echo "$MSG" | grep -qE '^#[0-9]+( .+)?$'; then
+# #NN [opis] | viber: T<n>[(<n>)] - <tytul> | viber: type(scope): opis
+if ! echo "$MSG" | grep -qE '^(#[0-9]+( .+)?|T[0-9]+(\([0-9]+\))? - .+|(feat|fix|refactor|docs|chore|test)(\([a-z0-9-]+\))?: .+)$'; then
   echo "Invalid commit message: $MSG"
-  echo "Expected format: #NN  or  #NN <optional description>"
-  echo "Example: #13   |   #13 add variant picker"
+  echo "Expected format: #NN [description]  |  T<n> - <title>  |  type(scope): description"
+  echo "Example: #13 add variant picker   |   T2 - Extract placeholder   |   chore(viber): start run"
   exit 1
 fi
 ```
 
 **Format**:
 
-| Element              | Reguła                                            |
-| -------------------- | ------------------------------------------------- |
-| Pierwsza linia       | `#NN` lub `#NN <opis>` (regex: `^#[0-9]+( .+)?$`) |
-| `NN`                 | numer GitHub issue / taska (same cyfry)           |
-| Opis                 | opcjonalny, dowolna treść po pierwszej spacji     |
-| Body (kolejne linie) | dowolne — bez walidacji, oddzielone pustą linią   |
+| Element              | Reguła                                                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pierwsza linia       | `#NN` lub `#NN <opis>`; commity vibera: `T<n> - <tytuł>`, `T<n>(<n>) - <tytuł>`, `type(scope): opis` (typ: feat, fix, refactor, docs, chore, test) |
+| `NN`                 | numer GitHub issue / taska (same cyfry)                                                                                                            |
+| Opis                 | opcjonalny, dowolna treść po pierwszej spacji                                                                                                      |
+| Body (kolejne linie) | dowolne — bez walidacji, oddzielone pustą linią                                                                                                    |
 
 **Co się dzieje przy błędzie**: commit jest **odrzucony** z komunikatem wskazującym oczekiwany format. Dev poprawia message i ponawia.
 
@@ -2179,7 +2180,7 @@ git commit -m "#13 add variant picker"
   ↓
   pre-commit:    prettier + eslint na zmienionych plikach    [~3s]
   ↓
-  commit-msg:    regex `^#[0-9]+( .+)?$` na pierwszej linii  [<1s]
+  commit-msg:    regex formatu (#NN, T<n>, type(scope)) na 1. linii  [<1s]
   ↓
   COMMIT ZAPISANY
 
@@ -2277,7 +2278,7 @@ jobs:
 
 ### 13.4. Commit message — przykłady
 
-Pierwsza linia commita: `#NN` lub `#NN <opis>`. `NN` to numer GitHub issue/taska — dzięki niemu commit automatycznie pojawia się jako komentarz w issue.
+Pierwsza linia commita: `#NN` lub `#NN <opis>` (commity generowane przez viber: `T<n> - <tytuł>` lub `type(scope): opis`). `NN` to numer GitHub issue/taska — dzięki niemu commit automatycznie pojawia się jako komentarz w issue.
 
 ```text
 #13
@@ -2659,7 +2660,7 @@ Validacja przez `zod` na starcie aplikacji (`env.ts` z `@t3-oss/env-nextjs`).
 - [ ] `npx husky init`
 - [ ] `.husky/pre-commit`: `npx lint-staged`
 - [ ] `.husky/pre-push`: walidacja nazwy brancha (regex `^(feature|hotfix|refactor|test|docs|chore)/task\.[0-9]+$`) + `npm run typecheck && npm run test:unit` (patrz 13.5)
-- [ ] `.husky/commit-msg`: regex `^#[0-9]+( .+)?$` na pierwszej linii (patrz 13.1)
+- [ ] `.husky/commit-msg`: regex `#NN [opis]`, `T<n> - <tytuł>` lub `type(scope): opis` na pierwszej linii (patrz 13.1)
 - [ ] `package.json` `lint-staged`: prettier + eslint na zmienionych plikach
 - **DoD**: commit `feature: invalid` odrzucony; commit `#13 add husky` przechodzi; push z brancha `bad-name` odrzucony; push z `feature/task.13` przechodzi
 

@@ -1,7 +1,8 @@
 MSG=$(head -n1 "$1")
-if ! echo "$MSG" | grep -qE '^#[0-9]+( .+)?$'; then
+# #NN [opis] | viber: T<n>[(<n>)] - <tytul> | viber: type(scope): opis
+if ! echo "$MSG" | grep -qE '^(#[0-9]+( .+)?|T[0-9]+(\([0-9]+\))? - .+|(feat|fix|refactor|docs|chore|test)(\([a-z0-9-]+\))?: .+)$'; then
   echo "Invalid commit message: $MSG"
-  echo "Expected format: #NN  or  #NN <optional description>"
-  echo "Example: #13   |   #13 add variant picker"
+  echo "Expected format: #NN [description]  |  T<n> - <title>  |  type(scope): description"
+  echo "Example: #13 add variant picker   |   T2 - Extract placeholder   |   chore(viber): start run"
   exit 1
 fi

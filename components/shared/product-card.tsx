@@ -1,7 +1,7 @@
-import { ImageOff } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 
+import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
 import { t } from "@/i18n/translate"
 import type { ProductListItem } from "@/features/products/repositories/product.repository"
 import { formatMoney } from "@/lib/money/format"
@@ -22,13 +22,7 @@ export function ProductCard({ product }: { product: ProductListItem }) {
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
-          <div
-            className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground"
-            role="img"
-            aria-label={t("products.list.imagePlaceholder")}
-          >
-            <ImageOff className="size-8" />
-          </div>
+          <ProductImagePlaceholder />
         )}
 
         {product.isFeatured && (
