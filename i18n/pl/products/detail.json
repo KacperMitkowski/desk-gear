@@ -1,0 +1,8 @@
+{
+  "detail": {
+    "notFound": {
+      "title": "Produkt nie istnieje",
+      "backToList": "Wróć do listy produktów"
+    }
+  }
+}
