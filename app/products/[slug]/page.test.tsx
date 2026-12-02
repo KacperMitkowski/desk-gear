@@ -224,6 +224,14 @@ describe("generateMetadata", () => {
     expect(metadata.description).toHaveLength(160)
   })
 
+  it("nie rozcina emoji na granicy 160 znaków", async () => {
+    mockGetBySlug.mockResolvedValue(productWith("a".repeat(159) + "😀" + "b"))
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: "desk" }) })
+
+    expect(metadata.description).toBe("a".repeat(159) + "😀")
+  })
+
   it.each([
     ["krótszego niż 160 znaków", "Krótki opis."],
     ["równego 160 znakom", "x".repeat(160)],

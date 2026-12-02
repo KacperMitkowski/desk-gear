@@ -18,7 +18,8 @@ export async function generateMetadata({
   const product = await getBySlug(slug)
   return {
     title: `${product.name} | DeskGear`,
-    description: product.description.slice(0, DESCRIPTION_MAX_LENGTH),
+    // Po code pointach, żeby nie rozciąć pary surogatów (np. emoji) na granicy.
+    description: Array.from(product.description).slice(0, DESCRIPTION_MAX_LENGTH).join(""),
   }
 }
 
