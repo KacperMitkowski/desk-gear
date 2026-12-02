@@ -1,0 +1,39 @@
+{
+  "metaTitle": "Polityka prywatności | DeskGear",
+  "title": "Polityka prywatności DeskGear",
+  "effectiveDate": "Obowiązuje od 1 grudnia 2026 r.",
+  "sections": {
+    "controller": {
+      "title": "1. Administrator danych",
+      "body": "Administratorem danych osobowych użytkowników sklepu internetowego DeskGear jest operator sklepu. W sprawach dotyczących danych osobowych można kontaktować się z nim drogą elektroniczną."
+    },
+    "scope": {
+      "title": "2. Zakres przetwarzanych danych",
+      "body": "Sklep przetwarza dane podane przy zakładaniu konta i składaniu zamówień: adres email, imię i nazwisko, adres dostawy, numer telefonu oraz historię zamówień. Hasło jest przechowywane wyłącznie w postaci zaszyfrowanej."
+    },
+    "purposes": {
+      "title": "3. Cele i podstawy przetwarzania",
+      "body": "Dane są przetwarzane w celu prowadzenia konta i realizacji umowy sprzedaży (art. 6 ust. 1 lit. b RODO), wypełnienia obowiązków podatkowych i księgowych (art. 6 ust. 1 lit. c RODO) oraz obsługi reklamacji i dochodzenia roszczeń (art. 6 ust. 1 lit. f RODO)."
+    },
+    "recipients": {
+      "title": "4. Odbiorcy danych",
+      "body": "Dane mogą być przekazywane wyłącznie podmiotom, które pomagają realizować zamówienia: firmom kurierskim, operatorom płatności oraz dostawcom usług hostingowych, w zakresie niezbędnym do wykonania ich usług."
+    },
+    "retention": {
+      "title": "5. Okres przechowywania",
+      "body": "Dane konta są przechowywane do czasu jego usunięcia. Dane związane z zamówieniami są przechowywane przez okres wymagany przepisami podatkowymi oraz do upływu terminu przedawnienia roszczeń."
+    },
+    "rights": {
+      "title": "6. Prawa użytkownika",
+      "body": "Użytkownik ma prawo dostępu do swoich danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, przenoszenia oraz wniesienia sprzeciwu. Przysługuje mu także prawo wniesienia skargi do Prezesa Urzędu Ochrony Danych Osobowych."
+    },
+    "cookies": {
+      "title": "7. Pliki cookies",
+      "body": "Sklep używa plików cookies niezbędnych do działania strony, w tym do utrzymania sesji zalogowanego użytkownika i zapamiętania wybranego motywu. Ustawienia cookies można zmienić w przeglądarce."
+    },
+    "changes": {
+      "title": "8. Zmiany polityki prywatności",
+      "body": "Sklep może aktualizować politykę prywatności, informując o tym użytkowników. Aktualna wersja jest zawsze dostępna na tej stronie."
+    }
+  }
+}

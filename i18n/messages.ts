@@ -6,6 +6,7 @@ import layout from "./pl/common/layout.json"
 import nav from "./pl/common/nav.json"
 import pages from "./pl/common/pages.json"
 import pagination from "./pl/common/pagination.json"
+import privacy from "./pl/common/privacy.json"
 import terms from "./pl/common/terms.json"
 import productsDetail from "./pl/products/detail.json"
 import productsList from "./pl/products/list.json"
@@ -25,6 +26,7 @@ export const messages = {
   pages,
   pagination,
   terms,
+  privacy,
   auth,
   products,
 } as const
