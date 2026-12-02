@@ -73,6 +73,10 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://test:test@localhost:5432/deskgear_test
+      # env.ts wymaga pary Resend przy NODE_ENV=production (`next build`). Tylko w jobach
+      # produkcyjnych: test integracyjny "bez klucza Resend" zakłada brak klucza w env.
+      RESEND_API_KEY: re_ci_placeholder
+      EMAIL_FROM: "Desk Gear <onboarding@resend.dev>"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -103,6 +107,10 @@ jobs:
       # i test logowania dostaje CredentialsSignin.
       ADMIN_SEED_EMAIL: admin@desk-gear.local
       ADMIN_SEED_PASSWORD: ChangeMe1234!
+      # Placeholdery pary Resend dla `npm run build` / `npm run start` (NODE_ENV=production).
+      # E2E wysyła reset tylko dla emaila bez konta, więc Resend nigdy nie jest wołany.
+      RESEND_API_KEY: re_ci_placeholder
+      EMAIL_FROM: "Desk Gear <onboarding@resend.dev>"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

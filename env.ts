@@ -9,6 +9,8 @@ export const env = createEnv({
     AUTH_URL: z.url(),
     ADMIN_SEED_EMAIL: z.email().optional(),
     ADMIN_SEED_PASSWORD: z.string().min(12).optional(),
+    RESEND_API_KEY: z.string().min(1).optional(),
+    EMAIL_FROM: z.string().min(1).optional(),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   },
   client: {},
@@ -19,6 +21,8 @@ export const env = createEnv({
     AUTH_URL: process.env.AUTH_URL,
     ADMIN_SEED_EMAIL: process.env.ADMIN_SEED_EMAIL,
     ADMIN_SEED_PASSWORD: process.env.ADMIN_SEED_PASSWORD,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    EMAIL_FROM: process.env.EMAIL_FROM,
     NODE_ENV: process.env.NODE_ENV,
   },
   emptyStringAsUndefined: true,
@@ -33,6 +37,20 @@ export const env = createEnv({
           "ADMIN_SEED_EMAIL i ADMIN_SEED_PASSWORD muszą być ustawione oba naraz (albo żadne)."
         ctx.addIssue({ code: "custom", message, path: ["ADMIN_SEED_EMAIL"] })
         ctx.addIssue({ code: "custom", message, path: ["ADMIN_SEED_PASSWORD"] })
+      }
+
+      // RESEND_API_KEY i EMAIL_FROM muszą być ustawione razem, a na produkcji są obowiązkowe —
+      // bez nich link do resetu hasła nigdy nie dotarłby do użytkownika.
+      const resendKeySet = value.RESEND_API_KEY !== undefined
+      const emailFromSet = value.EMAIL_FROM !== undefined
+      const productionMissing = value.NODE_ENV === "production" && !(resendKeySet && emailFromSet)
+      if (resendKeySet !== emailFromSet || productionMissing) {
+        const message =
+          value.NODE_ENV === "production"
+            ? "RESEND_API_KEY i EMAIL_FROM są wymagane na produkcji."
+            : "RESEND_API_KEY i EMAIL_FROM muszą być ustawione oba naraz (albo żadne)."
+        ctx.addIssue({ code: "custom", message, path: ["RESEND_API_KEY"] })
+        ctx.addIssue({ code: "custom", message, path: ["EMAIL_FROM"] })
       }
     }),
 })

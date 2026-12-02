@@ -77,8 +77,8 @@ export function RegisterForm() {
             placeholder={t("auth.register.passwordPlaceholder")}
             autoComplete="new-password"
             errorMessages={{
-              too_small: t("auth.register.errors.passwordTooShort"),
-              invalid_format: t("auth.register.errors.passwordComplexity"),
+              too_small: t("auth.errors.passwordTooShort"),
+              invalid_format: t("auth.errors.passwordComplexity"),
             }}
           />
           <FormPasswordInput<RegisterFormValues>
@@ -87,7 +87,7 @@ export function RegisterForm() {
             placeholder={t("auth.register.confirmPasswordPlaceholder")}
             autoComplete="new-password"
             errorMessages={{
-              custom: t("auth.register.errors.passwordMismatch"),
+              custom: t("auth.errors.passwordMismatch"),
             }}
           />
           <FormCheckbox<RegisterFormValues>

@@ -15,6 +15,7 @@ import { AuthSwitchLink } from "@/features/auth/components/auth-switch-link"
 import { OAuthButtons } from "@/features/auth/components/oauth-buttons"
 import { loginSchema, type LoginFormValues } from "@/features/auth/schemas"
 import { t } from "@/i18n/translate"
+import { ROUTES } from "@/lib/routes"
 
 export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
   const router = useRouter()
@@ -76,7 +77,10 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
             placeholder={t("auth.login.passwordPlaceholder")}
             autoComplete="current-password"
             labelAction={
-              <Link href="/forgot-password" className="text-sm text-primary underline-offset-4">
+              <Link
+                href={ROUTES.FORGOT_PASSWORD}
+                className="text-sm text-primary underline-offset-4"
+              >
                 {t("auth.login.forgotPassword")}
               </Link>
             }

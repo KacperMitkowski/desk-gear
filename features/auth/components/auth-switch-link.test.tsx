@@ -29,6 +29,28 @@ describe("AuthSwitchLink", () => {
     expect(link).toHaveAttribute("href", "/login")
   })
 
+  it("na /forgot-password pokazuje link Wróć do logowania na /login", () => {
+    mockUsePathname.mockReturnValue("/forgot-password")
+    render(<AuthSwitchLink />)
+
+    const link = screen.getByRole("link", { name: "Wróć do logowania" })
+    expect(link).toHaveAttribute("href", "/login")
+    expect(
+      screen.queryByRole("link", { name: t("auth.login.createAccount") }),
+    ).not.toBeInTheDocument()
+  })
+
+  it("na /reset-password pokazuje link Wróć do logowania na /login", () => {
+    mockUsePathname.mockReturnValue("/reset-password")
+    render(<AuthSwitchLink />)
+
+    const link = screen.getByRole("link", { name: "Wróć do logowania" })
+    expect(link).toHaveAttribute("href", "/login")
+    expect(
+      screen.queryByRole("link", { name: t("auth.login.createAccount") }),
+    ).not.toBeInTheDocument()
+  })
+
   it("przy null pathname defaultuje do trybu login (link na /register)", () => {
     mockUsePathname.mockReturnValue(null)
     render(<AuthSwitchLink />)
