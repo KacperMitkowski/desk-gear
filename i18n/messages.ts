@@ -6,6 +6,7 @@ import layout from "./pl/common/layout.json"
 import nav from "./pl/common/nav.json"
 import pages from "./pl/common/pages.json"
 import pagination from "./pl/common/pagination.json"
+import terms from "./pl/common/terms.json"
 import productsDetail from "./pl/products/detail.json"
 import productsList from "./pl/products/list.json"
 
@@ -16,6 +17,16 @@ const auth = { ...authLogin, ...authRegister }
 const products = { ...productsList, ...productsDetail }
 
 // Namespace = nazwa pliku. Kolejne featurey dokładać tu jako importy (np. i18n/pl/products/...).
-export const messages = { errors, forms, nav, layout, pages, pagination, auth, products } as const
+export const messages = {
+  errors,
+  forms,
+  nav,
+  layout,
+  pages,
+  pagination,
+  terms,
+  auth,
+  products,
+} as const
 
 export type Messages = typeof messages
