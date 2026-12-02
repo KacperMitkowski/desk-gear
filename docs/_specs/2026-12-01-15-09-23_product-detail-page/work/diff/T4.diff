@@ -1,0 +1,242 @@
+diff --git a/app/products/[slug]/not-found.tsx b/app/products/[slug]/not-found.tsx
+new file mode 100644
+index 0000000..dccd92c
+--- /dev/null
++++ b/app/products/[slug]/not-found.tsx
+@@ -0,0 +1,18 @@
++import Link from "next/link"
++
++import { Button } from "@/components/ui/button"
++import { t } from "@/i18n/translate"
++import { ROUTES } from "@/lib/routes"
++
++export default function ProductNotFound() {
++  return (
++    <section className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col items-center justify-center gap-5 px-4 py-24 text-center sm:px-6">
++      <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
++        {t("products.detail.notFound.title")}
++      </h1>
++      <Button asChild>
++        <Link href={ROUTES.PRODUCTS}>{t("products.detail.notFound.backToList")}</Link>
++      </Button>
++    </section>
++  )
++}
+diff --git a/features/products/repositories/product.repository.find-by-slug.test.ts b/features/products/repositories/product.repository.find-by-slug.test.ts
+index ae9851f..1b9fa96 100644
+--- a/features/products/repositories/product.repository.find-by-slug.test.ts
++++ b/features/products/repositories/product.repository.find-by-slug.test.ts
+@@ -8,7 +8,7 @@ import { findBySlug } from "./product.repository"
+ describe("findBySlug", () => {
+   beforeEach(() => product.findFirst.mockReset())
+ 
+-  it("zwraca slug, nazwę, markę i opis produktu o danym slugu", async () => {
++  it("zwraca slug, nazwę, markę, opis, aktywność i warianty produktu o danym slugu", async () => {
+     product.findFirst.mockResolvedValue({
+       id: "p1",
+       slug: "mx-keys",
+@@ -16,6 +16,7 @@ describe("findBySlug", () => {
+       brand: "Logitech",
+       description: "Klawiatura bezprzewodowa.",
+       isActive: true,
++      variants: [{ id: "v1", sku: "MX-KEYS-TKL" }],
+     })
+ 
+     await expect(findBySlug("mx-keys")).resolves.toEqual({
+@@ -23,25 +24,28 @@ describe("findBySlug", () => {
+       name: "MX Keys",
+       brand: "Logitech",
+       description: "Klawiatura bezprzewodowa.",
++      isActive: true,
++      variants: [{ id: "v1", sku: "MX-KEYS-TKL" }],
+     })
+   })
+ 
+-  it("zwraca null, gdy nie ma produktu o takim slugu", async () => {
+-    product.findFirst.mockResolvedValue(null)
++  it("zwraca też produkt nieaktywny i produkt bez wariantów (o widoczności decyduje serwis)", async () => {
++    product.findFirst.mockResolvedValue({
++      id: "p2",
++      slug: "old",
++      name: "Stary",
++      brand: null,
++      description: "Opis.",
++      isActive: false,
++      variants: [],
++    })
+ 
+-    await expect(findBySlug("nonexistent")).resolves.toBeNull()
++    await expect(findBySlug("old")).resolves.toMatchObject({ isActive: false, variants: [] })
+   })
+ 
+-  // Seed nie gwarantuje produktu nieaktywnego ani bez wariantów, więc ten warunek sprawdzamy na zapytaniu.
+-  it("szuka tylko wśród produktów widocznych na liście: aktywnych i z wariantem", async () => {
++  it("zwraca null, gdy nie ma produktu o takim slugu", async () => {
+     product.findFirst.mockResolvedValue(null)
+ 
+-    await findBySlug("mx-keys")
+-
+-    expect(product.findFirst).toHaveBeenCalledWith(
+-      expect.objectContaining({
+-        where: { slug: "mx-keys", isActive: true, variants: { some: {} } },
+-      }),
+-    )
++    await expect(findBySlug("nonexistent")).resolves.toBeNull()
+   })
+ })
+diff --git a/features/products/repositories/product.repository.ts b/features/products/repositories/product.repository.ts
+index 8720d92..5b906b6 100644
+--- a/features/products/repositories/product.repository.ts
++++ b/features/products/repositories/product.repository.ts
+@@ -139,18 +139,23 @@ export async function getFilterOptions(): Promise<{
+   }
+ }
+ 
+-// DTO strony produktu (PDP). Na razie nagłówek: slug, nazwa, marka i opis.
++// DTO strony produktu (PDP): slug, nazwa, marka, opis, aktywność i warianty.
+ export type ProductDetail = {
+   slug: string
+   name: string
+   brand: string | null
+   description: string
++  isActive: boolean
++  variants: { id: string; sku: string }[]
+ }
+ 
+-// Produkt o danym slugu albo null. Widoczny jest tylko tam, gdzie widać go na liście
+-// (aktywny, z wariantem), więc nieaktywny i bez wariantów też daje null.
++// Produkt o danym slugu albo null, gdy takiego slugu nie ma. Zwraca też produkt nieaktywny i bez
++// wariantów: o tym, że ich nie pokazujemy (404), decyduje serwis.
+ export async function findBySlug(slug: string): Promise<ProductDetail | null> {
+-  const product = await prisma.product.findFirst({ where: { slug, ...LISTED } })
++  const product = await prisma.product.findFirst({
++    where: { slug },
++    include: { variants: { select: { id: true, sku: true } } },
++  })
+   if (!product) return null
+ 
+   return {
+@@ -158,5 +163,7 @@ export async function findBySlug(slug: string): Promise<ProductDetail | null> {
+     name: product.name,
+     brand: product.brand,
+     description: product.description,
++    isActive: product.isActive,
++    variants: product.variants,
+   }
+ }
+diff --git a/features/products/services/product.service.get-by-slug.test.ts b/features/products/services/product.service.get-by-slug.test.ts
+index 7c4ed00..301f000 100644
+--- a/features/products/services/product.service.get-by-slug.test.ts
++++ b/features/products/services/product.service.get-by-slug.test.ts
+@@ -7,21 +7,33 @@ import { getBySlug } from "./product.service"
+ 
+ const mockFindBySlug = vi.mocked(productRepository.findBySlug)
+ 
++const product: productRepository.ProductDetail = {
++  slug: "mx-keys",
++  name: "MX Keys",
++  brand: null,
++  description: "Opis.",
++  isActive: true,
++  variants: [{ id: "v1", sku: "MX-KEYS-TKL" }],
++}
++
+ describe("getBySlug", () => {
+   beforeEach(() => mockFindBySlug.mockReset())
+ 
+-  it("zwraca produkt, który daje repozytorium", async () => {
+-    const product = { slug: "mx-keys", name: "MX Keys", brand: null, description: "Opis." }
++  it("zwraca produkt aktywny i z wariantem, który daje repozytorium", async () => {
+     mockFindBySlug.mockResolvedValue(product)
+ 
+     await expect(getBySlug("mx-keys")).resolves.toEqual(product)
+     expect(mockFindBySlug).toHaveBeenCalledWith("mx-keys")
+   })
+ 
+-  it("rzuca błąd not-found Next.js (404), gdy repozytorium nie znajduje produktu", async () => {
+-    mockFindBySlug.mockResolvedValue(null)
++  it.each([
++    ["nie ma produktu o takim slugu", null],
++    ["produkt jest nieaktywny", { ...product, isActive: false }],
++    ["produkt nie ma wariantów", { ...product, variants: [] }],
++  ])("rzuca błąd not-found Next.js (404), gdy %s", async (_case, found) => {
++    mockFindBySlug.mockResolvedValue(found)
+ 
+-    await expect(getBySlug("nonexistent")).rejects.toMatchObject({
++    await expect(getBySlug("mx-keys")).rejects.toMatchObject({
+       digest: "NEXT_HTTP_ERROR_FALLBACK;404",
+     })
+   })
+diff --git a/features/products/services/product.service.ts b/features/products/services/product.service.ts
+index b062d8d..5f79c8b 100644
+--- a/features/products/services/product.service.ts
++++ b/features/products/services/product.service.ts
+@@ -26,9 +26,10 @@ export async function getProductFilterOptions() {
+   return productRepository.getFilterOptions()
+ }
+ 
+-// Produkt strony PDP. Brak produktu to 404 (ADR-017): `get*` rzuca `notFound()`, RSC bez try/catch.
++// Produkt strony PDP. Brak produktu, produkt nieaktywny i bez wariantów to 404 (ADR-017): `get*` rzuca
++// `notFound()`, RSC bez try/catch. Widoczność jak na liście: aktywny i z co najmniej jednym wariantem.
+ export async function getBySlug(slug: string): Promise<productRepository.ProductDetail> {
+   const product = await productRepository.findBySlug(slug)
+-  if (!product) notFound()
++  if (!product || !product.isActive || product.variants.length === 0) notFound()
+   return product
+ }
+diff --git a/i18n/messages.ts b/i18n/messages.ts
+index 229ccc0..ae5d945 100644
+--- a/i18n/messages.ts
++++ b/i18n/messages.ts
+@@ -6,13 +6,14 @@ import layout from "./pl/common/layout.json"
+ import nav from "./pl/common/nav.json"
+ import pages from "./pl/common/pages.json"
+ import pagination from "./pl/common/pagination.json"
++import productsDetail from "./pl/products/detail.json"
+ import productsList from "./pl/products/list.json"
+ 
+ // Namespace `auth` zbiera klucze logowania i rejestracji (rozłączne podobiekty: login.*, register.*).
+ const auth = { ...authLogin, ...authRegister }
+ 
+-// Namespace `products` — klucze listy produktów (PLP). Plik trzyma już zagnieżdżenie `list.*`.
+-const products = { ...productsList }
++// Namespace `products` — klucze listy (PLP, `list.*`) i strony produktu (PDP, `detail.*`); pliki trzymają już zagnieżdżenie.
++const products = { ...productsList, ...productsDetail }
+ 
+ // Namespace = nazwa pliku. Kolejne featurey dokładać tu jako importy (np. i18n/pl/products/...).
+ export const messages = { errors, forms, nav, layout, pages, pagination, auth, products } as const
+diff --git a/i18n/pl/products/detail.json b/i18n/pl/products/detail.json
+new file mode 100644
+index 0000000..94f0072
+--- /dev/null
++++ b/i18n/pl/products/detail.json
+@@ -0,0 +1,8 @@
++{
++  "detail": {
++    "notFound": {
++      "title": "Produkt nie istnieje",
++      "backToList": "Wróć do listy produktów"
++    }
++  }
++}
+diff --git a/tests/e2e/product-detail.spec.ts b/tests/e2e/product-detail.spec.ts
+index 0eb676a..a25f393 100644
+--- a/tests/e2e/product-detail.spec.ts
++++ b/tests/e2e/product-detail.spec.ts
+@@ -16,8 +16,15 @@ test("kliknięcie produktu na liście otwiera jego stronę z nazwą jako h1, bez
+   await expect(page.getByText(/Znaleziono produktów/)).toHaveCount(0)
+ })
+ 
+-test("nieistniejący slug daje stronę 404", async ({ page }) => {
++test("nieistniejący slug daje status 404 i stronę produktu z linkiem do listy", async ({
++  page,
++}) => {
+   const response = await page.goto("/products/nonexistent-slug-zzz")
+ 
+   expect(response?.status()).toBe(404)
++  await expect(page.getByRole("heading", { level: 1, name: "Produkt nie istnieje" })).toBeVisible()
++  await expect(page.getByRole("link", { name: "Wróć do listy produktów" })).toHaveAttribute(
++    "href",
++    "/products",
++  )
+ })

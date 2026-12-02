@@ -1,0 +1,44 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/product-detail-repository.integration.test.ts
+◇ injected env (6) from .env.local,.env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+ ✓ |unit| features/products/services/product.service.get-by-slug.test.ts (5 tests) 13ms
+   ✓ getBySlug (5)
+     ✓ zwraca produkt aktywny i z wariantem, który daje repozytorium 4ms
+     ✓ rzuca błąd not-found Next.js (404), gdy nie ma produktu o takim slugu 2ms
+     ✓ rzuca błąd not-found Next.js (404), gdy produkt jest nieaktywny 1ms
+     ✓ rzuca błąd not-found Next.js (404), gdy produkt nie ma wariantów 0ms
+     ✓ przepuszcza błąd repozytorium (np. wadliwe atrybuty wariantu), a nie zamienia go w not-found 1ms
+ ✓ |unit| features/products/repositories/product.repository.find-by-slug.test.ts (4 tests) 14ms
+   ✓ findBySlug (4)
+     ✓ zwraca slug, nazwę, markę, opis, aktywność, warianty (SKU, stan, cena jako Money) i zdjęcia produktu o danym slugu 6ms
+     ✓ zwraca też produkt nieaktywny i produkt bez wariantów (o widoczności decyduje serwis) 2ms
+     ✓ odrzuca, gdy `attributes` jednego z wariantów nie pasuje do variantAttributesSchema 2ms
+     ✓ zwraca null, gdy nie ma produktu o takim slugu 1ms
+ ✓ |integration| tests/integration/product-detail-repository.integration.test.ts (4 tests) 3042ms
+   ✓ product.repository.findBySlug (real DB + seed) (4)
+     ✓ zwraca dane seedowanego produktu z aktywnością i wariantami (SKU, stan, cena jako Money bez Decimala), a dla nieistniejącego slugu null  881ms
+     ✓ zwraca zdjęcia produktu: główne pierwsze, reszta wg position, także gdy główne ma wyższy position  437ms
+     ✓ zwraca też produkt nieaktywny i produkt bez wariantów  371ms
+     ✓ rozwiązuje się dla każdego produktu z listy w zaseedowanej bazie, a odrzuca produkt z wariantem o wadliwych atrybutach  1306ms
+ ✓ |unit| app/products/[slug]/page.test.tsx (10 tests) 332ms
+   ✓ ProductPage (10)
+     ✓ pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu 198ms
+     ✓ nie pokazuje elementu marki dla produktu bez marki 15ms
+     ✓ pokazuje cenę wariantu startowego: najtańszego dostępnego, a nie najtańszego w ogóle 7ms
+     ✓ przy wariancie startowym ze stanem: stan > 0 pokazuje dostępność bez liczby sztuk 7ms
+     ✓ przy wariancie startowym ze stanem: stan 0 pokazuje dostępność bez liczby sztuk 8ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan > 0 jest wyłączony: 7 25ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan 0 jest wyłączony: 0 14ms
+     ✓ pokazuje galerię ze zdjęciami produktu: pierwsze duże i miniatury pod nim 37ms
+     ✓ dla produktu bez zdjęć pokazuje placeholder 14ms
+     ✓ odrzuca błąd serwisu zamiast go łapać, więc pokazuje się wspólny app/products/error.tsx 2ms
+
+ Test Files  4 passed (4)
+      Tests  23 passed (23)
+   Start at  11:19:35
+   Duration  5.37s (transform 753ms, setup 3.31s, import 1.88s, tests 3.40s, environment 8.90s)
+
+exit=0

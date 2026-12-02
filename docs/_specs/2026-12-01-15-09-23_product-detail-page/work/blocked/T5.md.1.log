@@ -1,0 +1,36 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/product-detail-repository.integration.test.ts
+◇ injected env (6) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ✓ |integration| tests/integration/product-detail-repository.integration.test.ts (2 tests) 1235ms
+   ✓ product.repository.findBySlug (real DB + seed) (2)
+     ✓ zwraca dane seedowanego produktu z aktywnością i wariantami (SKU, stan, cena jako Money bez Decimala), a dla nieistniejącego slugu null  770ms
+     ✓ zwraca też produkt nieaktywny i produkt bez wariantów  407ms
+ ✓ |unit| features/products/starting-variant.test.ts (5 tests) 11ms
+   ✓ getStartingVariant (5)
+     ✓ wybiera najtańszy wariant ze stanem > 0, nawet gdy tańszy ma stan 0 2ms
+     ✓ porównuje ceny jako liczby, nie jako napisy 1ms
+     ✓ przy równych cenach wśród dostępnych wybiera wariant o najniższym SKU 1ms
+     ✓ gdy wszystkie warianty mają stan 0, wybiera najtańszy 1ms
+     ✓ gdy wszystkie warianty mają stan 0, przy remisie ceny wybiera najniższy SKU 1ms
+ ✓ |unit| features/products/repositories/product.repository.find-by-slug.test.ts (3 tests) 15ms
+   ✓ findBySlug (3)
+     ✓ zwraca slug, nazwę, markę, opis, aktywność i warianty (SKU, stan, cena jako Money) produktu o danym slugu 7ms
+     ✓ zwraca też produkt nieaktywny i produkt bez wariantów (o widoczności decyduje serwis) 2ms
+     ✓ zwraca null, gdy nie ma produktu o takim slugu 1ms
+ ✓ |unit| app/products/[slug]/page.test.tsx (5 tests) 217ms
+   ✓ ProductPage (5)
+     ✓ pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu 183ms
+     ✓ nie pokazuje elementu marki dla produktu bez marki 16ms
+     ✓ pokazuje cenę wariantu startowego: najtańszego dostępnego, a nie najtańszego w ogóle 5ms
+     ✓ przy wariancie startowym ze stanem: stan > 0 pokazuje dostępność bez liczby sztuk 4ms
+     ✓ przy wariancie startowym ze stanem: stan 0 pokazuje dostępność bez liczby sztuk 5ms
+
+ Test Files  4 passed (4)
+      Tests  15 passed (15)
+   Start at  10:59:29
+   Duration  4.50s (transform 531ms, setup 3.11s, import 987ms, tests 1.48s, environment 8.40s)
+
+exit=0

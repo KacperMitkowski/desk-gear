@@ -1,0 +1,69 @@
+diff --git a/app/products/[slug]/page.test.tsx b/app/products/[slug]/page.test.tsx
+index ae3f2b8..4af3b0f 100644
+--- a/app/products/[slug]/page.test.tsx
++++ b/app/products/[slug]/page.test.tsx
+@@ -93,4 +93,27 @@ describe("ProductPage", () => {
+       expect(container).not.toHaveTextContent(/\b7\b/)
+     },
+   )
++
++  it.each([
++    ["stan > 0", 7, false],
++    ["stan 0", 0, true],
++  ])(
++    "przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: %s jest wyłączony: %s",
++    async (_case, stock, disabled) => {
++      mockGetBySlug.mockResolvedValue({
++        slug: "desk",
++        name: "Biurko",
++        brand: null,
++        description: "Opis.",
++        isActive: true,
++        variants: [{ id: "v1", sku: "DESK", stock, price: toMoney("899.00") }],
++      })
++
++      await renderPage("desk")
++
++      const button = screen.getByRole("button", { name: "Dodaj do koszyka" })
++      if (disabled) expect(button).toBeDisabled()
++      else expect(button).toBeEnabled()
++    },
++  )
+ })
+diff --git a/app/products/[slug]/page.tsx b/app/products/[slug]/page.tsx
+index 226e8b9..4fe8516 100644
+--- a/app/products/[slug]/page.tsx
++++ b/app/products/[slug]/page.tsx
+@@ -1,3 +1,4 @@
++import { Button } from "@/components/ui/button"
+ import { getStartingVariant } from "@/features/products/starting-variant"
+ import { getBySlug } from "@/features/products/services/product.service"
+ import { t } from "@/i18n/translate"
+@@ -37,6 +38,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug:
+           )}
+         </p>
+       </div>
++      {/* Przycisk nie jest podłączony do żadnej akcji (D5): koszyk dodaje #29. */}
++      <Button
++        type="button"
++        size="lg"
++        className="mt-6 h-11 w-full sm:w-auto sm:px-8"
++        disabled={!inStock}
++      >
++        {t("products.detail.addToCart")}
++      </Button>
+     </div>
+   )
+ }
+diff --git a/i18n/pl/products/detail.json b/i18n/pl/products/detail.json
+index 9eb20c2..32fa5ac 100644
+--- a/i18n/pl/products/detail.json
++++ b/i18n/pl/products/detail.json
+@@ -4,6 +4,7 @@
+       "title": "Produkt nie istnieje",
+       "backToList": "Wróć do listy produktów"
+     },
++    "addToCart": "Dodaj do koszyka",
+     "availability": {
+       "inStock": "W magazynie",
+       "outOfStock": "Brak w magazynie"

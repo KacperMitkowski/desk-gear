@@ -1,0 +1,99 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/product-detail-repository.integration.test.ts
+◇ injected env (6) from .env.local,.env // tip: ⌘ override existing { override: true }
+
+ ✓ |unit| features/products/services/product.service.get-by-slug.test.ts (5 tests) 13ms
+   ✓ getBySlug (5)
+     ✓ zwraca produkt aktywny i z wariantem, który daje repozytorium 5ms
+     ✓ rzuca błąd not-found Next.js (404), gdy nie ma produktu o takim slugu 2ms
+     ✓ rzuca błąd not-found Next.js (404), gdy produkt jest nieaktywny 1ms
+     ✓ rzuca błąd not-found Next.js (404), gdy produkt nie ma wariantów 0ms
+     ✓ przepuszcza błąd repozytorium (np. wadliwe atrybuty wariantu), a nie zamienia go w not-found 1ms
+ ✓ |unit| features/products/repositories/product.repository.find-by-slug.test.ts (4 tests) 11ms
+   ✓ findBySlug (4)
+     ✓ zwraca slug, nazwę, markę, opis, aktywność, warianty (SKU, stan, cena jako Money) i zdjęcia produktu o danym slugu 5ms
+     ✓ zwraca też produkt nieaktywny i produkt bez wariantów (o widoczności decyduje serwis) 1ms
+     ✓ odrzuca, gdy `attributes` jednego z wariantów nie pasuje do variantAttributesSchema 2ms
+     ✓ zwraca null, gdy nie ma produktu o takim slugu 0ms
+ ❯ |integration| tests/integration/product-detail-repository.integration.test.ts (4 tests | 1 failed) 3417ms
+   ❯ product.repository.findBySlug (real DB + seed) (4)
+     ✓ zwraca dane seedowanego produktu z aktywnością i wariantami (SKU, stan, cena jako Money bez Decimala), a dla nieistniejącego slugu null  974ms
+     ✓ zwraca zdjęcia produktu: główne pierwsze, reszta wg position, także gdy główne ma wyższy position  562ms
+     ✓ zwraca też produkt nieaktywny i produkt bez wariantów  348ms
+     × rozwiązuje się dla każdego produktu z listy w zaseedowanej bazie, a odrzuca produkt z wariantem o wadliwych atrybutach 1479ms
+ ✓ |unit| app/products/[slug]/page.test.tsx (10 tests) 297ms
+   ✓ ProductPage (10)
+     ✓ pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu 187ms
+     ✓ nie pokazuje elementu marki dla produktu bez marki 16ms
+     ✓ pokazuje cenę wariantu startowego: najtańszego dostępnego, a nie najtańszego w ogóle 7ms
+     ✓ przy wariancie startowym ze stanem: stan > 0 pokazuje dostępność bez liczby sztuk 9ms
+     ✓ przy wariancie startowym ze stanem: stan 0 pokazuje dostępność bez liczby sztuk 10ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan > 0 jest wyłączony: 7 18ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan 0 jest wyłączony: 0 9ms
+     ✓ pokazuje galerię ze zdjęciami produktu: pierwsze duże i miniatury pod nim 23ms
+     ✓ dla produktu bez zdjęć pokazuje placeholder 10ms
+     ✓ odrzuca błąd serwisu zamiast go łapać, więc pokazuje się wspólny app/products/error.tsx 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| tests/integration/product-detail-repository.integration.test.ts > product.repository.findBySlug (real DB + seed) > rozwiązuje się dla każdego produktu z listy w zaseedowanej bazie, a odrzuca produkt z wariantem o wadliwych atrybutach
+ZodError: [
+  {
+    "code": "invalid_value",
+    "values": [
+      "60",
+      "65",
+      "75",
+      "TKL",
+      "Full"
+    ],
+    "path": [
+      "layout"
+    ],
+    "message": "Invalid option: expected one of \"60\"|\"65\"|\"75\"|\"TKL\"|\"Full\""
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "Brown",
+      "Blue",
+      "Red",
+      "Silent"
+    ],
+    "path": [
+      "switch"
+    ],
+    "message": "Invalid option: expected one of \"Brown\"|\"Blue\"|\"Red\"|\"Silent\""
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "color"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  }
+]
+ ❯ features/products/repositories/product.repository.ts:192:43
+    190|       stock: v.stockQuantity,
+    191|       price: toMoney(v.priceGross),
+    192|       attributes: variantAttributesSchema.parse(v.attributes),
+       |                                           ^
+    193|     })),
+    194|     images: product.images.map((i) => ({ path: i.path, alt: i.alt })),
+ ❯ findBySlug features/products/repositories/product.repository.ts:187:32
+ ❯ tests/integration/product-detail-repository.integration.test.ts:151:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { _zod: { def: [ { code: 'invalid_value', values: [ '60', '65', '75', 'TKL', 'Full' ], path: [ 'layout' ], message: 'Invalid option: expected one of "60"|"65"|"75"|"TKL"|"Full"' }, { code: 'invalid_value', values: [ 'Brown', 'Blue', 'Red', 'Silent' ], path: [ 'switch' ], message: 'Invalid option: expected one of "Brown"|"Blue"|"Red"|"Silent"' }, { expected: 'string', code: 'invalid_type', path: [ 'color' ], message: 'Invalid input: expected string, received undefined' } ], constr: 'Function<ZodError>', traits: { constructor: 'Function<Set>', has: 'Function<has>', add: 'Function<add>', delete: 'Function<delete>', difference: 'Function<difference>', clear: 'Function<clear>', entries: 'Function<entries>', forEach: 'Function<forEach>', intersection: 'Function<intersection>', isSubsetOf: 'Function<isSubsetOf>', isSupersetOf: 'Function<isSupersetOf>', isDisjointFrom: 'Function<isDisjointFrom>', size: 2, symmetricDifference: 'Function<symmetricDifference>', union: 'Function<union>', values: 'Function<values>', keys: 'Function<values>' }, deferred: [] }, issues: [ { code: 'invalid_value', values: [ '60', '65', '75', 'TKL', 'Full' ], path: [ 'layout' ], message: 'Invalid option: expected one of "60"|"65"|"75"|"TKL"|"Full"' }, { code: 'invalid_value', values: [ 'Brown', 'Blue', 'Red', 'Silent' ], path: [ 'switch' ], message: 'Invalid option: expected one of "Brown"|"Blue"|"Red"|"Silent"' }, { expected: 'string', code: 'invalid_type', path: [ 'color' ], message: 'Invalid input: expected string, received undefined' } ], format: 'Function<value>', flatten: 'Function<value>', addIssue: 'Function<value>', addIssues: 'Function<value>', isEmpty: false }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 22 passed (23)
+   Start at  11:17:43
+   Duration  5.15s (transform 772ms, setup 3.06s, import 1.86s, tests 3.74s, environment 8.83s)
+
+exit=1

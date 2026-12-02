@@ -1,0 +1,41 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/product-detail-repository.integration.test.ts
+◇ injected env (6) from .env.local,.env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+ ✓ |integration| tests/integration/product-detail-repository.integration.test.ts (3 tests) 1978ms
+   ✓ product.repository.findBySlug (real DB + seed) (3)
+     ✓ zwraca dane seedowanego produktu z aktywnością i wariantami (SKU, stan, cena jako Money bez Decimala), a dla nieistniejącego slugu null  1008ms
+     ✓ zwraca zdjęcia produktu: główne pierwsze, reszta wg position, także gdy główne ma wyższy position  544ms
+     ✓ zwraca też produkt nieaktywny i produkt bez wariantów  372ms
+ ✓ |unit| features/products/repositories/product.repository.find-by-slug.test.ts (3 tests) 11ms
+   ✓ findBySlug (3)
+     ✓ zwraca slug, nazwę, markę, opis, aktywność, warianty (SKU, stan, cena jako Money) i zdjęcia produktu o danym slugu 5ms
+     ✓ zwraca też produkt nieaktywny i produkt bez wariantów (o widoczności decyduje serwis) 2ms
+     ✓ zwraca null, gdy nie ma produktu o takim slugu 1ms
+ ✓ |unit| features/products/components/product-gallery.test.tsx (5 tests) 360ms
+   ✓ ProductGallery (5)
+     ✓ pokazuje pierwsze zdjęcie jako duże i miniaturę dla każdego zdjęcia w podanej kolejności 174ms
+     ✓ po kliknięciu miniatury zastępuje duże zdjęcie tym zdjęciem 59ms
+     ✓ miniatury są dostępne z klawiatury (Tab, Enter) i mają etykiety z tłumaczeń 109ms
+     ✓ przy jednym zdjęciu nie pokazuje miniatur 4ms
+     ✓ bez zdjęć pokazuje placeholder zdjęcia produktu 11ms
+ ✓ |unit| app/products/[slug]/page.test.tsx (9 tests) 303ms
+   ✓ ProductPage (9)
+     ✓ pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu 203ms
+     ✓ nie pokazuje elementu marki dla produktu bez marki 20ms
+     ✓ pokazuje cenę wariantu startowego: najtańszego dostępnego, a nie najtańszego w ogóle 7ms
+     ✓ przy wariancie startowym ze stanem: stan > 0 pokazuje dostępność bez liczby sztuk 7ms
+     ✓ przy wariancie startowym ze stanem: stan 0 pokazuje dostępność bez liczby sztuk 7ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan > 0 jest wyłączony: 7 16ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan 0 jest wyłączony: 0 9ms
+     ✓ pokazuje galerię ze zdjęciami produktu: pierwsze duże i miniatury pod nim 22ms
+     ✓ dla produktu bez zdjęć pokazuje placeholder 8ms
+
+ Test Files  4 passed (4)
+      Tests  20 passed (20)
+   Start at  11:07:24
+   Duration  5.24s (transform 706ms, setup 3.45s, import 1.89s, tests 2.65s, environment 8.82s)
+
+exit=0

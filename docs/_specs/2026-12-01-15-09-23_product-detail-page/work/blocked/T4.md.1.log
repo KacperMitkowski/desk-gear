@@ -1,0 +1,17 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/product-detail-repository.integration.test.ts
+◇ injected env (6) from .env.local,.env // tip: ⌘ override existing { override: true }
+
+ ✓ |integration| tests/integration/product-detail-repository.integration.test.ts (2 tests) 1196ms
+   ✓ product.repository.findBySlug (real DB + seed) (2)
+     ✓ zwraca dane seedowanego produktu z aktywnością i wariantami, a dla nieistniejącego slugu null  736ms
+     ✓ zwraca też produkt nieaktywny i produkt bez wariantów  404ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  10:51:27
+   Duration  2.56s (transform 163ms, setup 605ms, import 428ms, tests 1.20s, environment 0ms)
+
+exit=0

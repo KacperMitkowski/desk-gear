@@ -1,0 +1,32 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/product-detail-repository.integration.test.ts
+◇ injected env (6) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+ ✓ |unit| features/products/services/product.service.get-by-slug.test.ts (5 tests) 16ms
+   ✓ getBySlug (5)
+     ✓ zwraca produkt aktywny i z wariantem, który daje repozytorium 6ms
+     ✓ rzuca błąd not-found Next.js (404), gdy nie ma produktu o takim slugu 3ms
+     ✓ rzuca błąd not-found Next.js (404), gdy produkt jest nieaktywny 1ms
+     ✓ rzuca błąd not-found Next.js (404), gdy produkt nie ma wariantów 1ms
+     ✓ przepuszcza błąd repozytorium (np. wadliwe atrybuty wariantu), a nie zamienia go w not-found 1ms
+ ✓ |unit| features/products/repositories/product.repository.find-by-slug.test.ts (4 tests) 16ms
+   ✓ findBySlug (4)
+     ✓ zwraca slug, nazwę, markę, opis, aktywność, warianty (SKU, stan, cena jako Money) i zdjęcia produktu o danym slugu 7ms
+     ✓ zwraca też produkt nieaktywny i produkt bez wariantów (o widoczności decyduje serwis) 1ms
+     ✓ odrzuca, gdy `attributes` jednego z wariantów nie pasuje do variantAttributesSchema 2ms
+     ✓ zwraca null, gdy nie ma produktu o takim slugu 0ms
+ ✓ |integration| tests/integration/product-detail-repository.integration.test.ts (4 tests) 3962ms
+   ✓ product.repository.findBySlug (real DB + seed) (4)
+     ✓ zwraca dane seedowanego produktu z aktywnością i wariantami (SKU, stan, cena jako Money bez Decimala), a dla nieistniejącego slugu null  870ms
+     ✓ zwraca zdjęcia produktu: główne pierwsze, reszta wg position, także gdy główne ma wyższy position  430ms
+     ✓ zwraca też produkt nieaktywny i produkt bez wariantów  364ms
+     ✓ rozwiązuje się dla każdego produktu z listy w zaseedowanej bazie, a odrzuca produkt z wariantem o wadliwych atrybutach  2244ms
+
+ Test Files  3 passed (3)
+      Tests  13 passed (13)
+   Start at  11:19:19
+   Duration  5.53s (transform 509ms, setup 2.41s, import 1.15s, tests 3.99s, environment 5.76s)
+
+exit=0

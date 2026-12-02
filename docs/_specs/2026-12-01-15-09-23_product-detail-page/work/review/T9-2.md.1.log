@@ -1,0 +1,27 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/products/[slug]/page.test.tsx (14 tests) 610ms
+   ✓ ProductPage (10)
+     ✓ pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu  411ms
+     ✓ nie pokazuje elementu marki dla produktu bez marki 31ms
+     ✓ pokazuje cenę wariantu startowego: najtańszego dostępnego, a nie najtańszego w ogóle 14ms
+     ✓ przy wariancie startowym ze stanem: stan > 0 pokazuje dostępność bez liczby sztuk 15ms
+     ✓ przy wariancie startowym ze stanem: stan 0 pokazuje dostępność bez liczby sztuk 13ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan > 0 jest wyłączony: 7 31ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan 0 jest wyłączony: 0 19ms
+     ✓ pokazuje galerię ze zdjęciami produktu: pierwsze duże i miniatury pod nim 46ms
+     ✓ dla produktu bez zdjęć pokazuje placeholder 16ms
+     ✓ odrzuca błąd serwisu zamiast go łapać, więc pokazuje się wspólny app/products/error.tsx 3ms
+   ✓ generateMetadata (4)
+     ✓ czyta produkt przez getBySlug i podaje tytuł „{nazwa} | DeskGear” 1ms
+     ✓ dla opisu dłuższego niż 160 znaków podaje dokładnie pierwsze 160 znaków 2ms
+     ✓ dla opisu krótszego niż 160 znaków podaje cały opis 1ms
+     ✓ dla opisu równego 160 znakom podaje cały opis 0ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  11:23:11
+   Duration  7.68s (transform 511ms, setup 1.25s, import 1.33s, tests 610ms, environment 3.94s)
+
+exit=0

@@ -1,0 +1,41 @@
+
+> desk-gear@0.1.0 build
+> next build
+
+▲ Next.js 16.2.6 (Turbopack)
+- Environments: .env.local
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 6.1s
+  Running TypeScript ...
+  Finished TypeScript in 9.0s ...
+  Collecting page data using 10 workers ...
+  Generating static pages using 10 workers (0/7) ...
+  Generating static pages using 10 workers (1/7) 
+  Generating static pages using 10 workers (3/7) 
+  Generating static pages using 10 workers (5/7) 
+✓ Generating static pages using 10 workers (7/7) in 1279ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /api/auth/[...nextauth]
+├ ƒ /login
+├ ƒ /products
+├ ƒ /products/[slug]
+└ ƒ /register
+
+
+ƒ Proxy (Middleware)
+
+ƒ  (Dynamic)  server-rendered on demand
+
+
+Running 2 tests using 2 workers
+
+  ok 2 [chromium] › tests\e2e\product-detail.spec.ts:19:5 › nieistniejący slug daje status 404 i stronę produktu z linkiem do listy (1.3s)
+  ok 1 [chromium] › tests\e2e\product-detail.spec.ts:4:5 › kliknięcie produktu na liście otwiera jego stronę z nazwą jako h1, bez szkieletu listy (1.6s)
+
+  2 passed (6.7s)
+exit=0

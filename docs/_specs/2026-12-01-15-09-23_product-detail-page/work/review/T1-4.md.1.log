@@ -1,0 +1,9 @@
+[1A[2K[2m[WebServer] [22mError: An error occurred while loading instrumentation hook: Could not parse module '[project]/instrumentation.ts', file not found
+[2m[WebServer] [22m    at module evaluation [90m(C:\Users\Dell\Desktop\Projekty\desk-gear\[39m.next\dev\server\chunks\[project]_instrumentation_ts_0zq9-xz._.js:4:11[90m)[39m
+[2m[WebServer] [22m    at Object.<anonymous> [90m(C:\Users\Dell\Desktop\Projekty\desk-gear\[39m.next\dev\server\instrumentation.js:3:3[90m)[39m {
+[2m[WebServer] [22m  code: [32m'MODULE_UNPARSABLE'[39m
+[2m[WebServer] [22m}
+
+Error: Process from config.webServer was not able to start. Exit code: 1
+
+[1A[2Kexit=1

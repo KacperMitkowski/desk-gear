@@ -1,0 +1,19 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/products/[slug]/page.test.tsx (7 tests) 289ms
+   ✓ ProductPage (7)
+     ✓ pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu 224ms
+     ✓ nie pokazuje elementu marki dla produktu bez marki 18ms
+     ✓ pokazuje cenę wariantu startowego: najtańszego dostępnego, a nie najtańszego w ogóle 6ms
+     ✓ przy wariancie startowym ze stanem: stan > 0 pokazuje dostępność bez liczby sztuk 5ms
+     ✓ przy wariancie startowym ze stanem: stan 0 pokazuje dostępność bez liczby sztuk 6ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan > 0 jest wyłączony: 7 16ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan 0 jest wyłączony: 0 9ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  11:02:32
+   Duration  4.61s (transform 247ms, setup 815ms, import 652ms, tests 289ms, environment 2.52s)
+
+exit=0

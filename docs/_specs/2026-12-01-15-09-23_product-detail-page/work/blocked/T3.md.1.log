@@ -1,0 +1,51 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/products-repository.integration.test.ts
+◇ injected env (6) from .env.local,.env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+stdout | tests/integration/product-detail-repository.integration.test.ts
+◇ injected env (6) from .env.local,.env // tip: ⌘ enable debugging { debug: true }
+
+ ✓ |integration| tests/integration/product-detail-repository.integration.test.ts (1 test) 705ms
+   ✓ product.repository.findBySlug (real DB + seed) (1)
+     ✓ zwraca dane seedowanego produktu, a dla nieistniejącego slugu null  691ms
+ ✓ |integration| tests/integration/products-repository.integration.test.ts (8 tests) 2798ms
+   ✓ product.repository.findMany (real DB + seed) (7)
+     ✓ bez filtrów: max PAGE_SIZE pozycji, total = liczba aktywnych produktów z wariantem  873ms
+     ✓ po kategorii: total = liczba aktywnych produktów w tej kategorii 122ms
+     ✓ wiele kategorii i marek: wartości w filtrze łączy LUB, filtry między sobą ORAZ 221ms
+     ✓ przedział cen: total zgodny z liczbą produktów mających wariant w przedziale  1109ms
+     ✓ paginacja: strona 2 rozłączna ze stroną 1, total identyczny 155ms
+     ✓ sortowanie price-asc: priceFrom rosnąco w obrębie strony 185ms
+     ✓ pusty wynik: nieistniejąca kategoria → items=[] total=0 81ms
+   ✓ product.repository.getFilterOptions (real DB + seed) (1)
+     ✓ zwraca kategorie-liście z produktami oraz listę marek 36ms
+ ✓ |unit| features/products/repositories/product.repository.find-by-slug.test.ts (3 tests) 14ms
+   ✓ findBySlug (3)
+     ✓ zwraca slug, nazwę, markę i opis produktu o danym slugu 5ms
+     ✓ zwraca null, gdy nie ma produktu o takim slugu 1ms
+     ✓ szuka tylko wśród produktów widocznych na liście: aktywnych i z wariantem 4ms
+ ✓ |unit| features/products/services/product.service.get-by-slug.test.ts (2 tests) 12ms
+   ✓ getBySlug (2)
+     ✓ zwraca produkt, który daje repozytorium 5ms
+     ✓ rzuca błąd not-found Next.js (404), gdy repozytorium nie znajduje produktu 2ms
+ ✓ |unit| features/products/repositories/product.repository.test.ts (1 test) 13ms
+   ✓ findMany: produkty bez wariantów (1)
+     ✓ są pomijane na liście i w liczniku także bez filtrów 9ms
+ ✓ |unit| app/products/[slug]/page.test.tsx (2 tests) 246ms
+   ✓ ProductPage (2)
+     ✓ pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu 223ms
+     ✓ nie pokazuje elementu marki dla produktu bez marki 19ms
+ ✓ |unit| features/products/services/product.service.test.ts (3 tests) 11ms
+   ✓ listProducts (3)
+     ✓ liczy pageCount z total i rozmiaru strony (12) 4ms
+     ✓ zwraca pageCount = 1 dla pustego wyniku (Math.max) 1ms
+     ✓ przekazuje filtry do repozytorium bez modyfikacji i forwarduje items 2ms
+
+ Test Files  7 passed (7)
+      Tests  20 passed (20)
+   Start at  10:46:28
+   Duration  5.17s (transform 697ms, setup 6.31s, import 2.09s, tests 3.80s, environment 16.59s)
+
+exit=0
