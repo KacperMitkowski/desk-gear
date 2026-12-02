@@ -1599,7 +1599,7 @@ model PasswordResetToken {
    - sukces → `{ redirectTo: "/login" }` (bez auto-loginu); w jednej transakcji: nowy hash hasła (bcryptjs, 12 rund), `usedAt` tokenu = teraz, pozostałe tokeny usera usunięte
    - błąd walidacji → `fieldErrors` per pole (`token`, `password`, `confirmPassword`)
    - nieznany, wygasły lub zużyty token → błąd biznesowy `INVALID_RESET_TOKEN` („Link jest nieprawidłowy lub wygasł. Poproś o nowy link.”), ten sam bez względu na przyczynę; hasło bez zmian
-5. Po sukcesie: opcjonalnie auto-signIn przez `signIn('credentials', ...)` (faza 2)
+5. Po sukcesie formularz pokazuje toast i przechodzi na `/login`; automatyczne logowanie po resecie jest poza zakresem
 
 **Token security**:
 

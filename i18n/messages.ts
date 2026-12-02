@@ -12,7 +12,8 @@ import terms from "./pl/common/terms.json"
 import productsDetail from "./pl/products/detail.json"
 import productsList from "./pl/products/list.json"
 
-// Namespace `auth` zbiera klucze logowania, rejestracji i resetu hasła (rozłączne podobiekty: login.*, register.*, forgotPassword.*).
+// Namespace `auth` zbiera klucze logowania, rejestracji i resetu hasła (rozłączne podobiekty: login.*, register.*, forgotPassword.*, resetPassword.*, resetEmail.*;
+// wspólne komunikaty hasła z rejestracji i resetu leżą w errors.* z login.json).
 const auth = { ...authLogin, ...authRegister, ...authPasswordReset }
 
 // Namespace `products` — klucze listy (PLP, `list.*`) i strony produktu (PDP, `detail.*`); pliki trzymają już zagnieżdżenie.
