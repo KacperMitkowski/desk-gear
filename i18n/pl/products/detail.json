@@ -3,6 +3,10 @@
     "notFound": {
       "title": "Produkt nie istnieje",
       "backToList": "Wróć do listy produktów"
+    },
+    "availability": {
+      "inStock": "W magazynie",
+      "outOfStock": "Brak w magazynie"
     }
   }
 }

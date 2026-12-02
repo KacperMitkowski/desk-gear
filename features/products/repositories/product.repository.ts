@@ -139,14 +139,14 @@ export async function getFilterOptions(): Promise<{
   }
 }
 
-// DTO strony produktu (PDP): slug, nazwa, marka, opis, aktywność i warianty.
+// DTO strony produktu (PDP): slug, nazwa, marka, opis, aktywność i warianty (SKU, stan, cena jako Money).
 export type ProductDetail = {
   slug: string
   name: string
   brand: string | null
   description: string
   isActive: boolean
-  variants: { id: string; sku: string }[]
+  variants: { id: string; sku: string; stock: number; price: Money }[]
 }
 
 // Produkt o danym slugu albo null, gdy takiego slugu nie ma. Zwraca też produkt nieaktywny i bez
@@ -154,7 +154,9 @@ export type ProductDetail = {
 export async function findBySlug(slug: string): Promise<ProductDetail | null> {
   const product = await prisma.product.findFirst({
     where: { slug },
-    include: { variants: { select: { id: true, sku: true } } },
+    include: {
+      variants: { select: { id: true, sku: true, stockQuantity: true, priceGross: true } },
+    },
   })
   if (!product) return null
 
@@ -164,6 +166,12 @@ export async function findBySlug(slug: string): Promise<ProductDetail | null> {
     brand: product.brand,
     description: product.description,
     isActive: product.isActive,
-    variants: product.variants,
+    // Decimal → Money tutaj: surowy Decimal nie może trafić do warstwy UI.
+    variants: product.variants.map((v) => ({
+      id: v.id,
+      sku: v.sku,
+      stock: v.stockQuantity,
+      price: toMoney(v.priceGross),
+    })),
   }
 }

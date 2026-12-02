@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 vi.mock("@/features/products/services/product.service", () => ({ getBySlug: vi.fn() }))
 
 import * as productService from "@/features/products/services/product.service"
+import { toMoney } from "@/lib/money/types"
 import ProductPage from "./page"
 
 const mockGetBySlug = vi.mocked(productService.getBySlug)
@@ -21,6 +22,8 @@ describe("ProductPage", () => {
       name: "MX Keys",
       brand: "Logitech",
       description: "Klawiatura bezprzewodowa.",
+      isActive: true,
+      variants: [{ id: "v1", sku: "MX-KEYS", stock: 5, price: toMoney("249.00") }],
     })
 
     await renderPage("mx-keys")
@@ -37,11 +40,57 @@ describe("ProductPage", () => {
       name: "Kabel USB",
       brand: null,
       description: "Kabel do ładowania.",
+      isActive: true,
+      variants: [{ id: "v2", sku: "CABLE-1M", stock: 5, price: toMoney("19.00") }],
     })
 
     const { container } = await renderPage("cable")
 
     expect(screen.getByRole("heading", { level: 1, name: "Kabel USB" })).toBeInTheDocument()
-    expect(container).toHaveTextContent(/^Kabel USBKabel do ładowania\.$/)
+    expect(screen.getByRole("heading", { level: 1 }).previousElementSibling).toBeNull()
+    expect(container).toHaveTextContent("Kabel do ładowania.")
   })
+
+  it("pokazuje cenę wariantu startowego: najtańszego dostępnego, a nie najtańszego w ogóle", async () => {
+    mockGetBySlug.mockResolvedValue({
+      slug: "chair",
+      name: "Krzesło",
+      brand: null,
+      description: "Opis.",
+      isActive: true,
+      variants: [
+        { id: "v1", sku: "A", stock: 0, price: toMoney("50.00") },
+        { id: "v2", sku: "B", stock: 3, price: toMoney("120.00") },
+        { id: "v3", sku: "C", stock: 1, price: toMoney("200.00") },
+      ],
+    })
+
+    await renderPage("chair")
+
+    expect(screen.getByText(/120,00\s*zł/)).toBeInTheDocument()
+    expect(screen.queryByText(/50,00\s*zł/)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ["stan > 0", 7, "W magazynie", "Brak w magazynie"],
+    ["stan 0", 0, "Brak w magazynie", "W magazynie"],
+  ])(
+    "przy wariancie startowym ze stanem: %s pokazuje dostępność bez liczby sztuk",
+    async (_case, stock, shown, hidden) => {
+      mockGetBySlug.mockResolvedValue({
+        slug: "desk",
+        name: "Biurko",
+        brand: null,
+        description: "Opis.",
+        isActive: true,
+        variants: [{ id: "v1", sku: "DESK", stock, price: toMoney("899.00") }],
+      })
+
+      const { container } = await renderPage("desk")
+
+      expect(screen.getByText(shown)).toBeInTheDocument()
+      expect(screen.queryByText(hidden)).not.toBeInTheDocument()
+      expect(container).not.toHaveTextContent(/\b7\b/)
+    },
+  )
 })
