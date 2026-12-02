@@ -1,4 +1,5 @@
 import authLogin from "./pl/auth/login.json"
+import authPasswordReset from "./pl/auth/password-reset.json"
 import authRegister from "./pl/auth/register.json"
 import errors from "./pl/common/errors.json"
 import forms from "./pl/common/forms.json"
@@ -11,8 +12,8 @@ import terms from "./pl/common/terms.json"
 import productsDetail from "./pl/products/detail.json"
 import productsList from "./pl/products/list.json"
 
-// Namespace `auth` zbiera klucze logowania i rejestracji (rozłączne podobiekty: login.*, register.*).
-const auth = { ...authLogin, ...authRegister }
+// Namespace `auth` zbiera klucze logowania, rejestracji i resetu hasła (rozłączne podobiekty: login.*, register.*, forgotPassword.*).
+const auth = { ...authLogin, ...authRegister, ...authPasswordReset }
 
 // Namespace `products` — klucze listy (PLP, `list.*`) i strony produktu (PDP, `detail.*`); pliki trzymają już zagnieżdżenie.
 const products = { ...productsList, ...productsDetail }

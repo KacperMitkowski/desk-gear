@@ -13,7 +13,12 @@ import { ROUTES } from "@/lib/routes"
 export function AuthHeader() {
   const pathname = usePathname()
   const isRegister = pathname?.startsWith(ROUTES.REGISTER) ?? false
-  const subtitle = isRegister ? t("auth.register.subtitle") : t("auth.login.subtitle")
+  const isForgotPassword = pathname?.startsWith(ROUTES.FORGOT_PASSWORD) ?? false
+  const subtitle = isForgotPassword
+    ? t("auth.forgotPassword.subtitle")
+    : isRegister
+      ? t("auth.register.subtitle")
+      : t("auth.login.subtitle")
 
   return (
     <div className="mb-8 text-center">
