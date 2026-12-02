@@ -3,6 +3,8 @@
 import { AuthError } from "next-auth"
 
 import {
+  ForgotPasswordFormValues,
+  forgotPasswordSchema,
   LoginFormValues,
   loginSchema,
   RegisterFormValues,
@@ -62,4 +64,15 @@ export async function registerAction(
 // NEXT_REDIRECT obsługiwany przez Next — bez ActionResult, bo to czysta nawigacja.
 export async function logoutAction() {
   await signOut({ redirectTo: ROUTES.LOGIN })
+}
+
+// Prośba o reset hasła. Dla każdego poprawnego emaila zwraca sukces — niezależnie od tego, czy konto
+// istnieje — żeby odpowiedź nie ujawniała istnienia konta (ARCHITECTURE.md §7.6).
+export async function requestPasswordResetAction(
+  input: ForgotPasswordFormValues,
+): Promise<ActionResult<null>> {
+  return toActionResult(async () => {
+    forgotPasswordSchema.parse(input)
+    return null
+  })
 }

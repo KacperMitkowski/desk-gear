@@ -1,0 +1,272 @@
+diff --git a/app/(auth)/forgot-password/page.tsx b/app/(auth)/forgot-password/page.tsx
+new file mode 100644
+index 0000000..641fa26
+--- /dev/null
++++ b/app/(auth)/forgot-password/page.tsx
+@@ -0,0 +1,12 @@
++import { redirect } from "next/navigation"
++
++import { ForgotPasswordForm } from "@/features/auth/components/forgot-password-form"
++import { auth } from "@/lib/auth/auth"
++import { ROUTES } from "@/lib/routes"
++
++export default async function ForgotPasswordPage() {
++  const session = await auth()
++  if (session?.user) redirect(ROUTES.HOME)
++
++  return <ForgotPasswordForm />
++}
+diff --git a/features/auth/actions.ts b/features/auth/actions.ts
+index 9039594..5dd7c7a 100644
+--- a/features/auth/actions.ts
++++ b/features/auth/actions.ts
+@@ -3,6 +3,8 @@
+ import { AuthError } from "next-auth"
+ 
+ import {
++  ForgotPasswordFormValues,
++  forgotPasswordSchema,
+   LoginFormValues,
+   loginSchema,
+   RegisterFormValues,
+@@ -63,3 +65,14 @@ export async function registerAction(
+ export async function logoutAction() {
+   await signOut({ redirectTo: ROUTES.LOGIN })
+ }
++
++// Prośba o reset hasła. Dla każdego poprawnego emaila zwraca sukces — niezależnie od tego, czy konto
++// istnieje — żeby odpowiedź nie ujawniała istnienia konta (ARCHITECTURE.md §7.6).
++export async function requestPasswordResetAction(
++  input: ForgotPasswordFormValues,
++): Promise<ActionResult<null>> {
++  return toActionResult(async () => {
++    forgotPasswordSchema.parse(input)
++    return null
++  })
++}
+diff --git a/features/auth/components/forgot-password-form.tsx b/features/auth/components/forgot-password-form.tsx
+new file mode 100644
+index 0000000..e66633c
+--- /dev/null
++++ b/features/auth/components/forgot-password-form.tsx
+@@ -0,0 +1,90 @@
++"use client"
++
++import { zodResolver } from "@hookform/resolvers/zod"
++import { Mail } from "lucide-react"
++import Link from "next/link"
++import { useState } from "react"
++import { FormProvider, useForm } from "react-hook-form"
++import { toast } from "sonner"
++
++import { FormSubmitButton } from "@/components/form/form-submit-button"
++import { FormTextInput } from "@/components/form/form-text-input"
++import { requestPasswordResetAction } from "@/features/auth/actions"
++import { AuthSwitchLink } from "@/features/auth/components/auth-switch-link"
++import { forgotPasswordSchema, type ForgotPasswordFormValues } from "@/features/auth/schemas"
++import { t } from "@/i18n/translate"
++import { ROUTES } from "@/lib/routes"
++
++export function ForgotPasswordForm() {
++  // Po udanym wysłaniu formularz znika, a karta pokazuje potwierdzenie z wpisanym adresem.
++  const [sentEmail, setSentEmail] = useState<string | null>(null)
++  const form = useForm<ForgotPasswordFormValues>({
++    resolver: zodResolver(forgotPasswordSchema),
++    mode: "onSubmit",
++    defaultValues: { email: "" },
++  })
++
++  async function onSubmit(values: ForgotPasswordFormValues) {
++    const result = await requestPasswordResetAction(values)
++
++    if (result.status === "success") {
++      setSentEmail(values.email)
++      return
++    }
++
++    const { error } = result
++    if (error.type === "validation") {
++      for (const fieldError of error.fieldErrors ?? []) {
++        const path = String(fieldError.path[0]) as keyof ForgotPasswordFormValues
++        form.setError(path, { message: fieldError.message })
++      }
++      return
++    }
++
++    toast.error(t(error.message), {
++      description: error.traceId ? `ID błędu: ${error.traceId}` : undefined,
++    })
++  }
++
++  if (sentEmail !== null) {
++    return (
++      <div className="flex flex-col gap-5">
++        <p role="status" className="text-sm">
++          {t("auth.forgotPassword.sent", { email: sentEmail })}
++        </p>
++        <p className="text-center text-sm">
++          <Link href={ROUTES.LOGIN} className="text-primary underline underline-offset-4">
++            {t("auth.forgotPassword.backToLogin")}
++          </Link>
++        </p>
++      </div>
++    )
++  }
++
++  return (
++    <div className="flex flex-col gap-5">
++      <FormProvider {...form}>
++        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-6">
++          <FormTextInput<ForgotPasswordFormValues>
++            name="email"
++            type="email"
++            label={t("auth.forgotPassword.email")}
++            placeholder={t("auth.forgotPassword.emailPlaceholder")}
++            autoComplete="email"
++            errorMessages={{
++              invalid_format: t("auth.errors.email"),
++              invalid_type: t("auth.errors.emailRequired"),
++            }}
++          />
++          <FormSubmitButton
++            label={t("auth.forgotPassword.submit")}
++            submittingLabel={t("auth.forgotPassword.submitting")}
++            icon={<Mail />}
++          />
++        </form>
++      </FormProvider>
++
++      <AuthSwitchLink />
++    </div>
++  )
++}
+diff --git a/features/auth/components/login-form.tsx b/features/auth/components/login-form.tsx
+index a57aed8..2cbc0b5 100644
+--- a/features/auth/components/login-form.tsx
++++ b/features/auth/components/login-form.tsx
+@@ -15,6 +15,7 @@ import { AuthSwitchLink } from "@/features/auth/components/auth-switch-link"
+ import { OAuthButtons } from "@/features/auth/components/oauth-buttons"
+ import { loginSchema, type LoginFormValues } from "@/features/auth/schemas"
+ import { t } from "@/i18n/translate"
++import { ROUTES } from "@/lib/routes"
+ 
+ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
+   const router = useRouter()
+@@ -76,7 +77,10 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
+             placeholder={t("auth.login.passwordPlaceholder")}
+             autoComplete="current-password"
+             labelAction={
+-              <Link href="/forgot-password" className="text-sm text-primary underline-offset-4">
++              <Link
++                href={ROUTES.FORGOT_PASSWORD}
++                className="text-sm text-primary underline-offset-4"
++              >
+                 {t("auth.login.forgotPassword")}
+               </Link>
+             }
+diff --git a/features/auth/schemas.ts b/features/auth/schemas.ts
+index 45791fb..a7632b1 100644
+--- a/features/auth/schemas.ts
++++ b/features/auth/schemas.ts
+@@ -26,3 +26,9 @@ export const registerSchema = z
+   })
+ 
+ export type RegisterFormValues = z.infer<typeof registerSchema>
++
++export const forgotPasswordSchema = z.object({
++  email: z.email(),
++})
++
++export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>
+diff --git a/i18n/pl/auth/password-reset.json b/i18n/pl/auth/password-reset.json
+index 9c77702..5940b37 100644
+--- a/i18n/pl/auth/password-reset.json
++++ b/i18n/pl/auth/password-reset.json
+@@ -1,6 +1,11 @@
+ {
+   "forgotPassword": {
+     "subtitle": "Nie pamiętasz hasła? Wyślemy Ci link do zmiany",
+-    "backToLogin": "Wróć do logowania"
++    "backToLogin": "Wróć do logowania",
++    "email": "Adres email",
++    "emailPlaceholder": "Wprowadź adres email",
++    "submit": "Wyślij link",
++    "submitting": "Wysyłanie…",
++    "sent": "Sprawdź skrzynkę. Jeśli konto z adresem {email} istnieje, wysłaliśmy link do zmiany hasła. Link jest ważny 60 minut."
+   }
+ }
+diff --git a/tests/e2e/password-reset.spec.ts b/tests/e2e/password-reset.spec.ts
+new file mode 100644
+index 0000000..70eda83
+--- /dev/null
++++ b/tests/e2e/password-reset.spec.ts
+@@ -0,0 +1,69 @@
++import { expect, test } from "@playwright/test"
++
++// Dane admina z seeda (prisma/seed.ts). Prereq: `npm run db:seed`.
++const ADMIN_EMAIL = process.env.ADMIN_SEED_EMAIL ?? "admin@desk-gear.local"
++const ADMIN_PASSWORD = process.env.ADMIN_SEED_PASSWORD ?? "ChangeMe1234!"
++
++test("link „Przypomnij hasło” z /login prowadzi na /forgot-password", async ({ page }) => {
++  await page.goto("/login")
++
++  await page.getByRole("link", { name: "Przypomnij hasło" }).click()
++
++  await expect(page).toHaveURL(/\/forgot-password$/)
++})
++
++test("/forgot-password: layout auth bez zakładek, pole email i przycisk", async ({ page }) => {
++  await page.goto("/forgot-password")
++
++  await expect(page.getByText("Nie pamiętasz hasła? Wyślemy Ci link do zmiany")).toBeVisible()
++  await expect(page.getByLabel("Adres email")).toBeVisible()
++  await expect(page.getByRole("button", { name: "Wyślij link" })).toBeVisible()
++  await expect(page.getByRole("link", { name: "Wróć do logowania" })).toHaveAttribute(
++    "href",
++    "/login",
++  )
++  await expect(page.getByRole("link", { name: "Utwórz konto" })).toHaveCount(0)
++})
++
++test("niepoprawny email → błąd walidacji przy polu, bez potwierdzenia", async ({ page }) => {
++  await page.goto("/forgot-password")
++
++  await page.getByLabel("Adres email").fill("to-nie-jest-email")
++  await page.getByRole("button", { name: "Wyślij link" }).click()
++
++  await expect(page.getByText("Nieprawidłowy adres email")).toBeVisible()
++  await expect(page.getByText("Sprawdź skrzynkę.")).toHaveCount(0)
++})
++
++test("poprawny email nieistniejącego konta → komunikat „Sprawdź skrzynkę” i link powrotu", async ({
++  page,
++}) => {
++  const email = `brak-konta-${Date.now()}@desk-gear.local`
++  await page.goto("/forgot-password")
++
++  await page.getByLabel("Adres email").fill(email)
++  await page.getByRole("button", { name: "Wyślij link" }).click()
++
++  await expect(
++    page.getByText(
++      `Sprawdź skrzynkę. Jeśli konto z adresem ${email} istnieje, wysłaliśmy link do zmiany hasła. Link jest ważny 60 minut.`,
++    ),
++  ).toBeVisible()
++  await expect(page.getByLabel("Adres email")).toHaveCount(0)
++  await expect(page.getByRole("link", { name: "Wróć do logowania" })).toHaveAttribute(
++    "href",
++    "/login",
++  )
++})
++
++test("zalogowany użytkownik na /forgot-password trafia na /", async ({ page }) => {
++  await page.goto("/login")
++  await page.getByLabel("Adres email").fill(ADMIN_EMAIL)
++  await page.getByLabel("Hasło", { exact: true }).fill(ADMIN_PASSWORD)
++  await page.getByRole("button", { name: "Zaloguj się" }).click()
++  await expect(page.getByRole("button", { name: "Menu użytkownika" })).toBeVisible()
++
++  await page.goto("/forgot-password")
++
++  await expect(page).toHaveURL(/\/$/)
++})

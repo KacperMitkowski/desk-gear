@@ -1,0 +1,107 @@
+
+Running 5 tests using 5 workers
+
+[1A[2K[1/5] [chromium] › tests\e2e\password-reset.spec.ts:7:5 › link „Przypomnij hasło” z /login prowadzi na /forgot-password
+[1A[2K[2/5] [chromium] › tests\e2e\password-reset.spec.ts:38:5 › poprawny email nieistniejącego konta → komunikat „Sprawdź skrzynkę” i link powrotu
+[1A[2K[3/5] [chromium] › tests\e2e\password-reset.spec.ts:15:5 › /forgot-password: layout auth bez zakładek, pole email i przycisk
+[1A[2K[4/5] [chromium] › tests\e2e\password-reset.spec.ts:28:5 › niepoprawny email → błąd walidacji przy polu, bez potwierdzenia
+[1A[2K[5/5] [chromium] › tests\e2e\password-reset.spec.ts:59:5 › zalogowany użytkownik na /forgot-password trafia na /
+[1A[2K  1) [chromium] › tests\e2e\password-reset.spec.ts:15:5 › /forgot-password: layout auth bez zakładek, pole email i przycisk 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByText('Nie pamiętasz hasła? Wyślemy Ci link do zmiany')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 5000ms[22m
+    [2m  - waiting for getByText('Nie pamiętasz hasła? Wyślemy Ci link do zmiany')[22m
+
+
+      16 |   await page.goto("/forgot-password")
+      17 |
+    > 18 |   await expect(page.getByText("Nie pamiętasz hasła? Wyślemy Ci link do zmiany")).toBeVisible()
+         |                                                                                  ^
+      19 |   await expect(page.getByLabel("Adres email")).toBeVisible()
+      20 |   await expect(page.getByRole("button", { name: "Wyślij link" })).toBeVisible()
+      21 |   await expect(page.getByRole("link", { name: "Wróć do logowania" })).toHaveAttribute(
+        at C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\password-reset.spec.ts:18:82
+
+    Error Context: test-results\password-reset--forgot-pas-17921-ładek-pole-email-i-przycisk-chromium\error-context.md
+
+
+[1A[2K  2) [chromium] › tests\e2e\password-reset.spec.ts:59:5 › zalogowany użytkownik na /forgot-password trafia na / 
+
+    Error: [2mexpect([22m[31mpage[39m[2m).[22mtoHaveURL[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Expected pattern: [32m/\/$/[39m
+    Received string:  [31m"http://localhost:3000/forgot-password"[39m
+    Timeout: 5000ms
+
+    Call log:
+    [2m  - Expect "toHaveURL" with timeout 5000ms[22m
+    [2m    14 × unexpected value "http://localhost:3000/forgot-password"[22m
+
+
+      66 |   await page.goto("/forgot-password")
+      67 |
+    > 68 |   await expect(page).toHaveURL(/\/$/)
+         |                      ^
+      69 | })
+      70 |
+        at C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\password-reset.spec.ts:68:22
+
+    Error Context: test-results\password-reset-zalogowany--bcd8b--forgot-password-trafia-na--chromium\error-context.md
+
+
+[1A[2K  3) [chromium] › tests\e2e\password-reset.spec.ts:38:5 › poprawny email nieistniejącego konta → komunikat „Sprawdź skrzynkę” i link powrotu 
+
+    [31mTest timeout of 30000ms exceeded.[39m
+
+    Error: locator.fill: Test timeout of 30000ms exceeded.
+    Call log:
+    [2m  - waiting for getByLabel('Adres email')[22m
+
+
+      42 |   await page.goto("/forgot-password")
+      43 |
+    > 44 |   await page.getByLabel("Adres email").fill(email)
+         |                                        ^
+      45 |   await page.getByRole("button", { name: "Wyślij link" }).click()
+      46 |
+      47 |   await expect(
+        at C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\password-reset.spec.ts:44:40
+
+    Error Context: test-results\password-reset-poprawny-em-99766-dź-skrzynkę”-i-link-powrotu-chromium\error-context.md
+
+
+[1A[2K  4) [chromium] › tests\e2e\password-reset.spec.ts:28:5 › niepoprawny email → błąd walidacji przy polu, bez potwierdzenia 
+
+    [31mTest timeout of 30000ms exceeded.[39m
+
+    Error: locator.fill: Test timeout of 30000ms exceeded.
+    Call log:
+    [2m  - waiting for getByLabel('Adres email')[22m
+
+
+      29 |   await page.goto("/forgot-password")
+      30 |
+    > 31 |   await page.getByLabel("Adres email").fill("to-nie-jest-email")
+         |                                        ^
+      32 |   await page.getByRole("button", { name: "Wyślij link" }).click()
+      33 |
+      34 |   await expect(page.getByText("Nieprawidłowy adres email")).toBeVisible()
+        at C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\password-reset.spec.ts:31:40
+
+    Error Context: test-results\password-reset-niepoprawny-4a814-przy-polu-bez-potwierdzenia-chromium\error-context.md
+
+
+[1A[2K  4 failed
+    [chromium] › tests\e2e\password-reset.spec.ts:15:5 › /forgot-password: layout auth bez zakładek, pole email i przycisk 
+    [chromium] › tests\e2e\password-reset.spec.ts:28:5 › niepoprawny email → błąd walidacji przy polu, bez potwierdzenia 
+    [chromium] › tests\e2e\password-reset.spec.ts:38:5 › poprawny email nieistniejącego konta → komunikat „Sprawdź skrzynkę” i link powrotu 
+    [chromium] › tests\e2e\password-reset.spec.ts:59:5 › zalogowany użytkownik na /forgot-password trafia na / 
+  1 passed (37.1s)
+exit=1
