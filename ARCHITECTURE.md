@@ -2887,7 +2887,7 @@ Validacja przez `zod` na starcie aplikacji (`env.ts` z `@t3-oss/env-nextjs`).
 
 - [x] Schema `resetPasswordSchema` (token + nowe hasło)
 - [x] Server Action `resetPasswordAction`
-- [ ] Strona `/reset-password?token=...`
+- [x] Strona `/reset-password?token=...`
 - [x] Integration test: expired token, used token, valid token
 - **DoD**: można zresetować hasło end-to-end
 

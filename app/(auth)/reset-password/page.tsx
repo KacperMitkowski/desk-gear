@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { AuthSwitchLink } from "@/features/auth/components/auth-switch-link"
+import { ResetPasswordForm } from "@/features/auth/components/reset-password-form"
 import { isResetTokenValid } from "@/features/auth/services/reset-password.service"
 import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
@@ -20,9 +21,7 @@ export default async function ResetPasswordPage({
   if (session?.user) redirect(ROUTES.HOME)
 
   // Brak tokenu, nieznany, wygasły i zużyty wyglądają tak samo — jeden ekran bez rozróżnienia przyczyny.
-  const valid = token ? await isResetTokenValid(token) : false
-
-  if (!valid) {
+  if (!token || !(await isResetTokenValid(token))) {
     return (
       <div className="flex flex-col gap-6">
         <p role="alert" className="text-center text-sm">
@@ -36,6 +35,5 @@ export default async function ResetPasswordPage({
     )
   }
 
-  // Formularz nowego hasła dochodzi w kolejnym zadaniu.
-  return null
+  return <ResetPasswordForm token={token} />
 }
