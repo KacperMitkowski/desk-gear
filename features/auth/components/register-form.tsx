@@ -16,6 +16,7 @@ import { AuthSwitchLink } from "@/features/auth/components/auth-switch-link"
 import { OAuthButtons } from "@/features/auth/components/oauth-buttons"
 import { registerSchema, type RegisterFormValues } from "@/features/auth/schemas"
 import { t } from "@/i18n/translate"
+import { ROUTES } from "@/lib/routes"
 
 export function RegisterForm() {
   const router = useRouter()
@@ -95,7 +96,7 @@ export function RegisterForm() {
               <>
                 {t("auth.register.acceptTerms")}{" "}
                 <Link
-                  href="/terms"
+                  href={ROUTES.TERMS}
                   className="text-primary underline underline-offset-4 hover:text-primary/80"
                 >
                   {t("auth.register.acceptTermsLink")}

@@ -1,0 +1,39 @@
+{
+  "metaTitle": "Regulamin | DeskGear",
+  "title": "Regulamin sklepu DeskGear",
+  "effectiveDate": "Obowiązuje od 1 grudnia 2026 r.",
+  "sections": {
+    "general": {
+      "title": "1. Postanowienia ogólne",
+      "body": "Regulamin określa zasady korzystania ze sklepu internetowego DeskGear, w tym zakładania konta, składania zamówień, płatności, dostawy, odstąpienia od umowy oraz reklamacji. Korzystanie ze sklepu oznacza akceptację regulaminu."
+    },
+    "account": {
+      "title": "2. Konto użytkownika",
+      "body": "Założenie konta jest bezpłatne i wymaga podania adresu email, ustawienia hasła oraz akceptacji regulaminu. Użytkownik odpowiada za zachowanie poufności hasła. Konto można usunąć w każdej chwili, kontaktując się z obsługą sklepu."
+    },
+    "orders": {
+      "title": "3. Zamówienia",
+      "body": "Zamówienia można składać przez całą dobę. Złożenie zamówienia jest ofertą zawarcia umowy sprzedaży, a umowa zostaje zawarta z chwilą potwierdzenia przyjęcia zamówienia przez sklep wiadomością email."
+    },
+    "payments": {
+      "title": "4. Ceny i płatności",
+      "body": "Ceny podane w sklepie są cenami brutto w złotych polskich i zawierają podatek VAT. Koszt dostawy jest widoczny przed złożeniem zamówienia. Zamówienie jest realizowane po zaksięgowaniu płatności."
+    },
+    "delivery": {
+      "title": "5. Dostawa",
+      "body": "Sklep wysyła produkty na terenie Polski. Czas realizacji zamówienia jest podany na stronie produktu i liczony w dniach roboczych od zaksięgowania płatności."
+    },
+    "withdrawal": {
+      "title": "6. Odstąpienie od umowy",
+      "body": "Konsument może odstąpić od umowy bez podania przyczyny w terminie 14 dni od otrzymania produktu, składając oświadczenie drogą elektroniczną. Sklep zwraca płatność, w tym koszt najtańszej oferowanej dostawy, w terminie 14 dni od otrzymania oświadczenia."
+    },
+    "complaints": {
+      "title": "7. Reklamacje",
+      "body": "Sklep odpowiada za zgodność produktu z umową. Reklamację można złożyć drogą elektroniczną, opisując wadę i oczekiwany sposób jej usunięcia. Sklep odpowiada na reklamację w terminie 14 dni."
+    },
+    "final": {
+      "title": "8. Postanowienia końcowe",
+      "body": "Sklep może zmienić regulamin z ważnych przyczyn, informując o tym użytkowników z wyprzedzeniem. Do zamówień złożonych przed zmianą stosuje się regulamin obowiązujący w chwili ich złożenia. W sprawach nieuregulowanych stosuje się przepisy prawa polskiego."
+    }
+  }
+}
