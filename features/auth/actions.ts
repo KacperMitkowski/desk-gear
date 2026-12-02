@@ -11,6 +11,7 @@ import {
   registerSchema,
 } from "@/features/auth/schemas"
 import { registerUser } from "@/features/auth/services/register.service"
+import { requestPasswordReset } from "@/features/auth/services/request-password-reset.service"
 import type { ActionResult } from "@/lib/actions/action-result"
 import { toActionResult } from "@/lib/actions/to-action-result"
 import { signIn, signOut } from "@/lib/auth/auth"
@@ -72,7 +73,8 @@ export async function requestPasswordResetAction(
   input: ForgotPasswordFormValues,
 ): Promise<ActionResult<null>> {
   return toActionResult(async () => {
-    forgotPasswordSchema.parse(input)
+    const data = forgotPasswordSchema.parse(input)
+    await requestPasswordReset(data.email)
     return null
   })
 }

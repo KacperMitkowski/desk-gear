@@ -1,0 +1,17 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/password-reset-request.integration.test.ts
+◇ injected env (6) from .env.local,.env // tip: ⌘ override existing { override: true }
+
+ ✓ |integration| tests/integration/password-reset-request.integration.test.ts (2 tests) 1022ms
+   ✓ requestPasswordResetAction (2)
+     ✓ dla emaila bez konta zwraca sukces i nie zapisuje tokenu 80ms
+     ✓ dla istniejącego konta zapisuje hash tokenu ważnego 60 minut, a kolejna prośba zostawia tylko najnowszy  399ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  14:13:23
+   Duration  2.24s (transform 189ms, setup 550ms, import 428ms, tests 1.02s, environment 0ms)
+
+exit=0
