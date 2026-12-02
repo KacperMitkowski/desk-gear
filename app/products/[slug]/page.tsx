@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button"
 import { getStartingVariant } from "@/features/products/starting-variant"
 import { getBySlug } from "@/features/products/services/product.service"
 import { t } from "@/i18n/translate"
@@ -37,6 +38,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           )}
         </p>
       </div>
+      {/* Przycisk nie jest podłączony do żadnej akcji (D5): koszyk dodaje #29. */}
+      <Button
+        type="button"
+        size="lg"
+        className="mt-6 h-11 w-full sm:w-auto sm:px-8"
+        disabled={!inStock}
+      >
+        {t("products.detail.addToCart")}
+      </Button>
     </div>
   )
 }

@@ -93,4 +93,27 @@ describe("ProductPage", () => {
       expect(container).not.toHaveTextContent(/\b7\b/)
     },
   )
+
+  it.each([
+    ["stan > 0", 7, false],
+    ["stan 0", 0, true],
+  ])(
+    "przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: %s jest wyłączony: %s",
+    async (_case, stock, disabled) => {
+      mockGetBySlug.mockResolvedValue({
+        slug: "desk",
+        name: "Biurko",
+        brand: null,
+        description: "Opis.",
+        isActive: true,
+        variants: [{ id: "v1", sku: "DESK", stock, price: toMoney("899.00") }],
+      })
+
+      await renderPage("desk")
+
+      const button = screen.getByRole("button", { name: "Dodaj do koszyka" })
+      if (disabled) expect(button).toBeDisabled()
+      else expect(button).toBeEnabled()
+    },
+  )
 })

@@ -4,6 +4,7 @@
       "title": "Produkt nie istnieje",
       "backToList": "Wróć do listy produktów"
     },
+    "addToCart": "Dodaj do koszyka",
     "availability": {
       "inStock": "W magazynie",
       "outOfStock": "Brak w magazynie"
