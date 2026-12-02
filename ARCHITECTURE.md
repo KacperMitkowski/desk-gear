@@ -2051,10 +2051,7 @@ Unit (Vitest, pure functions)  ◄── 20% — helpery, formattery, error map
 
 ```
 tests/mocks/
-├── handlers/
-│   ├── resend.ts         # POST https://api.resend.com/emails → 200
-│   ├── stripe.ts         # faza 2 — checkout sessions, webhooks
-│   └── index.ts
+├── handlers.ts           # handlery MSW: Resend (POST https://api.resend.com/emails → 200); faza 2: Stripe
 └── server.ts             # setupServer dla Node (Vitest)
 ```
 
@@ -2866,19 +2863,19 @@ Validacja przez `zod` na starcie aplikacji (`env.ts` z `@t3-oss/env-nextjs`).
 
 **E6.3: Forgot password**
 
-- [ ] Schema `forgotPasswordSchema`
-- [ ] Server Action `requestPasswordResetAction` (zawsze success)
-- [ ] Strona `/forgot-password`
-- [ ] Token w DB (PasswordResetToken model)
+- [x] Schema `forgotPasswordSchema`
+- [x] Server Action `requestPasswordResetAction` (zawsze success)
+- [x] Strona `/forgot-password`
+- [x] Token w DB (PasswordResetToken model)
 - **DoD**: po submit zawsze "Sprawdź skrzynkę" niezależnie od istnienia emaila
 
 **E6.4: Resend integration**
 
-- [ ] `npm i resend`
-- [ ] `lib/email/resend.ts` client
-- [ ] `lib/email/templates/reset-password.tsx` (React Email)
-- [ ] Wysyłka maila z linkiem `/reset-password?token=...`
-- [ ] MSW handler dla testów (`tests/mocks/handlers/resend.ts`)
+- [x] `npm i resend`
+- [x] `lib/email/resend.ts` client
+- [x] `lib/email/templates/reset-password.tsx` (React Email)
+- [x] Wysyłka maila z linkiem `/reset-password?token=...`
+- [x] MSW handler dla testów (Resend w `tests/mocks/handlers.ts`)
 - **DoD**: w dev console.log link; w prod mail dochodzi (test ręczny)
 
 **E6.5: Reset password**

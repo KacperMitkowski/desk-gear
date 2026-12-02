@@ -11,6 +11,7 @@ export const ROUTES = {
   REGISTER: "/register",
   ADMIN: "/admin",
   FORGOT_PASSWORD: "/forgot-password",
+  RESET_PASSWORD: "/reset-password",
   TERMS: "/terms",
   PRIVACY: "/privacy",
 } as const
