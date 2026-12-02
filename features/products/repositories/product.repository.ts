@@ -139,7 +139,8 @@ export async function getFilterOptions(): Promise<{
   }
 }
 
-// DTO strony produktu (PDP): slug, nazwa, marka, opis, aktywność i warianty (SKU, stan, cena jako Money).
+// DTO strony produktu (PDP): slug, nazwa, marka, opis, aktywność, warianty (SKU, stan, cena jako Money)
+// i zdjęcia (główne pierwsze, reszta wg position).
 export type ProductDetail = {
   slug: string
   name: string
@@ -147,6 +148,7 @@ export type ProductDetail = {
   description: string
   isActive: boolean
   variants: { id: string; sku: string; stock: number; price: Money }[]
+  images: { path: string; alt: string }[]
 }
 
 // Produkt o danym slugu albo null, gdy takiego slugu nie ma. Zwraca też produkt nieaktywny i bez
@@ -156,6 +158,8 @@ export async function findBySlug(slug: string): Promise<ProductDetail | null> {
     where: { slug },
     include: {
       variants: { select: { id: true, sku: true, stockQuantity: true, priceGross: true } },
+      // Główne zdjęcie pierwsze, potem wg position; `id` rozstrzyga remisy, żeby kolejność była stała.
+      images: { orderBy: [{ isPrimary: "desc" }, { position: "asc" }, { id: "asc" }] },
     },
   })
   if (!product) return null
@@ -173,5 +177,6 @@ export async function findBySlug(slug: string): Promise<ProductDetail | null> {
       stock: v.stockQuantity,
       price: toMoney(v.priceGross),
     })),
+    images: product.images.map((i) => ({ path: i.path, alt: i.alt })),
   }
 }

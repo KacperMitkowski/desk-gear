@@ -1,6 +1,16 @@
 import { render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+// next/image sprowadzamy do prostego <img> (jsdom nie optymalizuje obrazów); `fill`/`priority` nie są atrybutami <img>.
+vi.mock("next/image", () => ({
+  default: (props: Record<string, unknown>) => {
+    const imgProps = { ...props }
+    delete imgProps.fill
+    delete imgProps.priority
+    // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+    return <img {...imgProps} />
+  },
+}))
 vi.mock("@/features/products/services/product.service", () => ({ getBySlug: vi.fn() }))
 
 import * as productService from "@/features/products/services/product.service"
@@ -24,6 +34,7 @@ describe("ProductPage", () => {
       description: "Klawiatura bezprzewodowa.",
       isActive: true,
       variants: [{ id: "v1", sku: "MX-KEYS", stock: 5, price: toMoney("249.00") }],
+      images: [],
     })
 
     await renderPage("mx-keys")
@@ -42,6 +53,7 @@ describe("ProductPage", () => {
       description: "Kabel do ładowania.",
       isActive: true,
       variants: [{ id: "v2", sku: "CABLE-1M", stock: 5, price: toMoney("19.00") }],
+      images: [],
     })
 
     const { container } = await renderPage("cable")
@@ -63,6 +75,7 @@ describe("ProductPage", () => {
         { id: "v2", sku: "B", stock: 3, price: toMoney("120.00") },
         { id: "v3", sku: "C", stock: 1, price: toMoney("200.00") },
       ],
+      images: [],
     })
 
     await renderPage("chair")
@@ -84,6 +97,7 @@ describe("ProductPage", () => {
         description: "Opis.",
         isActive: true,
         variants: [{ id: "v1", sku: "DESK", stock, price: toMoney("899.00") }],
+        images: [],
       })
 
       const { container } = await renderPage("desk")
@@ -107,6 +121,7 @@ describe("ProductPage", () => {
         description: "Opis.",
         isActive: true,
         variants: [{ id: "v1", sku: "DESK", stock, price: toMoney("899.00") }],
+        images: [],
       })
 
       await renderPage("desk")
@@ -116,4 +131,43 @@ describe("ProductPage", () => {
       else expect(button).toBeEnabled()
     },
   )
+
+  it("pokazuje galerię ze zdjęciami produktu: pierwsze duże i miniatury pod nim", async () => {
+    mockGetBySlug.mockResolvedValue({
+      slug: "desk",
+      name: "Biurko",
+      brand: null,
+      description: "Opis.",
+      isActive: true,
+      variants: [{ id: "v1", sku: "DESK", stock: 1, price: toMoney("899.00") }],
+      images: [
+        { path: "/products/desk.jpg", alt: "Biurko z przodu" },
+        { path: "/products/desk-1.jpg", alt: "Biurko z boku" },
+      ],
+    })
+
+    await renderPage("desk")
+
+    expect(screen.getByRole("img", { name: "Biurko z przodu" })).toHaveAttribute(
+      "src",
+      "/products/desk.jpg",
+    )
+    expect(screen.getByRole("button", { name: "Pokaż zdjęcie 2 z 2" })).toBeInTheDocument()
+  })
+
+  it("dla produktu bez zdjęć pokazuje placeholder", async () => {
+    mockGetBySlug.mockResolvedValue({
+      slug: "desk",
+      name: "Biurko",
+      brand: null,
+      description: "Opis.",
+      isActive: true,
+      variants: [{ id: "v1", sku: "DESK", stock: 1, price: toMoney("899.00") }],
+      images: [],
+    })
+
+    await renderPage("desk")
+
+    expect(screen.getByRole("img", { name: "Brak zdjęcia" })).toBeInTheDocument()
+  })
 })

@@ -4,7 +4,7 @@ import { findBySlug } from "@/features/products/repositories/product.repository"
 import { prisma } from "@/lib/db/prisma"
 
 // Integration test na realnej bazie z seedem (prisma/seed.ts): zapytanie po slugu i jego mapowanie.
-const TEMP_SLUGS = ["t4-inactive-product", "t4-no-variants-product"]
+const TEMP_SLUGS = ["t4-inactive-product", "t4-no-variants-product", "t7-images-product"]
 
 afterAll(async () => {
   await prisma.product.deleteMany({ where: { slug: { in: TEMP_SLUGS } } })
@@ -47,6 +47,47 @@ describe("product.repository.findBySlug (real DB + seed)", () => {
     await expect(findBySlug("nonexistent-slug-zzz")).resolves.toBeNull()
   })
 
+  it("zwraca zdjęcia produktu: główne pierwsze, reszta wg position, także gdy główne ma wyższy position", async () => {
+    const seeded = await prisma.product.findFirstOrThrow({
+      where: { isActive: true, variants: { some: {} }, images: { some: { isPrimary: true } } },
+      orderBy: { id: "asc" },
+      include: { images: true },
+    })
+    const expected = [...seeded.images]
+      .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.position - b.position)
+      .map((i) => ({ path: i.path, alt: i.alt }))
+
+    const found = await findBySlug(seeded.slug)
+
+    expect(found?.images).toEqual(expected)
+    expect(found?.images[0]?.path).toBe(seeded.images.find((i) => i.isPrimary)?.path)
+
+    const { categoryId } = await prisma.product.findFirstOrThrow({ select: { categoryId: true } })
+    await prisma.product.create({
+      data: {
+        slug: "t7-images-product",
+        name: "T7 zdjęcia",
+        description: "Opis.",
+        categoryId,
+        images: {
+          create: [
+            { path: "/t7/b.jpg", alt: "B", position: 2, isPrimary: false },
+            { path: "/t7/main.jpg", alt: "Główne", position: 3, isPrimary: true },
+            { path: "/t7/a.jpg", alt: "A", position: 1, isPrimary: false },
+          ],
+        },
+      },
+    })
+
+    await expect(findBySlug("t7-images-product")).resolves.toMatchObject({
+      images: [
+        { path: "/t7/main.jpg", alt: "Główne" },
+        { path: "/t7/a.jpg", alt: "A" },
+        { path: "/t7/b.jpg", alt: "B" },
+      ],
+    })
+  })
+
   it("zwraca też produkt nieaktywny i produkt bez wariantów", async () => {
     const { categoryId } = await prisma.product.findFirstOrThrow({ select: { categoryId: true } })
     await prisma.product.create({
@@ -75,6 +116,7 @@ describe("product.repository.findBySlug (real DB + seed)", () => {
     await expect(findBySlug("t4-no-variants-product")).resolves.toMatchObject({
       isActive: true,
       variants: [],
+      images: [],
     })
   })
 })
