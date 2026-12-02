@@ -1,0 +1,378 @@
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index 758f796..bd44d7a 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -1156,6 +1156,7 @@ export class AppError extends Error {
+ export type AppErrorCode =
+   | "EMAIL_ALREADY_EXISTS"
+   | "INVALID_CREDENTIALS"
++  | "INVALID_RESET_TOKEN"
+   | "INSUFFICIENT_STOCK"
+   | "CART_EMPTY"
+   | "ORDER_CANNOT_BE_CANCELLED"
+@@ -1593,8 +1594,12 @@ model PasswordResetToken {
+ 
+ 1. `POST /forgot-password` → `requestPasswordResetAction({ email })` — zawsze success (nie ujawniamy istnienia konta)
+ 2. Token (32 bytes random), **SHA-256 hash** w DB, link mailem (Resend), TTL 1h, single-use
+-3. `POST /reset-password` → `resetPasswordAction({ token, newPassword })`
+-4. Po sukcesie: opcjonalnie auto-signIn przez `signIn('credentials', ...)` (faza 2)
++3. `GET /reset-password?token=<raw token>` — strona sprawdza token (`isResetTokenValid` z `features/auth/services/reset-password.service.ts`): ważny = istnieje rekord o `tokenHash` = SHA-256 (hex) raw tokenu, `expiresAt` > teraz i `usedAt` puste
++4. `POST /reset-password` → `resetPasswordAction({ token, password, confirmPassword })` (`resetPasswordSchema`: niepusty token + wspólne reguły hasła i potwierdzenia z rejestracji):
++   - sukces → `{ redirectTo: "/login" }` (bez auto-loginu); w jednej transakcji: nowy hash hasła (bcryptjs, 12 rund), `usedAt` tokenu = teraz, pozostałe tokeny usera usunięte
++   - błąd walidacji → `fieldErrors` per pole (`token`, `password`, `confirmPassword`)
++   - nieznany, wygasły lub zużyty token → błąd biznesowy `INVALID_RESET_TOKEN` („Link jest nieprawidłowy lub wygasł. Poproś o nowy link.”), ten sam bez względu na przyczynę; hasło bez zmian
++5. Po sukcesie: opcjonalnie auto-signIn przez `signIn('credentials', ...)` (faza 2)
+ 
+ **Token security**:
+ 
+@@ -2880,10 +2885,10 @@ Validacja przez `zod` na starcie aplikacji (`env.ts` z `@t3-oss/env-nextjs`).
+ 
+ **E6.5: Reset password**
+ 
+-- [ ] Schema `resetPasswordSchema` (token + nowe hasło)
+-- [ ] Server Action `resetPasswordAction`
++- [x] Schema `resetPasswordSchema` (token + nowe hasło)
++- [x] Server Action `resetPasswordAction`
+ - [ ] Strona `/reset-password?token=...`
+-- [ ] Integration test: expired token, used token, valid token
++- [x] Integration test: expired token, used token, valid token
+ - **DoD**: można zresetować hasło end-to-end
+ 
+ #### E7 — Obrazki + Seed
+diff --git a/features/auth/actions.ts b/features/auth/actions.ts
+index 73152f0..94624fa 100644
+--- a/features/auth/actions.ts
++++ b/features/auth/actions.ts
+@@ -9,9 +9,12 @@ import {
+   loginSchema,
+   RegisterFormValues,
+   registerSchema,
++  ResetPasswordFormValues,
++  resetPasswordSchema,
+ } from "@/features/auth/schemas"
+ import { registerUser } from "@/features/auth/services/register.service"
+ import { requestPasswordReset } from "@/features/auth/services/request-password-reset.service"
++import { resetPassword } from "@/features/auth/services/reset-password.service"
+ import type { ActionResult } from "@/lib/actions/action-result"
+ import { toActionResult } from "@/lib/actions/to-action-result"
+ import { signIn, signOut } from "@/lib/auth/auth"
+@@ -78,3 +81,15 @@ export async function requestPasswordResetAction(
+     return null
+   })
+ }
++
++// Ustawienie nowego hasła z linku resetu. Nieznany, wygasły i zużyty token dają ten sam błąd
++// INVALID_RESET_TOKEN, bez rozróżniania przyczyny. Bez auto-loginu — redirect na `/login`.
++export async function resetPasswordAction(
++  input: ResetPasswordFormValues,
++): Promise<ActionResult<AuthSuccess>> {
++  return toActionResult(async () => {
++    const data = resetPasswordSchema.parse(input)
++    await resetPassword({ token: data.token, password: data.password })
++    return { redirectTo: ROUTES.LOGIN }
++  })
++}
+diff --git a/features/auth/schemas.test.ts b/features/auth/schemas.test.ts
+index c221ca8..38ff3d0 100644
+--- a/features/auth/schemas.test.ts
++++ b/features/auth/schemas.test.ts
+@@ -6,6 +6,7 @@ import {
+   confirmPasswordMismatchIssue,
+   passwordSchema,
+   registerSchema,
++  resetPasswordSchema,
+ } from "./schemas"
+ 
+ describe("passwordSchema", () => {
+@@ -82,3 +83,32 @@ describe("registerSchema", () => {
+     ])
+   })
+ })
++
++describe("resetPasswordSchema", () => {
++  const valid = {
++    token: "ERERERERERERERERERERERERERERERERERERERERERE",
++    password: "Abcdefghij12",
++    confirmPassword: "Abcdefghij12",
++  }
++
++  it("akceptuje niepusty token i hasło spełniające reguły z potwierdzeniem", () => {
++    expect(resetPasswordSchema.safeParse(valid).success).toBe(true)
++  })
++
++  it.each([
++    ["pusty token na polu token", { token: "" }, [["token"], "too_small"]],
++    [
++      "hasło łamiące reguły na polu password",
++      { password: "abcdefghij12", confirmPassword: "abcdefghij12" },
++      [["password"], "invalid_format"],
++    ],
++    [
++      "niezgodne potwierdzenie na polu confirmPassword",
++      { confirmPassword: "Abcdefghij13" },
++      [["confirmPassword"], "custom"],
++    ],
++  ])("odrzuca %s", (_label, override, expected) => {
++    const result = resetPasswordSchema.safeParse({ ...valid, ...override })
++    expect(result.error?.issues.map((issue) => [issue.path, issue.code])).toEqual([expected])
++  })
++})
+diff --git a/features/auth/schemas.ts b/features/auth/schemas.ts
+index 907551c..be4c97c 100644
+--- a/features/auth/schemas.ts
++++ b/features/auth/schemas.ts
+@@ -39,3 +39,14 @@ export const forgotPasswordSchema = z.object({
+ })
+ 
+ export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>
++
++// Ustawienie nowego hasła z linku resetu — te same reguły hasła i potwierdzenia co przy rejestracji.
++export const resetPasswordSchema = z
++  .object({
++    token: z.string().min(1),
++    password: passwordSchema,
++    confirmPassword: z.string(),
++  })
++  .refine(confirmPasswordMatches, confirmPasswordMismatchIssue)
++
++export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>
+diff --git a/features/auth/services/reset-password.service.ts b/features/auth/services/reset-password.service.ts
+new file mode 100644
+index 0000000..d8a9a6c
+--- /dev/null
++++ b/features/auth/services/reset-password.service.ts
+@@ -0,0 +1,52 @@
++import { createHash } from "node:crypto"
++
++import { hash } from "bcryptjs"
++
++import { prisma } from "@/lib/db/prisma"
++import { AppError } from "@/lib/errors/app-error"
++
++// Salt rounds = 12 — tak samo jak przy rejestracji (register.service.ts).
++const SALT_ROUNDS = 12
++
++// W bazie leży SHA-256 (hex) raw tokenu z linku (format z request-password-reset.service.ts).
++function hashToken(rawToken: string) {
++  return createHash("sha256").update(rawToken).digest("hex")
++}
++
++// Token ważny = istnieje rekord o tym hashu, jeszcze nie wygasł (expiresAt > teraz) i nie był użyty.
++// Jedno źródło warunków dla sprawdzenia na stronie i dla samego resetu.
++function validTokenWhere(rawToken: string, now: Date) {
++  return { tokenHash: hashToken(rawToken), usedAt: null, expiresAt: { gt: now } }
++}
++
++// Sprawdzenie tokenu przy wejściu na /reset-password — nieznany, wygasły i zużyty dają false.
++export async function isResetTokenValid(rawToken: string): Promise<boolean> {
++  const token = await prisma.passwordResetToken.findFirst({
++    where: validTokenWhere(rawToken, new Date()),
++    select: { id: true },
++  })
++  return token !== null
++}
++
++// Reset hasła jedną transakcją: zużycie tokenu, nowy hash hasła, usunięcie pozostałych tokenów usera.
++// Token "zajmujemy" warunkowym updateMany — przy dwóch równoległych submitach tym samym tokenem
++// drugi zobaczy usedAt != null (blokada wiersza) i dostanie INVALID_RESET_TOKEN, a transakcja się wycofa.
++export async function resetPassword({ token, password }: { token: string; password: string }) {
++  const now = new Date()
++  const passwordHash = await hash(password, SALT_ROUNDS)
++
++  await prisma.$transaction(async (tx) => {
++    const claimed = await tx.passwordResetToken.updateMany({
++      where: validTokenWhere(token, now),
++      data: { usedAt: now },
++    })
++    if (claimed.count !== 1) throw new AppError("INVALID_RESET_TOKEN")
++
++    const { id, userId } = await tx.passwordResetToken.findUniqueOrThrow({
++      where: { tokenHash: hashToken(token) },
++      select: { id: true, userId: true },
++    })
++    await tx.user.update({ where: { id: userId }, data: { passwordHash } })
++    await tx.passwordResetToken.deleteMany({ where: { userId, id: { not: id } } })
++  })
++}
+diff --git a/i18n/pl/common/errors.json b/i18n/pl/common/errors.json
+index a6ae5ec..fa3b8dd 100644
+--- a/i18n/pl/common/errors.json
++++ b/i18n/pl/common/errors.json
+@@ -34,6 +34,7 @@
+   "custom": "Nieprawidłowa wartość",
+   "INVALID_CREDENTIALS": "Nieprawidłowe dane logowania",
+   "EMAIL_ALREADY_EXISTS": "Konto z tym adresem email już istnieje",
++  "INVALID_RESET_TOKEN": "Link jest nieprawidłowy lub wygasł. Poproś o nowy link.",
+   "unexpected": "Coś poszło nie tak. Spróbuj ponownie.",
+   "validation": {
+     "failed": "Popraw błędy w formularzu"
+diff --git a/lib/errors/app-error.ts b/lib/errors/app-error.ts
+index b8cb041..c0da58a 100644
+--- a/lib/errors/app-error.ts
++++ b/lib/errors/app-error.ts
+@@ -1,6 +1,7 @@
+ export type AppErrorCode =
+   | "EMAIL_ALREADY_EXISTS"
+   | "INVALID_CREDENTIALS"
++  | "INVALID_RESET_TOKEN"
+   | "INSUFFICIENT_STOCK"
+   | "CART_EMPTY"
+   | "ORDER_CANNOT_BE_CANCELLED"
+diff --git a/tests/integration/password-reset-new-password.integration.test.ts b/tests/integration/password-reset-new-password.integration.test.ts
+new file mode 100644
+index 0000000..20aab12
+--- /dev/null
++++ b/tests/integration/password-reset-new-password.integration.test.ts
+@@ -0,0 +1,152 @@
++import { compare, hash } from "bcryptjs"
++import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
++
++// Realna baza (Prisma → DATABASE_URL) — ustawienie nowego hasła z linku resetu: weryfikacja tokenu,
++// podmiana hasha hasła i spalenie tokenu w jednej transakcji, bez mockowania Prismy.
++
++// Instancja Auth.js i next-auth są importowane przez actions.ts, ale realnie ciągną next/server,
++// którego node-owy Vitest nie rozwiązuje — reset hasła z nich nie korzysta.
++vi.mock("@/lib/auth/auth", () => ({ signIn: vi.fn(), signOut: vi.fn() }))
++vi.mock("next-auth", () => {
++  class AuthError extends Error {}
++  return { AuthError }
++})
++
++import { resetPasswordAction } from "@/features/auth/actions"
++import { isResetTokenValid } from "@/features/auth/services/reset-password.service"
++import { t } from "@/i18n/translate"
++import { prisma } from "@/lib/db/prisma"
++
++const TEST_EMAIL = "password-reset-new-password@desk-gear.test"
++const OLD_PASSWORD = "StareHaslo123"
++const NEW_PASSWORD = "NoweHaslo4567"
++const NOW = new Date("2026-12-02T12:00:00.000Z")
++const IN_30_MINUTES = new Date("2026-12-02T12:30:00.000Z")
++const FIVE_MINUTES_AGO = new Date("2026-12-02T11:55:00.000Z")
++const INVALID_TOKEN_MESSAGE = "Link jest nieprawidłowy lub wygasł. Poproś o nowy link."
++
++// Raw tokeny (base64url z 32 bajtów 0x11…0x15, jak w P1) i ich SHA-256 (hex) — wyliczone niezależnie od kodu.
++const VALID_RAW = "ERERERERERERERERERERERERERERERERERERERERERE"
++const VALID_HASH = "b59e65c402a629e6c5b28355c7628a1002262b55b43a52f941c02740e3bdfafc"
++const OTHER_HASH = "5266c0d7bdd5a0c72029e336674c09399d5ea60e3a8bedc08bc707901bd67781"
++const EXPIRED_RAW = "ExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExM"
++const EXPIRED_HASH = "4dc4b93d64b2cfd665935e60343f7e9d951286a29918963158c504c98b013c00"
++const USED_RAW = "FBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQ"
++const USED_HASH = "82f3b5659a494be6f3cbb0bcf5a8a3bd7db0d9f2dce0f97097208869a03d4623"
++const UNKNOWN_RAW = "FRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRU"
++
++let oldPasswordHash: string
++let testUserId: string
++
++// Tokeny usera kasuje kaskada przy usunięciu usera — także po przerwanym wcześniejszym przebiegu.
++async function purgeTestData() {
++  await prisma.user.deleteMany({ where: { email: TEST_EMAIL } })
++}
++
++async function storedPasswordHash() {
++  const user = await prisma.user.findUniqueOrThrow({ where: { id: testUserId } })
++  return user.passwordHash
++}
++
++async function storeToken(tokenHash: string, expiresAt: Date, usedAt: Date | null = null) {
++  await prisma.passwordResetToken.create({
++    data: { userId: testUserId, tokenHash, expiresAt, usedAt },
++  })
++}
++
++beforeAll(async () => {
++  oldPasswordHash = await hash(OLD_PASSWORD, 12)
++})
++
++beforeEach(async () => {
++  vi.useFakeTimers({ toFake: ["Date"] })
++  vi.setSystemTime(NOW)
++  await purgeTestData()
++  const user = await prisma.user.create({
++    data: { email: TEST_EMAIL, passwordHash: oldPasswordHash },
++  })
++  testUserId = user.id
++})
++
++afterEach(() => {
++  vi.useRealTimers()
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.$disconnect()
++})
++
++describe("resetPasswordAction", () => {
++  it("z ważnym tokenem ustawia nowe hasło, zużywa token, usuwa pozostałe tokeny usera i odsyła na /login", async () => {
++    await storeToken(VALID_HASH, IN_30_MINUTES)
++    await storeToken(OTHER_HASH, IN_30_MINUTES)
++    expect(await isResetTokenValid(VALID_RAW)).toBe(true)
++
++    const result = await resetPasswordAction({
++      token: VALID_RAW,
++      password: NEW_PASSWORD,
++      confirmPassword: NEW_PASSWORD,
++    })
++
++    expect(result).toEqual({ status: "success", data: { redirectTo: "/login" } })
++    const passwordHash = await storedPasswordHash()
++    expect(await compare(NEW_PASSWORD, passwordHash)).toBe(true)
++    expect(await compare(OLD_PASSWORD, passwordHash)).toBe(false)
++    const tokens = await prisma.passwordResetToken.findMany({ where: { userId: testUserId } })
++    expect(tokens.map((token) => [token.tokenHash, token.usedAt?.toISOString()])).toEqual([
++      [VALID_HASH, NOW.toISOString()],
++    ])
++    expect(await isResetTokenValid(VALID_RAW)).toBe(false)
++  })
++
++  it.each([
++    ["wygasłym (ważność kończy się teraz)", EXPIRED_RAW, () => storeToken(EXPIRED_HASH, NOW)],
++    ["zużytym", USED_RAW, () => storeToken(USED_HASH, IN_30_MINUTES, FIVE_MINUTES_AGO)],
++    ["nieznanym", UNKNOWN_RAW, async () => {}],
++  ])(
++    "z tokenem %s zwraca INVALID_RESET_TOKEN i nie zmienia hasła",
++    async (_label, rawToken, arrange) => {
++      await arrange()
++      expect(await isResetTokenValid(rawToken)).toBe(false)
++
++      const result = await resetPasswordAction({
++        token: rawToken,
++        password: NEW_PASSWORD,
++        confirmPassword: NEW_PASSWORD,
++      })
++
++      expect(result).toEqual({
++        status: "error",
++        error: { type: "business", message: "errors.INVALID_RESET_TOKEN" },
++      })
++      expect(result.status === "error" && t(result.error.message)).toBe(INVALID_TOKEN_MESSAGE)
++      expect(await storedPasswordHash()).toBe(oldPasswordHash)
++    },
++  )
++
++  it.each([
++    ["pusty token", { token: "" }, "token"],
++    ["hasło łamiące reguły", { password: "krotkie1A", confirmPassword: "krotkie1A" }, "password"],
++    ["niezgodne potwierdzenie", { confirmPassword: "NoweHaslo4568" }, "confirmPassword"],
++  ])(
++    "dla %s zwraca błąd walidacji na polu i niczego nie zmienia",
++    async (_label, override, field) => {
++      await storeToken(VALID_HASH, IN_30_MINUTES)
++
++      const result = await resetPasswordAction({
++        token: VALID_RAW,
++        password: NEW_PASSWORD,
++        confirmPassword: NEW_PASSWORD,
++        ...override,
++      })
++
++      expect(result.status === "error" && result.error.type).toBe("validation")
++      expect(
++        result.status === "error" && result.error.fieldErrors?.map((error) => error.path),
++      ).toEqual([[field]])
++      expect(await storedPasswordHash()).toBe(oldPasswordHash)
++      expect(await isResetTokenValid(VALID_RAW)).toBe(true)
++    },
++  )
++})

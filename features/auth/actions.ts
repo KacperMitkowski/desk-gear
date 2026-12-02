@@ -9,9 +9,12 @@ import {
   loginSchema,
   RegisterFormValues,
   registerSchema,
+  ResetPasswordFormValues,
+  resetPasswordSchema,
 } from "@/features/auth/schemas"
 import { registerUser } from "@/features/auth/services/register.service"
 import { requestPasswordReset } from "@/features/auth/services/request-password-reset.service"
+import { resetPassword } from "@/features/auth/services/reset-password.service"
 import type { ActionResult } from "@/lib/actions/action-result"
 import { toActionResult } from "@/lib/actions/to-action-result"
 import { signIn, signOut } from "@/lib/auth/auth"
@@ -76,5 +79,17 @@ export async function requestPasswordResetAction(
     const data = forgotPasswordSchema.parse(input)
     await requestPasswordReset(data.email)
     return null
+  })
+}
+
+// Ustawienie nowego hasła z linku resetu. Nieznany, wygasły i zużyty token dają ten sam błąd
+// INVALID_RESET_TOKEN, bez rozróżniania przyczyny. Bez auto-loginu — redirect na `/login`.
+export async function resetPasswordAction(
+  input: ResetPasswordFormValues,
+): Promise<ActionResult<AuthSuccess>> {
+  return toActionResult(async () => {
+    const data = resetPasswordSchema.parse(input)
+    await resetPassword({ token: data.token, password: data.password })
+    return { redirectTo: ROUTES.LOGIN }
   })
 }

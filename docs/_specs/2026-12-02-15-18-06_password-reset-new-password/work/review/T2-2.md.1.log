@@ -1,0 +1,22 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/password-reset-new-password.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/password-reset-new-password.integration.test.ts (7 tests) 4198ms
+   ✓ resetPasswordAction (7)
+     ✓ z ważnym tokenem ustawia nowe hasło, zużywa token, usuwa pozostałe tokeny usera i odsyła na /login  1627ms
+     ✓ z tokenem wygasłym (ważność kończy się teraz) zwraca INVALID_RESET_TOKEN i nie zmienia hasła  511ms
+     ✓ z tokenem zużytym zwraca INVALID_RESET_TOKEN i nie zmienia hasła  517ms
+     ✓ z tokenem nieznanym zwraca INVALID_RESET_TOKEN i nie zmienia hasła  506ms
+     ✓ dla pusty token zwraca błąd walidacji na polu i niczego nie zmienia 290ms
+     ✓ dla hasło łamiące reguły zwraca błąd walidacji na polu i niczego nie zmienia 265ms
+     ✓ dla niezgodne potwierdzenie zwraca błąd walidacji na polu i niczego nie zmienia 168ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  15:41:42
+   Duration  5.98s (transform 302ms, setup 490ms, import 1.05s, tests 4.20s, environment 0ms)
+
+exit=0

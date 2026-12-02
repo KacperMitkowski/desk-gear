@@ -4,8 +4,8 @@ Issue: #25
 
 ## Tasks
 
-- T1 - Share password rules and texts between forms: done
-- T2 - Reset the password through resetPasswordAction: todo
+- T1 - Share password rules and texts between forms: done 8e504df
+- T2 - Reset the password through resetPasswordAction: done
 - T3 - Show the invalid-link screen on /reset-password: todo
 - T4 - Set a new password in the /reset-password form: todo
 - T5 - Document the Resend variables for Vercel in README: done d5eb478

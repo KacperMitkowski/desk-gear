@@ -1156,6 +1156,7 @@ export class AppError extends Error {
 export type AppErrorCode =
   | "EMAIL_ALREADY_EXISTS"
   | "INVALID_CREDENTIALS"
+  | "INVALID_RESET_TOKEN"
   | "INSUFFICIENT_STOCK"
   | "CART_EMPTY"
   | "ORDER_CANNOT_BE_CANCELLED"
@@ -1593,8 +1594,12 @@ model PasswordResetToken {
 
 1. `POST /forgot-password` → `requestPasswordResetAction({ email })` — zawsze success (nie ujawniamy istnienia konta)
 2. Token (32 bytes random), **SHA-256 hash** w DB, link mailem (Resend), TTL 1h, single-use
-3. `POST /reset-password` → `resetPasswordAction({ token, newPassword })`
-4. Po sukcesie: opcjonalnie auto-signIn przez `signIn('credentials', ...)` (faza 2)
+3. `GET /reset-password?token=<raw token>` — strona sprawdza token (`isResetTokenValid` z `features/auth/services/reset-password.service.ts`): ważny = istnieje rekord o `tokenHash` = SHA-256 (hex) raw tokenu, `expiresAt` > teraz i `usedAt` puste
+4. `POST /reset-password` → `resetPasswordAction({ token, password, confirmPassword })` (`resetPasswordSchema`: niepusty token + wspólne reguły hasła i potwierdzenia z rejestracji):
+   - sukces → `{ redirectTo: "/login" }` (bez auto-loginu); w jednej transakcji: nowy hash hasła (bcryptjs, 12 rund), `usedAt` tokenu = teraz, pozostałe tokeny usera usunięte
+   - błąd walidacji → `fieldErrors` per pole (`token`, `password`, `confirmPassword`)
+   - nieznany, wygasły lub zużyty token → błąd biznesowy `INVALID_RESET_TOKEN` („Link jest nieprawidłowy lub wygasł. Poproś o nowy link.”), ten sam bez względu na przyczynę; hasło bez zmian
+5. Po sukcesie: opcjonalnie auto-signIn przez `signIn('credentials', ...)` (faza 2)
 
 **Token security**:
 
@@ -2880,10 +2885,10 @@ Validacja przez `zod` na starcie aplikacji (`env.ts` z `@t3-oss/env-nextjs`).
 
 **E6.5: Reset password**
 
-- [ ] Schema `resetPasswordSchema` (token + nowe hasło)
-- [ ] Server Action `resetPasswordAction`
+- [x] Schema `resetPasswordSchema` (token + nowe hasło)
+- [x] Server Action `resetPasswordAction`
 - [ ] Strona `/reset-password?token=...`
-- [ ] Integration test: expired token, used token, valid token
+- [x] Integration test: expired token, used token, valid token
 - **DoD**: można zresetować hasło end-to-end
 
 #### E7 — Obrazki + Seed

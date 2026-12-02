@@ -6,6 +6,7 @@ import {
   confirmPasswordMismatchIssue,
   passwordSchema,
   registerSchema,
+  resetPasswordSchema,
 } from "./schemas"
 
 describe("passwordSchema", () => {
@@ -80,5 +81,34 @@ describe("registerSchema", () => {
     expect(result.error?.issues.map((issue) => [issue.path, issue.code])).toEqual([
       [["confirmPassword"], "custom"],
     ])
+  })
+})
+
+describe("resetPasswordSchema", () => {
+  const valid = {
+    token: "ERERERERERERERERERERERERERERERERERERERERERE",
+    password: "Abcdefghij12",
+    confirmPassword: "Abcdefghij12",
+  }
+
+  it("akceptuje niepusty token i hasło spełniające reguły z potwierdzeniem", () => {
+    expect(resetPasswordSchema.safeParse(valid).success).toBe(true)
+  })
+
+  it.each([
+    ["pusty token na polu token", { token: "" }, [["token"], "too_small"]],
+    [
+      "hasło łamiące reguły na polu password",
+      { password: "abcdefghij12", confirmPassword: "abcdefghij12" },
+      [["password"], "invalid_format"],
+    ],
+    [
+      "niezgodne potwierdzenie na polu confirmPassword",
+      { confirmPassword: "Abcdefghij13" },
+      [["confirmPassword"], "custom"],
+    ],
+  ])("odrzuca %s", (_label, override, expected) => {
+    const result = resetPasswordSchema.safeParse({ ...valid, ...override })
+    expect(result.error?.issues.map((issue) => [issue.path, issue.code])).toEqual([expected])
   })
 })

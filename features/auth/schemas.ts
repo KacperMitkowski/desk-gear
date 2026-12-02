@@ -39,3 +39,14 @@ export const forgotPasswordSchema = z.object({
 })
 
 export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>
+
+// Ustawienie nowego hasła z linku resetu — te same reguły hasła i potwierdzenia co przy rejestracji.
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().min(1),
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine(confirmPasswordMatches, confirmPasswordMismatchIssue)
+
+export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>
