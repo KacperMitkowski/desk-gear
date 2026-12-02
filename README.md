@@ -91,14 +91,16 @@ Migracje wjeżdżają automatycznie przy każdym deploy. Brak migracji do zaapli
 
 2. **Skonfiguruj env vars** (Settings → Environment Variables, Environment: **Production**):
 
-   | Zmienna               | Wartość                                                               |
-   | --------------------- | --------------------------------------------------------------------- |
-   | `DATABASE_URL`        | Neon `main` branch **pooled** (`-pooler` w hoście)                    |
-   | `DIRECT_DATABASE_URL` | Neon `main` branch **direct** (bez `-pooler`) — dla `prisma migrate`  |
-   | `AUTH_SECRET`         | `openssl rand -base64 32` (min. 32 znaki)                             |
-   | `AUTH_URL`            | `https://<projekt>.vercel.app` (uzupełnij po pierwszym deploy)        |
-   | `ADMIN_SEED_EMAIL`    | email admina (opcjonalne — tylko na czas pierwszego seedu)            |
-   | `ADMIN_SEED_PASSWORD` | silne hasło ≥ 12 znaków (opcjonalne — tylko na czas pierwszego seedu) |
+   | Zmienna               | Wartość                                                                                                                   |
+   | --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+   | `DATABASE_URL`        | Neon `main` branch **pooled** (`-pooler` w hoście)                                                                        |
+   | `DIRECT_DATABASE_URL` | Neon `main` branch **direct** (bez `-pooler`) — dla `prisma migrate`                                                      |
+   | `AUTH_SECRET`         | `openssl rand -base64 32` (min. 32 znaki)                                                                                 |
+   | `AUTH_URL`            | `https://<projekt>.vercel.app` (uzupełnij po pierwszym deploy)                                                            |
+   | `ADMIN_SEED_EMAIL`    | email admina (opcjonalne — tylko na czas pierwszego seedu)                                                                |
+   | `ADMIN_SEED_PASSWORD` | silne hasło ≥ 12 znaków (opcjonalne — tylko na czas pierwszego seedu)                                                     |
+   | `RESEND_API_KEY`      | klucz Resend z uprawnieniem **Sending access** (wysyłka maila z linkiem do resetu hasła)                                  |
+   | `EMAIL_FROM`          | `Desk Gear <onboarding@resend.dev>` — bez zweryfikowanej własnej domeny dostarcza tylko na adres właściciela konta Resend |
 
    `ADMIN_SEED_EMAIL` i `ADMIN_SEED_PASSWORD` muszą być ustawione razem (env.ts to wymusza).
 
