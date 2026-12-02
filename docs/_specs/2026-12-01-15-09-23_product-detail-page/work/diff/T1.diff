@@ -1,8 +1,0 @@
-diff --git a/app/products/loading.tsx b/app/products/(list)/loading.tsx
-similarity index 100%
-rename from app/products/loading.tsx
-rename to app/products/(list)/loading.tsx
-diff --git a/app/products/page.tsx b/app/products/(list)/page.tsx
-similarity index 100%
-rename from app/products/page.tsx
-rename to app/products/(list)/page.tsx

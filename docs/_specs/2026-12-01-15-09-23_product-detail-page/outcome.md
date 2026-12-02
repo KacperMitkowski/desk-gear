@@ -2,6 +2,21 @@
 
 Issue: #28
 
+## Summary
+
+Delivered: R1-R15 (T1-T9, 9/9 done, tests PASS). A shopper can open any listed product at `/products/{slug}` and see brand, h1 name and description (R1). The gallery shows the large image, thumbnails and a primary-first order, and a click swaps the image. It shows no thumbnails for 1 image and the card's placeholder for 0 (R2-R5). The page shows the starting variant's price and availability without a piece count (R6, R7), and a "Dodaj do koszyka" button that saves nothing and is disabled at stock 0 (R8). A missing slug, an inactive product or a product without variants shows the "Produkt nie istnieje" page with a link to `/products` and HTTP 404 (R9-R11). The list's page and skeleton moved to `(list)`, so the product page has no loading state (R12). Faulty variant attributes fail into the shared error page (R13). The title is "{nazwa} | DeskGear" and the description is the first 160 characters (R14). Texts are Polish in the `detail` file (R15).
+Not delivered: none
+Spec drift: none
+Next:
+
+- T4 review returned FAIL with no finding a coder can act on, and one malformed Critical finding stands. `features/products/repositories/product.repository.find-by-slug.test.ts:57` has no test that fails if the `LISTED` filter returns to the `findBySlug` query. Assert that `findFirst` is called with `where: { slug: "old" }`.
+- Conflict: `app/products/[slug]/page.test.tsx` is in the Files of T5 and was left out of the commit of T4.
+- Conflict: `features/products/services/product.service.get-by-slug.test.ts` is in the Files of T8 and was left out of the commits of T5 and T7.
+- Minor finding standing (T5): the T4 integration case with `TEMP_SLUGS` in `tests/integration/product-detail-repository.integration.test.ts:60` proves T4 behaviour, not T5.
+- Minor finding standing (final review): ARCHITECTURE.md (lines 144, 2152-2156, 2166, 2182, 2662) still documents the old commit-msg regex that `.husky/commit-msg` has widened.
+- The E2E title test for R14 (T9) was written but not run, because it needs a seeded database.
+- P2 (variant picker) and P3 (seed) are still to do.
+
 ## Tasks
 
 - T1 - Move the list page and skeleton into a (list) route group: done 234ccd0
@@ -35,6 +50,10 @@ Issue: #28
 
 - conflict | features/products/services/product.service.get-by-slug.test.ts | in Files of T8, left out of the commit of T7
 
+### Close
+
+- final review | Minor | ARCHITECTURE.md:2166 | The build widened the commit-msg regex in `.husky/commit-msg:9` to `^(#[0-9]+( .+)?|T[0-9]+(\([0-9]+\))? - .+|(feat|fix|refactor|docs|chore|test)(\([a-z0-9-]+\))?: .+)$`, but ARCHITECTURE.md still documents the old hook: line 144 "regex `#NN [opis]`", lines 2152-2156 quote the old script ("Expected format: #NN or #NN <optional description>"), line 2166 "regex: `^#[0-9]+( .+)?$`", line 2182 and line 2662 the same regex.
+
 ## Phases
 
 Shared facts:
@@ -45,7 +64,7 @@ Shared facts:
 - Out of scope: cart (#29), quantity field, SKU on the page, breadcrumbs, selection in the URL, image zoom and swipe.
 - Assumed, not binding: all variants of one product have the same `categoryType`.
 
-### P1 - Strona produktu
+### P1 - Strona produktu (built)
 
 - A product from the list opens at `/products/{slug}`: brand (if any), name (h1), description.
 - Gallery: large image and thumbnails, primary first, then by `position`; clicking a thumbnail replaces the large image.

@@ -1,7 +1,0 @@
-
-Running 2 tests using 2 workers
-
-[1A[2K[1/2] [chromium] › tests\e2e\products.spec.ts:4:5 › wybór kilku kategorii zmienia URL i listę, reset czyści filtry
-[1A[2K[2/2] [chromium] › tests\e2e\products.spec.ts:27:5 › strona poza zakresem przekierowuje na ostatnią z zachowaniem filtrów
-[1A[2K  2 passed (18.1s)
-exit=0
