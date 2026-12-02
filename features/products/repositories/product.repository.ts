@@ -3,7 +3,11 @@ import type { Prisma } from "@/lib/generated/prisma"
 import { toMoney, type Money } from "@/lib/money/types"
 
 import { PAGINATION_SIZE } from "../constants"
-import { type ListProductsFilters } from "../schemas"
+import {
+  type ListProductsFilters,
+  type VariantAttributes,
+  variantAttributesSchema,
+} from "../schemas"
 
 // DTO pod kartę produktu (PLP). Repozytorium mapuje `Prisma.Decimal` → `Money` (string) tutaj,
 // żeby surowy Decimal nie wyciekał do warstwy UI (RSC/komponenty serializują tylko prymitywy).
@@ -140,24 +144,33 @@ export async function getFilterOptions(): Promise<{
 }
 
 // DTO strony produktu (PDP): slug, nazwa, marka, opis, aktywność, warianty (SKU, stan, cena jako Money)
-// i zdjęcia (główne pierwsze, reszta wg position).
+// (atrybuty sparsowane przez `variantAttributesSchema`) i zdjęcia (główne pierwsze, reszta wg position).
 export type ProductDetail = {
   slug: string
   name: string
   brand: string | null
   description: string
   isActive: boolean
-  variants: { id: string; sku: string; stock: number; price: Money }[]
+  variants: {
+    id: string
+    sku: string
+    stock: number
+    price: Money
+    attributes: VariantAttributes
+  }[]
   images: { path: string; alt: string }[]
 }
 
-// Produkt o danym slugu albo null, gdy takiego slugu nie ma. Zwraca też produkt nieaktywny i bez
+// Produkt o danym slugu albo null, gdy takiego slugu nie ma. `attributes` wariantu niezgodne ze schematem
+// to błąd danych (R13): `parse` rzuca, a strona pokazuje wspólny error.tsx. Zwraca też produkt nieaktywny i bez
 // wariantów: o tym, że ich nie pokazujemy (404), decyduje serwis.
 export async function findBySlug(slug: string): Promise<ProductDetail | null> {
   const product = await prisma.product.findFirst({
     where: { slug },
     include: {
-      variants: { select: { id: true, sku: true, stockQuantity: true, priceGross: true } },
+      variants: {
+        select: { id: true, sku: true, stockQuantity: true, priceGross: true, attributes: true },
+      },
       // Główne zdjęcie pierwsze, potem wg position; `id` rozstrzyga remisy, żeby kolejność była stała.
       images: { orderBy: [{ isPrimary: "desc" }, { position: "asc" }, { id: "asc" }] },
     },
@@ -176,6 +189,7 @@ export async function findBySlug(slug: string): Promise<ProductDetail | null> {
       sku: v.sku,
       stock: v.stockQuantity,
       price: toMoney(v.priceGross),
+      attributes: variantAttributesSchema.parse(v.attributes),
     })),
     images: product.images.map((i) => ({ path: i.path, alt: i.alt })),
   }

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("../repositories/product.repository", () => ({ findBySlug: vi.fn() }))
 
+import { toMoney } from "@/lib/money/types"
+
 import * as productRepository from "../repositories/product.repository"
 import { getBySlug } from "./product.service"
 
@@ -13,7 +15,16 @@ const product: productRepository.ProductDetail = {
   brand: null,
   description: "Opis.",
   isActive: true,
-  variants: [{ id: "v1", sku: "MX-KEYS-TKL" }],
+  variants: [
+    {
+      id: "v1",
+      sku: "MX-KEYS-TKL",
+      stock: 1,
+      price: toMoney("249.00"),
+      attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" },
+    },
+  ],
+  images: [],
 }
 
 describe("getBySlug", () => {
@@ -36,5 +47,12 @@ describe("getBySlug", () => {
     await expect(getBySlug("mx-keys")).rejects.toMatchObject({
       digest: "NEXT_HTTP_ERROR_FALLBACK;404",
     })
+  })
+
+  it("przepuszcza błąd repozytorium (np. wadliwe atrybuty wariantu), a nie zamienia go w not-found", async () => {
+    const failure = new Error("wadliwe atrybuty wariantu")
+    mockFindBySlug.mockRejectedValueOnce(failure)
+
+    await expect(getBySlug("mx-keys")).rejects.toBe(failure)
   })
 })

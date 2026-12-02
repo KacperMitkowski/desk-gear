@@ -7,6 +7,13 @@ import { Prisma } from "@/lib/generated/prisma"
 
 import { findBySlug } from "./product.repository"
 
+const KEYBOARD_ATTRS = {
+  categoryType: "keyboard",
+  layout: "TKL",
+  switch: "Brown",
+  color: "Czarny",
+} as const
+
 describe("findBySlug", () => {
   beforeEach(() => product.findFirst.mockReset())
 
@@ -19,8 +26,21 @@ describe("findBySlug", () => {
       description: "Klawiatura bezprzewodowa.",
       isActive: true,
       variants: [
-        { id: "v1", sku: "MX-KEYS-TKL", stockQuantity: 3, priceGross: new Prisma.Decimal("249") },
-        { id: "v2", sku: "MX-KEYS-FULL", stockQuantity: 0, priceGross: new Prisma.Decimal("99.9") },
+        {
+          id: "v1",
+          sku: "MX-KEYS-TKL",
+          stockQuantity: 3,
+          priceGross: new Prisma.Decimal("249"),
+          // Nadmiarowe pole `legacy` znika po parsowaniu przez `variantAttributesSchema`.
+          attributes: { ...KEYBOARD_ATTRS, legacy: "x" },
+        },
+        {
+          id: "v2",
+          sku: "MX-KEYS-FULL",
+          stockQuantity: 0,
+          priceGross: new Prisma.Decimal("99.9"),
+          attributes: { ...KEYBOARD_ATTRS, layout: "Full" },
+        },
       ],
       images: [
         { id: "i1", path: "/products/mx-keys.jpg", alt: "Główne", position: 0, isPrimary: true },
@@ -41,8 +61,14 @@ describe("findBySlug", () => {
       description: "Klawiatura bezprzewodowa.",
       isActive: true,
       variants: [
-        { id: "v1", sku: "MX-KEYS-TKL", stock: 3, price: "249.00" },
-        { id: "v2", sku: "MX-KEYS-FULL", stock: 0, price: "99.90" },
+        { id: "v1", sku: "MX-KEYS-TKL", stock: 3, price: "249.00", attributes: KEYBOARD_ATTRS },
+        {
+          id: "v2",
+          sku: "MX-KEYS-FULL",
+          stock: 0,
+          price: "99.90",
+          attributes: { ...KEYBOARD_ATTRS, layout: "Full" },
+        },
       ],
       images: [
         { path: "/products/mx-keys.jpg", alt: "Główne" },
@@ -68,6 +94,36 @@ describe("findBySlug", () => {
       variants: [],
       images: [],
     })
+  })
+
+  it("odrzuca, gdy `attributes` jednego z wariantów nie pasuje do variantAttributesSchema", async () => {
+    product.findFirst.mockResolvedValue({
+      id: "p3",
+      slug: "broken",
+      name: "Zepsuty",
+      brand: null,
+      description: "Opis.",
+      isActive: true,
+      variants: [
+        {
+          id: "v1",
+          sku: "OK",
+          stockQuantity: 1,
+          priceGross: new Prisma.Decimal("10"),
+          attributes: KEYBOARD_ATTRS,
+        },
+        {
+          id: "v2",
+          sku: "BAD",
+          stockQuantity: 1,
+          priceGross: new Prisma.Decimal("10"),
+          attributes: { ...KEYBOARD_ATTRS, layout: "nieznany" },
+        },
+      ],
+      images: [],
+    })
+
+    await expect(findBySlug("broken")).rejects.toThrow()
   })
 
   it("zwraca null, gdy nie ma produktu o takim slugu", async () => {

@@ -17,6 +17,13 @@ import * as productService from "@/features/products/services/product.service"
 import { toMoney } from "@/lib/money/types"
 import ProductPage from "./page"
 
+const ATTRS = {
+  categoryType: "keyboard",
+  layout: "TKL",
+  switch: "Brown",
+  color: "Czarny",
+} as const
+
 const mockGetBySlug = vi.mocked(productService.getBySlug)
 
 async function renderPage(slug: string) {
@@ -33,7 +40,9 @@ describe("ProductPage", () => {
       brand: "Logitech",
       description: "Klawiatura bezprzewodowa.",
       isActive: true,
-      variants: [{ id: "v1", sku: "MX-KEYS", stock: 5, price: toMoney("249.00") }],
+      variants: [
+        { id: "v1", sku: "MX-KEYS", stock: 5, price: toMoney("249.00"), attributes: ATTRS },
+      ],
       images: [],
     })
 
@@ -52,7 +61,9 @@ describe("ProductPage", () => {
       brand: null,
       description: "Kabel do ładowania.",
       isActive: true,
-      variants: [{ id: "v2", sku: "CABLE-1M", stock: 5, price: toMoney("19.00") }],
+      variants: [
+        { id: "v2", sku: "CABLE-1M", stock: 5, price: toMoney("19.00"), attributes: ATTRS },
+      ],
       images: [],
     })
 
@@ -71,9 +82,9 @@ describe("ProductPage", () => {
       description: "Opis.",
       isActive: true,
       variants: [
-        { id: "v1", sku: "A", stock: 0, price: toMoney("50.00") },
-        { id: "v2", sku: "B", stock: 3, price: toMoney("120.00") },
-        { id: "v3", sku: "C", stock: 1, price: toMoney("200.00") },
+        { id: "v1", sku: "A", stock: 0, price: toMoney("50.00"), attributes: ATTRS },
+        { id: "v2", sku: "B", stock: 3, price: toMoney("120.00"), attributes: ATTRS },
+        { id: "v3", sku: "C", stock: 1, price: toMoney("200.00"), attributes: ATTRS },
       ],
       images: [],
     })
@@ -96,7 +107,7 @@ describe("ProductPage", () => {
         brand: null,
         description: "Opis.",
         isActive: true,
-        variants: [{ id: "v1", sku: "DESK", stock, price: toMoney("899.00") }],
+        variants: [{ id: "v1", sku: "DESK", stock, price: toMoney("899.00"), attributes: ATTRS }],
         images: [],
       })
 
@@ -120,7 +131,7 @@ describe("ProductPage", () => {
         brand: null,
         description: "Opis.",
         isActive: true,
-        variants: [{ id: "v1", sku: "DESK", stock, price: toMoney("899.00") }],
+        variants: [{ id: "v1", sku: "DESK", stock, price: toMoney("899.00"), attributes: ATTRS }],
         images: [],
       })
 
@@ -139,7 +150,7 @@ describe("ProductPage", () => {
       brand: null,
       description: "Opis.",
       isActive: true,
-      variants: [{ id: "v1", sku: "DESK", stock: 1, price: toMoney("899.00") }],
+      variants: [{ id: "v1", sku: "DESK", stock: 1, price: toMoney("899.00"), attributes: ATTRS }],
       images: [
         { path: "/products/desk.jpg", alt: "Biurko z przodu" },
         { path: "/products/desk-1.jpg", alt: "Biurko z boku" },
@@ -162,12 +173,19 @@ describe("ProductPage", () => {
       brand: null,
       description: "Opis.",
       isActive: true,
-      variants: [{ id: "v1", sku: "DESK", stock: 1, price: toMoney("899.00") }],
+      variants: [{ id: "v1", sku: "DESK", stock: 1, price: toMoney("899.00"), attributes: ATTRS }],
       images: [],
     })
 
     await renderPage("desk")
 
     expect(screen.getByRole("img", { name: "Brak zdjęcia" })).toBeInTheDocument()
+  })
+
+  it("odrzuca błąd serwisu zamiast go łapać, więc pokazuje się wspólny app/products/error.tsx", async () => {
+    const failure = new Error("wadliwe atrybuty wariantu")
+    mockGetBySlug.mockRejectedValueOnce(failure)
+
+    await expect(renderPage("broken")).rejects.toBe(failure)
   })
 })

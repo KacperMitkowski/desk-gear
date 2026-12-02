@@ -1,10 +1,17 @@
 import { afterAll, describe, expect, it } from "vitest"
 
 import { findBySlug } from "@/features/products/repositories/product.repository"
+import { variantAttributesSchema } from "@/features/products/schemas"
 import { prisma } from "@/lib/db/prisma"
 
 // Integration test na realnej bazie z seedem (prisma/seed.ts): zapytanie po slugu i jego mapowanie.
-const TEMP_SLUGS = ["t4-inactive-product", "t4-no-variants-product", "t7-images-product"]
+const KEYBOARD_ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
+const TEMP_SLUGS = [
+  "t4-inactive-product",
+  "t4-no-variants-product",
+  "t7-images-product",
+  "t8-faulty-attributes-product",
+]
 
 afterAll(async () => {
   await prisma.product.deleteMany({ where: { slug: { in: TEMP_SLUGS } } })
@@ -17,7 +24,15 @@ describe("product.repository.findBySlug (real DB + seed)", () => {
       where: { isActive: true, variants: { some: {} } },
       orderBy: { id: "asc" },
       include: {
-        variants: { select: { id: true, sku: true, stockQuantity: true, priceGross: true } },
+        variants: {
+          select: {
+            id: true,
+            sku: true,
+            stockQuantity: true,
+            priceGross: true,
+            attributes: true,
+          },
+        },
       },
     })
 
@@ -38,6 +53,7 @@ describe("product.repository.findBySlug (real DB + seed)", () => {
           sku: v.sku,
           stock: v.stockQuantity,
           price: v.priceGross.toFixed(2),
+          attributes: variantAttributesSchema.parse(v.attributes),
         })),
       ),
     )
@@ -97,7 +113,9 @@ describe("product.repository.findBySlug (real DB + seed)", () => {
         description: "Opis.",
         categoryId,
         isActive: false,
-        variants: { create: { sku: "T4-INACTIVE-SKU", attributes: {}, priceGross: "10.00" } },
+        variants: {
+          create: { sku: "T4-INACTIVE-SKU", attributes: KEYBOARD_ATTRS, priceGross: "10.00" },
+        },
       },
     })
     await prisma.product.create({
@@ -119,4 +137,38 @@ describe("product.repository.findBySlug (real DB + seed)", () => {
       images: [],
     })
   })
+
+  it("rozwiązuje się dla każdego produktu z listy w zaseedowanej bazie, a odrzuca produkt z wariantem o wadliwych atrybutach", async () => {
+    const listed = await prisma.product.findMany({
+      // Tymczasowe produkty z tego pliku (np. po przerwanym przebiegu) nie należą do seedu.
+      where: { isActive: true, variants: { some: {} }, slug: { notIn: TEMP_SLUGS } },
+      select: { slug: true },
+    })
+    expect(listed.length).toBeGreaterThan(0)
+
+    // Partiami, żeby nie otworzyć naraz więcej połączeń niż pula.
+    for (let i = 0; i < listed.length; i += 10) {
+      const batch = listed.slice(i, i + 10)
+      const found = await Promise.all(batch.map(({ slug }) => findBySlug(slug)))
+      expect(found.every((product) => product !== null)).toBe(true)
+    }
+
+    const { categoryId } = await prisma.product.findFirstOrThrow({ select: { categoryId: true } })
+    await prisma.product.create({
+      data: {
+        slug: "t8-faulty-attributes-product",
+        name: "T8 wadliwe atrybuty",
+        description: "Opis.",
+        categoryId,
+        variants: {
+          create: [
+            { sku: "T8-OK-SKU", attributes: KEYBOARD_ATTRS, priceGross: "10.00" },
+            { sku: "T8-FAULTY-SKU", attributes: { categoryType: "keyboard" }, priceGross: "10.00" },
+          ],
+        },
+      },
+    })
+
+    await expect(findBySlug("t8-faulty-attributes-product")).rejects.toThrow()
+  }, 30_000)
 })
