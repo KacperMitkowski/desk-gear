@@ -127,9 +127,10 @@ describe("product.repository.findBySlug (real DB + seed)", () => {
       },
     })
 
+    // Wariantów nieaktywnego produktu repozytorium nie parsuje ani nie zwraca (R9 przed R13).
     await expect(findBySlug("t4-inactive-product")).resolves.toMatchObject({
       isActive: false,
-      variants: [{ sku: "T4-INACTIVE-SKU" }],
+      variants: [],
     })
     await expect(findBySlug("t4-no-variants-product")).resolves.toMatchObject({
       isActive: true,

@@ -183,14 +183,17 @@ export async function findBySlug(slug: string): Promise<ProductDetail | null> {
     brand: product.brand,
     description: product.description,
     isActive: product.isActive,
-    // Decimal → Money tutaj: surowy Decimal nie może trafić do warstwy UI.
-    variants: product.variants.map((v) => ({
-      id: v.id,
-      sku: v.sku,
-      stock: v.stockQuantity,
-      price: toMoney(v.priceGross),
-      attributes: variantAttributesSchema.parse(v.attributes),
-    })),
+    // Decimal → Money tutaj: surowy Decimal nie może trafić do warstwy UI. Wariantów nieaktywnego produktu
+    // nie parsujemy: i tak daje 404 (R9 przed R13), a błąd danych zdradziłby, że produkt istnieje.
+    variants: product.isActive
+      ? product.variants.map((v) => ({
+          id: v.id,
+          sku: v.sku,
+          stock: v.stockQuantity,
+          price: toMoney(v.priceGross),
+          attributes: variantAttributesSchema.parse(v.attributes),
+        }))
+      : [],
     images: product.images.map((i) => ({ path: i.path, alt: i.alt })),
   }
 }

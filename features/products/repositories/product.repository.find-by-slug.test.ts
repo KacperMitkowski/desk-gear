@@ -130,6 +130,32 @@ describe("findBySlug", () => {
     await expect(findBySlug("broken")).rejects.toThrow()
   })
 
+  it("nie parsuje wariantów nieaktywnego produktu, więc błędne `attributes` nie rzucają (404, nie error)", async () => {
+    product.findFirst.mockResolvedValue({
+      id: "p4",
+      slug: "hidden-broken",
+      name: "Ukryty",
+      brand: null,
+      description: "Opis.",
+      isActive: false,
+      variants: [
+        {
+          id: "v1",
+          sku: "BAD",
+          stockQuantity: 1,
+          priceGross: new Prisma.Decimal("10"),
+          attributes: { ...KEYBOARD_ATTRS, layout: "nieznany" },
+        },
+      ],
+      images: [],
+    })
+
+    await expect(findBySlug("hidden-broken")).resolves.toMatchObject({
+      isActive: false,
+      variants: [],
+    })
+  })
+
   it("zwraca null, gdy nie ma produktu o takim slugu", async () => {
     product.findFirst.mockResolvedValue(null)
 
