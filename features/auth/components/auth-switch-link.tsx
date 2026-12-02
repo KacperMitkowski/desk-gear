@@ -11,8 +11,10 @@ export function AuthSwitchLink() {
   const isRegister = pathname?.startsWith(ROUTES.REGISTER) ?? false
   const isForgotPassword = pathname?.startsWith(ROUTES.FORGOT_PASSWORD) ?? false
 
-  // Na /forgot-password nie ma pytania — sam link powrotu do logowania.
-  if (isForgotPassword) {
+  const isResetPassword = pathname?.startsWith(ROUTES.RESET_PASSWORD) ?? false
+
+  // Na /forgot-password i /reset-password nie ma pytania — sam link powrotu do logowania.
+  if (isForgotPassword || isResetPassword) {
     return (
       <p className="text-center text-sm text-muted-foreground">
         <Link href={ROUTES.LOGIN} className="text-primary underline underline-offset-4">

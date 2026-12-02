@@ -1,0 +1,41 @@
+import Link from "next/link"
+import { redirect } from "next/navigation"
+
+import { Button } from "@/components/ui/button"
+import { AuthSwitchLink } from "@/features/auth/components/auth-switch-link"
+import { isResetTokenValid } from "@/features/auth/services/reset-password.service"
+import { t } from "@/i18n/translate"
+import { auth } from "@/lib/auth/auth"
+import { ROUTES } from "@/lib/routes"
+import { firstValue, type SearchParams } from "@/lib/url/search-params"
+
+export default async function ResetPasswordPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>
+}) {
+  const token = firstValue((await searchParams).token)
+
+  const session = await auth()
+  if (session?.user) redirect(ROUTES.HOME)
+
+  // Brak tokenu, nieznany, wygasły i zużyty wyglądają tak samo — jeden ekran bez rozróżnienia przyczyny.
+  const valid = token ? await isResetTokenValid(token) : false
+
+  if (!valid) {
+    return (
+      <div className="flex flex-col gap-6">
+        <p role="alert" className="text-center text-sm">
+          {t("auth.resetPassword.invalidLink")}
+        </p>
+        <Button asChild size="lg" className="w-full">
+          <Link href={ROUTES.FORGOT_PASSWORD}>{t("auth.resetPassword.requestNewLink")}</Link>
+        </Button>
+        <AuthSwitchLink />
+      </div>
+    )
+  }
+
+  // Formularz nowego hasła dochodzi w kolejnym zadaniu.
+  return null
+}

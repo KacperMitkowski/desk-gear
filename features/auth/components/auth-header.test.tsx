@@ -44,6 +44,14 @@ describe("AuthHeader", () => {
     expect(screen.queryByText(t("auth.login.subtitle"))).not.toBeInTheDocument()
   })
 
+  it("na /reset-password pokazuje subtitle ustawienia nowego hasła zamiast logowania", () => {
+    mockUsePathname.mockReturnValue("/reset-password")
+    render(<AuthHeader />)
+
+    expect(screen.getByText("Ustaw nowe hasło do swojego konta")).toBeInTheDocument()
+    expect(screen.queryByText(t("auth.login.subtitle"))).not.toBeInTheDocument()
+  })
+
   it("logo DESKGEAR zawsze linkuje na /", () => {
     mockUsePathname.mockReturnValue("/login")
     render(<AuthHeader />)

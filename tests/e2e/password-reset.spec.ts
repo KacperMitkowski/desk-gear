@@ -67,3 +67,39 @@ test("zalogowany użytkownik na /forgot-password trafia na /", async ({ page }) 
 
   await expect(page).toHaveURL(/\/$/)
 })
+
+for (const [opis, url] of [
+  ["z niepoprawnym tokenem", "/reset-password?token=zly"],
+  ["bez tokenu", "/reset-password"],
+] as const) {
+  test(`/reset-password ${opis} → komunikat o nieprawidłowym linku zamiast formularza`, async ({
+    page,
+  }) => {
+    await page.goto(url)
+
+    await expect(page.getByText("Link jest nieprawidłowy lub wygasł")).toBeVisible()
+    await expect(page.getByRole("link", { name: "Wyślij nowy link" })).toHaveAttribute(
+      "href",
+      "/forgot-password",
+    )
+    await expect(page.getByText("Ustaw nowe hasło do swojego konta")).toBeVisible()
+    await expect(page.getByRole("link", { name: "Wróć do logowania" })).toHaveAttribute(
+      "href",
+      "/login",
+    )
+    await expect(page.getByRole("link", { name: "Utwórz konto" })).toHaveCount(0)
+    await expect(page.getByLabel("Nowe hasło")).toHaveCount(0)
+  })
+}
+
+test("zalogowany użytkownik na /reset-password trafia na /", async ({ page }) => {
+  await page.goto("/login")
+  await page.getByLabel("Adres email").fill(ADMIN_EMAIL)
+  await page.getByLabel("Hasło", { exact: true }).fill(ADMIN_PASSWORD)
+  await page.getByRole("button", { name: "Zaloguj się" }).click()
+  await expect(page.getByRole("button", { name: "Menu użytkownika" })).toBeVisible()
+
+  await page.goto("/reset-password?token=zly")
+
+  await expect(page).toHaveURL(/\/$/)
+})

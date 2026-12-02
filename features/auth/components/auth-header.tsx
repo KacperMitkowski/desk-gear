@@ -14,11 +14,14 @@ export function AuthHeader() {
   const pathname = usePathname()
   const isRegister = pathname?.startsWith(ROUTES.REGISTER) ?? false
   const isForgotPassword = pathname?.startsWith(ROUTES.FORGOT_PASSWORD) ?? false
+  const isResetPassword = pathname?.startsWith(ROUTES.RESET_PASSWORD) ?? false
   const subtitle = isForgotPassword
     ? t("auth.forgotPassword.subtitle")
-    : isRegister
-      ? t("auth.register.subtitle")
-      : t("auth.login.subtitle")
+    : isResetPassword
+      ? t("auth.resetPassword.subtitle")
+      : isRegister
+        ? t("auth.register.subtitle")
+        : t("auth.login.subtitle")
 
   return (
     <div className="mb-8 text-center">

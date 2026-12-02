@@ -1,0 +1,187 @@
+diff --git a/app/(auth)/reset-password/page.tsx b/app/(auth)/reset-password/page.tsx
+new file mode 100644
+index 0000000..9f30a52
+--- /dev/null
++++ b/app/(auth)/reset-password/page.tsx
+@@ -0,0 +1,41 @@
++import Link from "next/link"
++import { redirect } from "next/navigation"
++
++import { Button } from "@/components/ui/button"
++import { AuthSwitchLink } from "@/features/auth/components/auth-switch-link"
++import { isResetTokenValid } from "@/features/auth/services/reset-password.service"
++import { t } from "@/i18n/translate"
++import { auth } from "@/lib/auth/auth"
++import { ROUTES } from "@/lib/routes"
++import { firstValue, type SearchParams } from "@/lib/url/search-params"
++
++export default async function ResetPasswordPage({
++  searchParams,
++}: {
++  searchParams: Promise<SearchParams>
++}) {
++  const token = firstValue((await searchParams).token)
++
++  const session = await auth()
++  if (session?.user) redirect(ROUTES.HOME)
++
++  // Brak tokenu, nieznany, wygasły i zużyty wyglądają tak samo — jeden ekran bez rozróżnienia przyczyny.
++  const valid = token ? await isResetTokenValid(token) : false
++
++  if (!valid) {
++    return (
++      <div className="flex flex-col gap-6">
++        <p role="alert" className="text-center text-sm">
++          {t("auth.resetPassword.invalidLink")}
++        </p>
++        <Button asChild size="lg" className="w-full">
++          <Link href={ROUTES.FORGOT_PASSWORD}>{t("auth.resetPassword.requestNewLink")}</Link>
++        </Button>
++        <AuthSwitchLink />
++      </div>
++    )
++  }
++
++  // Formularz nowego hasła dochodzi w kolejnym zadaniu.
++  return null
++}
+diff --git a/features/auth/components/auth-header.test.tsx b/features/auth/components/auth-header.test.tsx
+index 90e4bb2..00d0bc3 100644
+--- a/features/auth/components/auth-header.test.tsx
++++ b/features/auth/components/auth-header.test.tsx
+@@ -44,6 +44,14 @@ describe("AuthHeader", () => {
+     expect(screen.queryByText(t("auth.login.subtitle"))).not.toBeInTheDocument()
+   })
+ 
++  it("na /reset-password pokazuje subtitle ustawienia nowego hasła zamiast logowania", () => {
++    mockUsePathname.mockReturnValue("/reset-password")
++    render(<AuthHeader />)
++
++    expect(screen.getByText("Ustaw nowe hasło do swojego konta")).toBeInTheDocument()
++    expect(screen.queryByText(t("auth.login.subtitle"))).not.toBeInTheDocument()
++  })
++
+   it("logo DESKGEAR zawsze linkuje na /", () => {
+     mockUsePathname.mockReturnValue("/login")
+     render(<AuthHeader />)
+diff --git a/features/auth/components/auth-header.tsx b/features/auth/components/auth-header.tsx
+index 3193121..b82729e 100644
+--- a/features/auth/components/auth-header.tsx
++++ b/features/auth/components/auth-header.tsx
+@@ -14,11 +14,14 @@ export function AuthHeader() {
+   const pathname = usePathname()
+   const isRegister = pathname?.startsWith(ROUTES.REGISTER) ?? false
+   const isForgotPassword = pathname?.startsWith(ROUTES.FORGOT_PASSWORD) ?? false
++  const isResetPassword = pathname?.startsWith(ROUTES.RESET_PASSWORD) ?? false
+   const subtitle = isForgotPassword
+     ? t("auth.forgotPassword.subtitle")
+-    : isRegister
+-      ? t("auth.register.subtitle")
+-      : t("auth.login.subtitle")
++    : isResetPassword
++      ? t("auth.resetPassword.subtitle")
++      : isRegister
++        ? t("auth.register.subtitle")
++        : t("auth.login.subtitle")
+ 
+   return (
+     <div className="mb-8 text-center">
+diff --git a/features/auth/components/auth-switch-link.test.tsx b/features/auth/components/auth-switch-link.test.tsx
+index 2686541..3bf5741 100644
+--- a/features/auth/components/auth-switch-link.test.tsx
++++ b/features/auth/components/auth-switch-link.test.tsx
+@@ -40,6 +40,17 @@ describe("AuthSwitchLink", () => {
+     ).not.toBeInTheDocument()
+   })
+ 
++  it("na /reset-password pokazuje link Wróć do logowania na /login", () => {
++    mockUsePathname.mockReturnValue("/reset-password")
++    render(<AuthSwitchLink />)
++
++    const link = screen.getByRole("link", { name: "Wróć do logowania" })
++    expect(link).toHaveAttribute("href", "/login")
++    expect(
++      screen.queryByRole("link", { name: t("auth.login.createAccount") }),
++    ).not.toBeInTheDocument()
++  })
++
+   it("przy null pathname defaultuje do trybu login (link na /register)", () => {
+     mockUsePathname.mockReturnValue(null)
+     render(<AuthSwitchLink />)
+diff --git a/features/auth/components/auth-switch-link.tsx b/features/auth/components/auth-switch-link.tsx
+index ad8f23c..8cb18e8 100644
+--- a/features/auth/components/auth-switch-link.tsx
++++ b/features/auth/components/auth-switch-link.tsx
+@@ -11,8 +11,10 @@ export function AuthSwitchLink() {
+   const isRegister = pathname?.startsWith(ROUTES.REGISTER) ?? false
+   const isForgotPassword = pathname?.startsWith(ROUTES.FORGOT_PASSWORD) ?? false
+ 
+-  // Na /forgot-password nie ma pytania — sam link powrotu do logowania.
+-  if (isForgotPassword) {
++  const isResetPassword = pathname?.startsWith(ROUTES.RESET_PASSWORD) ?? false
++
++  // Na /forgot-password i /reset-password nie ma pytania — sam link powrotu do logowania.
++  if (isForgotPassword || isResetPassword) {
+     return (
+       <p className="text-center text-sm text-muted-foreground">
+         <Link href={ROUTES.LOGIN} className="text-primary underline underline-offset-4">
+diff --git a/i18n/pl/auth/password-reset.json b/i18n/pl/auth/password-reset.json
+index 807a9d8..0fecc38 100644
+--- a/i18n/pl/auth/password-reset.json
++++ b/i18n/pl/auth/password-reset.json
+@@ -8,6 +8,11 @@
+     "submitting": "Wysyłanie…",
+     "sent": "Sprawdź skrzynkę. Jeśli konto z adresem {email} istnieje, wysłaliśmy link do zmiany hasła. Link jest ważny 60 minut."
+   },
++  "resetPassword": {
++    "subtitle": "Ustaw nowe hasło do swojego konta",
++    "invalidLink": "Link jest nieprawidłowy lub wygasł",
++    "requestNewLink": "Wyślij nowy link"
++  },
+   "resetEmail": {
+     "subject": "Zmiana hasła w DeskGear",
+     "preview": "Ustaw nowe hasło do konta w DeskGear",
+diff --git a/tests/e2e/password-reset.spec.ts b/tests/e2e/password-reset.spec.ts
+index 70eda83..ddbcedc 100644
+--- a/tests/e2e/password-reset.spec.ts
++++ b/tests/e2e/password-reset.spec.ts
+@@ -67,3 +67,39 @@ test("zalogowany użytkownik na /forgot-password trafia na /", async ({ page })
+ 
+   await expect(page).toHaveURL(/\/$/)
+ })
++
++for (const [opis, url] of [
++  ["z niepoprawnym tokenem", "/reset-password?token=zly"],
++  ["bez tokenu", "/reset-password"],
++] as const) {
++  test(`/reset-password ${opis} → komunikat o nieprawidłowym linku zamiast formularza`, async ({
++    page,
++  }) => {
++    await page.goto(url)
++
++    await expect(page.getByText("Link jest nieprawidłowy lub wygasł")).toBeVisible()
++    await expect(page.getByRole("link", { name: "Wyślij nowy link" })).toHaveAttribute(
++      "href",
++      "/forgot-password",
++    )
++    await expect(page.getByText("Ustaw nowe hasło do swojego konta")).toBeVisible()
++    await expect(page.getByRole("link", { name: "Wróć do logowania" })).toHaveAttribute(
++      "href",
++      "/login",
++    )
++    await expect(page.getByRole("link", { name: "Utwórz konto" })).toHaveCount(0)
++    await expect(page.getByLabel("Nowe hasło")).toHaveCount(0)
++  })
++}
++
++test("zalogowany użytkownik na /reset-password trafia na /", async ({ page }) => {
++  await page.goto("/login")
++  await page.getByLabel("Adres email").fill(ADMIN_EMAIL)
++  await page.getByLabel("Hasło", { exact: true }).fill(ADMIN_PASSWORD)
++  await page.getByRole("button", { name: "Zaloguj się" }).click()
++  await expect(page.getByRole("button", { name: "Menu użytkownika" })).toBeVisible()
++
++  await page.goto("/reset-password?token=zly")
++
++  await expect(page).toHaveURL(/\/$/)
++})
