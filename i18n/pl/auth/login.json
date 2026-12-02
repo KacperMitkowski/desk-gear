@@ -25,7 +25,10 @@
   },
   "errors": {
     "email": "Nieprawidłowy adres email",
-    "emailRequired": "Email jest wymagany"
+    "emailRequired": "Email jest wymagany",
+    "passwordTooShort": "Hasło musi mieć co najmniej 12 znaków",
+    "passwordComplexity": "Hasło musi zawierać wielką literę, małą literę i cyfrę",
+    "passwordMismatch": "Hasła muszą być takie same"
   },
   "account": {
     "title": "Twoje konto",
