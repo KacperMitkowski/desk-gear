@@ -1,9 +1,26 @@
+import type { Metadata } from "next"
 import { Button } from "@/components/ui/button"
 import { ProductGallery } from "@/features/products/components/product-gallery"
 import { getStartingVariant } from "@/features/products/starting-variant"
 import { getBySlug } from "@/features/products/services/product.service"
 import { t } from "@/i18n/translate"
 import { formatMoney } from "@/lib/money/format"
+
+const DESCRIPTION_MAX_LENGTH = 160
+
+// Tytuł i opis karty w wyszukiwarce nazywają produkt (R14); czyta go ten sam serwis co strona.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await params
+  const product = await getBySlug(slug)
+  return {
+    title: `${product.name} | DeskGear`,
+    description: product.description.slice(0, DESCRIPTION_MAX_LENGTH),
+  }
+}
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params

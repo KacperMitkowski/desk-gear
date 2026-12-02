@@ -28,3 +28,17 @@ test("nieistniejący slug daje status 404 i stronę produktu z linkiem do listy"
     "/products",
   )
 })
+
+test("tytuł karty otwartego produktu to „{nazwa} | DeskGear” z jednym „DeskGear”", async ({
+  page,
+}) => {
+  await page.goto("/products")
+  const card = page.locator('a[href^="/products/"]').first()
+  const name = (await card.getByRole("heading", { level: 3 }).innerText()).trim()
+
+  await card.click()
+
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible()
+  await expect(page).toHaveTitle(`${name} | DeskGear`)
+  expect((await page.title()).match(/DeskGear/g)).toHaveLength(1)
+})

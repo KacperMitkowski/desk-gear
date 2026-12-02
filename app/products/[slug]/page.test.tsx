@@ -15,7 +15,7 @@ vi.mock("@/features/products/services/product.service", () => ({ getBySlug: vi.f
 
 import * as productService from "@/features/products/services/product.service"
 import { toMoney } from "@/lib/money/types"
-import ProductPage from "./page"
+import ProductPage, { generateMetadata } from "./page"
 
 const ATTRS = {
   categoryType: "keyboard",
@@ -187,5 +187,51 @@ describe("ProductPage", () => {
     mockGetBySlug.mockRejectedValueOnce(failure)
 
     await expect(renderPage("broken")).rejects.toBe(failure)
+  })
+})
+
+describe("generateMetadata", () => {
+  beforeEach(() => mockGetBySlug.mockReset())
+
+  function productWith(description: string) {
+    return {
+      slug: "desk",
+      name: "Biurko",
+      brand: null,
+      description,
+      isActive: true,
+      variants: [{ id: "v1", sku: "DESK", stock: 1, price: toMoney("899.00"), attributes: ATTRS }],
+      images: [],
+    }
+  }
+
+  it("czyta produkt przez getBySlug i podaje tytuł „{nazwa} | DeskGear”", async () => {
+    mockGetBySlug.mockResolvedValue(productWith("Opis."))
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: "desk" }) })
+
+    expect(mockGetBySlug).toHaveBeenCalledWith("desk")
+    expect(metadata.title).toBe("Biurko | DeskGear")
+  })
+
+  it("dla opisu dłuższego niż 160 znaków podaje dokładnie pierwsze 160 znaków", async () => {
+    const description = "a".repeat(100) + "b".repeat(100)
+    mockGetBySlug.mockResolvedValue(productWith(description))
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: "desk" }) })
+
+    expect(metadata.description).toBe(description.slice(0, 160))
+    expect(metadata.description).toHaveLength(160)
+  })
+
+  it.each([
+    ["krótszego niż 160 znaków", "Krótki opis."],
+    ["równego 160 znakom", "x".repeat(160)],
+  ])("dla opisu %s podaje cały opis", async (_case, description) => {
+    mockGetBySlug.mockResolvedValue(productWith(description))
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: "desk" }) })
+
+    expect(metadata.description).toBe(description)
   })
 })
