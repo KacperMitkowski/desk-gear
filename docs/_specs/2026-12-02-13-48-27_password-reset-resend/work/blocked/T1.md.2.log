@@ -1,0 +1,17 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| env.test.ts (5 tests) 217ms
+   ✓ env: Resend pair (5)
+     ✓ loads with both undefined when neither is set in development 202ms
+     ✓ exposes both values when both are set 3ms
+     ✓ fails with an issue on both variables when only RESEND_API_KEY is set 4ms
+     ✓ fails with an issue on both variables when only EMAIL_FROM is set 2ms
+     ✓ fails in production when the pair is unset 2ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  14:04:38
+   Duration  3.29s (transform 72ms, setup 739ms, import 26ms, tests 217ms, environment 2.03s)
+
+exit=0

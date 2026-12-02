@@ -4,9 +4,9 @@ Issue: #25
 
 ## Tasks
 
-- T1 - Validate the Resend env pair in env.ts: review
-- T2 - Show forgot-password header and switch link: done
-- T3 - Add the /forgot-password page with the request form: todo
+- T1 - Validate the Resend env pair in env.ts: done
+- T2 - Show forgot-password header and switch link: done ea6de39
+- T3 - Add the /forgot-password page with the request form: coder
 - T4 - Create the reset token for an existing account: todo
 - T5 - Send the reset email through Resend: todo
 

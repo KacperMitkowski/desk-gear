@@ -1,0 +1,86 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+const BASE_ENV = {
+  DATABASE_URL: "postgresql://user:pass@localhost:5432/db",
+  AUTH_SECRET: "a".repeat(32),
+  AUTH_URL: "http://localhost:3000",
+}
+
+function stubEnv(vars: Record<string, string | undefined>) {
+  for (const [key, value] of Object.entries({
+    RESEND_API_KEY: undefined,
+    EMAIL_FROM: undefined,
+    ...BASE_ENV,
+    ...vars,
+  })) {
+    if (value === undefined) vi.stubEnv(key, "")
+    else vi.stubEnv(key, value)
+  }
+}
+
+async function loadEnv() {
+  // Setup jednostkowy dziala w jsdom, gdzie `window` istnieje i env-nextjs uznalby kod za kliencki.
+  vi.stubGlobal("window", undefined)
+  vi.resetModules()
+  return (await import("./env")).env
+}
+
+describe("env: Resend pair", () => {
+  let errorSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    errorSpy.mockRestore()
+  })
+
+  function failedPaths(): string[] {
+    const issues = errorSpy.mock.calls[0]?.[1] as { path?: unknown[] }[] | undefined
+    return (issues ?? []).map((issue) => String(issue.path?.[0]))
+  }
+
+  it("loads with both undefined when neither is set in development", async () => {
+    stubEnv({ NODE_ENV: "development" })
+
+    const env = await loadEnv()
+
+    expect(env.RESEND_API_KEY).toBeUndefined()
+    expect(env.EMAIL_FROM).toBeUndefined()
+  })
+
+  it("exposes both values when both are set", async () => {
+    stubEnv({
+      NODE_ENV: "development",
+      RESEND_API_KEY: "re_test_key",
+      EMAIL_FROM: "Desk Gear <onboarding@resend.dev>",
+    })
+
+    const env = await loadEnv()
+
+    expect(env.RESEND_API_KEY).toBe("re_test_key")
+    expect(env.EMAIL_FROM).toBe("Desk Gear <onboarding@resend.dev>")
+  })
+
+  it.each([
+    ["only RESEND_API_KEY", { RESEND_API_KEY: "re_test_key" }],
+    ["only EMAIL_FROM", { EMAIL_FROM: "Desk Gear <onboarding@resend.dev>" }],
+  ])("fails with an issue on both variables when %s is set", async (_name, vars) => {
+    stubEnv({ NODE_ENV: "development", ...vars })
+
+    await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
+
+    expect(failedPaths().sort()).toEqual(["EMAIL_FROM", "RESEND_API_KEY"])
+  })
+
+  it("fails in production when the pair is unset", async () => {
+    stubEnv({ NODE_ENV: "production" })
+
+    await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
+
+    expect(failedPaths().sort()).toEqual(["EMAIL_FROM", "RESEND_API_KEY"])
+  })
+})
