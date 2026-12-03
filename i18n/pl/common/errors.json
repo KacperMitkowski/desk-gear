@@ -35,6 +35,8 @@
   "INVALID_CREDENTIALS": "Nieprawidłowe dane logowania",
   "EMAIL_ALREADY_EXISTS": "Konto z tym adresem email już istnieje",
   "INVALID_RESET_TOKEN": "Link jest nieprawidłowy lub wygasł. Poproś o nowy link.",
+  "INSUFFICIENT_STOCK": "Dostępnych jest tylko {available} szt., w koszyku masz już {requested}",
+  "PRODUCT_UNAVAILABLE": "Produkt jest niedostępny",
   "unexpected": "Coś poszło nie tak. Spróbuj ponownie.",
   "validation": {
     "failed": "Popraw błędy w formularzu"

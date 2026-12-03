@@ -1,0 +1,137 @@
+diff --git a/i18n/pl/common/errors.json b/i18n/pl/common/errors.json
+index fa3b8dd..9cad55e 100644
+--- a/i18n/pl/common/errors.json
++++ b/i18n/pl/common/errors.json
+@@ -35,6 +35,8 @@
+   "INVALID_CREDENTIALS": "Nieprawidłowe dane logowania",
+   "EMAIL_ALREADY_EXISTS": "Konto z tym adresem email już istnieje",
+   "INVALID_RESET_TOKEN": "Link jest nieprawidłowy lub wygasł. Poproś o nowy link.",
++  "INSUFFICIENT_STOCK": "Dostępnych jest tylko {available} szt., w koszyku masz już {requested}",
++  "PRODUCT_UNAVAILABLE": "Produkt jest niedostępny",
+   "unexpected": "Coś poszło nie tak. Spróbuj ponownie.",
+   "validation": {
+     "failed": "Popraw błędy w formularzu"
+diff --git a/lib/actions/action-result.ts b/lib/actions/action-result.ts
+index 336e6c8..6dea6ee 100644
+--- a/lib/actions/action-result.ts
++++ b/lib/actions/action-result.ts
+@@ -9,6 +9,8 @@ export type ApiErrorResponse = {
+   type: "validation" | "business" | "auth" | "server"
+   message: string
+   fieldErrors?: FieldError[]
++  // Parametry błędu biznesowego bez pola (np. available/requested) do podstawienia w tłumaczeniu message.
++  params?: Record<string, unknown>
+   traceId?: string
+ }
+ 
+diff --git a/lib/actions/to-action-result.test.ts b/lib/actions/to-action-result.test.ts
+index cb4f3dc..cec118a 100644
+--- a/lib/actions/to-action-result.test.ts
++++ b/lib/actions/to-action-result.test.ts
+@@ -1,7 +1,7 @@
+ import { describe, expect, it } from "vitest"
+ import * as z from "zod"
+ 
+-import { AppError } from "@/lib/errors/app-error"
++import { AppError, AppErrors } from "@/lib/errors/app-error"
+ 
+ import { toActionResult } from "./to-action-result"
+ 
+@@ -32,6 +32,28 @@ describe("toActionResult", () => {
+     expect(result.error.fieldErrors).toBeUndefined()
+   })
+ 
++  it("AppError bez field niesie params błędu w polu params", async () => {
++    const result = await toActionResult(async () => {
++      throw AppErrors.insufficientStock(5, 3)
++    })
++    expect(result.status).toBe("error")
++    if (result.status !== "error") return
++    expect(result.error.type).toBe("business")
++    expect(result.error.message).toBe("errors.INSUFFICIENT_STOCK")
++    expect(result.error.params).toEqual({ available: 5, requested: 3 })
++    expect(result.error.fieldErrors).toBeUndefined()
++  })
++
++  it("niedostępny produkt → type business", async () => {
++    const result = await toActionResult(async () => {
++      throw AppErrors.productUnavailable()
++    })
++    expect(result.status).toBe("error")
++    if (result.status !== "error") return
++    expect(result.error.type).toBe("business")
++    expect(result.error.message).toBe("errors.PRODUCT_UNAVAILABLE")
++  })
++
+   it("AppError UNAUTHORIZED → type auth", async () => {
+     const result = await toActionResult(async () => {
+       throw new AppError("UNAUTHORIZED")
+diff --git a/lib/actions/to-action-result.ts b/lib/actions/to-action-result.ts
+index 40159da..95260b7 100644
+--- a/lib/actions/to-action-result.ts
++++ b/lib/actions/to-action-result.ts
+@@ -40,6 +40,7 @@ export async function toActionResult<T>(fn: () => Promise<T>): Promise<ActionRes
+         error: {
+           type,
+           message: `errors.${err.code}`,
++          params: err.field ? undefined : err.params,
+           fieldErrors: err.field
+             ? [{ code: err.code, message: err.message, params: err.params, path: [err.field] }]
+             : undefined,
+diff --git a/lib/errors/app-error.test.ts b/lib/errors/app-error.test.ts
+index 9135c59..1057af2 100644
+--- a/lib/errors/app-error.test.ts
++++ b/lib/errors/app-error.test.ts
+@@ -1,5 +1,7 @@
+ import { describe, expect, it } from "vitest"
+ 
++import { t } from "@/i18n/translate"
++
+ import { AppError, AppErrors } from "./app-error"
+ 
+ describe("AppError", () => {
+@@ -35,4 +37,26 @@ describe("AppErrors", () => {
+     expect(err.params).toEqual({ available: 1, requested: 5 })
+     expect(err.field).toBeUndefined()
+   })
++
++  it("productUnavailable ustawia code PRODUCT_UNAVAILABLE bez params i field", () => {
++    const err = AppErrors.productUnavailable()
++    expect(err).toBeInstanceOf(AppError)
++    expect(err.code).toBe("PRODUCT_UNAVAILABLE")
++    expect(err.params).toEqual({})
++    expect(err.field).toBeUndefined()
++  })
++})
++
++describe("teksty błędów koszyka", () => {
++  it("INSUFFICIENT_STOCK z params fabryki daje polski komunikat ze stanem i ilością w koszyku", () => {
++    const err = AppErrors.insufficientStock(5, 3)
++    expect(t(`errors.${err.code}`, err.params)).toBe(
++      "Dostępnych jest tylko 5 szt., w koszyku masz już 3",
++    )
++  })
++
++  it("PRODUCT_UNAVAILABLE daje polski komunikat", () => {
++    const err = AppErrors.productUnavailable()
++    expect(t(`errors.${err.code}`, err.params)).toBe("Produkt jest niedostępny")
++  })
+ })
+diff --git a/lib/errors/app-error.ts b/lib/errors/app-error.ts
+index c0da58a..d6ba40a 100644
+--- a/lib/errors/app-error.ts
++++ b/lib/errors/app-error.ts
+@@ -3,6 +3,7 @@ export type AppErrorCode =
+   | "INVALID_CREDENTIALS"
+   | "INVALID_RESET_TOKEN"
+   | "INSUFFICIENT_STOCK"
++  | "PRODUCT_UNAVAILABLE"
+   | "CART_EMPTY"
+   | "ORDER_CANNOT_BE_CANCELLED"
+   | "UNAUTHORIZED"
+@@ -26,4 +27,5 @@ export const AppErrors = {
+   emailExists: (email: string) => new AppError("EMAIL_ALREADY_EXISTS", { email }, "email"),
+   insufficientStock: (available: number, requested: number) =>
+     new AppError("INSUFFICIENT_STOCK", { available, requested }),
++  productUnavailable: () => new AppError("PRODUCT_UNAVAILABLE"),
+ }

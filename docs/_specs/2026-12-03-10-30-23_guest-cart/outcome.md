@@ -4,8 +4,8 @@ Issue: #29
 
 ## Tasks
 
-- T1 - Błędy koszyka z polskim tekstem i parametrami w wyniku akcji: todo
-- T2 - Odczyt koszyka gościa i zalogowanego z itemCount: todo
+- T1 - Błędy koszyka z polskim tekstem i parametrami w wyniku akcji: done
+- T2 - Odczyt koszyka gościa i zalogowanego z itemCount: review
 - T3 - Ikona koszyka w headerze z linkiem /cart i badge: todo
 - T4 - Akcja addToCartAction z cookie gościa i regułą stocku: todo
 - T5 - PDP: dodawanie do koszyka z polem ilości i toastami: todo

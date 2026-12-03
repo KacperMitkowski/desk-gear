@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 
+import { t } from "@/i18n/translate"
+
 import { AppError, AppErrors } from "./app-error"
 
 describe("AppError", () => {
@@ -34,5 +36,27 @@ describe("AppErrors", () => {
     expect(err.code).toBe("INSUFFICIENT_STOCK")
     expect(err.params).toEqual({ available: 1, requested: 5 })
     expect(err.field).toBeUndefined()
+  })
+
+  it("productUnavailable ustawia code PRODUCT_UNAVAILABLE bez params i field", () => {
+    const err = AppErrors.productUnavailable()
+    expect(err).toBeInstanceOf(AppError)
+    expect(err.code).toBe("PRODUCT_UNAVAILABLE")
+    expect(err.params).toEqual({})
+    expect(err.field).toBeUndefined()
+  })
+})
+
+describe("teksty błędów koszyka", () => {
+  it("INSUFFICIENT_STOCK z params fabryki daje polski komunikat ze stanem i ilością w koszyku", () => {
+    const err = AppErrors.insufficientStock(5, 3)
+    expect(t(`errors.${err.code}`, err.params)).toBe(
+      "Dostępnych jest tylko 5 szt., w koszyku masz już 3",
+    )
+  })
+
+  it("PRODUCT_UNAVAILABLE daje polski komunikat", () => {
+    const err = AppErrors.productUnavailable()
+    expect(t(`errors.${err.code}`, err.params)).toBe("Produkt jest niedostępny")
   })
 })

@@ -3,6 +3,7 @@ export type AppErrorCode =
   | "INVALID_CREDENTIALS"
   | "INVALID_RESET_TOKEN"
   | "INSUFFICIENT_STOCK"
+  | "PRODUCT_UNAVAILABLE"
   | "CART_EMPTY"
   | "ORDER_CANNOT_BE_CANCELLED"
   | "UNAUTHORIZED"
@@ -26,4 +27,5 @@ export const AppErrors = {
   emailExists: (email: string) => new AppError("EMAIL_ALREADY_EXISTS", { email }, "email"),
   insufficientStock: (available: number, requested: number) =>
     new AppError("INSUFFICIENT_STOCK", { available, requested }),
+  productUnavailable: () => new AppError("PRODUCT_UNAVAILABLE"),
 }
