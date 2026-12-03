@@ -158,6 +158,17 @@ async function createGuestCart(
   })
 }
 
+// Czeka (maks. ok. 4 s), aż jakieś połączenie z bazą czeka na blokadę trzymaną przez proces `pid`.
+async function waitUntilBlockedBy(pid: number) {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const [{ waiting }] = await prisma.$queryRaw<[{ waiting: number }]>`
+      SELECT count(*)::int AS waiting FROM pg_stat_activity WHERE ${pid}::int = ANY(pg_blocking_pids(pid))`
+    if (waiting > 0) return
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  throw new Error(`Żadne połączenie nie czeka na blokadę procesu ${pid}`)
+}
+
 async function quantities(cartId: string) {
   const items = await prisma.cartItem.findMany({
     where: { cartId },
@@ -338,15 +349,16 @@ describe("loginAction - scalenie koszyka gościa z istniejącym koszykiem użytk
       const guestCart = await createGuestCart(GUEST_TOKEN, [["CART-MRG-A", 3]])
 
       // Inne logowanie z tym samym cookie przejmuje koszyk gościa i trzyma blokadę wiersza, aż scalanie
-      // tego użytkownika zacznie na nią czekać; dopiero potem zatwierdza przejęcie.
+      // tego użytkownika na nią czeka (sprawdzane w pg_blocking_pids); dopiero potem zatwierdza przejęcie.
       let merge!: Promise<void>
       await prisma.$transaction(async (tx) => {
         await tx.cart.update({
           where: { id: guestCart.id },
           data: { userId: other.id, guestToken: null, expiresAt: null },
         })
+        const [{ pid }] = await tx.$queryRaw<[{ pid: number }]>`SELECT pg_backend_pid() AS pid`
         merge = mergeGuestIntoUser(GUEST_TOKEN, userId)
-        await new Promise((resolve) => setTimeout(resolve, 300))
+        await waitUntilBlockedBy(pid)
       })
       await merge
 
