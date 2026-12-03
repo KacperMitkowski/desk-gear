@@ -1,0 +1,167 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| components/layout/header-cart.test.tsx (8 tests | 5 failed) 283ms
+   ❯ HeaderCart (8)
+     × link prowadzi do /cart 197ms
+     ✓ przy pustym koszyku nie pokazuje badge 17ms
+     × przy 3 sztukach badge pokazuje 3 13ms
+     × przy 99 sztukach badge pokazuje 99 10ms
+     × przy 100 sztukach badge pokazuje 99+ 10ms
+     × aria-label niesie dokładną liczbę sztuk, także powyżej 99 29ms
+     ✓ na /login ikona koszyka nie jest renderowana 2ms
+     ✓ na /register ikona koszyka nie jest renderowana 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| components/layout/header-cart.test.tsx > HeaderCart > link prowadzi do /cart
+AssertionError: expected '#' to be '/cart' // Object.is equality
+
+Expected: "/cart"
+Received: "#"
+
+ ❯ components/layout/header-cart.test.tsx:16:59
+     14|   it("link prowadzi do /cart", () => {
+     15|     render(<HeaderCart itemCount={2} />)
+     16|     expect(screen.getByRole("link").getAttribute("href")).toBe("/cart")
+       |                                                           ^
+     17|   })
+     18|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |unit| components/layout/header-cart.test.tsx > HeaderCart > przy 3 sztukach badge pokazuje 3
+AssertionError: expected '' to be '3' // Object.is equality
+
+- Expected
++ Received
+
+- 3
+
+ ❯ components/layout/header-cart.test.tsx:30:50
+     28|   ])("przy %i sztukach badge pokazuje %s", (itemCount, label) => {
+     29|     render(<HeaderCart itemCount={itemCount} />)
+     30|     expect(screen.getByRole("link").textContent).toBe(label)
+       |                                                  ^
+     31|   })
+     32|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |unit| components/layout/header-cart.test.tsx > HeaderCart > przy 99 sztukach badge pokazuje 99
+AssertionError: expected '' to be '99' // Object.is equality
+
+- Expected
++ Received
+
+- 99
+
+ ❯ components/layout/header-cart.test.tsx:30:50
+     28|   ])("przy %i sztukach badge pokazuje %s", (itemCount, label) => {
+     29|     render(<HeaderCart itemCount={itemCount} />)
+     30|     expect(screen.getByRole("link").textContent).toBe(label)
+       |                                                  ^
+     31|   })
+     32|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |unit| components/layout/header-cart.test.tsx > HeaderCart > przy 100 sztukach badge pokazuje 99+
+AssertionError: expected '' to be '99+' // Object.is equality
+
+- Expected
++ Received
+
+- 99+
+
+ ❯ components/layout/header-cart.test.tsx:30:50
+     28|   ])("przy %i sztukach badge pokazuje %s", (itemCount, label) => {
+     29|     render(<HeaderCart itemCount={itemCount} />)
+     30|     expect(screen.getByRole("link").textContent).toBe(label)
+       |                                                  ^
+     31|   })
+     32|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |unit| components/layout/header-cart.test.tsx > HeaderCart > aria-label niesie dokładną liczbę sztuk, także powyżej 99
+TestingLibraryElementError: Unable to find an accessible element with the role "link" and name "Koszyk, liczba produktów: 150"
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Koszyk":
+  [36m<a[39m
+    [33maria-label[39m=[32m"Koszyk"[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"[39m
+    [33mdata-size[39m=[32m"icon"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"ghost"[39m
+    [33mhref[39m=[32m"#"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<a[39m
+      [33maria-label[39m=[32m"Koszyk"[39m
+      [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8"[39m
+      [33mdata-size[39m=[32m"icon"[39m
+      [33mdata-slot[39m=[32m"button"[39m
+      [33mdata-variant[39m=[32m"ghost"[39m
+      [33mhref[39m=[32m"#"[39m
+    [36m>[39m
+      [36m<svg[39m
+        [33maria-hidden[39m=[32m"true"[39m
+        [33mclass[39m=[32m"lucide lucide-shopping-cart"[39m
+        [33mfill[39m=[32m"none"[39m
+        [33mheight[39m=[32m"24"[39m
+        [33mstroke[39m=[32m"currentColor"[39m
+        [33mstroke-linecap[39m=[32m"round"[39m
+        [33mstroke-linejoin[39m=[32m"round"[39m
+        [33mstroke-width[39m=[32m"2"[39m
+        [33mviewBox[39m=[32m"0 0 24 24"[39m
+        [33mwidth[39m=[32m"24"[39m
+        [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+      [36m>[39m
+        [36m<circle[39m
+          [33mcx[39m=[32m"8"[39m
+          [33mcy[39m=[32m"21"[39m
+          [33mr[39m=[32m"1"[39m
+        [36m/>[39m
+        [36m<circle[39m
+          [33mcx[39m=[32m"19"[39m
+          [33mcy[39m=[32m"21"[39m
+          [33mr[39m=[32m"1"[39m
+        [36m/>[39m
+        [36m<path[39m
+          [33md[39m=[32m"M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"[39m
+        [36m/>[39m
+      [36m</svg>[39m
+    [36m</a>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/layout/header-cart.test.tsx:35:19
+     33|   it("aria-label niesie dokładną liczbę sztuk, także powyżej 99", () =…
+     34|     render(<HeaderCart itemCount={150} />)
+     35|     expect(screen.getByRole("link", { name: "Koszyk, liczba produktów:…
+       |                   ^
+     36|   })
+     37|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 3 passed (8)
+   Start at  10:43:59
+   Duration  7.05s (transform 278ms, setup 822ms, import 2.89s, tests 283ms, environment 2.65s)
+
+exit=1

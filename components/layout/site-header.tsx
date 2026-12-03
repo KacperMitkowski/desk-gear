@@ -3,12 +3,15 @@ import Link from "next/link"
 import { HeaderAuth } from "@/components/layout/header-auth"
 import { HeaderCart } from "@/components/layout/header-cart"
 import { ThemeToggle } from "@/components/theme/theme-toggle"
+import { getCartContext } from "@/features/cart/context"
+import { getCart } from "@/features/cart/services/cart.service"
 import { buildProductsQuery } from "@/features/products/filters-url"
 import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
 
 export async function SiteHeader() {
   const session = await auth()
+  const { itemCount } = await getCart(await getCartContext())
 
   const nav = [
     { label: t("layout.nav.keyboards"), category: "keyboards" },
@@ -40,7 +43,7 @@ export async function SiteHeader() {
 
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
-          <HeaderCart />
+          <HeaderCart itemCount={itemCount} />
           <HeaderAuth email={session?.user?.email ?? null} />
         </div>
       </div>

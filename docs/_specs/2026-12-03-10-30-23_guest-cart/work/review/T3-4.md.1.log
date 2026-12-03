@@ -1,0 +1,22 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| components/layout/header-cart.test.tsx (9 tests) 308ms
+   ✓ HeaderCart (8)
+     ✓ link prowadzi do /cart 196ms
+     ✓ przy pustym koszyku nie pokazuje badge 14ms
+     ✓ przy 3 sztukach badge pokazuje 3 13ms
+     ✓ przy 99 sztukach badge pokazuje 99 9ms
+     ✓ przy 100 sztukach badge pokazuje 99+ 10ms
+     ✓ aria-label niesie dokładną liczbę sztuk, także powyżej 99 10ms
+     ✓ na /login ikona koszyka nie jest renderowana 2ms
+     ✓ na /register ikona koszyka nie jest renderowana 2ms
+   ✓ SiteHeader (1)
+     ✓ pokazuje w ikonie koszyka itemCount odczytany na serwerze dla kontekstu żądania 47ms
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  10:48:02
+   Duration  5.13s (transform 364ms, setup 877ms, import 958ms, tests 308ms, environment 2.62s)
+
+exit=0
