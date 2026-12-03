@@ -4,11 +4,11 @@ Issue: #29
 
 ## Tasks
 
-- T1 - Przejmij koszyk gościa przy logowaniu użytkownika bez koszyka: todo
+- T1 - Przejmij koszyk gościa przy logowaniu użytkownika bez koszyka: coder
 - T2 - Scalaj koszyk gościa z istniejącym koszykiem użytkownika: todo
 - T3 - Kasuj cookie gościa wskazujące nieistniejący koszyk: todo
 - T4 - Nie blokuj logowania przy błędzie scalania koszyka: todo
-- T5 - Opisz scalanie koszyka w dokumencie architektury: todo
+- T5 - Opisz scalanie koszyka w dokumencie architektury: done
 
 ## Phases
 
