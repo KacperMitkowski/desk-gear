@@ -6,6 +6,7 @@ import { GUEST_CART_TTL_MS } from "@/lib/cart/guest-cookie"
 
 import {
   createCart,
+  deleteCartItem,
   findCart,
   findCartId,
   findCartItemForUpdate,
@@ -106,6 +107,25 @@ export async function updateCartItem(
     if (quantity > item.stock) throw AppErrors.quantityExceedsStock(item.stock)
 
     await updateItemQuantity(tx, itemId, quantity)
+    return { guestToken: ctx.kind === "guest" ? ctx.guestToken : null }
+  })
+}
+
+// Usunięcie pozycji w jednej transakcji z blokadą wiersza koszyka (D14), także pozycji niedostępnej (R19).
+// Kolejność: koszyk kontekstu (R22), blokada i przedłużenie TTL gościa (R24), usunięcie pozycji z tego
+// koszyka (R22). Brak pozycji wycofuje transakcję, więc TTL zostaje bez zmian.
+export async function removeCartItem(
+  ctx: CartContext,
+  itemId: string,
+): Promise<UpdateCartItemOutcome> {
+  const expiresAt = ctx.kind === "guest" ? new Date(Date.now() + GUEST_CART_TTL_MS) : null
+
+  return prisma.$transaction(async (tx) => {
+    const cartId = await findCartId(tx, ctx)
+    if (!cartId) throw AppErrors.cartItemNotFound()
+    await touchCart(tx, cartId, expiresAt)
+
+    if (!(await deleteCartItem(tx, cartId, itemId))) throw AppErrors.cartItemNotFound()
     return { guestToken: ctx.kind === "guest" ? ctx.guestToken : null }
   })
 }

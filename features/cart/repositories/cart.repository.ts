@@ -168,3 +168,9 @@ export async function updateItemQuantity(
 ): Promise<void> {
   await tx.cartItem.update({ where: { id: itemId }, data: { quantity } })
 }
+
+// Usuwa pozycję wskazaną id, tylko z podanego koszyka (R22); false, gdy takiej pozycji w koszyku nie ma.
+export async function deleteCartItem(tx: CartTx, cartId: string, itemId: string): Promise<boolean> {
+  const { count } = await tx.cartItem.deleteMany({ where: { id: itemId, cartId } })
+  return count > 0
+}

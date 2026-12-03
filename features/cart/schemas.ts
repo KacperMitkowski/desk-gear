@@ -15,3 +15,10 @@ export const updateCartItemSchema = z.object({
 })
 
 export type UpdateCartItemInput = z.infer<typeof updateCartItemSchema>
+
+// Wejście removeFromCartAction (R21): itemId to UUID.
+export const removeFromCartSchema = z.object({
+  itemId: z.uuid(),
+})
+
+export type RemoveFromCartInput = z.infer<typeof removeFromCartSchema>

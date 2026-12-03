@@ -7,10 +7,10 @@ Issue: #29
 - T1 - Napraw wpisywanie w FormNumberInput po wyczyszczeniu pola: done c42e4b0
 - T2 - Usuń nieużywane klucze tłumaczeń koszyka z headera i PDP: done b2dfb5f
 - T3 - Rozszerz odczyt koszyka o dane strony /cart i sumę: done aea1176
-- T4 - Dodaj updateCartItemAction ustawiającą ilość pozycji: done
-- T5 - Dodaj removeFromCartAction usuwającą pozycję: todo
+- T4 - Dodaj updateCartItemAction ustawiającą ilość pozycji: done 93f2e94
+- T5 - Dodaj removeFromCartAction usuwającą pozycję: done
 - T6 - Pokaż koszyk na stronie /cart: done 928b4b9
-- T7 - Zmieniaj ilość pozycji na /cart przyciskami i polem: todo
+- T7 - Zmieniaj ilość pozycji na /cart przyciskami i polem: coder
 - T8 - Usuwaj pozycje z /cart i sprawdź flow PDP do koszyka e2e: todo
 
 ## Phases

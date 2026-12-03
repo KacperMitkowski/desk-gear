@@ -1,0 +1,364 @@
+diff --git a/features/cart/actions/remove-from-cart.action.ts b/features/cart/actions/remove-from-cart.action.ts
+new file mode 100644
+index 0000000..bfea968
+--- /dev/null
++++ b/features/cart/actions/remove-from-cart.action.ts
+@@ -0,0 +1,28 @@
++"use server"
++
++import { revalidatePath } from "next/cache"
++
++import { getCartContext } from "@/features/cart/context"
++import { type RemoveFromCartInput, removeFromCartSchema } from "@/features/cart/schemas"
++import { removeCartItem } from "@/features/cart/services/cart.service"
++import type { ActionResult } from "@/lib/actions/action-result"
++import { toActionResult } from "@/lib/actions/to-action-result"
++import { setGuestCartCookie } from "@/lib/cart/guest-cookie"
++import { ROUTES } from "@/lib/routes"
++
++// Usunięcie pozycji z koszyka gościa albo zalogowanego (R19): kontekst, walidacja, serwis (transakcja),
++// cookie gościa przedłużone do 30 dni (R24), odświeżenie layoutu, żeby /cart i badge w headerze policzyły się na nowo (R23, D10).
++export async function removeFromCartAction(
++  input: RemoveFromCartInput,
++): Promise<ActionResult<null>> {
++  return toActionResult(async () => {
++    const ctx = await getCartContext()
++    const data = removeFromCartSchema.parse(input)
++
++    const { guestToken } = await removeCartItem(ctx, data.itemId)
++    if (guestToken) await setGuestCartCookie(guestToken)
++
++    revalidatePath(ROUTES.HOME, "layout")
++    return null
++  })
++}
+diff --git a/features/cart/repositories/cart.repository.ts b/features/cart/repositories/cart.repository.ts
+index 6489835..b3170a9 100644
+--- a/features/cart/repositories/cart.repository.ts
++++ b/features/cart/repositories/cart.repository.ts
+@@ -168,3 +168,9 @@ export async function updateItemQuantity(
+ ): Promise<void> {
+   await tx.cartItem.update({ where: { id: itemId }, data: { quantity } })
+ }
++
++// Usuwa pozycję wskazaną id, tylko z podanego koszyka (R22); false, gdy takiej pozycji w koszyku nie ma.
++export async function deleteCartItem(tx: CartTx, cartId: string, itemId: string): Promise<boolean> {
++  const { count } = await tx.cartItem.deleteMany({ where: { id: itemId, cartId } })
++  return count > 0
++}
+diff --git a/features/cart/schemas.ts b/features/cart/schemas.ts
+index b690820..f7d8e65 100644
+--- a/features/cart/schemas.ts
++++ b/features/cart/schemas.ts
+@@ -15,3 +15,10 @@ export const updateCartItemSchema = z.object({
+ })
+ 
+ export type UpdateCartItemInput = z.infer<typeof updateCartItemSchema>
++
++// Wejście removeFromCartAction (R21): itemId to UUID.
++export const removeFromCartSchema = z.object({
++  itemId: z.uuid(),
++})
++
++export type RemoveFromCartInput = z.infer<typeof removeFromCartSchema>
+diff --git a/features/cart/services/cart.service.ts b/features/cart/services/cart.service.ts
+index 0a90e3d..4f35f3a 100644
+--- a/features/cart/services/cart.service.ts
++++ b/features/cart/services/cart.service.ts
+@@ -6,6 +6,7 @@ import { GUEST_CART_TTL_MS } from "@/lib/cart/guest-cookie"
+ 
+ import {
+   createCart,
++  deleteCartItem,
+   findCart,
+   findCartId,
+   findCartItemForUpdate,
+@@ -109,3 +110,22 @@ export async function updateCartItem(
+     return { guestToken: ctx.kind === "guest" ? ctx.guestToken : null }
+   })
+ }
++
++// Usunięcie pozycji w jednej transakcji z blokadą wiersza koszyka (D14), także pozycji niedostępnej (R19).
++// Kolejność: koszyk kontekstu (R22), blokada i przedłużenie TTL gościa (R24), usunięcie pozycji z tego
++// koszyka (R22). Brak pozycji wycofuje transakcję, więc TTL zostaje bez zmian.
++export async function removeCartItem(
++  ctx: CartContext,
++  itemId: string,
++): Promise<UpdateCartItemOutcome> {
++  const expiresAt = ctx.kind === "guest" ? new Date(Date.now() + GUEST_CART_TTL_MS) : null
++
++  return prisma.$transaction(async (tx) => {
++    const cartId = await findCartId(tx, ctx)
++    if (!cartId) throw AppErrors.cartItemNotFound()
++    await touchCart(tx, cartId, expiresAt)
++
++    if (!(await deleteCartItem(tx, cartId, itemId))) throw AppErrors.cartItemNotFound()
++    return { guestToken: ctx.kind === "guest" ? ctx.guestToken : null }
++  })
++}
+diff --git a/tests/integration/cart-remove.integration.test.ts b/tests/integration/cart-remove.integration.test.ts
+new file mode 100644
+index 0000000..fa54016
+--- /dev/null
++++ b/tests/integration/cart-remove.integration.test.ts
+@@ -0,0 +1,260 @@
++import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
++
++// Realna baza (Prisma → DATABASE_URL), bez mockowania Prismy. Sesja (auth), cookies i revalidatePath
++// są mockowane jak w cart-update: next/headers i next/server nie działają w node-owym Vitest.
++const session = vi.hoisted(() => ({ userId: null as string | null }))
++vi.mock("@/lib/auth/auth", () => ({
++  auth: vi.fn(async () => (session.userId ? { user: { id: session.userId } } : null)),
++  signIn: vi.fn(),
++  signOut: vi.fn(),
++}))
++
++const cookieJar = vi.hoisted(() => ({ guestToken: undefined as string | undefined }))
++const cookieSet = vi.hoisted(() => vi.fn())
++vi.mock("next/headers", () => ({
++  cookies: vi.fn(async () => ({
++    get: (name: string) =>
++      name === "__dg_guest_cart" && cookieJar.guestToken !== undefined
++        ? { name, value: cookieJar.guestToken }
++        : undefined,
++    set: (name: string, value: string, options: unknown) => {
++      cookieSet(name, value, options)
++      if (name === "__dg_guest_cart") cookieJar.guestToken = value
++    },
++  })),
++}))
++
++const revalidatePath = vi.hoisted(() => vi.fn())
++vi.mock("next/cache", () => ({ revalidatePath }))
++
++import { removeFromCartAction } from "@/features/cart/actions/remove-from-cart.action"
++import { prisma } from "@/lib/db/prisma"
++
++const USER_EMAIL = "cart-remove@desk-gear.test"
++const PRODUCT_SLUGS = ["cart-remove-active", "cart-remove-inactive"]
++const GUEST_TOKEN = "cart-remove-guest-main"
++const OTHER_GUEST_TOKEN = "cart-remove-guest-other"
++const GUEST_TOKENS = [GUEST_TOKEN, OTHER_GUEST_TOKEN]
++
++const FIXED_UPDATED_AT = new Date("2026-11-01T10:00:00.000Z")
++const FIXED_EXPIRES_AT = new Date("2026-12-01T10:00:00.000Z")
++const DAY_MS = 24 * 60 * 60 * 1000
++const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60
++const MISSING_ITEM_ID = "0198a000-0000-7000-8000-000000000000"
++
++let userId: string
++const variantIds: Record<string, string> = {}
++
++async function purgeTestData() {
++  await prisma.cart.deleteMany({ where: { guestToken: { in: GUEST_TOKENS } } })
++  await prisma.user.deleteMany({ where: { email: USER_EMAIL } })
++  await prisma.product.deleteMany({ where: { slug: { in: PRODUCT_SLUGS } } })
++}
++
++const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
++
++beforeAll(async () => {
++  await purgeTestData()
++  const category = await prisma.category.findFirstOrThrow()
++  const user = await prisma.user.create({
++    data: { email: USER_EMAIL, passwordHash: "test-not-a-real-hash" },
++  })
++  userId = user.id
++
++  const active = await prisma.product.create({
++    data: {
++      slug: PRODUCT_SLUGS[0]!,
++      name: "Cart remove aktywny",
++      description: "Opis.",
++      categoryId: category.id,
++      isActive: true,
++      variants: {
++        create: [
++          { sku: "CART-REM-A", attributes: ATTRS, priceGross: "249.9", stockQuantity: 10 },
++          { sku: "CART-REM-B", attributes: ATTRS, priceGross: "99", stockQuantity: 10 },
++          { sku: "CART-REM-OUT", attributes: ATTRS, priceGross: "10", stockQuantity: 0 },
++        ],
++      },
++    },
++    include: { variants: true },
++  })
++  const inactive = await prisma.product.create({
++    data: {
++      slug: PRODUCT_SLUGS[1]!,
++      name: "Cart remove nieaktywny",
++      description: "Opis.",
++      categoryId: category.id,
++      isActive: false,
++      variants: {
++        create: [
++          { sku: "CART-REM-INACTIVE", attributes: ATTRS, priceGross: "5", stockQuantity: 10 },
++        ],
++      },
++    },
++    include: { variants: true },
++  })
++  for (const v of [...active.variants, ...inactive.variants]) variantIds[v.sku] = v.id
++})
++
++beforeEach(async () => {
++  session.userId = null
++  cookieJar.guestToken = undefined
++  cookieSet.mockClear()
++  revalidatePath.mockClear()
++  await prisma.cart.deleteMany({
++    where: { OR: [{ userId }, { guestToken: { in: GUEST_TOKENS } }] },
++  })
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.$disconnect()
++})
++
++async function createCart(
++  owner: { guestToken: string } | { userId: string },
++  items: Array<[string, number]>,
++) {
++  return prisma.cart.create({
++    data: {
++      ...owner,
++      updatedAt: FIXED_UPDATED_AT,
++      expiresAt: FIXED_EXPIRES_AT,
++      items: {
++        create: items.map(([sku, quantity]) => ({ variantId: variantIds[sku]!, quantity })),
++      },
++    },
++    include: { items: true },
++  })
++}
++
++async function itemId(cartId: string, sku: string) {
++  const item = await prisma.cartItem.findUniqueOrThrow({
++    where: { cartId_variantId: { cartId, variantId: variantIds[sku]! } },
++  })
++  return item.id
++}
++
++async function skus(cartId: string) {
++  const items = await prisma.cartItem.findMany({
++    where: { cartId },
++    include: { variant: { select: { sku: true } } },
++    orderBy: { variant: { sku: "asc" } },
++  })
++  return items.map((i) => i.variant.sku)
++}
++
++describe("removeFromCartAction", () => {
++  it("gość: usuwa wskazaną pozycję i zostawia pozostałe, przedłuża TTL, ustawia cookie na 30 dni i odświeża layout", async () => {
++    const cart = await createCart({ guestToken: GUEST_TOKEN }, [
++      ["CART-REM-A", 3],
++      ["CART-REM-B", 1],
++    ])
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const result = await removeFromCartAction({ itemId: await itemId(cart.id, "CART-REM-A") })
++
++    expect(result.status).toBe("success")
++    expect(await skus(cart.id)).toEqual(["CART-REM-B"])
++    expect(revalidatePath).toHaveBeenCalledTimes(1)
++    expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
++    expect(cookieSet).toHaveBeenCalledTimes(1)
++    const [name, token, options] = cookieSet.mock.calls[0]!
++    expect(name).toBe("__dg_guest_cart")
++    expect(token).toBe(GUEST_TOKEN)
++    expect(options).toEqual({
++      httpOnly: true,
++      sameSite: "lax",
++      path: "/",
++      secure: false,
++      maxAge: THIRTY_DAYS_SECONDS,
++    })
++    const refreshed = await prisma.cart.findUniqueOrThrow({ where: { id: cart.id } })
++    expect(Math.abs(refreshed.expiresAt!.getTime() - (Date.now() + 30 * DAY_MS))).toBeLessThan(
++      60_000,
++    )
++  })
++
++  it("usuwa także pozycje niedostępne (stan 0, produkt nieaktywny)", async () => {
++    const cart = await createCart({ guestToken: GUEST_TOKEN }, [
++      ["CART-REM-A", 1],
++      ["CART-REM-OUT", 2],
++      ["CART-REM-INACTIVE", 2],
++    ])
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const outOfStock = await removeFromCartAction({
++      itemId: await itemId(cart.id, "CART-REM-OUT"),
++    })
++    const inactive = await removeFromCartAction({
++      itemId: await itemId(cart.id, "CART-REM-INACTIVE"),
++    })
++
++    expect(outOfStock.status).toBe("success")
++    expect(inactive.status).toBe("success")
++    expect(await skus(cart.id)).toEqual(["CART-REM-A"])
++  })
++
++  it("itemId niebędący UUID daje wynik validation bez zapisu, cookie i odświeżenia", async () => {
++    const cart = await createCart({ guestToken: GUEST_TOKEN }, [["CART-REM-A", 3]])
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const result = await removeFromCartAction({ itemId: "nie-uuid" })
++
++    expect(result).toMatchObject({ status: "error", error: { type: "validation" } })
++    expect(await skus(cart.id)).toEqual(["CART-REM-A"])
++    expect(cookieSet).not.toHaveBeenCalled()
++    expect(revalidatePath).not.toHaveBeenCalled()
++  })
++
++  it("pozycja nieistniejąca, z cudzego koszyka i przy braku koszyka daje ten sam błąd; nic się nie zmienia", async () => {
++    const other = await createCart({ guestToken: OTHER_GUEST_TOKEN }, [["CART-REM-B", 4]])
++    const otherItemId = await itemId(other.id, "CART-REM-B")
++    const own = await createCart({ guestToken: GUEST_TOKEN }, [["CART-REM-A", 3]])
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const results = [
++      await removeFromCartAction({ itemId: MISSING_ITEM_ID }),
++      await removeFromCartAction({ itemId: otherItemId }),
++    ]
++    cookieJar.guestToken = undefined
++    results.push(await removeFromCartAction({ itemId: otherItemId }))
++
++    for (const result of results) {
++      expect(result).toMatchObject({
++        status: "error",
++        error: { type: "business", message: "errors.CART_ITEM_NOT_FOUND" },
++      })
++    }
++    expect(await skus(other.id)).toEqual(["CART-REM-B"])
++    expect(await skus(own.id)).toEqual(["CART-REM-A"])
++    const ownAfter = await prisma.cart.findUniqueOrThrow({ where: { id: own.id } })
++    expect(ownAfter.expiresAt).toEqual(FIXED_EXPIRES_AT)
++    expect(cookieSet).not.toHaveBeenCalled()
++    expect(revalidatePath).not.toHaveBeenCalled()
++  })
++
++  it("zalogowany usuwa ze swojego koszyka bez cookie, ignoruje cookie gościa i nie rusza jego koszyka", async () => {
++    const userCart = await createCart({ userId }, [["CART-REM-A", 2]])
++    const guestCart = await createCart({ guestToken: OTHER_GUEST_TOKEN }, [["CART-REM-B", 4]])
++    session.userId = userId
++    cookieJar.guestToken = OTHER_GUEST_TOKEN
++
++    const own = await removeFromCartAction({ itemId: await itemId(userCart.id, "CART-REM-A") })
++    const foreign = await removeFromCartAction({
++      itemId: await itemId(guestCart.id, "CART-REM-B"),
++    })
++
++    expect(own.status).toBe("success")
++    expect(await skus(userCart.id)).toEqual([])
++    expect(foreign).toMatchObject({
++      status: "error",
++      error: { message: "errors.CART_ITEM_NOT_FOUND" },
++    })
++    expect(await skus(guestCart.id)).toEqual(["CART-REM-B"])
++    const guestAfter = await prisma.cart.findUniqueOrThrow({ where: { id: guestCart.id } })
++    expect(guestAfter.expiresAt).toEqual(FIXED_EXPIRES_AT)
++    expect(cookieSet).not.toHaveBeenCalled()
++    expect(revalidatePath).toHaveBeenCalledTimes(1)
++  })
++})
