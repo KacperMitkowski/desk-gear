@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 // next/image sprowadzamy do prostego <img> (jsdom nie optymalizuje obrazów); `fill`/`priority` nie są atrybutami <img>.
@@ -12,9 +13,13 @@ vi.mock("next/image", () => ({
   },
 }))
 vi.mock("@/features/products/services/product.service", () => ({ getBySlug: vi.fn() }))
+// Server Action koszyka to granica z bazą i cookies; formularz dodawania woła ją tylko po kliknięciu.
+const addToCartAction = vi.hoisted(() => vi.fn())
+vi.mock("@/features/cart/actions/add-to-cart.action", () => ({ addToCartAction }))
 
 import * as productService from "@/features/products/services/product.service"
 import { toMoney } from "@/lib/money/types"
+import "@/lib/validation/zod-error-map"
 import ProductPage, { generateMetadata } from "./page"
 
 const ATTRS = {
@@ -142,6 +147,51 @@ describe("ProductPage", () => {
       else expect(button).toBeEnabled()
     },
   )
+
+  it("„Dodaj do koszyka” dodaje wariant startowy, nie najtańszy w ogóle", async () => {
+    addToCartAction.mockReset()
+    addToCartAction.mockResolvedValue({ status: "success", data: null })
+    mockGetBySlug.mockResolvedValue({
+      slug: "chair",
+      name: "Krzesło",
+      brand: null,
+      description: "Opis.",
+      isActive: true,
+      variants: [
+        { id: "v1", sku: "A", stock: 0, price: toMoney("50.00"), attributes: ATTRS },
+        { id: "v2", sku: "B", stock: 3, price: toMoney("120.00"), attributes: ATTRS },
+      ],
+      images: [],
+    })
+    await renderPage("chair")
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Dodaj do koszyka" }))
+
+    expect(addToCartAction).toHaveBeenCalledWith({ variantId: "v2", quantity: 1 })
+  })
+
+  it("pozwala wpisać ilość najwyżej równą stanowi wariantu startowego", async () => {
+    addToCartAction.mockReset()
+    mockGetBySlug.mockResolvedValue({
+      slug: "desk",
+      name: "Biurko",
+      brand: null,
+      description: "Opis.",
+      isActive: true,
+      variants: [{ id: "v1", sku: "DESK", stock: 3, price: toMoney("899.00"), attributes: ATTRS }],
+      images: [],
+    })
+    await renderPage("desk")
+
+    await userEvent.setup().type(screen.getByLabelText("Ilość"), "4", {
+      initialSelectionStart: 0,
+      initialSelectionEnd: 1,
+    })
+    await userEvent.setup().click(screen.getByRole("button", { name: "Dodaj do koszyka" }))
+
+    expect(await screen.findByText("Wartość może wynosić najwyżej 3")).toBeInTheDocument()
+    expect(addToCartAction).not.toHaveBeenCalled()
+  })
 
   it("pokazuje galerię ze zdjęciami produktu: pierwsze duże i miniatury pod nim", async () => {
     mockGetBySlug.mockResolvedValue({

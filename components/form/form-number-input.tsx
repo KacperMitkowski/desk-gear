@@ -1,6 +1,6 @@
 "use client"
 
-import type { ComponentProps, ReactNode } from "react"
+import { useState, type ComponentProps, type ReactNode } from "react"
 import { useController, useFormContext, type FieldValues, type Path } from "react-hook-form"
 
 import { Input } from "@/components/ui/input"
@@ -32,6 +32,9 @@ export function FormNumberInput<T extends FieldValues>({
   const { control } = useFormContext<T>()
   const { field, fieldState } = useController({ control, name })
   const { value, onChange, ...fieldProps } = field
+  // useController zwraca wartość domyślną formularza, gdy wartość pola to undefined,
+  // więc "wyczyszczone" pamiętamy lokalnie, by pole zostało puste podczas pisania.
+  const [cleared, setCleared] = useState(false)
   const hasError = !!fieldState.error
   const errorMsg = hasError
     ? resolveErrorMessage(fieldState.error?.message ?? "", "number", errorMessages, t)
@@ -50,9 +53,10 @@ export function FormNumberInput<T extends FieldValues>({
         type="number"
         inputMode="numeric"
         {...fieldProps}
-        value={value ?? ""}
+        value={cleared ? "" : (value ?? "")}
         onChange={(event) => {
           const raw = event.target.value
+          setCleared(raw === "")
           onChange(raw === "" ? undefined : Number(raw))
         }}
         aria-invalid={hasError}

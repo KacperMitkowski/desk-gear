@@ -1,6 +1,7 @@
 "use server"
 
 import { AuthError } from "next-auth"
+import { cookies } from "next/headers"
 
 import {
   ForgotPasswordFormValues,
@@ -12,12 +13,15 @@ import {
   ResetPasswordFormValues,
   resetPasswordSchema,
 } from "@/features/auth/schemas"
+import { getUserIdByEmail } from "@/features/auth/services/get-user-id-by-email.service"
 import { registerUser } from "@/features/auth/services/register.service"
 import { requestPasswordReset } from "@/features/auth/services/request-password-reset.service"
 import { resetPassword } from "@/features/auth/services/reset-password.service"
+import { mergeGuestIntoUser } from "@/features/cart/services/cart.service"
 import type { ActionResult } from "@/lib/actions/action-result"
 import { toActionResult } from "@/lib/actions/to-action-result"
 import { signIn, signOut } from "@/lib/auth/auth"
+import { clearGuestCartCookie, GUEST_CART_COOKIE } from "@/lib/cart/guest-cookie"
 import { AppError } from "@/lib/errors/app-error"
 import { ROUTES } from "@/lib/routes"
 import { isPrismaErrorCode, isSafeRedirectPath } from "./utils"
@@ -35,6 +39,22 @@ export async function loginAction(
       if (err instanceof AuthError) throw new AppError("INVALID_CREDENTIALS")
       throw err
     }
+
+    // Scalanie koszyka gościa (D1, R2): tylko po udanym logowaniu i tylko z cookie gościa w żądaniu;
+    // wynik wraca dopiero po zakończeniu scalania (R1). Błąd scalania (także pobrania id i brak konta)
+    // nie blokuje logowania: jest logowany, a cookie zostaje na kolejną próbę (R10, D8).
+    const cookieStore = await cookies()
+    const guestToken = cookieStore.get(GUEST_CART_COOKIE)?.value
+    if (guestToken) {
+      try {
+        const userId = await getUserIdByEmail(data.email)
+        await mergeGuestIntoUser(guestToken, userId)
+        await clearGuestCartCookie()
+      } catch (error) {
+        console.error("[cart-merge] Nie udało się scalić koszyka gościa", error)
+      }
+    }
+
     return { redirectTo: isSafeRedirectPath(callbackUrl) ? callbackUrl : ROUTES.HOME }
   })
 }

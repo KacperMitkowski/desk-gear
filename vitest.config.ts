@@ -25,6 +25,8 @@ export default defineConfig({
         test: {
           name: "integration",
           environment: "node",
+          // Wspólna baza: pliki liczące wiersze globalnie (cart-add: cart.count) wyścigają się z innymi plikami.
+          fileParallelism: false,
           include: ["tests/integration/**/*.integration.test.ts"],
           setupFiles: ["./tests/setup.integration.ts"],
         },

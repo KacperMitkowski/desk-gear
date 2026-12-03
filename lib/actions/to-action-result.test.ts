@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import * as z from "zod"
 
-import { AppError } from "@/lib/errors/app-error"
+import { AppError, AppErrors } from "@/lib/errors/app-error"
 
 import { toActionResult } from "./to-action-result"
 
@@ -30,6 +30,49 @@ describe("toActionResult", () => {
     expect(result.error.type).toBe("business")
     expect(result.error.message).toBe("errors.INSUFFICIENT_STOCK")
     expect(result.error.fieldErrors).toBeUndefined()
+  })
+
+  it("AppError bez field niesie params błędu w polu params", async () => {
+    const result = await toActionResult(async () => {
+      throw AppErrors.insufficientStock(5, 3)
+    })
+    expect(result.status).toBe("error")
+    if (result.status !== "error") return
+    expect(result.error.type).toBe("business")
+    expect(result.error.message).toBe("errors.INSUFFICIENT_STOCK")
+    expect(result.error.params).toEqual({ available: 5, requested: 3 })
+    expect(result.error.fieldErrors).toBeUndefined()
+  })
+
+  it("niedostępny produkt → type business", async () => {
+    const result = await toActionResult(async () => {
+      throw AppErrors.productUnavailable()
+    })
+    expect(result.status).toBe("error")
+    if (result.status !== "error") return
+    expect(result.error.type).toBe("business")
+    expect(result.error.message).toBe("errors.PRODUCT_UNAVAILABLE")
+  })
+
+  it("przekroczenie stanu w koszyku → type business z params stanu", async () => {
+    const result = await toActionResult(async () => {
+      throw AppErrors.quantityExceedsStock(4)
+    })
+    expect(result.status).toBe("error")
+    if (result.status !== "error") return
+    expect(result.error.type).toBe("business")
+    expect(result.error.message).toBe("errors.CART_QUANTITY_EXCEEDS_STOCK")
+    expect(result.error.params).toEqual({ available: 4 })
+  })
+
+  it("brak pozycji w koszyku → type business", async () => {
+    const result = await toActionResult(async () => {
+      throw AppErrors.cartItemNotFound()
+    })
+    expect(result.status).toBe("error")
+    if (result.status !== "error") return
+    expect(result.error.type).toBe("business")
+    expect(result.error.message).toBe("errors.CART_ITEM_NOT_FOUND")
   })
 
   it("AppError UNAUTHORIZED → type auth", async () => {
