@@ -85,20 +85,23 @@
     }
   },
   "close": {
-    "step": "tasks",
+    "step": "test-fix",
     "open": [],
-    "seq": 0,
-    "round": 0,
+    "seq": 3,
+    "round": 1,
     "overruns": {
       "memory": 0,
       "rules": 0
     },
     "ext": 0,
-    "tests": "not run",
+    "tests": "FAIL",
     "partial": false,
     "found": [],
     "left": [],
-    "notes": [],
+    "notes": [
+      "- final review | Minor | i18n/pl/common/layout.json:9 | Key `layout.header.cart` (\"Koszyk\") has no users left: components/layout/header-cart.tsx now uses `t(\"layout.header.cartWithCount\", { count: itemCount })`, and no other code references `layout.header.cart`.",
+      "- final review | Minor | i18n/pl/products/detail.json:10 | Key `products.detail.addToCart` has no users left: app/products/[slug]/page.tsx no longer renders the `t(\"products.detail.addToCart\")` Button, and AddToCartForm reads `t(\"cart.add.submit\")` instead."
+    ],
     "end": []
   },
   "before": []

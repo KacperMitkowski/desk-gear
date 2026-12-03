@@ -16,6 +16,11 @@ Issue: #29
 
 - Minor | lib/cart/guest-cookie.ts:9 | Leftover: `GUEST_CART_TTL_MS` and `guestCartCookieOptions(nodeEnv)` (line 12) are used nowhere in the code and no DoD clause of T2 needs them; T2 only reads the cookie via `GUEST_CART_COOKIE`. No effect on behaviour.
 
+### Close
+
+- final review | Minor | i18n/pl/common/layout.json:9 | Key `layout.header.cart` ("Koszyk") has no users left: components/layout/header-cart.tsx now uses `t("layout.header.cartWithCount", { count: itemCount })`, and no other code references `layout.header.cart`.
+- final review | Minor | i18n/pl/products/detail.json:10 | Key `products.detail.addToCart` has no users left: app/products/[slug]/page.tsx no longer renders the `t("products.detail.addToCart")` Button, and AddToCartForm reads `t("cart.add.submit")` instead.
+
 ## Phases
 
 Wspólne dla faz:

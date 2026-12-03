@@ -40,7 +40,8 @@ export async function toActionResult<T>(fn: () => Promise<T>): Promise<ActionRes
         error: {
           type,
           message: `errors.${err.code}`,
-          params: err.field ? undefined : err.params,
+          // params tylko dla błędu bez pola, który je niesie — pusty obiekt nie zmienia kształtu odpowiedzi.
+          params: !err.field && Object.keys(err.params).length > 0 ? err.params : undefined,
           fieldErrors: err.field
             ? [{ code: err.code, message: err.message, params: err.params, path: [err.field] }]
             : undefined,
