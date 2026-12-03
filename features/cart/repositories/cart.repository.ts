@@ -144,3 +144,27 @@ export async function setItemQuantity(
     update: { quantity },
   })
 }
+
+// Pozycja wskazana id, tylko z podanego koszyka (R22): stan wariantu i aktywność produktu do reguł R17, R18.
+export async function findCartItemForUpdate(
+  tx: CartTx,
+  cartId: string,
+  itemId: string,
+): Promise<{ stock: number; productActive: boolean } | null> {
+  const item = await tx.cartItem.findFirst({
+    where: { id: itemId, cartId },
+    select: {
+      variant: { select: { stockQuantity: true, product: { select: { isActive: true } } } },
+    },
+  })
+  if (!item) return null
+  return { stock: item.variant.stockQuantity, productActive: item.variant.product.isActive }
+}
+
+export async function updateItemQuantity(
+  tx: CartTx,
+  itemId: string,
+  quantity: number,
+): Promise<void> {
+  await tx.cartItem.update({ where: { id: itemId }, data: { quantity } })
+}

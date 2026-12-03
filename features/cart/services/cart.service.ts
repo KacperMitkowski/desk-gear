@@ -8,12 +8,20 @@ import {
   createCart,
   findCart,
   findCartId,
+  findCartItemForUpdate,
   findItemQuantity,
   findVariantForCart,
   setItemQuantity,
   touchCart,
+  updateItemQuantity,
 } from "../repositories/cart.repository"
-import type { AddToCartOutcome, Cart, CartContext, CartItemRow } from "../types"
+import type {
+  AddToCartOutcome,
+  Cart,
+  CartContext,
+  CartItemRow,
+  UpdateCartItemOutcome,
+} from "../types"
 
 // Pozycja niedostępna: wariant ze stanem 0 albo wariant produktu nieaktywnego (R9).
 function isAvailable(item: CartItemRow): boolean {
@@ -74,5 +82,30 @@ export async function addToCart(
     await setItemQuantity(tx, cartId, variantId, inCart + quantity)
 
     return { guestToken }
+  })
+}
+
+// Ustawienie ilości pozycji wprost (R16) w jednej transakcji (D14). Kolejność: koszyk kontekstu (R22),
+// blokada wiersza koszyka i przedłużenie TTL gościa (R24), pozycja z tego koszyka (R22), dostępność
+// (R18, D7), stan (R17, D6). Każdy błąd wycofuje transakcję, więc pozycja i TTL zostają bez zmian.
+export async function updateCartItem(
+  ctx: CartContext,
+  itemId: string,
+  quantity: number,
+): Promise<UpdateCartItemOutcome> {
+  const expiresAt = ctx.kind === "guest" ? new Date(Date.now() + GUEST_CART_TTL_MS) : null
+
+  return prisma.$transaction(async (tx) => {
+    const cartId = await findCartId(tx, ctx)
+    if (!cartId) throw AppErrors.cartItemNotFound()
+    await touchCart(tx, cartId, expiresAt)
+
+    const item = await findCartItemForUpdate(tx, cartId, itemId)
+    if (!item) throw AppErrors.cartItemNotFound()
+    if (item.stock <= 0 || !item.productActive) throw AppErrors.productUnavailable()
+    if (quantity > item.stock) throw AppErrors.quantityExceedsStock(item.stock)
+
+    await updateItemQuantity(tx, itemId, quantity)
+    return { guestToken: ctx.kind === "guest" ? ctx.guestToken : null }
   })
 }

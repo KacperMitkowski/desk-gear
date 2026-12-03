@@ -1,3 +1,5 @@
+import { cookies } from "next/headers"
+
 // Cookie koszyka gościa (D13): losowy UUID wskazujący Cart.guestToken.
 export const GUEST_CART_COOKIE = "__dg_guest_cart"
 
@@ -17,4 +19,10 @@ export function guestCartCookieOptions(nodeEnv: string | undefined) {
     secure: nodeEnv === "production",
     maxAge: GUEST_CART_TTL_DAYS * DAY_SECONDS,
   }
+}
+
+// Zapis cookie gościa z opcjami z `guestCartCookieOptions`: wspólny dla akcji koszyka, które przedłużają TTL (R24).
+export async function setGuestCartCookie(token: string): Promise<void> {
+  const cookieStore = await cookies()
+  cookieStore.set(GUEST_CART_COOKIE, token, guestCartCookieOptions(process.env.NODE_ENV))
 }

@@ -45,6 +45,22 @@ describe("AppErrors", () => {
     expect(err.params).toEqual({})
     expect(err.field).toBeUndefined()
   })
+
+  it("quantityExceedsStock niesie stan w params i nie ma field", () => {
+    const err = AppErrors.quantityExceedsStock(4)
+    expect(err).toBeInstanceOf(AppError)
+    expect(err.code).toBe("CART_QUANTITY_EXCEEDS_STOCK")
+    expect(err.params).toEqual({ available: 4 })
+    expect(err.field).toBeUndefined()
+  })
+
+  it("cartItemNotFound ustawia code CART_ITEM_NOT_FOUND bez params i field", () => {
+    const err = AppErrors.cartItemNotFound()
+    expect(err).toBeInstanceOf(AppError)
+    expect(err.code).toBe("CART_ITEM_NOT_FOUND")
+    expect(err.params).toEqual({})
+    expect(err.field).toBeUndefined()
+  })
 })
 
 describe("teksty błędów koszyka", () => {
@@ -58,5 +74,15 @@ describe("teksty błędów koszyka", () => {
   it("PRODUCT_UNAVAILABLE daje polski komunikat", () => {
     const err = AppErrors.productUnavailable()
     expect(t(`errors.${err.code}`, err.params)).toBe("Produkt jest niedostępny")
+  })
+
+  it("CART_QUANTITY_EXCEEDS_STOCK daje polski komunikat ze stanem", () => {
+    const err = AppErrors.quantityExceedsStock(5)
+    expect(t(`errors.${err.code}`, err.params)).toBe("Dostępnych jest tylko 5 szt.")
+  })
+
+  it("CART_ITEM_NOT_FOUND daje polski komunikat", () => {
+    const err = AppErrors.cartItemNotFound()
+    expect(t(`errors.${err.code}`, err.params)).toBe("Pozycja nie istnieje w koszyku")
   })
 })

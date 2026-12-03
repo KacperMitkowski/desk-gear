@@ -1,0 +1,70 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| lib/errors/app-error.test.ts (11 tests) 8ms
+   ✓ AppError (2)
+     ✓ ustawia code, domyślne params i brak field 2ms
+     ✓ przyjmuje params i field 0ms
+   ✓ AppErrors (5)
+     ✓ emailExists ustawia code, params i field 0ms
+     ✓ insufficientStock ustawia code i params 0ms
+     ✓ productUnavailable ustawia code PRODUCT_UNAVAILABLE bez params i field 0ms
+     ✓ quantityExceedsStock niesie stan w params i nie ma field 0ms
+     ✓ cartItemNotFound ustawia code CART_ITEM_NOT_FOUND bez params i field 0ms
+   ✓ teksty błędów koszyka (4)
+     ✓ INSUFFICIENT_STOCK z params fabryki daje polski komunikat ze stanem i ilością w koszyku 0ms
+     ✓ PRODUCT_UNAVAILABLE daje polski komunikat 0ms
+     ✓ CART_QUANTITY_EXCEEDS_STOCK daje polski komunikat ze stanem 0ms
+     ✓ CART_ITEM_NOT_FOUND daje polski komunikat 0ms
+ ✓ |unit| lib/actions/to-action-result.test.ts (9 tests) 12ms
+   ✓ toActionResult (9)
+     ✓ zwraca success gdy fn się powiedzie 2ms
+     ✓ ZodError → type validation z fieldErrors 4ms
+     ✓ AppError bez field → type business 1ms
+     ✓ AppError bez field niesie params błędu w polu params 0ms
+     ✓ niedostępny produkt → type business 0ms
+     ✓ przekroczenie stanu w koszyku → type business z params stanu 0ms
+     ✓ brak pozycji w koszyku → type business 0ms
+     ✓ AppError UNAUTHORIZED → type auth 0ms
+     ✓ nieznany błąd → type server z traceId 1ms
+stdout | tests/integration/cart-update.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/cart-update.integration.test.ts (8 tests) 5005ms
+   ✓ updateCartItemAction (8)
+     ✓ gość: ustawia ilość wprost (także równą stanowi), przedłuża TTL, ustawia cookie na 30 dni i odświeża layout  701ms
+     ✓ ilość ponad stan zwraca błąd ze stanem, a niedostępna pozycja błąd niedostępności; pozycje i TTL bez zmian  846ms
+     ✓ itemId niebędący UUID daje wynik validation bez zapisu, cookie i odświeżenia 209ms
+     ✓ ilość 0 daje wynik validation bez zapisu, cookie i odświeżenia 200ms
+     ✓ ilość -1 daje wynik validation bez zapisu, cookie i odświeżenia 219ms
+     ✓ ilość 1.5 daje wynik validation bez zapisu, cookie i odświeżenia 273ms
+     ✓ pozycja nieistniejąca, z cudzego koszyka i przy braku koszyka daje ten sam błąd; nic się nie zmienia  859ms
+     ✓ zalogowany zmienia pozycję swojego koszyka bez cookie, ignoruje cookie gościa i nie zmienia pozycji z jego koszyka  865ms
+stdout | tests/integration/cart-add.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/cart-add.integration.test.ts (15 tests) 5551ms
+   ✓ getCart (5)
+     ✓ koszyk gościa z cookie: itemCount to suma sztuk, ceny jako Money, a odczyt niczego nie zapisuje  395ms
+     ✓ pozycje ze stanem 0 i z produktu nieaktywnego nie wliczają się do itemCount  311ms
+     ✓ cookie wskazujące nieistniejący koszyk albo brak cookie dają pusty koszyk i nie tworzą wiersza Cart 148ms
+     ✓ zalogowany dostaje koszyk po userId i ignoruje cookie gościa wskazujące inny koszyk  436ms
+     ✓ zalogowany bez własnego koszyka dostaje pusty koszyk, nawet gdy cookie gościa wskazuje pełny 227ms
+   ✓ addToCartAction (10)
+     ✓ gość bez cookie: tworzy koszyk i cookie leniwie, kolejne dodanie zwiększa tę samą pozycję i przedłuża TTL  730ms
+     ✓ flaga secure cookie tylko na produkcji, a cookie wskazujące nieistniejący koszyk daje nowy koszyk gościa  312ms
+     ✓ zalogowany bez koszyka dostaje koszyk po userId i nie dotyka cookie ani koszyka gościa  701ms
+     ✓ przekroczenie stanu odrzuca całość błędem INSUFFICIENT_STOCK z X = stan i Y = ilość w koszyku  403ms
+     ✓ wariant ze stanem 0 nie zostaje dodany i nie powstaje koszyk 240ms
+     ✓ nieistniejący wariant i wariant produktu nieaktywnego dają ten sam błąd niedostępnego produktu  383ms
+     ✓ variantId niebędący UUID daje wynik validation bez zapisu 94ms
+     ✓ ilość 0 daje wynik validation bez zapisu 106ms
+     ✓ ilość -1 daje wynik validation bez zapisu 90ms
+     ✓ ilość 1.5 daje wynik validation bez zapisu 95ms
+
+ Test Files  4 passed (4)
+      Tests  43 passed (43)
+   Start at  11:43:07
+   Duration  15.84s (transform 467ms, setup 2.12s, import 1.19s, tests 10.58s, environment 4.13s)
+
+exit=0

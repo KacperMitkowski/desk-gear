@@ -1,0 +1,622 @@
+diff --git a/features/cart/actions/add-to-cart.action.ts b/features/cart/actions/add-to-cart.action.ts
+index 08d6a33..e59f028 100644
+--- a/features/cart/actions/add-to-cart.action.ts
++++ b/features/cart/actions/add-to-cart.action.ts
+@@ -1,14 +1,13 @@
+ "use server"
+ 
+ import { revalidatePath } from "next/cache"
+-import { cookies } from "next/headers"
+ 
+ import { getCartContext } from "@/features/cart/context"
+ import { type AddToCartInput, addToCartSchema } from "@/features/cart/schemas"
+ import { addToCart } from "@/features/cart/services/cart.service"
+ import type { ActionResult } from "@/lib/actions/action-result"
+ import { toActionResult } from "@/lib/actions/to-action-result"
+-import { GUEST_CART_COOKIE, guestCartCookieOptions } from "@/lib/cart/guest-cookie"
++import { setGuestCartCookie } from "@/lib/cart/guest-cookie"
+ import { ROUTES } from "@/lib/routes"
+ 
+ // Dodanie wariantu do koszyka gościa albo zalogowanego (R10): kontekst, walidacja, serwis (transakcja),
+@@ -19,10 +18,7 @@ export async function addToCartAction(input: AddToCartInput): Promise<ActionResu
+     const data = addToCartSchema.parse(input)
+ 
+     const { guestToken } = await addToCart(ctx, data.variantId, data.quantity)
+-    if (guestToken) {
+-      const cookieStore = await cookies()
+-      cookieStore.set(GUEST_CART_COOKIE, guestToken, guestCartCookieOptions(process.env.NODE_ENV))
+-    }
++    if (guestToken) await setGuestCartCookie(guestToken)
+ 
+     revalidatePath(ROUTES.HOME, "layout")
+     return null
+diff --git a/features/cart/actions/update-cart-item.action.ts b/features/cart/actions/update-cart-item.action.ts
+new file mode 100644
+index 0000000..018e9d6
+--- /dev/null
++++ b/features/cart/actions/update-cart-item.action.ts
+@@ -0,0 +1,28 @@
++"use server"
++
++import { revalidatePath } from "next/cache"
++
++import { getCartContext } from "@/features/cart/context"
++import { type UpdateCartItemInput, updateCartItemSchema } from "@/features/cart/schemas"
++import { updateCartItem } from "@/features/cart/services/cart.service"
++import type { ActionResult } from "@/lib/actions/action-result"
++import { toActionResult } from "@/lib/actions/to-action-result"
++import { setGuestCartCookie } from "@/lib/cart/guest-cookie"
++import { ROUTES } from "@/lib/routes"
++
++// Ustawienie ilości pozycji koszyka gościa albo zalogowanego (R16): kontekst, walidacja, serwis (transakcja),
++// cookie gościa przedłużone do 30 dni (R24), odświeżenie layoutu, żeby /cart i badge w headerze policzyły się na nowo (R23, D10).
++export async function updateCartItemAction(
++  input: UpdateCartItemInput,
++): Promise<ActionResult<null>> {
++  return toActionResult(async () => {
++    const ctx = await getCartContext()
++    const data = updateCartItemSchema.parse(input)
++
++    const { guestToken } = await updateCartItem(ctx, data.itemId, data.quantity)
++    if (guestToken) await setGuestCartCookie(guestToken)
++
++    revalidatePath(ROUTES.HOME, "layout")
++    return null
++  })
++}
+diff --git a/features/cart/repositories/cart.repository.ts b/features/cart/repositories/cart.repository.ts
+index e2ead31..6489835 100644
+--- a/features/cart/repositories/cart.repository.ts
++++ b/features/cart/repositories/cart.repository.ts
+@@ -144,3 +144,27 @@ export async function setItemQuantity(
+     update: { quantity },
+   })
+ }
++
++// Pozycja wskazana id, tylko z podanego koszyka (R22): stan wariantu i aktywność produktu do reguł R17, R18.
++export async function findCartItemForUpdate(
++  tx: CartTx,
++  cartId: string,
++  itemId: string,
++): Promise<{ stock: number; productActive: boolean } | null> {
++  const item = await tx.cartItem.findFirst({
++    where: { id: itemId, cartId },
++    select: {
++      variant: { select: { stockQuantity: true, product: { select: { isActive: true } } } },
++    },
++  })
++  if (!item) return null
++  return { stock: item.variant.stockQuantity, productActive: item.variant.product.isActive }
++}
++
++export async function updateItemQuantity(
++  tx: CartTx,
++  itemId: string,
++  quantity: number,
++): Promise<void> {
++  await tx.cartItem.update({ where: { id: itemId }, data: { quantity } })
++}
+diff --git a/features/cart/schemas.ts b/features/cart/schemas.ts
+index 39d1043..b690820 100644
+--- a/features/cart/schemas.ts
++++ b/features/cart/schemas.ts
+@@ -7,3 +7,11 @@ export const addToCartSchema = z.object({
+ })
+ 
+ export type AddToCartInput = z.infer<typeof addToCartSchema>
++
++// Wejście updateCartItemAction (R21): itemId to UUID, ilość to liczba całkowita >= 1.
++export const updateCartItemSchema = z.object({
++  itemId: z.uuid(),
++  quantity: z.number().int().min(1),
++})
++
++export type UpdateCartItemInput = z.infer<typeof updateCartItemSchema>
+diff --git a/features/cart/services/cart.service.ts b/features/cart/services/cart.service.ts
+index a7c6011..0a90e3d 100644
+--- a/features/cart/services/cart.service.ts
++++ b/features/cart/services/cart.service.ts
+@@ -8,12 +8,20 @@ import {
+   createCart,
+   findCart,
+   findCartId,
++  findCartItemForUpdate,
+   findItemQuantity,
+   findVariantForCart,
+   setItemQuantity,
+   touchCart,
++  updateItemQuantity,
+ } from "../repositories/cart.repository"
+-import type { AddToCartOutcome, Cart, CartContext, CartItemRow } from "../types"
++import type {
++  AddToCartOutcome,
++  Cart,
++  CartContext,
++  CartItemRow,
++  UpdateCartItemOutcome,
++} from "../types"
+ 
+ // Pozycja niedostępna: wariant ze stanem 0 albo wariant produktu nieaktywnego (R9).
+ function isAvailable(item: CartItemRow): boolean {
+@@ -76,3 +84,28 @@ export async function addToCart(
+     return { guestToken }
+   })
+ }
++
++// Ustawienie ilości pozycji wprost (R16) w jednej transakcji (D14). Kolejność: koszyk kontekstu (R22),
++// blokada wiersza koszyka i przedłużenie TTL gościa (R24), pozycja z tego koszyka (R22), dostępność
++// (R18, D7), stan (R17, D6). Każdy błąd wycofuje transakcję, więc pozycja i TTL zostają bez zmian.
++export async function updateCartItem(
++  ctx: CartContext,
++  itemId: string,
++  quantity: number,
++): Promise<UpdateCartItemOutcome> {
++  const expiresAt = ctx.kind === "guest" ? new Date(Date.now() + GUEST_CART_TTL_MS) : null
++
++  return prisma.$transaction(async (tx) => {
++    const cartId = await findCartId(tx, ctx)
++    if (!cartId) throw AppErrors.cartItemNotFound()
++    await touchCart(tx, cartId, expiresAt)
++
++    const item = await findCartItemForUpdate(tx, cartId, itemId)
++    if (!item) throw AppErrors.cartItemNotFound()
++    if (item.stock <= 0 || !item.productActive) throw AppErrors.productUnavailable()
++    if (quantity > item.stock) throw AppErrors.quantityExceedsStock(item.stock)
++
++    await updateItemQuantity(tx, itemId, quantity)
++    return { guestToken: ctx.kind === "guest" ? ctx.guestToken : null }
++  })
++}
+diff --git a/features/cart/types.ts b/features/cart/types.ts
+index fd08401..2cf4cbe 100644
+--- a/features/cart/types.ts
++++ b/features/cart/types.ts
+@@ -45,3 +45,8 @@ export type Cart = {
+ export type AddToCartOutcome = {
+   guestToken: string | null
+ }
++
++// Wynik zmiany ilości pozycji: token koszyka gościa do ponownego zapisu w cookie (R24); null dla zalogowanego.
++export type UpdateCartItemOutcome = {
++  guestToken: string | null
++}
+diff --git a/i18n/pl/common/errors.json b/i18n/pl/common/errors.json
+index 9cad55e..d8c5f8b 100644
+--- a/i18n/pl/common/errors.json
++++ b/i18n/pl/common/errors.json
+@@ -37,6 +37,8 @@
+   "INVALID_RESET_TOKEN": "Link jest nieprawidłowy lub wygasł. Poproś o nowy link.",
+   "INSUFFICIENT_STOCK": "Dostępnych jest tylko {available} szt., w koszyku masz już {requested}",
+   "PRODUCT_UNAVAILABLE": "Produkt jest niedostępny",
++  "CART_QUANTITY_EXCEEDS_STOCK": "Dostępnych jest tylko {available} szt.",
++  "CART_ITEM_NOT_FOUND": "Pozycja nie istnieje w koszyku",
+   "unexpected": "Coś poszło nie tak. Spróbuj ponownie.",
+   "validation": {
+     "failed": "Popraw błędy w formularzu"
+diff --git a/lib/actions/to-action-result.test.ts b/lib/actions/to-action-result.test.ts
+index cec118a..3b783d3 100644
+--- a/lib/actions/to-action-result.test.ts
++++ b/lib/actions/to-action-result.test.ts
+@@ -54,6 +54,27 @@ describe("toActionResult", () => {
+     expect(result.error.message).toBe("errors.PRODUCT_UNAVAILABLE")
+   })
+ 
++  it("przekroczenie stanu w koszyku → type business z params stanu", async () => {
++    const result = await toActionResult(async () => {
++      throw AppErrors.quantityExceedsStock(4)
++    })
++    expect(result.status).toBe("error")
++    if (result.status !== "error") return
++    expect(result.error.type).toBe("business")
++    expect(result.error.message).toBe("errors.CART_QUANTITY_EXCEEDS_STOCK")
++    expect(result.error.params).toEqual({ available: 4 })
++  })
++
++  it("brak pozycji w koszyku → type business", async () => {
++    const result = await toActionResult(async () => {
++      throw AppErrors.cartItemNotFound()
++    })
++    expect(result.status).toBe("error")
++    if (result.status !== "error") return
++    expect(result.error.type).toBe("business")
++    expect(result.error.message).toBe("errors.CART_ITEM_NOT_FOUND")
++  })
++
+   it("AppError UNAUTHORIZED → type auth", async () => {
+     const result = await toActionResult(async () => {
+       throw new AppError("UNAUTHORIZED")
+diff --git a/lib/cart/guest-cookie.ts b/lib/cart/guest-cookie.ts
+index 735f894..c1cb275 100644
+--- a/lib/cart/guest-cookie.ts
++++ b/lib/cart/guest-cookie.ts
+@@ -1,3 +1,5 @@
++import { cookies } from "next/headers"
++
+ // Cookie koszyka gościa (D13): losowy UUID wskazujący Cart.guestToken.
+ export const GUEST_CART_COOKIE = "__dg_guest_cart"
+ 
+@@ -18,3 +20,9 @@ export function guestCartCookieOptions(nodeEnv: string | undefined) {
+     maxAge: GUEST_CART_TTL_DAYS * DAY_SECONDS,
+   }
+ }
++
++// Zapis cookie gościa z opcjami z `guestCartCookieOptions`: wspólny dla akcji koszyka, które przedłużają TTL (R24).
++export async function setGuestCartCookie(token: string): Promise<void> {
++  const cookieStore = await cookies()
++  cookieStore.set(GUEST_CART_COOKIE, token, guestCartCookieOptions(process.env.NODE_ENV))
++}
+diff --git a/lib/errors/app-error.test.ts b/lib/errors/app-error.test.ts
+index 1057af2..aefb3e9 100644
+--- a/lib/errors/app-error.test.ts
++++ b/lib/errors/app-error.test.ts
+@@ -45,6 +45,22 @@ describe("AppErrors", () => {
+     expect(err.params).toEqual({})
+     expect(err.field).toBeUndefined()
+   })
++
++  it("quantityExceedsStock niesie stan w params i nie ma field", () => {
++    const err = AppErrors.quantityExceedsStock(4)
++    expect(err).toBeInstanceOf(AppError)
++    expect(err.code).toBe("CART_QUANTITY_EXCEEDS_STOCK")
++    expect(err.params).toEqual({ available: 4 })
++    expect(err.field).toBeUndefined()
++  })
++
++  it("cartItemNotFound ustawia code CART_ITEM_NOT_FOUND bez params i field", () => {
++    const err = AppErrors.cartItemNotFound()
++    expect(err).toBeInstanceOf(AppError)
++    expect(err.code).toBe("CART_ITEM_NOT_FOUND")
++    expect(err.params).toEqual({})
++    expect(err.field).toBeUndefined()
++  })
+ })
+ 
+ describe("teksty błędów koszyka", () => {
+@@ -59,4 +75,14 @@ describe("teksty błędów koszyka", () => {
+     const err = AppErrors.productUnavailable()
+     expect(t(`errors.${err.code}`, err.params)).toBe("Produkt jest niedostępny")
+   })
++
++  it("CART_QUANTITY_EXCEEDS_STOCK daje polski komunikat ze stanem", () => {
++    const err = AppErrors.quantityExceedsStock(5)
++    expect(t(`errors.${err.code}`, err.params)).toBe("Dostępnych jest tylko 5 szt.")
++  })
++
++  it("CART_ITEM_NOT_FOUND daje polski komunikat", () => {
++    const err = AppErrors.cartItemNotFound()
++    expect(t(`errors.${err.code}`, err.params)).toBe("Pozycja nie istnieje w koszyku")
++  })
+ })
+diff --git a/lib/errors/app-error.ts b/lib/errors/app-error.ts
+index d6ba40a..ce1ef19 100644
+--- a/lib/errors/app-error.ts
++++ b/lib/errors/app-error.ts
+@@ -4,6 +4,8 @@ export type AppErrorCode =
+   | "INVALID_RESET_TOKEN"
+   | "INSUFFICIENT_STOCK"
+   | "PRODUCT_UNAVAILABLE"
++  | "CART_QUANTITY_EXCEEDS_STOCK"
++  | "CART_ITEM_NOT_FOUND"
+   | "CART_EMPTY"
+   | "ORDER_CANNOT_BE_CANCELLED"
+   | "UNAUTHORIZED"
+@@ -28,4 +30,9 @@ export const AppErrors = {
+   insufficientStock: (available: number, requested: number) =>
+     new AppError("INSUFFICIENT_STOCK", { available, requested }),
+   productUnavailable: () => new AppError("PRODUCT_UNAVAILABLE"),
++  // Zmiana ilości pozycji ponad stan wariantu (R17): tekst niesie sam stan, bo ilość jest ustawiana wprost.
++  quantityExceedsStock: (available: number) =>
++    new AppError("CART_QUANTITY_EXCEEDS_STOCK", { available }),
++  // Pozycja nieistniejąca albo spoza koszyka bieżącego kontekstu (R22): jeden błąd, bez zdradzania różnicy.
++  cartItemNotFound: () => new AppError("CART_ITEM_NOT_FOUND"),
+ }
+diff --git a/tests/integration/cart-update.integration.test.ts b/tests/integration/cart-update.integration.test.ts
+new file mode 100644
+index 0000000..c70b34e
+--- /dev/null
++++ b/tests/integration/cart-update.integration.test.ts
+@@ -0,0 +1,291 @@
++import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
++
++// Realna baza (Prisma → DATABASE_URL), bez mockowania Prismy. Sesja (auth), cookies i revalidatePath
++// są mockowane jak w cart-add: next/headers i next/server nie działają w node-owym Vitest.
++const session = vi.hoisted(() => ({ userId: null as string | null }))
++vi.mock("@/lib/auth/auth", () => ({
++  auth: vi.fn(async () => (session.userId ? { user: { id: session.userId } } : null)),
++  signIn: vi.fn(),
++  signOut: vi.fn(),
++}))
++
++const cookieJar = vi.hoisted(() => ({ guestToken: undefined as string | undefined }))
++const cookieSet = vi.hoisted(() => vi.fn())
++vi.mock("next/headers", () => ({
++  cookies: vi.fn(async () => ({
++    get: (name: string) =>
++      name === "__dg_guest_cart" && cookieJar.guestToken !== undefined
++        ? { name, value: cookieJar.guestToken }
++        : undefined,
++    set: (name: string, value: string, options: unknown) => {
++      cookieSet(name, value, options)
++      if (name === "__dg_guest_cart") cookieJar.guestToken = value
++    },
++  })),
++}))
++
++const revalidatePath = vi.hoisted(() => vi.fn())
++vi.mock("next/cache", () => ({ revalidatePath }))
++
++import { updateCartItemAction } from "@/features/cart/actions/update-cart-item.action"
++import { prisma } from "@/lib/db/prisma"
++
++const USER_EMAIL = "cart-update@desk-gear.test"
++const PRODUCT_SLUGS = ["cart-update-active", "cart-update-inactive"]
++const GUEST_TOKEN = "cart-update-guest-main"
++const OTHER_GUEST_TOKEN = "cart-update-guest-other"
++const GUEST_TOKENS = [GUEST_TOKEN, OTHER_GUEST_TOKEN]
++
++const FIXED_UPDATED_AT = new Date("2026-11-01T10:00:00.000Z")
++const FIXED_EXPIRES_AT = new Date("2026-12-01T10:00:00.000Z")
++const DAY_MS = 24 * 60 * 60 * 1000
++const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60
++const MISSING_ITEM_ID = "0198a000-0000-7000-8000-000000000000"
++
++let userId: string
++const variantIds: Record<string, string> = {}
++
++async function purgeTestData() {
++  await prisma.cart.deleteMany({ where: { guestToken: { in: GUEST_TOKENS } } })
++  await prisma.user.deleteMany({ where: { email: USER_EMAIL } })
++  await prisma.product.deleteMany({ where: { slug: { in: PRODUCT_SLUGS } } })
++}
++
++const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
++
++beforeAll(async () => {
++  await purgeTestData()
++  const category = await prisma.category.findFirstOrThrow()
++  const user = await prisma.user.create({
++    data: { email: USER_EMAIL, passwordHash: "test-not-a-real-hash" },
++  })
++  userId = user.id
++
++  const active = await prisma.product.create({
++    data: {
++      slug: PRODUCT_SLUGS[0]!,
++      name: "Cart update aktywny",
++      description: "Opis.",
++      categoryId: category.id,
++      isActive: true,
++      variants: {
++        create: [
++          { sku: "CART-UPD-A", attributes: ATTRS, priceGross: "249.9", stockQuantity: 10 },
++          { sku: "CART-UPD-B", attributes: ATTRS, priceGross: "99", stockQuantity: 10 },
++          { sku: "CART-UPD-OUT", attributes: ATTRS, priceGross: "10", stockQuantity: 0 },
++        ],
++      },
++    },
++    include: { variants: true },
++  })
++  const inactive = await prisma.product.create({
++    data: {
++      slug: PRODUCT_SLUGS[1]!,
++      name: "Cart update nieaktywny",
++      description: "Opis.",
++      categoryId: category.id,
++      isActive: false,
++      variants: {
++        create: [
++          { sku: "CART-UPD-INACTIVE", attributes: ATTRS, priceGross: "5", stockQuantity: 10 },
++        ],
++      },
++    },
++    include: { variants: true },
++  })
++  for (const v of [...active.variants, ...inactive.variants]) variantIds[v.sku] = v.id
++})
++
++beforeEach(async () => {
++  session.userId = null
++  cookieJar.guestToken = undefined
++  cookieSet.mockClear()
++  revalidatePath.mockClear()
++  await prisma.cart.deleteMany({
++    where: { OR: [{ userId }, { guestToken: { in: GUEST_TOKENS } }] },
++  })
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.$disconnect()
++})
++
++async function createCart(
++  owner: { guestToken: string } | { userId: string },
++  items: Array<[string, number]>,
++) {
++  return prisma.cart.create({
++    data: {
++      ...owner,
++      updatedAt: FIXED_UPDATED_AT,
++      expiresAt: FIXED_EXPIRES_AT,
++      items: {
++        create: items.map(([sku, quantity]) => ({ variantId: variantIds[sku]!, quantity })),
++      },
++    },
++    include: { items: true },
++  })
++}
++
++async function itemId(cartId: string, sku: string) {
++  const item = await prisma.cartItem.findUniqueOrThrow({
++    where: { cartId_variantId: { cartId, variantId: variantIds[sku]! } },
++  })
++  return item.id
++}
++
++async function quantities(cartId: string) {
++  const items = await prisma.cartItem.findMany({ where: { cartId }, orderBy: { id: "asc" } })
++  return items.map((i) => i.quantity)
++}
++
++describe("updateCartItemAction", () => {
++  it("gość: ustawia ilość wprost (także równą stanowi), przedłuża TTL, ustawia cookie na 30 dni i odświeża layout", async () => {
++    const cart = await createCart({ guestToken: GUEST_TOKEN }, [["CART-UPD-A", 3]])
++    const id = await itemId(cart.id, "CART-UPD-A")
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const down = await updateCartItemAction({ itemId: id, quantity: 1 })
++
++    expect(down.status).toBe("success")
++    expect(await quantities(cart.id)).toEqual([1])
++    expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
++    expect(cookieSet).toHaveBeenCalledTimes(1)
++    const [name, token, options] = cookieSet.mock.calls[0]!
++    expect(name).toBe("__dg_guest_cart")
++    expect(token).toBe(GUEST_TOKEN)
++    expect(options).toEqual({
++      httpOnly: true,
++      sameSite: "lax",
++      path: "/",
++      secure: false,
++      maxAge: THIRTY_DAYS_SECONDS,
++    })
++    const refreshed = await prisma.cart.findUniqueOrThrow({ where: { id: cart.id } })
++    expect(Math.abs(refreshed.expiresAt!.getTime() - (Date.now() + 30 * DAY_MS))).toBeLessThan(
++      60_000,
++    )
++
++    const atStock = await updateCartItemAction({ itemId: id, quantity: 10 })
++
++    expect(atStock.status).toBe("success")
++    expect(await quantities(cart.id)).toEqual([10])
++  })
++
++  it("ilość ponad stan zwraca błąd ze stanem, a niedostępna pozycja błąd niedostępności; pozycje i TTL bez zmian", async () => {
++    const cart = await createCart({ guestToken: GUEST_TOKEN }, [
++      ["CART-UPD-A", 3],
++      ["CART-UPD-OUT", 2],
++      ["CART-UPD-INACTIVE", 2],
++    ])
++    cookieJar.guestToken = GUEST_TOKEN
++    const before = await quantities(cart.id)
++
++    const overStock = await updateCartItemAction({
++      itemId: await itemId(cart.id, "CART-UPD-A"),
++      quantity: 11,
++    })
++    const outOfStock = await updateCartItemAction({
++      itemId: await itemId(cart.id, "CART-UPD-OUT"),
++      quantity: 1,
++    })
++    const inactive = await updateCartItemAction({
++      itemId: await itemId(cart.id, "CART-UPD-INACTIVE"),
++      quantity: 1,
++    })
++
++    expect(overStock).toMatchObject({
++      status: "error",
++      error: {
++        type: "business",
++        message: "errors.CART_QUANTITY_EXCEEDS_STOCK",
++        params: { available: 10 },
++      },
++    })
++    for (const result of [outOfStock, inactive]) {
++      expect(result).toMatchObject({
++        status: "error",
++        error: { type: "business", message: "errors.PRODUCT_UNAVAILABLE" },
++      })
++    }
++    expect(await quantities(cart.id)).toEqual(before)
++    const after = await prisma.cart.findUniqueOrThrow({ where: { id: cart.id } })
++    expect(after.updatedAt).toEqual(FIXED_UPDATED_AT)
++    expect(after.expiresAt).toEqual(FIXED_EXPIRES_AT)
++    expect(cookieSet).not.toHaveBeenCalled()
++    expect(revalidatePath).not.toHaveBeenCalled()
++  })
++
++  it.each([
++    ["itemId niebędący UUID", { itemId: "nie-uuid", quantity: 1 }],
++    ["ilość 0", { itemId: MISSING_ITEM_ID, quantity: 0 }],
++    ["ilość -1", { itemId: MISSING_ITEM_ID, quantity: -1 }],
++    ["ilość 1.5", { itemId: MISSING_ITEM_ID, quantity: 1.5 }],
++  ])("%s daje wynik validation bez zapisu, cookie i odświeżenia", async (_label, input) => {
++    const cart = await createCart({ guestToken: GUEST_TOKEN }, [["CART-UPD-A", 3]])
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const result = await updateCartItemAction(input)
++
++    expect(result).toMatchObject({ status: "error", error: { type: "validation" } })
++    expect(await quantities(cart.id)).toEqual([3])
++    expect(cookieSet).not.toHaveBeenCalled()
++    expect(revalidatePath).not.toHaveBeenCalled()
++  })
++
++  it("pozycja nieistniejąca, z cudzego koszyka i przy braku koszyka daje ten sam błąd; nic się nie zmienia", async () => {
++    const other = await createCart({ guestToken: OTHER_GUEST_TOKEN }, [["CART-UPD-B", 4]])
++    const otherItemId = await itemId(other.id, "CART-UPD-B")
++    const own = await createCart({ guestToken: GUEST_TOKEN }, [["CART-UPD-A", 3]])
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const results = [
++      await updateCartItemAction({ itemId: MISSING_ITEM_ID, quantity: 1 }),
++      await updateCartItemAction({ itemId: otherItemId, quantity: 1 }),
++    ]
++    cookieJar.guestToken = undefined
++    results.push(await updateCartItemAction({ itemId: otherItemId, quantity: 1 }))
++
++    for (const result of results) {
++      expect(result).toMatchObject({
++        status: "error",
++        error: { type: "business", message: "errors.CART_ITEM_NOT_FOUND" },
++      })
++    }
++    expect(await quantities(other.id)).toEqual([4])
++    expect(await quantities(own.id)).toEqual([3])
++    const ownAfter = await prisma.cart.findUniqueOrThrow({ where: { id: own.id } })
++    expect(ownAfter.expiresAt).toEqual(FIXED_EXPIRES_AT)
++    expect(cookieSet).not.toHaveBeenCalled()
++    expect(revalidatePath).not.toHaveBeenCalled()
++  })
++
++  it("zalogowany zmienia pozycję swojego koszyka bez cookie, ignoruje cookie gościa i nie zmienia pozycji z jego koszyka", async () => {
++    const userCart = await createCart({ userId }, [["CART-UPD-A", 2]])
++    const guestCart = await createCart({ guestToken: OTHER_GUEST_TOKEN }, [["CART-UPD-B", 4]])
++    session.userId = userId
++    cookieJar.guestToken = OTHER_GUEST_TOKEN
++
++    const own = await updateCartItemAction({
++      itemId: await itemId(userCart.id, "CART-UPD-A"),
++      quantity: 6,
++    })
++    const foreign = await updateCartItemAction({
++      itemId: await itemId(guestCart.id, "CART-UPD-B"),
++      quantity: 1,
++    })
++
++    expect(own.status).toBe("success")
++    expect(await quantities(userCart.id)).toEqual([6])
++    expect(foreign).toMatchObject({
++      status: "error",
++      error: { message: "errors.CART_ITEM_NOT_FOUND" },
++    })
++    expect(await quantities(guestCart.id)).toEqual([4])
++    const guestAfter = await prisma.cart.findUniqueOrThrow({ where: { id: guestCart.id } })
++    expect(guestAfter.expiresAt).toEqual(FIXED_EXPIRES_AT)
++    expect(cookieSet).not.toHaveBeenCalled()
++    expect(revalidatePath).toHaveBeenCalledTimes(1)
++  })
++})
+diff --git a/vitest.config.ts b/vitest.config.ts
+index 5d5bfb9..7061a13 100644
+--- a/vitest.config.ts
++++ b/vitest.config.ts
+@@ -25,6 +25,8 @@ export default defineConfig({
+         test: {
+           name: "integration",
+           environment: "node",
++          // Wspólna baza: pliki liczące wiersze globalnie (cart-add: cart.count) wyścigają się z innymi plikami.
++          fileParallelism: false,
+           include: ["tests/integration/**/*.integration.test.ts"],
+           setupFiles: ["./tests/setup.integration.ts"],
+         },

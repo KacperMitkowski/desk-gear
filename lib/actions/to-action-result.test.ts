@@ -54,6 +54,27 @@ describe("toActionResult", () => {
     expect(result.error.message).toBe("errors.PRODUCT_UNAVAILABLE")
   })
 
+  it("przekroczenie stanu w koszyku → type business z params stanu", async () => {
+    const result = await toActionResult(async () => {
+      throw AppErrors.quantityExceedsStock(4)
+    })
+    expect(result.status).toBe("error")
+    if (result.status !== "error") return
+    expect(result.error.type).toBe("business")
+    expect(result.error.message).toBe("errors.CART_QUANTITY_EXCEEDS_STOCK")
+    expect(result.error.params).toEqual({ available: 4 })
+  })
+
+  it("brak pozycji w koszyku → type business", async () => {
+    const result = await toActionResult(async () => {
+      throw AppErrors.cartItemNotFound()
+    })
+    expect(result.status).toBe("error")
+    if (result.status !== "error") return
+    expect(result.error.type).toBe("business")
+    expect(result.error.message).toBe("errors.CART_ITEM_NOT_FOUND")
+  })
+
   it("AppError UNAUTHORIZED → type auth", async () => {
     const result = await toActionResult(async () => {
       throw new AppError("UNAUTHORIZED")

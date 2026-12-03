@@ -37,6 +37,8 @@
   "INVALID_RESET_TOKEN": "Link jest nieprawidłowy lub wygasł. Poproś o nowy link.",
   "INSUFFICIENT_STOCK": "Dostępnych jest tylko {available} szt., w koszyku masz już {requested}",
   "PRODUCT_UNAVAILABLE": "Produkt jest niedostępny",
+  "CART_QUANTITY_EXCEEDS_STOCK": "Dostępnych jest tylko {available} szt.",
+  "CART_ITEM_NOT_FOUND": "Pozycja nie istnieje w koszyku",
   "unexpected": "Coś poszło nie tak. Spróbuj ponownie.",
   "validation": {
     "failed": "Popraw błędy w formularzu"

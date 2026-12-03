@@ -45,3 +45,8 @@ export type Cart = {
 export type AddToCartOutcome = {
   guestToken: string | null
 }
+
+// Wynik zmiany ilości pozycji: token koszyka gościa do ponownego zapisu w cookie (R24); null dla zalogowanego.
+export type UpdateCartItemOutcome = {
+  guestToken: string | null
+}

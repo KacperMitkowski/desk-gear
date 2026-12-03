@@ -7,3 +7,11 @@ export const addToCartSchema = z.object({
 })
 
 export type AddToCartInput = z.infer<typeof addToCartSchema>
+
+// Wejście updateCartItemAction (R21): itemId to UUID, ilość to liczba całkowita >= 1.
+export const updateCartItemSchema = z.object({
+  itemId: z.uuid(),
+  quantity: z.number().int().min(1),
+})
+
+export type UpdateCartItemInput = z.infer<typeof updateCartItemSchema>
