@@ -8,7 +8,7 @@ Issue: #29
 - T2 - Odczyt koszyka gościa i zalogowanego z itemCount: done c8f362a
 - T3 - Ikona koszyka w headerze z linkiem /cart i badge: done 6a785a0
 - T4 - Akcja addToCartAction z cookie gościa i regułą stocku: done f8ae2e8
-- T5 - PDP: dodawanie do koszyka z polem ilości i toastami: done
+- T5 - PDP: dodawanie do koszyka z polem ilości i toastami: done 47dd114
 
 ## Notes
 
