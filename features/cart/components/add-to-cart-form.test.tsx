@@ -30,14 +30,6 @@ beforeEach(() => {
   })) as unknown as typeof window.matchMedia
 })
 
-// Nadpisuje domyślne „1”; user.clear przywracałoby je przy pustym polu (FormNumberInput + defaultValues).
-async function replaceQuantity(user: ReturnType<typeof userEvent.setup>, typed: string) {
-  await user.type(screen.getByLabelText("Ilość"), typed, {
-    initialSelectionStart: 0,
-    initialSelectionEnd: 1,
-  })
-}
-
 function renderForm(stock = 5) {
   return render(
     <>
@@ -64,7 +56,9 @@ describe("AddToCartForm", () => {
     const user = userEvent.setup()
     renderForm()
 
-    await replaceQuantity(user, "3")
+    const quantity = screen.getByLabelText("Ilość")
+    await user.clear(quantity)
+    await user.type(quantity, "3")
     await user.click(screen.getByRole("button", { name: "Dodaj do koszyka" }))
 
     expect(addToCartAction).toHaveBeenCalledWith({ variantId: VARIANT_ID, quantity: 3 })
@@ -80,7 +74,9 @@ describe("AddToCartForm", () => {
       const user = userEvent.setup()
       renderForm(5)
 
-      await replaceQuantity(user, typed)
+      const quantity = screen.getByLabelText("Ilość")
+      await user.clear(quantity)
+      await user.type(quantity, typed)
       await user.click(screen.getByRole("button", { name: "Dodaj do koszyka" }))
 
       expect(await screen.findByText(message)).toBeInTheDocument()

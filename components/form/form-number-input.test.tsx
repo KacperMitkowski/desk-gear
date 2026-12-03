@@ -90,4 +90,37 @@ describe("FormNumberInput", () => {
 
     expect(input.value).toBe("5")
   })
+
+  it("przy wartości domyślnej wyczyszczone pole zostaje puste, a wpisanie 5 daje „5”", async () => {
+    const user = userEvent.setup()
+    let submitted: FieldValues | undefined
+    function Wrapper() {
+      const methods = useForm<FieldValues>({ defaultValues: { value: 1 } })
+      return (
+        <FormProvider {...methods}>
+          <form
+            onSubmit={methods.handleSubmit((data) => {
+              submitted = data
+            })}
+          >
+            <FormNumberInput<FieldValues> name="value" label="Ilość" />
+            <button type="submit">Zapisz</button>
+          </form>
+        </FormProvider>
+      )
+    }
+    render(<Wrapper />)
+
+    const input = screen.getByLabelText("Ilość") as HTMLInputElement
+    expect(input.value).toBe("1")
+
+    await user.clear(input)
+    expect(input.value).toBe("")
+
+    await user.type(input, "5")
+    expect(input.value).toBe("5")
+
+    await user.click(screen.getByRole("button", { name: "Zapisz" }))
+    expect(submitted).toEqual({ value: 5 })
+  })
 })
