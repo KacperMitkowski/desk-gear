@@ -17,7 +17,9 @@
   },
   "item": {
     "unitPriceValue": "{price} / szt.",
-    "quantityValue": "{quantity} szt.",
+    "quantityLabel": "Ilość: {name}",
+    "decrease": "Zmniejsz ilość: {name}",
+    "increase": "Zwiększ ilość: {name}",
     "unavailable": "Niedostępny",
     "onlyAvailable": "Dostępne tylko {stock} szt.",
     "remove": "Usuń",

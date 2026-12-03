@@ -1,0 +1,561 @@
+diff --git a/features/cart/components/add-to-cart-form.tsx b/features/cart/components/add-to-cart-form.tsx
+index b368a6a..5022c95 100644
+--- a/features/cart/components/add-to-cart-form.tsx
++++ b/features/cart/components/add-to-cart-form.tsx
+@@ -11,6 +11,7 @@ import { z } from "zod"
+ import { FormNumberInput } from "@/components/form/form-number-input"
+ import { Button } from "@/components/ui/button"
+ import { addToCartAction } from "@/features/cart/actions/add-to-cart.action"
++import { showCartActionError } from "@/features/cart/components/cart-item-quantity"
+ import { t } from "@/i18n/translate"
+ import { ROUTES } from "@/lib/routes"
+ 
+@@ -47,27 +48,7 @@ export function AddToCartForm({ variantId, stock }: AddToCartFormProps) {
+       return
+     }
+ 
+-    const { error } = result
+-    switch (error.type) {
+-      case "validation": {
+-        const quantityErrors = (error.fieldErrors ?? []).filter(
+-          (fieldError) => fieldError.path[0] === "quantity",
+-        )
+-        for (const fieldError of quantityErrors) {
+-          form.setError("quantity", { message: fieldError.message })
+-        }
+-        if (quantityErrors.length === 0) toast.error(t(error.message))
+-        break
+-      }
+-      case "server":
+-        toast.error(t(error.message), {
+-          description: error.traceId ? `ID błędu: ${error.traceId}` : undefined,
+-        })
+-        break
+-      default:
+-        // "business"/"auth": komunikat z backendu z parametrami (np. dostępna liczba sztuk).
+-        toast.error(t(error.message, error.params))
+-    }
++    showCartActionError(result.error, (message) => form.setError("quantity", { message }))
+   }
+ 
+   return (
+diff --git a/features/cart/components/cart-item-quantity.tsx b/features/cart/components/cart-item-quantity.tsx
+new file mode 100644
+index 0000000..b76e3a6
+--- /dev/null
++++ b/features/cart/components/cart-item-quantity.tsx
+@@ -0,0 +1,141 @@
++"use client"
++
++import { Minus, Plus } from "lucide-react"
++import { useState } from "react"
++import { FormProvider, useForm } from "react-hook-form"
++import { toast } from "sonner"
++
++import { FormNumberInput } from "@/components/form/form-number-input"
++import { Button } from "@/components/ui/button"
++import { t } from "@/i18n/translate"
++import type { ApiErrorResponse } from "@/lib/actions/action-result"
++import { resolveErrorMessage } from "@/lib/validation/resolve-error-message"
++
++/**
++ * Obsługa błędu akcji koszyka według typu błędu, wspólna dla formularza dodawania na PDP i pozycji na /cart (R15).
++ * Błąd walidacji pola `quantity` trafia do `onQuantityError` (PDP: komunikat przy polu); bez niego idzie w toast.
++ */
++export function showCartActionError(
++  error: ApiErrorResponse,
++  onQuantityError?: (message: string) => void,
++) {
++  switch (error.type) {
++    case "validation": {
++      const quantityErrors = (error.fieldErrors ?? []).filter(
++        (fieldError) => fieldError.path[0] === "quantity",
++      )
++      for (const fieldError of quantityErrors) {
++        if (onQuantityError) onQuantityError(fieldError.message)
++        else toast.error(resolveErrorMessage(fieldError.message, "number", undefined, t))
++      }
++      if (quantityErrors.length === 0) toast.error(t(error.message))
++      break
++    }
++    case "server":
++      toast.error(t(error.message), {
++        description: error.traceId ? `ID błędu: ${error.traceId}` : undefined,
++      })
++      break
++    default:
++      // "business"/"auth": komunikat z backendu z parametrami (np. dostępna liczba sztuk).
++      toast.error(t(error.message, error.params))
++  }
++}
++
++type CartItemQuantityProps = {
++  itemId: string
++  productName: string
++  quantity: number
++  /** Stan wariantu: „+” blokuje się od tej ilości (R10). */
++  stock: number
++  /** Pozycja niedostępna blokuje „−”, pole i „+” (R11). */
++  available: boolean
++  /** Akcja na pozycji w toku blokuje kontrolki (R14). */
++  pending: boolean
++  /** Zwraca true po udanej zmianie; false (błąd) przywraca w polu poprzednią ilość (R15). */
++  onChange: (quantity: number) => Promise<boolean>
++}
++
++type QuantityValues = Record<string, number | undefined>
++
++// „−”, pole liczbowe i „+” (R9). Pole zatwierdza wartość na blur albo Enter; puste wraca do poprzedniej ilości (R13).
++export function CartItemQuantity({
++  itemId,
++  productName,
++  quantity,
++  stock,
++  available,
++  pending,
++  onChange,
++}: CartItemQuantityProps) {
++  const fieldName = `quantity-${itemId}`
++  const form = useForm<QuantityValues>({ defaultValues: { [fieldName]: quantity } })
++  // FormNumberInput pamięta „wyczyszczone” lokalnie, więc po programowym powrocie do ilości montujemy go od nowa.
++  const [inputKey, setInputKey] = useState(0)
++  const disabled = !available || pending
++
++  function revert() {
++    form.reset({ [fieldName]: quantity })
++    setInputKey((key) => key + 1)
++  }
++
++  async function send(next: number) {
++    const ok = await onChange(next)
++    if (!ok) revert()
++  }
++
++  function commitTyped() {
++    if (pending) return
++    const typed = form.getValues(fieldName)
++    if (typed === undefined || typed === null || Number.isNaN(typed)) {
++      revert()
++      return
++    }
++    if (typed === quantity) return
++    void send(typed)
++  }
++
++  return (
++    <div className="flex items-center gap-2">
++      <Button
++        type="button"
++        variant="outline"
++        className="size-11 cursor-pointer sm:size-9"
++        aria-label={t("cart.item.decrease", { name: productName })}
++        disabled={disabled || quantity <= 1}
++        onClick={() => void send(quantity - 1)}
++      >
++        <Minus aria-hidden />
++      </Button>
++      <FormProvider {...form}>
++        <div className="w-16 [&_label]:sr-only [&_input]:h-11 [&_input]:px-2 [&_input]:text-center sm:[&_input]:h-9">
++          <FormNumberInput<QuantityValues>
++            key={inputKey}
++            name={fieldName}
++            label={t("cart.item.quantityLabel", { name: productName })}
++            min={1}
++            max={available ? stock : undefined}
++            step={1}
++            disabled={disabled}
++            onBlur={commitTyped}
++            onKeyDown={(event) => {
++              if (event.key !== "Enter") return
++              event.preventDefault()
++              commitTyped()
++            }}
++          />
++        </div>
++      </FormProvider>
++      <Button
++        type="button"
++        variant="outline"
++        className="size-11 cursor-pointer sm:size-9"
++        aria-label={t("cart.item.increase", { name: productName })}
++        disabled={disabled || quantity >= stock}
++        onClick={() => void send(quantity + 1)}
++      >
++        <Plus aria-hidden />
++      </Button>
++    </div>
++  )
++}
+diff --git a/features/cart/components/cart-item-row.test.tsx b/features/cart/components/cart-item-row.test.tsx
+index 38e64e5..676b892 100644
+--- a/features/cart/components/cart-item-row.test.tsx
++++ b/features/cart/components/cart-item-row.test.tsx
+@@ -1,5 +1,16 @@
+-import { render, screen } from "@testing-library/react"
+-import { describe, expect, it, vi } from "vitest"
++import { render, screen, waitFor } from "@testing-library/react"
++import userEvent from "@testing-library/user-event"
++import { beforeEach, describe, expect, it, vi } from "vitest"
++
++import "@/lib/validation/zod-error-map"
++
++import type { ActionResult } from "@/lib/actions/action-result"
++
++// Server Action to granica z bazą i cookies (przetestowana osobno), więc mockowana.
++const updateCartItemAction = vi.hoisted(() =>
++  vi.fn<(input: unknown) => Promise<ActionResult<null>>>(),
++)
++vi.mock("@/features/cart/actions/update-cart-item.action", () => ({ updateCartItemAction }))
+ 
+ // next/image i next/link sprowadzamy do prostych elementów DOM (jsdom nie ma routera/optymalizacji obrazów).
+ vi.mock("next/image", () => ({
+@@ -18,6 +29,7 @@ vi.mock("next/link", () => ({
+   ),
+ }))
+ 
++import { Toaster } from "@/components/ui/sonner"
+ import type { CartItemView } from "@/features/cart/types"
+ import { toMoney } from "@/lib/money/types"
+ 
+@@ -28,7 +40,7 @@ const money = (text: string) => (content: string) => content.replace(/\s/g, " ")
+ 
+ function makeItem(overrides: Partial<CartItemView> = {}): CartItemView {
+   return {
+-    id: "item-1",
++    id: ITEM_ID,
+     variantId: "variant-1",
+     sku: "KB-001",
+     productName: "Klawiatura Alfa",
+@@ -45,14 +57,49 @@ function makeItem(overrides: Partial<CartItemView> = {}): CartItemView {
+   }
+ }
+ 
++const ITEM_ID = "6f1c1c1e-2d0e-4c1f-9d57-0d3a4f6c8a11"
++
++// Sonner sprawdza matchMedia przy montowaniu; jsdom go nie ma.
++beforeEach(() => {
++  updateCartItemAction.mockReset()
++  window.matchMedia ??= ((query: string) => ({
++    matches: false,
++    media: query,
++    addEventListener: () => {},
++    removeEventListener: () => {},
++    addListener: () => {},
++    removeListener: () => {},
++    onchange: null,
++    dispatchEvent: () => false,
++  })) as unknown as typeof window.matchMedia
++})
++
+ function renderRow(item: CartItemView) {
+   return render(
+-    <ul>
+-      <CartItemRow item={item} />
+-    </ul>,
++    <>
++      <ul>
++        <CartItemRow item={item} />
++      </ul>
++      <Toaster />
++    </>,
+   )
+ }
+ 
++const decrease = () => screen.getByRole("button", { name: /Zmniejsz ilość/ })
++const increase = () => screen.getByRole("button", { name: /Zwiększ ilość/ })
++const quantityInput = () => screen.getByLabelText(/^Ilość/)
++
++// Akcja, której odpowiedź zwracamy ręcznie, żeby zajrzeć w stan „w trakcie”.
++function deferredAction() {
++  let resolve!: (result: ActionResult<null>) => void
++  updateCartItemAction.mockReturnValue(
++    new Promise<ActionResult<null>>((r) => {
++      resolve = r
++    }),
++  )
++  return resolve
++}
++
+ describe("CartItemRow", () => {
+   it("pokazuje miniaturę, nazwę jako link do PDP, atrybuty, cenę, ilość, wartość pozycji i przycisk Usuń", () => {
+     renderRow(makeItem())
+@@ -65,7 +112,7 @@ describe("CartItemRow", () => {
+     )
+     expect(screen.getByText("Układ: TKL · Przełącznik: Brown · Kolor: czarny")).toBeInTheDocument()
+     expect(screen.getByText(money("249,00 zł / szt."))).toBeInTheDocument()
+-    expect(screen.getByText("2 szt.")).toBeInTheDocument()
++    expect(quantityInput()).toHaveValue(2)
+     expect(screen.getByText(money("498,00 zł"))).toBeInTheDocument()
+     expect(screen.getByRole("button", { name: /Usuń/ })).toBeEnabled()
+     expect(screen.queryByText("Niedostępny")).not.toBeInTheDocument()
+@@ -92,4 +139,177 @@ describe("CartItemRow", () => {
+     expect(screen.getByText("Dostępne tylko 3 szt.")).toBeInTheDocument()
+     expect(screen.queryByText("Niedostępny")).not.toBeInTheDocument()
+   })
++
++  describe("zmiana ilości", () => {
++    type User = ReturnType<typeof userEvent.setup>
++
++    it("„−” i „+” od razu wywołują akcję z ilością o 1 mniejszą/większą", async () => {
++      updateCartItemAction.mockResolvedValue({ status: "success", data: null })
++      const user = userEvent.setup()
++      renderRow(makeItem({ quantity: 3 }))
++
++      await user.click(decrease())
++      expect(updateCartItemAction).toHaveBeenLastCalledWith({ itemId: ITEM_ID, quantity: 2 })
++
++      await user.click(increase())
++      expect(updateCartItemAction).toHaveBeenLastCalledWith({ itemId: ITEM_ID, quantity: 4 })
++    })
++
++    it("wartość wpisana w pole jest wysyłana na blur", async () => {
++      updateCartItemAction.mockResolvedValue({ status: "success", data: null })
++      const user = userEvent.setup()
++      renderRow(makeItem({ quantity: 2 }))
++
++      await user.clear(quantityInput())
++      await user.type(quantityInput(), "7")
++      expect(updateCartItemAction).not.toHaveBeenCalled()
++      await user.tab()
++
++      expect(updateCartItemAction).toHaveBeenCalledTimes(1)
++      expect(updateCartItemAction).toHaveBeenCalledWith({ itemId: ITEM_ID, quantity: 7 })
++    })
++
++    it("wartość wpisana w pole jest wysyłana na Enter", async () => {
++      updateCartItemAction.mockResolvedValue({ status: "success", data: null })
++      const user = userEvent.setup()
++      renderRow(makeItem({ quantity: 2 }))
++
++      await user.clear(quantityInput())
++      await user.type(quantityInput(), "4{Enter}")
++
++      expect(updateCartItemAction).toHaveBeenCalledWith({ itemId: ITEM_ID, quantity: 4 })
++    })
++
++    it("przy ilości 1 blokuje „−”", () => {
++      renderRow(makeItem({ quantity: 1, lineTotal: toMoney("249.00") }))
++
++      expect(decrease()).toBeDisabled()
++      expect(increase()).toBeEnabled()
++    })
++
++    it("przy ilości równej stanowi blokuje „+”", () => {
++      renderRow(makeItem({ quantity: 10, stock: 10 }))
++
++      expect(increase()).toBeDisabled()
++      expect(decrease()).toBeEnabled()
++    })
++
++    it("przy ilości ponad stan blokuje „+”, a „−” i wpisanie wartości do stanu działają", async () => {
++      updateCartItemAction.mockResolvedValue({ status: "success", data: null })
++      const user = userEvent.setup()
++      renderRow(makeItem({ quantity: 5, stock: 3 }))
++
++      expect(increase()).toBeDisabled()
++      expect(decrease()).toBeEnabled()
++      expect(quantityInput()).toBeEnabled()
++
++      await user.click(decrease())
++      expect(updateCartItemAction).toHaveBeenLastCalledWith({ itemId: ITEM_ID, quantity: 4 })
++
++      await user.clear(quantityInput())
++      await user.type(quantityInput(), "3{Enter}")
++      expect(updateCartItemAction).toHaveBeenLastCalledWith({ itemId: ITEM_ID, quantity: 3 })
++    })
++
++    it("pozycja niedostępna ma zablokowane „−”, pole i „+”, a „Usuń” działa", () => {
++      renderRow(makeItem({ available: false, stock: 0 }))
++
++      expect(decrease()).toBeDisabled()
++      expect(increase()).toBeDisabled()
++      expect(quantityInput()).toBeDisabled()
++      expect(screen.getByRole("button", { name: /Usuń/ })).toBeEnabled()
++    })
++
++    it.each([
++      ["blur", async (user: User) => user.tab()],
++      ["Enter", async (user: User) => user.keyboard("{Enter}")],
++    ])("puste pole po %s wraca do poprzedniej ilości bez wywołania akcji", async (_how, commit) => {
++      const user = userEvent.setup()
++      renderRow(makeItem({ quantity: 3 }))
++
++      await user.clear(quantityInput())
++      await commit(user)
++
++      expect(quantityInput()).toHaveValue(3)
++      expect(updateCartItemAction).not.toHaveBeenCalled()
++    })
++
++    it("w trakcie akcji blokuje „−”, pole, „+” i „Usuń”, a po sukcesie nie pokazuje toastu", async () => {
++      const resolve = deferredAction()
++      const user = userEvent.setup()
++      renderRow(makeItem({ quantity: 3 }))
++
++      await user.click(increase())
++
++      expect(decrease()).toBeDisabled()
++      expect(quantityInput()).toBeDisabled()
++      expect(increase()).toBeDisabled()
++      expect(screen.getByRole("button", { name: /Usuń/ })).toBeDisabled()
++      // Bez aktualizacji optymistycznej: do odpowiedzi serwera pole zachowuje starą ilość.
++      expect(quantityInput()).toHaveValue(3)
++
++      resolve({ status: "success", data: null })
++
++      await waitFor(() => expect(increase()).toBeEnabled())
++      expect(screen.getByRole("button", { name: /Usuń/ })).toBeEnabled()
++      expect(screen.queryByRole("status")).not.toBeInTheDocument()
++      expect(document.querySelector("[data-sonner-toast]")).toBeNull()
++    })
++
++    it.each([
++      [
++        "business z parametrami",
++        {
++          type: "business",
++          message: "errors.INSUFFICIENT_STOCK",
++          params: { available: 5, requested: 9 },
++        },
++        "Dostępnych jest tylko 5 szt., w koszyku masz już 9",
++      ],
++      [
++        "server",
++        { type: "server", message: "errors.unexpected", traceId: "abc-123" },
++        "Coś poszło nie tak. Spróbuj ponownie.",
++      ],
++    ] as const)(
++      "po błędzie %s przywraca poprzednią ilość i pokazuje toast z komunikatem",
++      async (_case, error, text) => {
++        updateCartItemAction.mockResolvedValue({ status: "error", error })
++        const user = userEvent.setup()
++        renderRow(makeItem({ quantity: 3 }))
++
++        await user.clear(quantityInput())
++        await user.type(quantityInput(), "9{Enter}")
++
++        expect(await screen.findByText(text)).toBeInTheDocument()
++        expect(quantityInput()).toHaveValue(3)
++        expect(quantityInput()).toBeEnabled()
++      },
++    )
++
++    it("po błędzie walidacji z serwera pokazuje toast z komunikatem pola ilości", async () => {
++      updateCartItemAction.mockResolvedValue({
++        status: "error",
++        error: {
++          type: "validation",
++          message: "errors.validation.failed",
++          fieldErrors: [
++            {
++              code: "too_small",
++              message: JSON.stringify({ code: "too_small", params: { minimum: 1 } }),
++              params: { minimum: 1 },
++              path: ["quantity"],
++            },
++          ],
++        },
++      })
++      const user = userEvent.setup()
++      renderRow(makeItem({ quantity: 3 }))
++
++      await user.click(decrease())
++
++      expect(await screen.findByText("Wartość musi być co najmniej 1")).toBeInTheDocument()
++      expect(quantityInput()).toHaveValue(3)
++    })
++  })
+ })
+diff --git a/features/cart/components/cart-item-row.tsx b/features/cart/components/cart-item-row.tsx
+index ad81c89..7736c85 100644
+--- a/features/cart/components/cart-item-row.tsx
++++ b/features/cart/components/cart-item-row.tsx
+@@ -1,9 +1,17 @@
++"use client"
++
+ import { AlertTriangle } from "lucide-react"
+ import Image from "next/image"
+ import Link from "next/link"
++import { useState } from "react"
+ 
+ import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
+ import { Button } from "@/components/ui/button"
++import { updateCartItemAction } from "@/features/cart/actions/update-cart-item.action"
++import {
++  CartItemQuantity,
++  showCartActionError,
++} from "@/features/cart/components/cart-item-quantity"
+ import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
+ import type { CartItemView } from "@/features/cart/types"
+ import { t } from "@/i18n/translate"
+@@ -11,11 +19,26 @@ import { formatMoney } from "@/lib/money/format"
+ import { ROUTES } from "@/lib/routes"
+ import { cn } from "@/lib/utils"
+ 
+-// Pozycja koszyka na /cart (R3): miniatura, nazwa z atrybutami, cena, ilość, wartość pozycji i „Usuń”.
++// Pozycja koszyka na /cart (R3): miniatura, nazwa z atrybutami, cena, ilość z kontrolkami (R9), wartość pozycji i „Usuń”.
++// W trakcie akcji na pozycji zablokowane są kontrolki ilości i „Usuń”; po odpowiedzi serwer przerysowuje stronę (R14, D9).
+ // Ilość ponad stan (stan > 0) ostrzega (R12); pozycja niedostępna ma oznaczenie i wyszarzoną wartość (R5, R11).
+ export function CartItemRow({ item }: { item: CartItemView }) {
+   const attributes = formatVariantAttributes(item.attributes)
+   const overStock = item.available && item.quantity > item.stock
++  const [pending, setPending] = useState(false)
++
++  // true po udanej zmianie (bez toastu, bez aktualizacji optymistycznej); false po błędzie z toastem (R15).
++  async function changeQuantity(quantity: number) {
++    setPending(true)
++    try {
++      const result = await updateCartItemAction({ itemId: item.id, quantity })
++      if (result.status === "success") return true
++      showCartActionError(result.error)
++      return false
++    } finally {
++      setPending(false)
++    }
++  }
+ 
+   return (
+     <li className="flex gap-4 py-6 sm:gap-6">
+@@ -60,9 +83,16 @@ export function CartItemRow({ item }: { item: CartItemView }) {
+         </div>
+ 
+         <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:justify-between">
+-          <p className="text-sm leading-5 text-muted-foreground">
+-            {t("cart.item.quantityValue", { quantity: item.quantity })}
+-          </p>
++          <CartItemQuantity
++            key={item.quantity}
++            itemId={item.id}
++            productName={item.productName}
++            quantity={item.quantity}
++            stock={item.stock}
++            available={item.available}
++            pending={pending}
++            onChange={changeQuantity}
++          />
+           <p
+             className={cn(
+               "text-base font-semibold leading-6",
+@@ -76,6 +106,7 @@ export function CartItemRow({ item }: { item: CartItemView }) {
+             variant="ghost"
+             className="h-11 cursor-pointer px-3 sm:h-8"
+             aria-label={t("cart.item.removeLabel", { name: item.productName })}
++            disabled={pending}
+           >
+             {t("cart.item.remove")}
+           </Button>
+diff --git a/i18n/pl/cart/cart.json b/i18n/pl/cart/cart.json
+index 94f56a2..c778593 100644
+--- a/i18n/pl/cart/cart.json
++++ b/i18n/pl/cart/cart.json
+@@ -17,7 +17,9 @@
+   },
+   "item": {
+     "unitPriceValue": "{price} / szt.",
+-    "quantityValue": "{quantity} szt.",
++    "quantityLabel": "Ilość: {name}",
++    "decrease": "Zmniejsz ilość: {name}",
++    "increase": "Zwiększ ilość: {name}",
+     "unavailable": "Niedostępny",
+     "onlyAvailable": "Dostępne tylko {stock} szt.",
+     "remove": "Usuń",

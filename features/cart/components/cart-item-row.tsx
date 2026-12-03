@@ -1,9 +1,17 @@
+"use client"
+
 import { AlertTriangle } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
+import { useState } from "react"
 
 import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
 import { Button } from "@/components/ui/button"
+import { updateCartItemAction } from "@/features/cart/actions/update-cart-item.action"
+import {
+  CartItemQuantity,
+  showCartActionError,
+} from "@/features/cart/components/cart-item-quantity"
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
 import type { CartItemView } from "@/features/cart/types"
 import { t } from "@/i18n/translate"
@@ -11,11 +19,26 @@ import { formatMoney } from "@/lib/money/format"
 import { ROUTES } from "@/lib/routes"
 import { cn } from "@/lib/utils"
 
-// Pozycja koszyka na /cart (R3): miniatura, nazwa z atrybutami, cena, ilość, wartość pozycji i „Usuń”.
+// Pozycja koszyka na /cart (R3): miniatura, nazwa z atrybutami, cena, ilość z kontrolkami (R9), wartość pozycji i „Usuń”.
+// W trakcie akcji na pozycji zablokowane są kontrolki ilości i „Usuń”; po odpowiedzi serwer przerysowuje stronę (R14, D9).
 // Ilość ponad stan (stan > 0) ostrzega (R12); pozycja niedostępna ma oznaczenie i wyszarzoną wartość (R5, R11).
 export function CartItemRow({ item }: { item: CartItemView }) {
   const attributes = formatVariantAttributes(item.attributes)
   const overStock = item.available && item.quantity > item.stock
+  const [pending, setPending] = useState(false)
+
+  // true po udanej zmianie (bez toastu, bez aktualizacji optymistycznej); false po błędzie z toastem (R15).
+  async function changeQuantity(quantity: number) {
+    setPending(true)
+    try {
+      const result = await updateCartItemAction({ itemId: item.id, quantity })
+      if (result.status === "success") return true
+      showCartActionError(result.error)
+      return false
+    } finally {
+      setPending(false)
+    }
+  }
 
   return (
     <li className="flex gap-4 py-6 sm:gap-6">
@@ -60,9 +83,16 @@ export function CartItemRow({ item }: { item: CartItemView }) {
         </div>
 
         <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:justify-between">
-          <p className="text-sm leading-5 text-muted-foreground">
-            {t("cart.item.quantityValue", { quantity: item.quantity })}
-          </p>
+          <CartItemQuantity
+            key={item.quantity}
+            itemId={item.id}
+            productName={item.productName}
+            quantity={item.quantity}
+            stock={item.stock}
+            available={item.available}
+            pending={pending}
+            onChange={changeQuantity}
+          />
           <p
             className={cn(
               "text-base font-semibold leading-6",
@@ -76,6 +106,7 @@ export function CartItemRow({ item }: { item: CartItemView }) {
             variant="ghost"
             className="h-11 cursor-pointer px-3 sm:h-8"
             aria-label={t("cart.item.removeLabel", { name: item.productName })}
+            disabled={pending}
           >
             {t("cart.item.remove")}
           </Button>

@@ -11,6 +11,7 @@ import { z } from "zod"
 import { FormNumberInput } from "@/components/form/form-number-input"
 import { Button } from "@/components/ui/button"
 import { addToCartAction } from "@/features/cart/actions/add-to-cart.action"
+import { showCartActionError } from "@/features/cart/components/cart-item-quantity"
 import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 
@@ -47,27 +48,7 @@ export function AddToCartForm({ variantId, stock }: AddToCartFormProps) {
       return
     }
 
-    const { error } = result
-    switch (error.type) {
-      case "validation": {
-        const quantityErrors = (error.fieldErrors ?? []).filter(
-          (fieldError) => fieldError.path[0] === "quantity",
-        )
-        for (const fieldError of quantityErrors) {
-          form.setError("quantity", { message: fieldError.message })
-        }
-        if (quantityErrors.length === 0) toast.error(t(error.message))
-        break
-      }
-      case "server":
-        toast.error(t(error.message), {
-          description: error.traceId ? `ID błędu: ${error.traceId}` : undefined,
-        })
-        break
-      default:
-        // "business"/"auth": komunikat z backendu z parametrami (np. dostępna liczba sztuk).
-        toast.error(t(error.message, error.params))
-    }
+    showCartActionError(result.error, (message) => form.setError("quantity", { message }))
   }
 
   return (

@@ -1,5 +1,16 @@
-import { render, screen } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import "@/lib/validation/zod-error-map"
+
+import type { ActionResult } from "@/lib/actions/action-result"
+
+// Server Action to granica z bazą i cookies (przetestowana osobno), więc mockowana.
+const updateCartItemAction = vi.hoisted(() =>
+  vi.fn<(input: unknown) => Promise<ActionResult<null>>>(),
+)
+vi.mock("@/features/cart/actions/update-cart-item.action", () => ({ updateCartItemAction }))
 
 // next/image i next/link sprowadzamy do prostych elementów DOM (jsdom nie ma routera/optymalizacji obrazów).
 vi.mock("next/image", () => ({
@@ -18,6 +29,7 @@ vi.mock("next/link", () => ({
   ),
 }))
 
+import { Toaster } from "@/components/ui/sonner"
 import type { CartItemView } from "@/features/cart/types"
 import { toMoney } from "@/lib/money/types"
 
@@ -28,7 +40,7 @@ const money = (text: string) => (content: string) => content.replace(/\s/g, " ")
 
 function makeItem(overrides: Partial<CartItemView> = {}): CartItemView {
   return {
-    id: "item-1",
+    id: ITEM_ID,
     variantId: "variant-1",
     sku: "KB-001",
     productName: "Klawiatura Alfa",
@@ -45,12 +57,47 @@ function makeItem(overrides: Partial<CartItemView> = {}): CartItemView {
   }
 }
 
+const ITEM_ID = "6f1c1c1e-2d0e-4c1f-9d57-0d3a4f6c8a11"
+
+// Sonner sprawdza matchMedia przy montowaniu; jsdom go nie ma.
+beforeEach(() => {
+  updateCartItemAction.mockReset()
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+})
+
 function renderRow(item: CartItemView) {
   return render(
-    <ul>
-      <CartItemRow item={item} />
-    </ul>,
+    <>
+      <ul>
+        <CartItemRow item={item} />
+      </ul>
+      <Toaster />
+    </>,
   )
+}
+
+const decrease = () => screen.getByRole("button", { name: /Zmniejsz ilość/ })
+const increase = () => screen.getByRole("button", { name: /Zwiększ ilość/ })
+const quantityInput = () => screen.getByLabelText(/^Ilość/)
+
+// Akcja, której odpowiedź zwracamy ręcznie, żeby zajrzeć w stan „w trakcie”.
+function deferredAction() {
+  let resolve!: (result: ActionResult<null>) => void
+  updateCartItemAction.mockReturnValue(
+    new Promise<ActionResult<null>>((r) => {
+      resolve = r
+    }),
+  )
+  return resolve
 }
 
 describe("CartItemRow", () => {
@@ -65,7 +112,7 @@ describe("CartItemRow", () => {
     )
     expect(screen.getByText("Układ: TKL · Przełącznik: Brown · Kolor: czarny")).toBeInTheDocument()
     expect(screen.getByText(money("249,00 zł / szt."))).toBeInTheDocument()
-    expect(screen.getByText("2 szt.")).toBeInTheDocument()
+    expect(quantityInput()).toHaveValue(2)
     expect(screen.getByText(money("498,00 zł"))).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /Usuń/ })).toBeEnabled()
     expect(screen.queryByText("Niedostępny")).not.toBeInTheDocument()
@@ -91,5 +138,178 @@ describe("CartItemRow", () => {
 
     expect(screen.getByText("Dostępne tylko 3 szt.")).toBeInTheDocument()
     expect(screen.queryByText("Niedostępny")).not.toBeInTheDocument()
+  })
+
+  describe("zmiana ilości", () => {
+    type User = ReturnType<typeof userEvent.setup>
+
+    it("„−” i „+” od razu wywołują akcję z ilością o 1 mniejszą/większą", async () => {
+      updateCartItemAction.mockResolvedValue({ status: "success", data: null })
+      const user = userEvent.setup()
+      renderRow(makeItem({ quantity: 3 }))
+
+      await user.click(decrease())
+      expect(updateCartItemAction).toHaveBeenLastCalledWith({ itemId: ITEM_ID, quantity: 2 })
+
+      await user.click(increase())
+      expect(updateCartItemAction).toHaveBeenLastCalledWith({ itemId: ITEM_ID, quantity: 4 })
+    })
+
+    it("wartość wpisana w pole jest wysyłana na blur", async () => {
+      updateCartItemAction.mockResolvedValue({ status: "success", data: null })
+      const user = userEvent.setup()
+      renderRow(makeItem({ quantity: 2 }))
+
+      await user.clear(quantityInput())
+      await user.type(quantityInput(), "7")
+      expect(updateCartItemAction).not.toHaveBeenCalled()
+      await user.tab()
+
+      expect(updateCartItemAction).toHaveBeenCalledTimes(1)
+      expect(updateCartItemAction).toHaveBeenCalledWith({ itemId: ITEM_ID, quantity: 7 })
+    })
+
+    it("wartość wpisana w pole jest wysyłana na Enter", async () => {
+      updateCartItemAction.mockResolvedValue({ status: "success", data: null })
+      const user = userEvent.setup()
+      renderRow(makeItem({ quantity: 2 }))
+
+      await user.clear(quantityInput())
+      await user.type(quantityInput(), "4{Enter}")
+
+      expect(updateCartItemAction).toHaveBeenCalledWith({ itemId: ITEM_ID, quantity: 4 })
+    })
+
+    it("przy ilości 1 blokuje „−”", () => {
+      renderRow(makeItem({ quantity: 1, lineTotal: toMoney("249.00") }))
+
+      expect(decrease()).toBeDisabled()
+      expect(increase()).toBeEnabled()
+    })
+
+    it("przy ilości równej stanowi blokuje „+”", () => {
+      renderRow(makeItem({ quantity: 10, stock: 10 }))
+
+      expect(increase()).toBeDisabled()
+      expect(decrease()).toBeEnabled()
+    })
+
+    it("przy ilości ponad stan blokuje „+”, a „−” i wpisanie wartości do stanu działają", async () => {
+      updateCartItemAction.mockResolvedValue({ status: "success", data: null })
+      const user = userEvent.setup()
+      renderRow(makeItem({ quantity: 5, stock: 3 }))
+
+      expect(increase()).toBeDisabled()
+      expect(decrease()).toBeEnabled()
+      expect(quantityInput()).toBeEnabled()
+
+      await user.click(decrease())
+      expect(updateCartItemAction).toHaveBeenLastCalledWith({ itemId: ITEM_ID, quantity: 4 })
+
+      await user.clear(quantityInput())
+      await user.type(quantityInput(), "3{Enter}")
+      expect(updateCartItemAction).toHaveBeenLastCalledWith({ itemId: ITEM_ID, quantity: 3 })
+    })
+
+    it("pozycja niedostępna ma zablokowane „−”, pole i „+”, a „Usuń” działa", () => {
+      renderRow(makeItem({ available: false, stock: 0 }))
+
+      expect(decrease()).toBeDisabled()
+      expect(increase()).toBeDisabled()
+      expect(quantityInput()).toBeDisabled()
+      expect(screen.getByRole("button", { name: /Usuń/ })).toBeEnabled()
+    })
+
+    it.each([
+      ["blur", async (user: User) => user.tab()],
+      ["Enter", async (user: User) => user.keyboard("{Enter}")],
+    ])("puste pole po %s wraca do poprzedniej ilości bez wywołania akcji", async (_how, commit) => {
+      const user = userEvent.setup()
+      renderRow(makeItem({ quantity: 3 }))
+
+      await user.clear(quantityInput())
+      await commit(user)
+
+      expect(quantityInput()).toHaveValue(3)
+      expect(updateCartItemAction).not.toHaveBeenCalled()
+    })
+
+    it("w trakcie akcji blokuje „−”, pole, „+” i „Usuń”, a po sukcesie nie pokazuje toastu", async () => {
+      const resolve = deferredAction()
+      const user = userEvent.setup()
+      renderRow(makeItem({ quantity: 3 }))
+
+      await user.click(increase())
+
+      expect(decrease()).toBeDisabled()
+      expect(quantityInput()).toBeDisabled()
+      expect(increase()).toBeDisabled()
+      expect(screen.getByRole("button", { name: /Usuń/ })).toBeDisabled()
+      // Bez aktualizacji optymistycznej: do odpowiedzi serwera pole zachowuje starą ilość.
+      expect(quantityInput()).toHaveValue(3)
+
+      resolve({ status: "success", data: null })
+
+      await waitFor(() => expect(increase()).toBeEnabled())
+      expect(screen.getByRole("button", { name: /Usuń/ })).toBeEnabled()
+      expect(screen.queryByRole("status")).not.toBeInTheDocument()
+      expect(document.querySelector("[data-sonner-toast]")).toBeNull()
+    })
+
+    it.each([
+      [
+        "business z parametrami",
+        {
+          type: "business",
+          message: "errors.INSUFFICIENT_STOCK",
+          params: { available: 5, requested: 9 },
+        },
+        "Dostępnych jest tylko 5 szt., w koszyku masz już 9",
+      ],
+      [
+        "server",
+        { type: "server", message: "errors.unexpected", traceId: "abc-123" },
+        "Coś poszło nie tak. Spróbuj ponownie.",
+      ],
+    ] as const)(
+      "po błędzie %s przywraca poprzednią ilość i pokazuje toast z komunikatem",
+      async (_case, error, text) => {
+        updateCartItemAction.mockResolvedValue({ status: "error", error })
+        const user = userEvent.setup()
+        renderRow(makeItem({ quantity: 3 }))
+
+        await user.clear(quantityInput())
+        await user.type(quantityInput(), "9{Enter}")
+
+        expect(await screen.findByText(text)).toBeInTheDocument()
+        expect(quantityInput()).toHaveValue(3)
+        expect(quantityInput()).toBeEnabled()
+      },
+    )
+
+    it("po błędzie walidacji z serwera pokazuje toast z komunikatem pola ilości", async () => {
+      updateCartItemAction.mockResolvedValue({
+        status: "error",
+        error: {
+          type: "validation",
+          message: "errors.validation.failed",
+          fieldErrors: [
+            {
+              code: "too_small",
+              message: JSON.stringify({ code: "too_small", params: { minimum: 1 } }),
+              params: { minimum: 1 },
+              path: ["quantity"],
+            },
+          ],
+        },
+      })
+      const user = userEvent.setup()
+      renderRow(makeItem({ quantity: 3 }))
+
+      await user.click(decrease())
+
+      expect(await screen.findByText("Wartość musi być co najmniej 1")).toBeInTheDocument()
+      expect(quantityInput()).toHaveValue(3)
+    })
   })
 })
