@@ -2,6 +2,13 @@
 
 Issue: #29
 
+## Summary
+
+Delivered: strona /cart dla gościa i zalogowanego z pozycjami, atrybutami wariantu, sumą dostępnych pozycji i pustym koszykiem (R1-R8, R25, R26, R30); zmiana ilości przyciskami i polem oraz usuwanie pozycji z blokadą w trakcie akcji, ostrzeżeniami i oznaczeniem "Niedostępny" (R9-R15, R20, R23); updateCartItemAction i removeFromCartAction z walidacją, błędami stanu i "Pozycja nie istnieje w koszyku" oraz przedłużaniem ważności koszyka gościa (R16-R19, R21, R22, R24); naprawiony FormNumberInput i test PDP bez obejścia (R27, R28); usunięte nieużywane klucze tłumaczeń (R29); flow PDP -> /cart e2e, testy zielone (R31).
+Not delivered: none
+Spec drift: none
+Next: nothing
+
 ## Tasks
 
 - T1 - Napraw wpisywanie w FormNumberInput po wyczyszczeniu pola: done c42e4b0
@@ -35,7 +42,7 @@ Wspólne dla faz:
 - Header: link do /cart (ROUTES.CART), badge itemCount, ukryty przy 0, "99+", aria-label "Koszyk, liczba produktów: N".
 - Testy integracyjne: gość, zalogowany, brak stocku, walidacja.
 
-### P2 - Strona /cart
+### P2 - Strona /cart (built)
 
 - Strona /cart (RSC -> getCart): miniatura, nazwa z atrybutami (link do PDP), cena jednostkowa, ilość, wartość pozycji; suma dostępnych pozycji na Decimal w serwisie; bez przycisku "Do kasy"; pusty koszyk: "Twój koszyk jest pusty" z linkiem do listy produktów.
 - Ilość: "-", FormNumberInput, "+"; przyciski od razu wywołują updateCartItemAction; wpisana wartość na blur/Enter; "-" zablokowany przy 1; przycisk "Usuń" (removeFromCartAction); błąd -> pole wraca do poprzedniej ilości + toast.
