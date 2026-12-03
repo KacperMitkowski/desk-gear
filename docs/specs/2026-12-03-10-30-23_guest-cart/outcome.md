@@ -2,6 +2,13 @@
 
 Issue: #29
 
+## Summary
+
+Delivered: gość i zalogowany klient dodaje produkt z PDP do koszyka (R1-R6, R10-R14): kontekst koszyka z sesji i cookie `__dg_guest_cart`, odczyt `getCart` z `itemCount` bez zapisu do bazy (R7-R9), `addToCartAction` z regułą stocku INSUFFICIENT_STOCK i komunikatem "Produkt jest niedostępny", polskie teksty błędów z parametrami (R15). PDP ma pole ilości 1..stan, blokadę przy stanie 0 oraz toasty sukcesu (z linkiem do /cart) i błędu (R16-R20). Header ma link do /cart przez ROUTES.CART, badge (ukryty przy 0, "99+") i aria-label (R21-R23). Wszystkie 5 tasków done, testy PASS.
+Not delivered: none
+Spec drift: none
+Next: nic obowiązkowego; drobne pozostałości do posprzątania: nieużywane `GUEST_CART_TTL_MS` i `guestCartCookieOptions` w lib/cart/guest-cookie.ts, nieużywane klucze i18n `layout.header.cart` i `products.detail.addToCart`. Dalej fazy P2 (strona /cart) i P3 (scalanie po logowaniu); link do /cart prowadzi na razie do nieistniejącej strony.
+
 ## Tasks
 
 - T1 - Błędy koszyka z polskim tekstem i parametrami w wyniku akcji: done f74b722
@@ -33,7 +40,7 @@ Wspólne dla faz:
 - Zalogowany użytkownik ignoruje cookie gościa przy odczycie i mutacjach.
 - Łącznie >= 8 testów integracyjnych w całym tasku.
 
-### P1 - Dodawanie do koszyka
+### P1 - Dodawanie do koszyka (built)
 
 - CartContext z auth() + cookies().
 - Cookie \_\_dg_guest_cart: UUID, httpOnly, sameSite=lax, path=/, secure na produkcji; leniwie przy pierwszym dodaniu; rolling 30 dni (cookie i Cart.expiresAt); cookie bez koszyka = pusty koszyk.
