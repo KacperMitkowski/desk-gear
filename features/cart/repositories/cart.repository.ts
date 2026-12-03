@@ -110,6 +110,18 @@ export async function touchCart(tx: CartTx, cartId: string, expiresAt: Date | nu
   })
 }
 
+// Blokuje wiersz koszyka gościa o tym tokenie do końca transakcji i zwraca jego id; null, gdy go nie ma.
+// Warunek na token jest sprawdzany ponownie po zdjęciu cudzej blokady, więc koszyk przejęty w tym czasie
+// przez innego użytkownika nie zostanie zwrócony.
+export async function lockGuestCart(tx: CartTx, guestToken: string): Promise<string | null> {
+  const [cart] = await tx.cart.updateManyAndReturn({
+    where: { guestToken },
+    data: { updatedAt: new Date() },
+    select: { id: true },
+  })
+  return cart?.id ?? null
+}
+
 export async function createCart(
   tx: CartTx,
   owner: { userId: string } | { guestToken: string },

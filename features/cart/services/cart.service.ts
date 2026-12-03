@@ -15,6 +15,7 @@ import {
   findCartItemsStock,
   findItemQuantity,
   findVariantForCart,
+  lockGuestCart,
   setItemQuantity,
   touchCart,
   updateItemQuantity,
@@ -54,6 +55,28 @@ export async function getCart(ctx: CartContext): Promise<Cart> {
 // (także świeżo utworzony, R6) zostaje bez zmian. Kolejność: wariant (R14), koszyk (R3, R5, R6),
 // reguła stocku (R12, D6), pozycja (R13).
 export async function addToCart(
+  ctx: CartContext,
+  variantId: string,
+  quantity: number,
+): Promise<AddToCartOutcome> {
+  try {
+    return await addToCartOnce(ctx, variantId, quantity)
+  } catch (error) {
+    // Dwa równoległe pierwsze dodania użytkownika bez koszyka tworzą koszyk z tym samym unikalnym userId;
+    // przegrany powtarza całą transakcję raz i trafia już na koszyk zwycięzcy (z blokadą przed odczytem ilości).
+    if (ctx.kind === "user" && isUniqueViolation(error)) {
+      return addToCartOnce(ctx, variantId, quantity)
+    }
+    throw error
+  }
+}
+
+// Kod P2002 sprawdzany po polu `code` (jak w features/auth/utils), bo instanceof bywa zawodny pod HMR.
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "P2002"
+}
+
+async function addToCartOnce(
   ctx: CartContext,
   variantId: string,
   quantity: number,
@@ -160,9 +183,10 @@ export async function mergeGuestIntoUser(guestToken: string, userId: string): Pr
     }
 
     await touchCart(tx, userCartId, null)
-    const guestCartId = await findCartId(tx, { kind: "guest", guestToken })
+    // Odczyt i blokada jednym warunkowym zapisem: koszyk przejęty równolegle przez inne konto (już bez
+    // tokenu gościa) nie zostanie ani przepisany, ani usunięty.
+    const guestCartId = await lockGuestCart(tx, guestToken)
     if (!guestCartId) return
-    await touchCart(tx, guestCartId, null)
 
     for (const item of await findCartItemsStock(tx, guestCartId)) {
       const sum = (await findItemQuantity(tx, userCartId, item.variantId)) + item.quantity

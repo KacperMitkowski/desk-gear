@@ -31,12 +31,16 @@ export function CartItemRow({ item }: { item: CartItemView }) {
   const [removing, setRemoving] = useState(false)
 
   // true po udanej zmianie (bez toastu, bez aktualizacji optymistycznej); false po błędzie z toastem (R15).
+  // Nieudane żądanie odrzuca obietnicę akcji: też false, więc pole wraca do zapisanej ilości (bez ponawiania).
   async function changeQuantity(quantity: number) {
     setPending(true)
     try {
       const result = await updateCartItemAction({ itemId: item.id, quantity })
       if (result.status === "success") return true
       showCartActionError(result.error)
+      return false
+    } catch {
+      toast.error(t("errors.unexpected"))
       return false
     } finally {
       setPending(false)
@@ -51,6 +55,8 @@ export function CartItemRow({ item }: { item: CartItemView }) {
       const result = await removeFromCartAction({ itemId: item.id })
       if (result.status === "success") toast.success(t("cart.item.removed"))
       else showCartActionError(result.error)
+    } catch {
+      toast.error(t("errors.unexpected"))
     } finally {
       setRemoving(false)
       setPending(false)
@@ -101,7 +107,6 @@ export function CartItemRow({ item }: { item: CartItemView }) {
 
         <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:justify-between">
           <CartItemQuantity
-            key={item.quantity}
             itemId={item.id}
             productName={item.productName}
             quantity={item.quantity}

@@ -311,6 +311,19 @@ describe("addToCartAction", () => {
     expect(guestAfter.items.map((i) => i.quantity)).toEqual([1])
   })
 
+  it("dwa równoległe pierwsze dodania zalogowanego bez koszyka trafiają do jednego koszyka", async () => {
+    session.userId = userId
+
+    const results = await Promise.all([
+      addToCartAction({ variantId: variantIds["CART-ADD-A"]!, quantity: 2 }),
+      addToCartAction({ variantId: variantIds["CART-ADD-A"]!, quantity: 3 }),
+    ])
+
+    expect(results.map((r) => r.status)).toEqual(["success", "success"])
+    const userCart = await prisma.cart.findUniqueOrThrow({ where: { userId } })
+    expect(await cartItems(userCart.id)).toEqual([[variantIds["CART-ADD-A"], 5]])
+  })
+
   it("przekroczenie stanu odrzuca całość błędem INSUFFICIENT_STOCK z X = stan i Y = ilość w koszyku", async () => {
     const cart = await createGuestCart(GUEST_TOKEN, [["CART-ADD-A", 8]])
     cookieJar.guestToken = GUEST_TOKEN

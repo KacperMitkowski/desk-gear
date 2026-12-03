@@ -35,7 +35,15 @@ export function AddToCartForm({ variantId, stock }: AddToCartFormProps) {
   const unavailable = stock <= 0
 
   async function onSubmit(values: AddToCartFormValues) {
-    const result = await addToCartAction({ variantId, quantity: values.quantity as number })
+    // Nieudane żądanie odrzuca obietnicę akcji zamiast zwrócić ActionResult. Bez ponawiania:
+    // serwer mógł już zapisać dodanie.
+    const result = await addToCartAction({ variantId, quantity: values.quantity as number }).catch(
+      () => null,
+    )
+    if (!result) {
+      toast.error(t("errors.unexpected"))
+      return
+    }
 
     if (result.status === "success") {
       toast.success(t("cart.add.success"), {

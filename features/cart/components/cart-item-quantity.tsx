@@ -1,7 +1,7 @@
 "use client"
 
 import { Minus, Plus } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { FormProvider, useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -74,6 +74,11 @@ export function CartItemQuantity({
   const [inputKey, setInputKey] = useState(0)
   const disabled = !available || pending
 
+  // Nowa ilość z serwera trafia do pola bez przemontowania kontrolek, więc fokus zostaje na „−”, polu albo „+”.
+  useEffect(() => {
+    form.reset({ [fieldName]: quantity })
+  }, [form, fieldName, quantity])
+
   function revert() {
     form.reset({ [fieldName]: quantity })
     setInputKey((key) => key + 1)
@@ -103,7 +108,8 @@ export function CartItemQuantity({
         className="size-11 cursor-pointer sm:size-9"
         aria-label={t("cart.item.decrease", { name: productName })}
         disabled={disabled || quantity <= 1}
-        onClick={() => void send(quantity - 1)}
+        // Ilość ponad stan schodzi od razu do stanu, bo każdą wartość powyżej niego serwer odrzuca.
+        onClick={() => void send(Math.min(quantity - 1, stock))}
       >
         <Minus aria-hidden />
       </Button>

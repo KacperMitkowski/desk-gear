@@ -72,4 +72,22 @@ describe("SiteHeader", () => {
     expect(link.textContent).toBe("4")
     expect(cart.getCart).toHaveBeenCalledWith(ctx)
   })
+
+  it("błąd odczytu koszyka loguje i renderuje header z koszykiem bez licznika", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
+    const failure = new Error("db down")
+    cart.getCartContext.mockResolvedValue({ kind: "guest", guestToken: "token-1" })
+    cart.getCart.mockRejectedValue(failure)
+
+    render(await SiteHeader())
+
+    const link = screen.getByRole("link", { name: "Koszyk, liczba produktów: 0" })
+    expect(link).toHaveAttribute("href", "/cart")
+    expect(link.textContent).toBe("")
+    expect(consoleError).toHaveBeenCalledWith(
+      "[site-header] Nie udało się odczytać koszyka",
+      failure,
+    )
+    consoleError.mockRestore()
+  })
 })

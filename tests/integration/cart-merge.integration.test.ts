@@ -54,13 +54,14 @@ vi.mock("@/features/cart/repositories/cart.repository", async (importOriginal) =
 import { AuthError } from "next-auth"
 
 import { loginAction } from "@/features/auth/actions"
-import { getCart } from "@/features/cart/services/cart.service"
+import { getCart, mergeGuestIntoUser } from "@/features/cart/services/cart.service"
 import { signIn } from "@/lib/auth/auth"
 import { prisma } from "@/lib/db/prisma"
 
 const mockSignIn = vi.mocked(signIn)
 
 const USER_EMAIL = "cart-merge@desk-gear.test"
+const OTHER_USER_EMAIL = "cart-merge-other@desk-gear.test"
 const PASSWORD = "ChangeMe1234!"
 const PRODUCT_SLUGS = ["cart-merge-active", "cart-merge-inactive"]
 const GUEST_TOKEN = "cart-merge-guest-main"
@@ -75,7 +76,7 @@ const variantIds: Record<string, string> = {}
 
 async function purgeTestData() {
   await prisma.cart.deleteMany({ where: { guestToken: { in: GUEST_TOKENS } } })
-  await prisma.user.deleteMany({ where: { email: USER_EMAIL } })
+  await prisma.user.deleteMany({ where: { email: { in: [USER_EMAIL, OTHER_USER_EMAIL] } } })
   await prisma.product.deleteMany({ where: { slug: { in: PRODUCT_SLUGS } } })
 }
 
@@ -326,6 +327,37 @@ describe("loginAction - scalenie koszyka gościa z istniejącym koszykiem użytk
     expect(await quantities(userCart.id)).toEqual({ "CART-MRG-A": 4 })
     expect(await prisma.cart.findUniqueOrThrow({ where: { id: guestCart.id } })).toEqual(guestCart)
     expect(await quantities(guestCart.id)).toEqual({ "CART-MRG-A": 3, "CART-MRG-LOW": 2 })
+  })
+
+  it("koszyk gościa przejęty równolegle przez inne konto nie zostaje przepisany ani usunięty", async () => {
+    const other = await prisma.user.create({
+      data: { email: OTHER_USER_EMAIL, passwordHash: "test-not-a-real-hash" },
+    })
+    try {
+      const userCart = await createUserCart([["CART-MRG-A", 4]])
+      const guestCart = await createGuestCart(GUEST_TOKEN, [["CART-MRG-A", 3]])
+
+      // Inne logowanie z tym samym cookie przejmuje koszyk gościa i trzyma blokadę wiersza, aż scalanie
+      // tego użytkownika zacznie na nią czekać; dopiero potem zatwierdza przejęcie.
+      let merge!: Promise<void>
+      await prisma.$transaction(async (tx) => {
+        await tx.cart.update({
+          where: { id: guestCart.id },
+          data: { userId: other.id, guestToken: null, expiresAt: null },
+        })
+        merge = mergeGuestIntoUser(GUEST_TOKEN, userId)
+        await new Promise((resolve) => setTimeout(resolve, 300))
+      })
+      await merge
+
+      expect(await quantities(userCart.id)).toEqual({ "CART-MRG-A": 4 })
+      const taken = await prisma.cart.findUniqueOrThrow({ where: { id: guestCart.id } })
+      expect(taken.userId).toBe(other.id)
+      expect(await quantities(guestCart.id)).toEqual({ "CART-MRG-A": 3 })
+    } finally {
+      await prisma.cart.deleteMany({ where: { userId: other.id } })
+      await prisma.user.delete({ where: { id: other.id } })
+    }
   })
 })
 

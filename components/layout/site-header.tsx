@@ -9,9 +9,20 @@ import { buildProductsQuery } from "@/features/products/filters-url"
 import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
 
+// Header renderuje się w root layoucie, więc błąd odczytu koszyka nie może wywrócić całej strony:
+// logujemy go i pokazujemy koszyk bez licznika.
+async function readItemCount(): Promise<number> {
+  try {
+    return (await getCart(await getCartContext())).itemCount
+  } catch (error) {
+    console.error("[site-header] Nie udało się odczytać koszyka", error)
+    return 0
+  }
+}
+
 export async function SiteHeader() {
   const session = await auth()
-  const { itemCount } = await getCart(await getCartContext())
+  const itemCount = await readItemCount()
 
   const nav = [
     { label: t("layout.nav.keyboards"), category: "keyboards" },

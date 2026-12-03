@@ -105,6 +105,18 @@ describe("AddToCartForm", () => {
     )
   })
 
+  it("po odrzuconym żądaniu pokazuje toast z komunikatem i nie ponawia dodania", async () => {
+    addToCartAction.mockRejectedValue(new Error("network"))
+    const user = userEvent.setup()
+    renderForm()
+
+    await user.click(screen.getByRole("button", { name: "Dodaj do koszyka" }))
+
+    expect(await screen.findByText("Coś poszło nie tak. Spróbuj ponownie.")).toBeInTheDocument()
+    expect(addToCartAction).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole("button", { name: "Dodaj do koszyka" })).toBeEnabled()
+  })
+
   it.each([
     [
       "business z parametrami",

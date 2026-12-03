@@ -199,7 +199,7 @@ describe("CartItemRow", () => {
       expect(decrease()).toBeEnabled()
     })
 
-    it("przy ilości ponad stan blokuje „+”, a „−” i wpisanie wartości do stanu działają", async () => {
+    it("przy ilości ponad stan blokuje „+”, „−” schodzi do stanu, a wpisanie wartości do stanu działa", async () => {
       updateCartItemAction.mockResolvedValue({ status: "success", data: null })
       const user = userEvent.setup()
       renderRow(makeItem({ quantity: 5, stock: 3 }))
@@ -209,11 +209,11 @@ describe("CartItemRow", () => {
       expect(quantityInput()).toBeEnabled()
 
       await user.click(decrease())
-      expect(updateCartItemAction).toHaveBeenLastCalledWith({ itemId: ITEM_ID, quantity: 4 })
+      expect(updateCartItemAction).toHaveBeenLastCalledWith({ itemId: ITEM_ID, quantity: 3 })
 
       await user.clear(quantityInput())
-      await user.type(quantityInput(), "3{Enter}")
-      expect(updateCartItemAction).toHaveBeenLastCalledWith({ itemId: ITEM_ID, quantity: 3 })
+      await user.type(quantityInput(), "2{Enter}")
+      expect(updateCartItemAction).toHaveBeenLastCalledWith({ itemId: ITEM_ID, quantity: 2 })
     })
 
     it("pozycja niedostępna ma zablokowane „−”, pole i „+”, a „Usuń” działa", () => {
@@ -316,6 +316,39 @@ describe("CartItemRow", () => {
       expect(await screen.findByText("Wartość musi być co najmniej 1")).toBeInTheDocument()
       expect(quantityInput()).toHaveValue(3)
     })
+
+    it("po odrzuconym żądaniu przywraca poprzednią ilość, pokazuje toast i odblokowuje kontrolki", async () => {
+      updateCartItemAction.mockRejectedValue(new Error("network"))
+      const user = userEvent.setup()
+      renderRow(makeItem({ quantity: 3 }))
+
+      await user.clear(quantityInput())
+      await user.type(quantityInput(), "7{Enter}")
+
+      expect(await screen.findByText("Coś poszło nie tak. Spróbuj ponownie.")).toBeInTheDocument()
+      expect(quantityInput()).toHaveValue(3)
+      expect(quantityInput()).toBeEnabled()
+      expect(updateCartItemAction).toHaveBeenCalledTimes(1)
+    })
+
+    it("po zmianie ilości z serwera fokus zostaje na klikniętym przycisku", async () => {
+      updateCartItemAction.mockResolvedValue({ status: "success", data: null })
+      const user = userEvent.setup()
+      const { rerender } = renderRow(makeItem({ quantity: 3 }))
+
+      await user.click(increase())
+      rerender(
+        <>
+          <ul>
+            <CartItemRow item={makeItem({ quantity: 4 })} />
+          </ul>
+          <Toaster />
+        </>,
+      )
+
+      expect(quantityInput()).toHaveValue(4)
+      expect(increase()).toHaveFocus()
+    })
   })
 
   describe("usuwanie", () => {
@@ -374,6 +407,18 @@ describe("CartItemRow", () => {
       expect(remove()).toBeEnabled()
       expect(increase()).toBeEnabled()
       expect(quantityInput()).toBeEnabled()
+    })
+
+    it("po odrzuconym żądaniu pokazuje toast i odblokowuje kontrolki", async () => {
+      removeFromCartAction.mockRejectedValue(new Error("network"))
+      const user = userEvent.setup()
+      renderRow(makeItem({ quantity: 3 }))
+
+      await user.click(remove())
+
+      expect(await screen.findByText("Coś poszło nie tak. Spróbuj ponownie.")).toBeInTheDocument()
+      expect(remove()).toBeEnabled()
+      expect(removeFromCartAction).toHaveBeenCalledTimes(1)
     })
 
     it("„Usuń” działa także przy pozycji niedostępnej", async () => {
