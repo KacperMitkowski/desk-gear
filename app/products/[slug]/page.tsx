@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Button } from "@/components/ui/button"
+import { AddToCartForm } from "@/features/cart/components/add-to-cart-form"
 import { ProductGallery } from "@/features/products/components/product-gallery"
 import { getStartingVariant } from "@/features/products/starting-variant"
 import { getBySlug } from "@/features/products/services/product.service"
@@ -60,15 +60,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             )}
           </p>
         </div>
-        {/* Przycisk nie jest podłączony do żadnej akcji (D5): koszyk dodaje #29. */}
-        <Button
-          type="button"
-          size="lg"
-          className="mt-6 h-11 w-full sm:w-auto sm:px-8"
-          disabled={!inStock}
-        >
-          {t("products.detail.addToCart")}
-        </Button>
+        {/* Dodaje wariant startowy (R16, D8); wybór wariantu dojdzie z #28 P2. */}
+        <AddToCartForm variantId={startingVariant.id} stock={startingVariant.stock} />
       </div>
     </div>
   )

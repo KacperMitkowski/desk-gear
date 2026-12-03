@@ -1,6 +1,7 @@
 import authLogin from "./pl/auth/login.json"
 import authPasswordReset from "./pl/auth/password-reset.json"
 import authRegister from "./pl/auth/register.json"
+import cart from "./pl/cart/cart.json"
 import errors from "./pl/common/errors.json"
 import forms from "./pl/common/forms.json"
 import layout from "./pl/common/layout.json"
@@ -31,6 +32,7 @@ export const messages = {
   privacy,
   auth,
   products,
+  cart,
 } as const
 
 export type Messages = typeof messages

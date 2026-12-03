@@ -1,0 +1,425 @@
+diff --git a/app/products/[slug]/page.test.tsx b/app/products/[slug]/page.test.tsx
+index 2abdf55..cbe73e6 100644
+--- a/app/products/[slug]/page.test.tsx
++++ b/app/products/[slug]/page.test.tsx
+@@ -1,4 +1,5 @@
+ import { render, screen } from "@testing-library/react"
++import userEvent from "@testing-library/user-event"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
+ // next/image sprowadzamy do prostego <img> (jsdom nie optymalizuje obrazów); `fill`/`priority` nie są atrybutami <img>.
+@@ -12,9 +13,13 @@ vi.mock("next/image", () => ({
+   },
+ }))
+ vi.mock("@/features/products/services/product.service", () => ({ getBySlug: vi.fn() }))
++// Server Action koszyka to granica z bazą i cookies; formularz dodawania woła ją tylko po kliknięciu.
++const addToCartAction = vi.hoisted(() => vi.fn())
++vi.mock("@/features/cart/actions/add-to-cart.action", () => ({ addToCartAction }))
+ 
+ import * as productService from "@/features/products/services/product.service"
+ import { toMoney } from "@/lib/money/types"
++import "@/lib/validation/zod-error-map"
+ import ProductPage, { generateMetadata } from "./page"
+ 
+ const ATTRS = {
+@@ -143,6 +148,50 @@ describe("ProductPage", () => {
+     },
+   )
+ 
++  it("„Dodaj do koszyka” dodaje wariant startowy, nie najtańszy w ogóle", async () => {
++    addToCartAction.mockReset()
++    addToCartAction.mockResolvedValue({ status: "success", data: null })
++    mockGetBySlug.mockResolvedValue({
++      slug: "chair",
++      name: "Krzesło",
++      brand: null,
++      description: "Opis.",
++      isActive: true,
++      variants: [
++        { id: "v1", sku: "A", stock: 0, price: toMoney("50.00"), attributes: ATTRS },
++        { id: "v2", sku: "B", stock: 3, price: toMoney("120.00"), attributes: ATTRS },
++      ],
++      images: [],
++    })
++    await renderPage("chair")
++
++    await userEvent.setup().click(screen.getByRole("button", { name: "Dodaj do koszyka" }))
++
++    expect(addToCartAction).toHaveBeenCalledWith({ variantId: "v2", quantity: 1 })
++  })
++
++  it("pozwala wpisać ilość najwyżej równą stanowi wariantu startowego", async () => {
++    addToCartAction.mockReset()
++    mockGetBySlug.mockResolvedValue({
++      slug: "desk",
++      name: "Biurko",
++      brand: null,
++      description: "Opis.",
++      isActive: true,
++      variants: [{ id: "v1", sku: "DESK", stock: 3, price: toMoney("899.00"), attributes: ATTRS }],
++      images: [],
++    })
++    await renderPage("desk")
++
++    await userEvent
++      .setup()
++      .type(screen.getByLabelText("Ilość"), "4", { initialSelectionStart: 0, initialSelectionEnd: 1 })
++    await userEvent.setup().click(screen.getByRole("button", { name: "Dodaj do koszyka" }))
++
++    expect(await screen.findByText("Wartość może wynosić najwyżej 3")).toBeInTheDocument()
++    expect(addToCartAction).not.toHaveBeenCalled()
++  })
++
+   it("pokazuje galerię ze zdjęciami produktu: pierwsze duże i miniatury pod nim", async () => {
+     mockGetBySlug.mockResolvedValue({
+       slug: "desk",
+diff --git a/app/products/[slug]/page.tsx b/app/products/[slug]/page.tsx
+index cdabd94..c667a94 100644
+--- a/app/products/[slug]/page.tsx
++++ b/app/products/[slug]/page.tsx
+@@ -1,5 +1,5 @@
+ import type { Metadata } from "next"
+-import { Button } from "@/components/ui/button"
++import { AddToCartForm } from "@/features/cart/components/add-to-cart-form"
+ import { ProductGallery } from "@/features/products/components/product-gallery"
+ import { getStartingVariant } from "@/features/products/starting-variant"
+ import { getBySlug } from "@/features/products/services/product.service"
+@@ -60,15 +60,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug:
+             )}
+           </p>
+         </div>
+-        {/* Przycisk nie jest podłączony do żadnej akcji (D5): koszyk dodaje #29. */}
+-        <Button
+-          type="button"
+-          size="lg"
+-          className="mt-6 h-11 w-full sm:w-auto sm:px-8"
+-          disabled={!inStock}
+-        >
+-          {t("products.detail.addToCart")}
+-        </Button>
++        {/* Dodaje wariant startowy (R16, D8); wybór wariantu dojdzie z #28 P2. */}
++        <AddToCartForm variantId={startingVariant.id} stock={startingVariant.stock} />
+       </div>
+     </div>
+   )
+diff --git a/features/cart/components/add-to-cart-form.test.tsx b/features/cart/components/add-to-cart-form.test.tsx
+new file mode 100644
+index 0000000..8dd86eb
+--- /dev/null
++++ b/features/cart/components/add-to-cart-form.test.tsx
+@@ -0,0 +1,163 @@
++import { render, screen } from "@testing-library/react"
++import userEvent from "@testing-library/user-event"
++import { beforeEach, describe, expect, it, vi } from "vitest"
++
++import "@/lib/validation/zod-error-map"
++
++import type { ActionResult } from "@/lib/actions/action-result"
++
++// Server Action to granica z bazą i cookies (przetestowana osobno), więc mockowana.
++const addToCartAction = vi.hoisted(() => vi.fn<(input: unknown) => Promise<ActionResult<null>>>())
++vi.mock("@/features/cart/actions/add-to-cart.action", () => ({ addToCartAction }))
++
++import { Toaster } from "@/components/ui/sonner"
++import { AddToCartForm } from "./add-to-cart-form"
++
++const VARIANT_ID = "6f1c1c1e-2d0e-4c1f-9d57-0d3a4f6c8a11"
++
++// Sonner sprawdza matchMedia przy montowaniu; jsdom go nie ma.
++beforeEach(() => {
++  addToCartAction.mockReset()
++  window.matchMedia ??= ((query: string) => ({
++    matches: false,
++    media: query,
++    addEventListener: () => {},
++    removeEventListener: () => {},
++    addListener: () => {},
++    removeListener: () => {},
++    onchange: null,
++    dispatchEvent: () => false,
++  })) as unknown as typeof window.matchMedia
++})
++
++// Nadpisuje domyślne „1”; user.clear przywracałoby je przy pustym polu (FormNumberInput + defaultValues).
++async function replaceQuantity(user: ReturnType<typeof userEvent.setup>, typed: string) {
++  await user.type(screen.getByLabelText("Ilość"), typed, {
++    initialSelectionStart: 0,
++    initialSelectionEnd: 1,
++  })
++}
++
++function renderForm(stock = 5) {
++  return render(
++    <>
++      <AddToCartForm variantId={VARIANT_ID} stock={stock} />
++      <Toaster />
++    </>,
++  )
++}
++
++describe("AddToCartForm", () => {
++  it("klik „Dodaj do koszyka” dodaje wariant w ilości 1 domyślnie", async () => {
++    addToCartAction.mockResolvedValue({ status: "success", data: null })
++    const user = userEvent.setup()
++    renderForm()
++
++    expect(screen.getByLabelText("Ilość")).toHaveValue(1)
++    await user.click(screen.getByRole("button", { name: "Dodaj do koszyka" }))
++
++    expect(addToCartAction).toHaveBeenCalledWith({ variantId: VARIANT_ID, quantity: 1 })
++  })
++
++  it("dodaje ilość wpisaną w polu", async () => {
++    addToCartAction.mockResolvedValue({ status: "success", data: null })
++    const user = userEvent.setup()
++    renderForm()
++
++    await replaceQuantity(user, "3")
++    await user.click(screen.getByRole("button", { name: "Dodaj do koszyka" }))
++
++    expect(addToCartAction).toHaveBeenCalledWith({ variantId: VARIANT_ID, quantity: 3 })
++  })
++
++  it.each([
++    ["0", "Wartość musi być co najmniej 1"],
++    ["6", "Wartość może wynosić najwyżej 5"],
++    ["2.5", "Wymagana jest wartość liczbowa"],
++  ])("ilość %j spoza zakresu 1..stan nie wywołuje akcji i pokazuje błąd", async (typed, message) => {
++    const user = userEvent.setup()
++    renderForm(5)
++
++    await replaceQuantity(user, typed)
++    await user.click(screen.getByRole("button", { name: "Dodaj do koszyka" }))
++
++    expect(await screen.findByText(message)).toBeInTheDocument()
++    expect(addToCartAction).not.toHaveBeenCalled()
++  })
++
++  it("przy stanie 0 blokuje pole ilości i przycisk", () => {
++    renderForm(0)
++
++    expect(screen.getByLabelText("Ilość")).toBeDisabled()
++    expect(screen.getByRole("button", { name: "Dodaj do koszyka" })).toBeDisabled()
++  })
++
++  it("po sukcesie pokazuje toast z linkiem do koszyka", async () => {
++    addToCartAction.mockResolvedValue({ status: "success", data: null })
++    const user = userEvent.setup()
++    renderForm()
++
++    await user.click(screen.getByRole("button", { name: "Dodaj do koszyka" }))
++
++    expect(await screen.findByText("Dodano do koszyka")).toBeInTheDocument()
++    expect(screen.getByRole("link", { name: "Przejdź do koszyka" })).toHaveAttribute(
++      "href",
++      "/cart",
++    )
++  })
++
++  it.each([
++    [
++      "business z parametrami",
++      {
++        type: "business",
++        message: "errors.INSUFFICIENT_STOCK",
++        params: { available: 5, requested: 3 },
++      },
++      "Dostępnych jest tylko 5 szt., w koszyku masz już 3",
++    ],
++    [
++      "business bez parametrów",
++      { type: "business", message: "errors.PRODUCT_UNAVAILABLE" },
++      "Produkt jest niedostępny",
++    ],
++    [
++      "server",
++      { type: "server", message: "errors.unexpected", traceId: "abc-123" },
++      "Coś poszło nie tak. Spróbuj ponownie.",
++    ],
++  ] as const)("po błędzie %s pokazuje toast z przetłumaczonym komunikatem", async (_case, error, text) => {
++    addToCartAction.mockResolvedValue({ status: "error", error })
++    const user = userEvent.setup()
++    renderForm()
++
++    await user.click(screen.getByRole("button", { name: "Dodaj do koszyka" }))
++
++    expect(await screen.findByText(text)).toBeInTheDocument()
++    expect(screen.queryByText("Dodano do koszyka")).not.toBeInTheDocument()
++  })
++
++  it("po błędzie walidacji z serwera pokazuje komunikat przy polu ilości", async () => {
++    addToCartAction.mockResolvedValue({
++      status: "error",
++      error: {
++        type: "validation",
++        message: "errors.validation.failed",
++        fieldErrors: [
++          {
++            code: "too_small",
++            message: JSON.stringify({ code: "too_small", params: { minimum: 1 } }),
++            params: { minimum: 1 },
++            path: ["quantity"],
++          },
++        ],
++      },
++    })
++    const user = userEvent.setup()
++    renderForm()
++
++    await user.click(screen.getByRole("button", { name: "Dodaj do koszyka" }))
++
++    expect(await screen.findByText("Wartość musi być co najmniej 1")).toBeInTheDocument()
++  })
++})
+diff --git a/features/cart/components/add-to-cart-form.tsx b/features/cart/components/add-to-cart-form.tsx
+new file mode 100644
+index 0000000..a8408ca
+--- /dev/null
++++ b/features/cart/components/add-to-cart-form.tsx
+@@ -0,0 +1,111 @@
++"use client"
++
++import { zodResolver } from "@hookform/resolvers/zod"
++import { Loader2 } from "lucide-react"
++import Link from "next/link"
++import { useMemo } from "react"
++import { FormProvider, useForm, type Resolver } from "react-hook-form"
++import { toast } from "sonner"
++import { z } from "zod"
++
++import { FormNumberInput } from "@/components/form/form-number-input"
++import { Button } from "@/components/ui/button"
++import { addToCartAction } from "@/features/cart/actions/add-to-cart.action"
++import { t } from "@/i18n/translate"
++import { ROUTES } from "@/lib/routes"
++
++type AddToCartFormValues = { quantity: number | undefined }
++
++type AddToCartFormProps = {
++  /** Wariant dodawany do koszyka (na PDP: startowy, D8). */
++  variantId: string
++  /** Stan wariantu: górna granica ilości (R17); 0 blokuje formularz (R18). */
++  stock: number
++}
++
++// Pole ilości i przycisk „Dodaj do koszyka” (R16-R20): wynik akcji wraca jako toast, strona się nie zmienia (D11).
++export function AddToCartForm({ variantId, stock }: AddToCartFormProps) {
++  const schema = useMemo(
++    () => z.object({ quantity: z.number().int().min(1).max(stock) }),
++    [stock],
++  )
++  const form = useForm<AddToCartFormValues>({
++    resolver: zodResolver(schema) as Resolver<AddToCartFormValues>,
++    mode: "onTouched",
++    defaultValues: { quantity: 1 },
++  })
++  const unavailable = stock <= 0
++
++  async function onSubmit(values: AddToCartFormValues) {
++    const result = await addToCartAction({ variantId, quantity: values.quantity as number })
++
++    if (result.status === "success") {
++      toast.success(t("cart.add.success"), {
++        description: (
++          <Link href={ROUTES.CART} className="font-medium underline underline-offset-4">
++            {t("cart.add.goToCart")}
++          </Link>
++        ),
++      })
++      return
++    }
++
++    const { error } = result
++    switch (error.type) {
++      case "validation": {
++        const quantityErrors = (error.fieldErrors ?? []).filter(
++          (fieldError) => fieldError.path[0] === "quantity",
++        )
++        for (const fieldError of quantityErrors) {
++          form.setError("quantity", { message: fieldError.message })
++        }
++        if (quantityErrors.length === 0) toast.error(t(error.message))
++        break
++      }
++      case "server":
++        toast.error(t(error.message), {
++          description: error.traceId ? `ID błędu: ${error.traceId}` : undefined,
++        })
++        break
++      default:
++        // "business"/"auth": komunikat z backendu z parametrami (np. dostępna liczba sztuk).
++        toast.error(t(error.message, error.params))
++    }
++  }
++
++  return (
++    <FormProvider {...form}>
++      <form
++        onSubmit={form.handleSubmit(onSubmit)}
++        noValidate
++        className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end"
++      >
++        <div className="sm:w-28">
++          <FormNumberInput<AddToCartFormValues>
++            name="quantity"
++            label={t("cart.add.quantity")}
++            min={1}
++            max={stock}
++            step={1}
++            disabled={unavailable}
++          />
++        </div>
++        <Button
++          type="submit"
++          size="lg"
++          className="h-11 w-full cursor-pointer sm:w-auto sm:px-8"
++          disabled={unavailable || form.formState.isSubmitting}
++        >
++          {form.formState.isSubmitting ? (
++            <>
++              <Loader2 className="animate-spin" />
++              {t("cart.add.submitting")}
++            </>
++          ) : (
++            t("cart.add.submit")
++          )}
++        </Button>
++      </form>
++    </FormProvider>
++  )
++}
+diff --git a/i18n/messages.ts b/i18n/messages.ts
+index ba3a4b8..cbd6034 100644
+--- a/i18n/messages.ts
++++ b/i18n/messages.ts
+@@ -1,6 +1,7 @@
+ import authLogin from "./pl/auth/login.json"
+ import authPasswordReset from "./pl/auth/password-reset.json"
+ import authRegister from "./pl/auth/register.json"
++import cart from "./pl/cart/cart.json"
+ import errors from "./pl/common/errors.json"
+ import forms from "./pl/common/forms.json"
+ import layout from "./pl/common/layout.json"
+@@ -31,6 +32,7 @@ export const messages = {
+   privacy,
+   auth,
+   products,
++  cart,
+ } as const
+ 
+ export type Messages = typeof messages
+diff --git a/i18n/pl/cart/cart.json b/i18n/pl/cart/cart.json
+new file mode 100644
+index 0000000..bc839c1
+--- /dev/null
++++ b/i18n/pl/cart/cart.json
+@@ -0,0 +1,9 @@
++{
++  "add": {
++    "quantity": "Ilość",
++    "submit": "Dodaj do koszyka",
++    "submitting": "Dodawanie…",
++    "success": "Dodano do koszyka",
++    "goToCart": "Przejdź do koszyka"
++  }
++}

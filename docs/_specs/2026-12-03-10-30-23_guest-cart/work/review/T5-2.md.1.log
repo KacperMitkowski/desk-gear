@@ -1,0 +1,43 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/products/[slug]/page.test.tsx (17 tests) 701ms
+   ✓ ProductPage (12)
+     ✓ pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu 265ms
+     ✓ nie pokazuje elementu marki dla produktu bez marki 29ms
+     ✓ pokazuje cenę wariantu startowego: najtańszego dostępnego, a nie najtańszego w ogóle 17ms
+     ✓ przy wariancie startowym ze stanem: stan > 0 pokazuje dostępność bez liczby sztuk 13ms
+     ✓ przy wariancie startowym ze stanem: stan 0 pokazuje dostępność bez liczby sztuk 12ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan > 0 jest wyłączony: 7 29ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan 0 jest wyłączony: 0 33ms
+     ✓ „Dodaj do koszyka” dodaje wariant startowy, nie najtańszy w ogóle 82ms
+     ✓ pozwala wpisać ilość najwyżej równą stanowi wariantu startowego 156ms
+     ✓ pokazuje galerię ze zdjęciami produktu: pierwsze duże i miniatury pod nim 39ms
+     ✓ dla produktu bez zdjęć pokazuje placeholder 18ms
+     ✓ odrzuca błąd serwisu zamiast go łapać, więc pokazuje się wspólny app/products/error.tsx 2ms
+   ✓ generateMetadata (5)
+     ✓ czyta produkt przez getBySlug i podaje tytuł „{nazwa} | DeskGear” 1ms
+     ✓ dla opisu dłuższego niż 160 znaków podaje dokładnie pierwsze 160 znaków 1ms
+     ✓ nie rozcina emoji na granicy 160 znaków 0ms
+     ✓ dla opisu krótszego niż 160 znaków podaje cały opis 0ms
+     ✓ dla opisu równego 160 znakom podaje cały opis 0ms
+ ✓ |unit| features/cart/components/add-to-cart-form.test.tsx (11 tests) 1363ms
+   ✓ AddToCartForm (11)
+     ✓ klik „Dodaj do koszyka” dodaje wariant w ilości 1 domyślnie  305ms
+     ✓ dodaje ilość wpisaną w polu 164ms
+     ✓ ilość "0" spoza zakresu 1..stan nie wywołuje akcji i pokazuje błąd 153ms
+     ✓ ilość "6" spoza zakresu 1..stan nie wywołuje akcji i pokazuje błąd 155ms
+     ✓ ilość "2.5" spoza zakresu 1..stan nie wywołuje akcji i pokazuje błąd 158ms
+     ✓ przy stanie 0 blokuje pole ilości i przycisk 20ms
+     ✓ po sukcesie pokazuje toast z linkiem do koszyka 116ms
+     ✓ po błędzie business z parametrami pokazuje toast z przetłumaczonym komunikatem 67ms
+     ✓ po błędzie business bez parametrów pokazuje toast z przetłumaczonym komunikatem 64ms
+     ✓ po błędzie server pokazuje toast z przetłumaczonym komunikatem 79ms
+     ✓ po błędzie walidacji z serwera pokazuje komunikat przy polu ilości 74ms
+
+ Test Files  2 passed (2)
+      Tests  28 passed (28)
+   Start at  10:53:48
+   Duration  6.97s (transform 869ms, setup 1.85s, import 3.25s, tests 2.06s, environment 5.44s)
+
+exit=0

@@ -1,0 +1,9 @@
+{
+  "add": {
+    "quantity": "Ilość",
+    "submit": "Dodaj do koszyka",
+    "submitting": "Dodawanie…",
+    "success": "Dodano do koszyka",
+    "goToCart": "Przejdź do koszyka"
+  }
+}
