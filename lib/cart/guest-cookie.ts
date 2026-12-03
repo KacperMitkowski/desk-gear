@@ -26,3 +26,9 @@ export async function setGuestCartCookie(token: string): Promise<void> {
   const cookieStore = await cookies()
   cookieStore.set(GUEST_CART_COOKIE, token, guestCartCookieOptions(process.env.NODE_ENV))
 }
+
+// Skasowanie cookie gościa po scaleniu koszyka przy logowaniu (D7); ścieżka jak przy zapisie.
+export async function clearGuestCartCookie(): Promise<void> {
+  const cookieStore = await cookies()
+  cookieStore.delete({ name: GUEST_CART_COOKIE, path: "/" })
+}

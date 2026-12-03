@@ -1,0 +1,447 @@
+diff --git a/features/auth/actions.ts b/features/auth/actions.ts
+index 94624fa..2933bbb 100644
+--- a/features/auth/actions.ts
++++ b/features/auth/actions.ts
+@@ -1,6 +1,7 @@
+ "use server"
+ 
+ import { AuthError } from "next-auth"
++import { cookies } from "next/headers"
+ 
+ import {
+   ForgotPasswordFormValues,
+@@ -12,12 +13,15 @@ import {
+   ResetPasswordFormValues,
+   resetPasswordSchema,
+ } from "@/features/auth/schemas"
++import { getUserIdByEmail } from "@/features/auth/services/get-user-id-by-email.service"
+ import { registerUser } from "@/features/auth/services/register.service"
+ import { requestPasswordReset } from "@/features/auth/services/request-password-reset.service"
+ import { resetPassword } from "@/features/auth/services/reset-password.service"
++import { mergeGuestIntoUser } from "@/features/cart/services/cart.service"
+ import type { ActionResult } from "@/lib/actions/action-result"
+ import { toActionResult } from "@/lib/actions/to-action-result"
+ import { signIn, signOut } from "@/lib/auth/auth"
++import { clearGuestCartCookie, GUEST_CART_COOKIE } from "@/lib/cart/guest-cookie"
+ import { AppError } from "@/lib/errors/app-error"
+ import { ROUTES } from "@/lib/routes"
+ import { isPrismaErrorCode, isSafeRedirectPath } from "./utils"
+@@ -35,6 +39,17 @@ export async function loginAction(
+       if (err instanceof AuthError) throw new AppError("INVALID_CREDENTIALS")
+       throw err
+     }
++
++    // Scalanie koszyka gościa (D1, R2): tylko po udanym logowaniu i tylko z cookie gościa w żądaniu;
++    // wynik wraca dopiero po zakończeniu scalania (R1).
++    const cookieStore = await cookies()
++    const guestToken = cookieStore.get(GUEST_CART_COOKIE)?.value
++    if (guestToken) {
++      const userId = await getUserIdByEmail(data.email)
++      await mergeGuestIntoUser(guestToken, userId)
++      await clearGuestCartCookie()
++    }
++
+     return { redirectTo: isSafeRedirectPath(callbackUrl) ? callbackUrl : ROUTES.HOME }
+   })
+ }
+diff --git a/features/auth/services/get-user-id-by-email.service.ts b/features/auth/services/get-user-id-by-email.service.ts
+new file mode 100644
+index 0000000..79ae1bb
+--- /dev/null
++++ b/features/auth/services/get-user-id-by-email.service.ts
+@@ -0,0 +1,10 @@
++import { prisma } from "@/lib/db/prisma"
++
++// Id konta o e-mailu z formularza logowania, do scalenia koszyka gościa (D2): Auth.js bez przekierowania
++// nie zwraca id, a sesja nie jest widoczna w tym samym żądaniu. Email dopasowuje kolumna citext,
++// bez względu na wielkość liter. Brak konta mimo udanego logowania to błąd scalania (D12), więc rzuca.
++export async function getUserIdByEmail(email: string): Promise<string> {
++  const user = await prisma.user.findUnique({ where: { email }, select: { id: true } })
++  if (!user) throw new Error("Brak konta o e-mailu z formularza logowania")
++  return user.id
++}
+diff --git a/features/cart/CLAUDE.md b/features/cart/CLAUDE.md
+index a2fe19c..9cb0194 100644
+--- a/features/cart/CLAUDE.md
++++ b/features/cart/CLAUDE.md
+@@ -3,3 +3,4 @@
+ - `AppErrors.insufficientStock(stock, inCart)`: `requested` carries the quantity already in the cart, not the added one, because the text reads "masz już {requested}".
+ - The service returns `guestToken` and the action sets the cookie; a logged-in user gets `null` and ignores the cookie.
+ - The repository returns raw stock and product activity; the service decides availability and `itemCount`.
++- Guest cart merge (`mergeGuestIntoUser`) is called by `loginAction` in `features/auth/actions.ts`, which also clears the guest cookie there with `clearGuestCartCookie()`.
+diff --git a/features/cart/repositories/cart.repository.ts b/features/cart/repositories/cart.repository.ts
+index b3170a9..0bab537 100644
+--- a/features/cart/repositories/cart.repository.ts
++++ b/features/cart/repositories/cart.repository.ts
+@@ -169,6 +169,44 @@ export async function updateItemQuantity(
+   await tx.cartItem.update({ where: { id: itemId }, data: { quantity } })
+ }
+ 
++// Przejęcie koszyka gościa przez użytkownika jednym zapisem (D3): właściciel zmienia się z tokenu gościa
++// na userId, a data wygaśnięcia znika, razem, bo koszyk ma dokładnie jednego właściciela. Zapis blokuje
++// wiersz do końca transakcji, a unikalny userId odrzuca przejęcie, gdy użytkownik ma już koszyk.
++// Brak koszyka gościa o tym tokenie (także wygasłego, D6, który też jest przejmowany) -> null.
++export async function assignGuestCartToUser(
++  tx: CartTx,
++  guestToken: string,
++  userId: string,
++): Promise<string | null> {
++  const [cart] = await tx.cart.updateManyAndReturn({
++    where: { guestToken },
++    data: { userId, guestToken: null, expiresAt: null, updatedAt: new Date() },
++    select: { id: true },
++  })
++  return cart?.id ?? null
++}
++
++// Pozycje koszyka ze stanem wariantu i aktywnością produktu, do przycięcia ilości przy scalaniu (R4).
++export async function findCartItemsStock(
++  tx: CartTx,
++  cartId: string,
++): Promise<Array<{ id: string; quantity: number; stock: number; productActive: boolean }>> {
++  const items = await tx.cartItem.findMany({
++    where: { cartId },
++    select: {
++      id: true,
++      quantity: true,
++      variant: { select: { stockQuantity: true, product: { select: { isActive: true } } } },
++    },
++  })
++  return items.map((item) => ({
++    id: item.id,
++    quantity: item.quantity,
++    stock: item.variant.stockQuantity,
++    productActive: item.variant.product.isActive,
++  }))
++}
++
+ // Usuwa pozycję wskazaną id, tylko z podanego koszyka (R22); false, gdy takiej pozycji w koszyku nie ma.
+ export async function deleteCartItem(tx: CartTx, cartId: string, itemId: string): Promise<boolean> {
+   const { count } = await tx.cartItem.deleteMany({ where: { id: itemId, cartId } })
+diff --git a/features/cart/services/cart.service.ts b/features/cart/services/cart.service.ts
+index 4f35f3a..a67b2d0 100644
+--- a/features/cart/services/cart.service.ts
++++ b/features/cart/services/cart.service.ts
+@@ -5,11 +5,13 @@ import { AppErrors } from "@/lib/errors/app-error"
+ import { GUEST_CART_TTL_MS } from "@/lib/cart/guest-cookie"
+ 
+ import {
++  assignGuestCartToUser,
+   createCart,
+   deleteCartItem,
+   findCart,
+   findCartId,
+   findCartItemForUpdate,
++  findCartItemsStock,
+   findItemQuantity,
+   findVariantForCart,
+   setItemQuantity,
+@@ -25,7 +27,7 @@ import type {
+ } from "../types"
+ 
+ // Pozycja niedostępna: wariant ze stanem 0 albo wariant produktu nieaktywnego (R9).
+-function isAvailable(item: CartItemRow): boolean {
++function isAvailable(item: Pick<CartItemRow, "stock" | "productActive">): boolean {
+   return item.stock > 0 && item.productActive
+ }
+ 
+@@ -129,3 +131,21 @@ export async function removeCartItem(
+     return { guestToken: ctx.kind === "guest" ? ctx.guestToken : null }
+   })
+ }
++
++// Scalenie koszyka gościa z koszykiem użytkownika po udanym logowaniu (D1), w jednej transakcji.
++// Użytkownik bez koszyka (R4): koszyk gościa, także wygasły (D6), przechodzi na niego jednym zapisem (D3).
++// Gdy równolegle powstał koszyk użytkownika, unikalny userId odrzuca zapis i wycofuje całość:
++// użytkownik ma dokładnie jeden koszyk, a koszyk gościa zostaje bez zmian.
++// Ilości pozycji dostępnych ponad stan są przycinane do stanu; niedostępne zostają z ilością gościa.
++export async function mergeGuestIntoUser(guestToken: string, userId: string): Promise<void> {
++  await prisma.$transaction(async (tx) => {
++    const cartId = await assignGuestCartToUser(tx, guestToken, userId)
++    if (!cartId) return
++
++    for (const item of await findCartItemsStock(tx, cartId)) {
++      if (isAvailable(item) && item.quantity > item.stock) {
++        await updateItemQuantity(tx, item.id, item.stock)
++      }
++    }
++  })
++}
+diff --git a/lib/cart/guest-cookie.ts b/lib/cart/guest-cookie.ts
+index c1cb275..c8a1dd2 100644
+--- a/lib/cart/guest-cookie.ts
++++ b/lib/cart/guest-cookie.ts
+@@ -26,3 +26,9 @@ export async function setGuestCartCookie(token: string): Promise<void> {
+   const cookieStore = await cookies()
+   cookieStore.set(GUEST_CART_COOKIE, token, guestCartCookieOptions(process.env.NODE_ENV))
+ }
++
++// Skasowanie cookie gościa po scaleniu koszyka przy logowaniu (D7); ścieżka jak przy zapisie.
++export async function clearGuestCartCookie(): Promise<void> {
++  const cookieStore = await cookies()
++  cookieStore.delete({ name: GUEST_CART_COOKIE, path: "/" })
++}
+diff --git a/tests/integration/auth-login.integration.test.ts b/tests/integration/auth-login.integration.test.ts
+index 340178b..4faccae 100644
+--- a/tests/integration/auth-login.integration.test.ts
++++ b/tests/integration/auth-login.integration.test.ts
+@@ -18,6 +18,12 @@ vi.mock("next-auth", () => {
+   return { AuthError }
+ })
+ 
++// Po udanym logowaniu akcja czyta cookie koszyka gościa (scalanie koszyka). next/headers nie działa
++// poza żądaniem Next, więc podajemy magazyn cookie bez cookie gościa: logowanie bez scalania.
++vi.mock("next/headers", () => ({
++  cookies: vi.fn(async () => ({ get: () => undefined })),
++}))
++
+ import { AuthError } from "next-auth"
+ 
+ import { loginAction } from "@/features/auth/actions"
+diff --git a/tests/integration/cart-merge.integration.test.ts b/tests/integration/cart-merge.integration.test.ts
+new file mode 100644
+index 0000000..0c72599
+--- /dev/null
++++ b/tests/integration/cart-merge.integration.test.ts
+@@ -0,0 +1,241 @@
++import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
++
++// Realna baza (Prisma → DATABASE_URL), bez mockowania Prismy. Logowanie Auth.js (signIn), pakiet
++// next-auth i cookies są mockowane jak w auth-login i cart-remove: next/headers i next/server
++// nie działają w node-owym Vitest. Słoik cookie pamięta set i delete, żeby sprawdzić skasowanie.
++vi.mock("@/lib/auth/auth", () => ({ auth: vi.fn(), signIn: vi.fn(), signOut: vi.fn() }))
++
++vi.mock("next-auth", () => {
++  class AuthError extends Error {
++    constructor(message?: string) {
++      super(message)
++      this.name = "AuthError"
++    }
++  }
++  return { AuthError }
++})
++
++const cookieJar = vi.hoisted(() => ({ guestToken: undefined as string | undefined }))
++const cookieWrite = vi.hoisted(() => vi.fn())
++vi.mock("next/headers", () => ({
++  cookies: vi.fn(async () => ({
++    get: (name: string) =>
++      name === "__dg_guest_cart" && cookieJar.guestToken !== undefined
++        ? { name, value: cookieJar.guestToken }
++        : undefined,
++    set: (name: string, value: string, options: unknown) => {
++      cookieWrite("set", name, value, options)
++      if (name === "__dg_guest_cart") cookieJar.guestToken = value
++    },
++    delete: (arg: string | { name: string }) => {
++      const name = typeof arg === "string" ? arg : arg.name
++      cookieWrite("delete", arg)
++      if (name === "__dg_guest_cart") cookieJar.guestToken = undefined
++    },
++  })),
++}))
++
++import { AuthError } from "next-auth"
++
++import { loginAction } from "@/features/auth/actions"
++import { getCart } from "@/features/cart/services/cart.service"
++import { signIn } from "@/lib/auth/auth"
++import { prisma } from "@/lib/db/prisma"
++
++const mockSignIn = vi.mocked(signIn)
++
++const USER_EMAIL = "cart-merge@desk-gear.test"
++const PASSWORD = "ChangeMe1234!"
++const PRODUCT_SLUGS = ["cart-merge-active", "cart-merge-inactive"]
++const GUEST_TOKEN = "cart-merge-guest-main"
++const OTHER_GUEST_TOKEN = "cart-merge-guest-other"
++const GUEST_TOKENS = [GUEST_TOKEN, OTHER_GUEST_TOKEN]
++
++const FUTURE_EXPIRES_AT = new Date("2099-01-01T00:00:00.000Z")
++const PAST_EXPIRES_AT = new Date("2020-01-01T00:00:00.000Z")
++
++let userId: string
++const variantIds: Record<string, string> = {}
++
++async function purgeTestData() {
++  await prisma.cart.deleteMany({ where: { guestToken: { in: GUEST_TOKENS } } })
++  await prisma.user.deleteMany({ where: { email: USER_EMAIL } })
++  await prisma.product.deleteMany({ where: { slug: { in: PRODUCT_SLUGS } } })
++}
++
++const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
++
++beforeAll(async () => {
++  await purgeTestData()
++  const category = await prisma.category.findFirstOrThrow()
++  const user = await prisma.user.create({
++    data: { email: USER_EMAIL, passwordHash: "test-not-a-real-hash" },
++  })
++  userId = user.id
++
++  const active = await prisma.product.create({
++    data: {
++      slug: PRODUCT_SLUGS[0]!,
++      name: "Cart merge aktywny",
++      description: "Opis.",
++      categoryId: category.id,
++      isActive: true,
++      variants: {
++        create: [
++          { sku: "CART-MRG-A", attributes: ATTRS, priceGross: "100", stockQuantity: 10 },
++          { sku: "CART-MRG-LOW", attributes: ATTRS, priceGross: "50", stockQuantity: 3 },
++          { sku: "CART-MRG-OUT", attributes: ATTRS, priceGross: "10", stockQuantity: 0 },
++        ],
++      },
++    },
++    include: { variants: true },
++  })
++  const inactive = await prisma.product.create({
++    data: {
++      slug: PRODUCT_SLUGS[1]!,
++      name: "Cart merge nieaktywny",
++      description: "Opis.",
++      categoryId: category.id,
++      isActive: false,
++      variants: {
++        create: [
++          { sku: "CART-MRG-INACTIVE", attributes: ATTRS, priceGross: "5", stockQuantity: 2 },
++        ],
++      },
++    },
++    include: { variants: true },
++  })
++  for (const v of [...active.variants, ...inactive.variants]) variantIds[v.sku] = v.id
++})
++
++beforeEach(async () => {
++  cookieJar.guestToken = undefined
++  cookieWrite.mockClear()
++  mockSignIn.mockReset()
++  mockSignIn.mockResolvedValue(undefined as never)
++  await prisma.cart.deleteMany({
++    where: { OR: [{ userId }, { guestToken: { in: GUEST_TOKENS } }] },
++  })
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.$disconnect()
++})
++
++async function createGuestCart(
++  guestToken: string,
++  items: Array<[string, number]>,
++  expiresAt = FUTURE_EXPIRES_AT,
++) {
++  return prisma.cart.create({
++    data: {
++      guestToken,
++      expiresAt,
++      items: {
++        create: items.map(([sku, quantity]) => ({ variantId: variantIds[sku]!, quantity })),
++      },
++    },
++  })
++}
++
++async function quantities(cartId: string) {
++  const items = await prisma.cartItem.findMany({
++    where: { cartId },
++    include: { variant: { select: { sku: true } } },
++  })
++  return Object.fromEntries(items.map((i) => [i.variant.sku, i.quantity]))
++}
++
++describe("loginAction - przejęcie koszyka gościa przez użytkownika bez koszyka", () => {
++  it("koszyk gościa staje się koszykiem użytkownika z tymi samymi pozycjami, bez tokenu i wygaśnięcia", async () => {
++    const guestCart = await createGuestCart(GUEST_TOKEN, [
++      ["CART-MRG-A", 2],
++      ["CART-MRG-LOW", 5],
++      ["CART-MRG-OUT", 1],
++      ["CART-MRG-INACTIVE", 4],
++    ])
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const result = await loginAction({ email: USER_EMAIL, password: PASSWORD }, "/products")
++
++    expect(result).toEqual({ status: "success", data: { redirectTo: "/products" } })
++    const cart = await prisma.cart.findUniqueOrThrow({ where: { id: guestCart.id } })
++    expect(cart.userId).toBe(userId)
++    expect(cart.guestToken).toBeNull()
++    expect(cart.expiresAt).toBeNull()
++    // Dostępna ponad stan przycięta do stanu (5 -> 3); niedostępne (stan 0, produkt nieaktywny
++    // z ilością ponad stan) zostają z ilością gościa.
++    expect(await quantities(guestCart.id)).toEqual({
++      "CART-MRG-A": 2,
++      "CART-MRG-LOW": 3,
++      "CART-MRG-OUT": 1,
++      "CART-MRG-INACTIVE": 4,
++    })
++    expect(cookieJar.guestToken).toBeUndefined()
++    expect(cookieWrite).toHaveBeenCalledWith("delete", { name: "__dg_guest_cart", path: "/" })
++
++    // Odczyt koszyka zalogowanego widzi scalone pozycje; badge liczy tylko dostępne (2 + 3).
++    const userCart = await getCart({ kind: "user", userId })
++    expect(userCart.id).toBe(guestCart.id)
++    expect(userCart.items).toHaveLength(4)
++    expect(userCart.itemCount).toBe(5)
++  })
++
++  it("wygasły koszyk gościa i e-mail w innej wielkości liter: koszyk trafia do tego konta", async () => {
++    const guestCart = await createGuestCart(GUEST_TOKEN, [["CART-MRG-A", 1]], PAST_EXPIRES_AT)
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const result = await loginAction({ email: "Cart-Merge@Desk-Gear.TEST", password: PASSWORD })
++
++    expect(result).toEqual({ status: "success", data: { redirectTo: "/" } })
++    const cart = await prisma.cart.findUniqueOrThrow({ where: { id: guestCart.id } })
++    expect(cart.userId).toBe(userId)
++    expect(cart.guestToken).toBeNull()
++    expect(cart.expiresAt).toBeNull()
++    expect(await quantities(guestCart.id)).toEqual({ "CART-MRG-A": 1 })
++    expect(cookieJar.guestToken).toBeUndefined()
++  })
++
++  it("bez cookie gościa logowanie nie zmienia żadnego koszyka ani cookie", async () => {
++    const otherGuestCart = await createGuestCart(OTHER_GUEST_TOKEN, [["CART-MRG-A", 2]])
++
++    const result = await loginAction({ email: USER_EMAIL, password: PASSWORD }, "/products")
++
++    expect(result).toEqual({ status: "success", data: { redirectTo: "/products" } })
++    const after = await prisma.cart.findUniqueOrThrow({ where: { id: otherGuestCart.id } })
++    expect(after).toEqual(otherGuestCart)
++    expect(await quantities(otherGuestCart.id)).toEqual({ "CART-MRG-A": 2 })
++    expect(await prisma.cart.findUnique({ where: { userId } })).toBeNull()
++    expect(cookieWrite).not.toHaveBeenCalled()
++  })
++
++  it.each([
++    {
++      name: "błędne dane logowania",
++      email: USER_EMAIL,
++      arrange: () => mockSignIn.mockRejectedValue(new AuthError("CredentialsSignin")),
++      error: { type: "auth", message: "errors.INVALID_CREDENTIALS" },
++    },
++    {
++      name: "błąd walidacji formularza",
++      email: "niepoprawny",
++      arrange: () => {},
++      error: { type: "validation" },
++    },
++  ])("$name: wynik jak dziś, koszyk gościa i cookie bez zmian", async ({ email, arrange, error }) => {
++    const guestCart = await createGuestCart(GUEST_TOKEN, [["CART-MRG-A", 2]])
++    cookieJar.guestToken = GUEST_TOKEN
++    arrange()
++
++    const result = await loginAction({ email, password: PASSWORD })
++
++    expect(result).toMatchObject({ status: "error", error })
++    const after = await prisma.cart.findUniqueOrThrow({ where: { id: guestCart.id } })
++    expect(after).toEqual(guestCart)
++    expect(await quantities(guestCart.id)).toEqual({ "CART-MRG-A": 2 })
++    expect(await prisma.cart.findUnique({ where: { userId } })).toBeNull()
++    expect(cookieJar.guestToken).toBe(GUEST_TOKEN)
++    expect(cookieWrite).not.toHaveBeenCalled()
++  })
++})

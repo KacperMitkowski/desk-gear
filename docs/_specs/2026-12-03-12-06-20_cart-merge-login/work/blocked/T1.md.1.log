@@ -1,0 +1,30 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/cart-merge.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+ ✓ |integration| tests/integration/cart-merge.integration.test.ts (5 tests) 2640ms
+   ✓ loginAction - przejęcie koszyka gościa przez użytkownika bez koszyka (5)
+     ✓ koszyk gościa staje się koszykiem użytkownika z tymi samymi pozycjami, bez tokenu i wygaśnięcia  581ms
+     ✓ wygasły koszyk gościa i e-mail w innej wielkości liter: koszyk trafia do tego konta  414ms
+     ✓ bez cookie gościa logowanie nie zmienia żadnego koszyka ani cookie 244ms
+     ✓ 'błędne dane logowania': wynik jak dziś, koszyk gościa i cookie bez zmian 291ms
+     ✓ 'błąd walidacji formularza': wynik jak dziś, koszyk gościa i cookie bez zmian 264ms
+stdout | tests/integration/auth-login.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ✓ |integration| tests/integration/auth-login.integration.test.ts (5 tests) 10ms
+   ✓ loginAction (5)
+     ✓ zły email → błąd walidacji, signIn nie jest wołane 3ms
+     ✓ błędne dane (signIn rzuca AuthError) → błąd auth ze spójnym komunikatem 1ms
+     ✓ poprawne dane → signIn(redirect:false) + redirectTo na callbackUrl 2ms
+     ✓ niebezpieczny callbackUrl (absolute URL) → redirectTo wraca do / (anti-open-redirect) 0ms
+     ✓ protocol-relative callbackUrl (//evil.com) → redirectTo wraca do / 0ms
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  12:30:43
+   Duration  5.94s (transform 399ms, setup 864ms, import 1.95s, tests 2.65s, environment 0ms)
+
+exit=0

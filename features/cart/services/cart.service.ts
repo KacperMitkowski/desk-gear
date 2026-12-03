@@ -5,11 +5,13 @@ import { AppErrors } from "@/lib/errors/app-error"
 import { GUEST_CART_TTL_MS } from "@/lib/cart/guest-cookie"
 
 import {
+  assignGuestCartToUser,
   createCart,
   deleteCartItem,
   findCart,
   findCartId,
   findCartItemForUpdate,
+  findCartItemsStock,
   findItemQuantity,
   findVariantForCart,
   setItemQuantity,
@@ -25,7 +27,7 @@ import type {
 } from "../types"
 
 // Pozycja niedostępna: wariant ze stanem 0 albo wariant produktu nieaktywnego (R9).
-function isAvailable(item: CartItemRow): boolean {
+function isAvailable(item: Pick<CartItemRow, "stock" | "productActive">): boolean {
   return item.stock > 0 && item.productActive
 }
 
@@ -127,5 +129,23 @@ export async function removeCartItem(
 
     if (!(await deleteCartItem(tx, cartId, itemId))) throw AppErrors.cartItemNotFound()
     return { guestToken: ctx.kind === "guest" ? ctx.guestToken : null }
+  })
+}
+
+// Scalenie koszyka gościa z koszykiem użytkownika po udanym logowaniu (D1), w jednej transakcji.
+// Użytkownik bez koszyka (R4): koszyk gościa, także wygasły (D6), przechodzi na niego jednym zapisem (D3).
+// Gdy równolegle powstał koszyk użytkownika, unikalny userId odrzuca zapis i wycofuje całość:
+// użytkownik ma dokładnie jeden koszyk, a koszyk gościa zostaje bez zmian.
+// Ilości pozycji dostępnych ponad stan są przycinane do stanu; niedostępne zostają z ilością gościa.
+export async function mergeGuestIntoUser(guestToken: string, userId: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const cartId = await assignGuestCartToUser(tx, guestToken, userId)
+    if (!cartId) return
+
+    for (const item of await findCartItemsStock(tx, cartId)) {
+      if (isAvailable(item) && item.quantity > item.stock) {
+        await updateItemQuantity(tx, item.id, item.stock)
+      }
+    }
   })
 }

@@ -169,6 +169,44 @@ export async function updateItemQuantity(
   await tx.cartItem.update({ where: { id: itemId }, data: { quantity } })
 }
 
+// Przejęcie koszyka gościa przez użytkownika jednym zapisem (D3): właściciel zmienia się z tokenu gościa
+// na userId, a data wygaśnięcia znika, razem, bo koszyk ma dokładnie jednego właściciela. Zapis blokuje
+// wiersz do końca transakcji, a unikalny userId odrzuca przejęcie, gdy użytkownik ma już koszyk.
+// Brak koszyka gościa o tym tokenie (także wygasłego, D6, który też jest przejmowany) -> null.
+export async function assignGuestCartToUser(
+  tx: CartTx,
+  guestToken: string,
+  userId: string,
+): Promise<string | null> {
+  const [cart] = await tx.cart.updateManyAndReturn({
+    where: { guestToken },
+    data: { userId, guestToken: null, expiresAt: null, updatedAt: new Date() },
+    select: { id: true },
+  })
+  return cart?.id ?? null
+}
+
+// Pozycje koszyka ze stanem wariantu i aktywnością produktu, do przycięcia ilości przy scalaniu (R4).
+export async function findCartItemsStock(
+  tx: CartTx,
+  cartId: string,
+): Promise<Array<{ id: string; quantity: number; stock: number; productActive: boolean }>> {
+  const items = await tx.cartItem.findMany({
+    where: { cartId },
+    select: {
+      id: true,
+      quantity: true,
+      variant: { select: { stockQuantity: true, product: { select: { isActive: true } } } },
+    },
+  })
+  return items.map((item) => ({
+    id: item.id,
+    quantity: item.quantity,
+    stock: item.variant.stockQuantity,
+    productActive: item.variant.product.isActive,
+  }))
+}
+
 // Usuwa pozycję wskazaną id, tylko z podanego koszyka (R22); false, gdy takiej pozycji w koszyku nie ma.
 export async function deleteCartItem(tx: CartTx, cartId: string, itemId: string): Promise<boolean> {
   const { count } = await tx.cartItem.deleteMany({ where: { id: itemId, cartId } })

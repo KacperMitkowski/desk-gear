@@ -18,6 +18,12 @@ vi.mock("next-auth", () => {
   return { AuthError }
 })
 
+// Po udanym logowaniu akcja czyta cookie koszyka gościa (scalanie koszyka). next/headers nie działa
+// poza żądaniem Next, więc podajemy magazyn cookie bez cookie gościa: logowanie bez scalania.
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(async () => ({ get: () => undefined })),
+}))
+
 import { AuthError } from "next-auth"
 
 import { loginAction } from "@/features/auth/actions"
