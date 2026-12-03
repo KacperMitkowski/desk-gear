@@ -7,6 +7,7 @@ import { GUEST_CART_TTL_MS } from "@/lib/cart/guest-cookie"
 import {
   assignGuestCartToUser,
   createCart,
+  deleteCart,
   deleteCartItem,
   findCart,
   findCartId,
@@ -132,20 +133,42 @@ export async function removeCartItem(
   })
 }
 
-// Scalenie koszyka gościa z koszykiem użytkownika po udanym logowaniu (D1), w jednej transakcji.
+// Scalenie koszyka gościa z koszykiem użytkownika po udanym logowaniu (D1), w jednej transakcji:
+// każdy błąd wycofuje całość, więc oba koszyki zostają bez zmian (R7).
 // Użytkownik bez koszyka (R4): koszyk gościa, także wygasły (D6), przechodzi na niego jednym zapisem (D3).
 // Gdy równolegle powstał koszyk użytkownika, unikalny userId odrzuca zapis i wycofuje całość:
 // użytkownik ma dokładnie jeden koszyk, a koszyk gościa zostaje bez zmian.
 // Ilości pozycji dostępnych ponad stan są przycinane do stanu; niedostępne zostają z ilością gościa.
+// Użytkownik z koszykiem (R5): najpierw blokada wiersza koszyka użytkownika, potem koszyka gościa (jak
+// przy mutacjach koszyka), więc równoległe mutacje któregoś z nich czekają na koniec scalania. Każda
+// pozycja gościa trafia do koszyka użytkownika z sumą ilości obu koszyków (bez wariantu u użytkownika:
+// ilość gościa), przyciętą do stanu (D4); niedostępne sumowane bez przycinania (R6, D5).
+// Na końcu koszyk gościa znika razem z pozycjami.
 export async function mergeGuestIntoUser(guestToken: string, userId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    const cartId = await assignGuestCartToUser(tx, guestToken, userId)
-    if (!cartId) return
+    const userCartId = await findCartId(tx, { kind: "user", userId })
+    if (!userCartId) {
+      const cartId = await assignGuestCartToUser(tx, guestToken, userId)
+      if (!cartId) return
 
-    for (const item of await findCartItemsStock(tx, cartId)) {
-      if (isAvailable(item) && item.quantity > item.stock) {
-        await updateItemQuantity(tx, item.id, item.stock)
+      for (const item of await findCartItemsStock(tx, cartId)) {
+        if (isAvailable(item) && item.quantity > item.stock) {
+          await updateItemQuantity(tx, item.id, item.stock)
+        }
       }
+      return
     }
+
+    await touchCart(tx, userCartId, null)
+    const guestCartId = await findCartId(tx, { kind: "guest", guestToken })
+    if (!guestCartId) return
+    await touchCart(tx, guestCartId, null)
+
+    for (const item of await findCartItemsStock(tx, guestCartId)) {
+      const sum = (await findItemQuantity(tx, userCartId, item.variantId)) + item.quantity
+      const quantity = isAvailable(item) ? Math.min(sum, item.stock) : sum
+      await setItemQuantity(tx, userCartId, item.variantId, quantity)
+    }
+    await deleteCart(tx, guestCartId)
   })
 }

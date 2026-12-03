@@ -4,8 +4,8 @@ Issue: #29
 
 ## Tasks
 
-- T1 - Przejmij koszyk gościa przy logowaniu użytkownika bez koszyka: done
-- T2 - Scalaj koszyk gościa z istniejącym koszykiem użytkownika: todo
+- T1 - Przejmij koszyk gościa przy logowaniu użytkownika bez koszyka: done a67f53c
+- T2 - Scalaj koszyk gościa z istniejącym koszykiem użytkownika: done
 - T3 - Kasuj cookie gościa wskazujące nieistniejący koszyk: todo
 - T4 - Nie blokuj logowania przy błędzie scalania koszyka: todo
 - T5 - Opisz scalanie koszyka w dokumencie architektury: done b73bdac

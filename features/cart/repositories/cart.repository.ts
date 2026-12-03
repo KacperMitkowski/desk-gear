@@ -186,25 +186,34 @@ export async function assignGuestCartToUser(
   return cart?.id ?? null
 }
 
-// Pozycje koszyka ze stanem wariantu i aktywnością produktu, do przycięcia ilości przy scalaniu (R4).
+// Pozycje koszyka ze stanem wariantu i aktywnością produktu, do przycięcia ilości przy scalaniu (R4, R5).
 export async function findCartItemsStock(
   tx: CartTx,
   cartId: string,
-): Promise<Array<{ id: string; quantity: number; stock: number; productActive: boolean }>> {
+): Promise<
+  Array<{ id: string; variantId: string; quantity: number; stock: number; productActive: boolean }>
+> {
   const items = await tx.cartItem.findMany({
     where: { cartId },
     select: {
       id: true,
+      variantId: true,
       quantity: true,
       variant: { select: { stockQuantity: true, product: { select: { isActive: true } } } },
     },
   })
   return items.map((item) => ({
     id: item.id,
+    variantId: item.variantId,
     quantity: item.quantity,
     stock: item.variant.stockQuantity,
     productActive: item.variant.product.isActive,
   }))
+}
+
+// Usuwa koszyk razem z pozycjami (kaskada cart_item), np. koszyk gościa po scaleniu (R5).
+export async function deleteCart(tx: CartTx, cartId: string): Promise<void> {
+  await tx.cart.delete({ where: { id: cartId } })
 }
 
 // Usuwa pozycję wskazaną id, tylko z podanego koszyka (R22); false, gdy takiej pozycji w koszyku nie ma.

@@ -1,0 +1,23 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/cart-merge.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ enable debugging { debug: true }
+
+ ✓ |integration| tests/integration/cart-merge.integration.test.ts (7 tests) 4352ms
+   ✓ loginAction - przejęcie koszyka gościa przez użytkownika bez koszyka (5)
+     ✓ koszyk gościa staje się koszykiem użytkownika z tymi samymi pozycjami, bez tokenu i wygaśnięcia  606ms
+     ✓ wygasły koszyk gościa i e-mail w innej wielkości liter: koszyk trafia do tego konta  425ms
+     ✓ bez cookie gościa logowanie nie zmienia żadnego koszyka ani cookie 237ms
+     ✓ 'błędne dane logowania': wynik jak dziś, koszyk gościa i cookie bez zmian 261ms
+     ✓ 'błąd walidacji formularza': wynik jak dziś, koszyk gościa i cookie bez zmian 240ms
+   ✓ loginAction - scalenie koszyka gościa z istniejącym koszykiem użytkownika (2)
+     ✓ pozycje obu koszyków trafiają do koszyka użytkownika wg reguły sumy, a koszyk gościa znika  996ms
+     ✓ błąd po zapisie pierwszej pozycji zostawia oba koszyki bez zmian  741ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  12:34:37
+   Duration  6.32s (transform 414ms, setup 479ms, import 1.18s, tests 4.35s, environment 0ms)
+
+exit=0

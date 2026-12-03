@@ -35,6 +35,22 @@ vi.mock("next/headers", () => ({
   })),
 }))
 
+// Wstrzyknięcie błędu w trakcie scalania (R7): przy włączonej fladze zapis pozycji do koszyka użytkownika
+// rzuca po pierwszym udanym zapisie. Bez flagi repozytorium działa na realnej bazie bez zmian.
+const mergeFault = vi.hoisted(() => ({ enabled: false, writes: 0 }))
+vi.mock("@/features/cart/repositories/cart.repository", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/cart/repositories/cart.repository")>()
+  return {
+    ...actual,
+    setItemQuantity: async (...args: Parameters<typeof actual.setItemQuantity>) => {
+      if (mergeFault.enabled && mergeFault.writes >= 1) throw new Error("merge fault")
+      await actual.setItemQuantity(...args)
+      mergeFault.writes += 1
+    },
+  }
+})
+
 import { AuthError } from "next-auth"
 
 import { loginAction } from "@/features/auth/actions"
@@ -109,6 +125,8 @@ beforeAll(async () => {
 })
 
 beforeEach(async () => {
+  mergeFault.enabled = false
+  mergeFault.writes = 0
   cookieJar.guestToken = undefined
   cookieWrite.mockClear()
   mockSignIn.mockReset()
@@ -241,4 +259,72 @@ describe("loginAction - przejęcie koszyka gościa przez użytkownika bez koszyk
       expect(cookieWrite).not.toHaveBeenCalled()
     },
   )
+})
+
+async function createUserCart(items: Array<[string, number]>) {
+  return prisma.cart.create({
+    data: {
+      userId,
+      items: {
+        create: items.map(([sku, quantity]) => ({ variantId: variantIds[sku]!, quantity })),
+      },
+    },
+  })
+}
+
+describe("loginAction - scalenie koszyka gościa z istniejącym koszykiem użytkownika", () => {
+  it("pozycje obu koszyków trafiają do koszyka użytkownika wg reguły sumy, a koszyk gościa znika", async () => {
+    const userCart = await createUserCart([
+      ["CART-MRG-A", 4],
+      ["CART-MRG-OUT", 1],
+    ])
+    const guestCart = await createGuestCart(GUEST_TOKEN, [
+      ["CART-MRG-A", 8],
+      ["CART-MRG-LOW", 5],
+      ["CART-MRG-OUT", 2],
+      ["CART-MRG-INACTIVE", 4],
+    ])
+    cookieJar.guestToken = GUEST_TOKEN
+
+    const result = await loginAction({ email: USER_EMAIL, password: PASSWORD }, "/products")
+
+    expect(result).toEqual({ status: "success", data: { redirectTo: "/products" } })
+    // Ten sam wariant: 4 + 8 = 12, przycięte do stanu 10. Tylko u gościa: 5, przycięte do stanu 3.
+    // Niedostępne bez przycinania: stan 0 sumowany 1 + 2 = 3, produkt nieaktywny (stan 2) wstawiony z 4.
+    expect(await quantities(userCart.id)).toEqual({
+      "CART-MRG-A": 10,
+      "CART-MRG-LOW": 3,
+      "CART-MRG-OUT": 3,
+      "CART-MRG-INACTIVE": 4,
+    })
+    expect(await prisma.cart.findUnique({ where: { id: guestCart.id } })).toBeNull()
+    expect(await prisma.cartItem.count({ where: { cartId: guestCart.id } })).toBe(0)
+
+    const cart = await getCart({ kind: "user", userId })
+    expect(cart.id).toBe(userCart.id)
+    expect(Object.fromEntries(cart.items.map((i) => [i.sku, i.available]))).toEqual({
+      "CART-MRG-A": true,
+      "CART-MRG-LOW": true,
+      "CART-MRG-OUT": false,
+      "CART-MRG-INACTIVE": false,
+    })
+  })
+
+  it("błąd po zapisie pierwszej pozycji zostawia oba koszyki bez zmian", async () => {
+    const userCart = await createUserCart([["CART-MRG-A", 4]])
+    const guestCart = await createGuestCart(GUEST_TOKEN, [
+      ["CART-MRG-A", 3],
+      ["CART-MRG-LOW", 2],
+    ])
+    cookieJar.guestToken = GUEST_TOKEN
+    mergeFault.enabled = true
+
+    await loginAction({ email: USER_EMAIL, password: PASSWORD })
+
+    expect(mergeFault.writes).toBe(1)
+    expect(await prisma.cart.findUniqueOrThrow({ where: { id: userCart.id } })).toEqual(userCart)
+    expect(await quantities(userCart.id)).toEqual({ "CART-MRG-A": 4 })
+    expect(await prisma.cart.findUniqueOrThrow({ where: { id: guestCart.id } })).toEqual(guestCart)
+    expect(await quantities(guestCart.id)).toEqual({ "CART-MRG-A": 3, "CART-MRG-LOW": 2 })
+  })
 })
