@@ -328,3 +328,36 @@ describe("loginAction - scalenie koszyka gościa z istniejącym koszykiem użytk
     expect(await quantities(guestCart.id)).toEqual({ "CART-MRG-A": 3, "CART-MRG-LOW": 2 })
   })
 })
+
+describe("loginAction - cookie gościa bez koszyka w bazie", () => {
+  it.each([
+    { name: "użytkownik z koszykiem", withUserCart: true },
+    { name: "użytkownik bez koszyka", withUserCart: false },
+  ])(
+    "$name: cookie jest kasowane, koszyk użytkownika bez zmian, wynik z tym samym redirectTo",
+    async ({ withUserCart }) => {
+      const userCart = withUserCart ? await createUserCart([["CART-MRG-A", 4]]) : null
+      const otherGuestCart = await createGuestCart(OTHER_GUEST_TOKEN, [["CART-MRG-LOW", 2]])
+      cookieJar.guestToken = GUEST_TOKEN
+
+      const result = await loginAction({ email: USER_EMAIL, password: PASSWORD }, "/products")
+
+      expect(result).toEqual({ status: "success", data: { redirectTo: "/products" } })
+      expect(cookieJar.guestToken).toBeUndefined()
+      expect(cookieWrite).toHaveBeenCalledWith("delete", { name: "__dg_guest_cart", path: "/" })
+
+      const after = await prisma.cart.findUnique({ where: { userId } })
+      if (userCart) {
+        expect(after?.id).toBe(userCart.id)
+        expect(await quantities(userCart.id)).toEqual({ "CART-MRG-A": 4 })
+      } else {
+        expect(after).toBeNull()
+      }
+      // Cudzy koszyk gościa nietknięty.
+      expect(await prisma.cart.findUniqueOrThrow({ where: { id: otherGuestCart.id } })).toEqual(
+        otherGuestCart,
+      )
+      expect(await quantities(otherGuestCart.id)).toEqual({ "CART-MRG-LOW": 2 })
+    },
+  )
+})
