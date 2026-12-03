@@ -1,0 +1,24 @@
+diff --git a/i18n/pl/common/layout.json b/i18n/pl/common/layout.json
+index 843d1b5..295026b 100644
+--- a/i18n/pl/common/layout.json
++++ b/i18n/pl/common/layout.json
+@@ -6,7 +6,6 @@
+     "workspace": "Akcesoria"
+   },
+   "header": {
+-    "cart": "Koszyk",
+     "cartWithCount": "Koszyk, liczba produktów: {count}",
+     "toggleTheme": "Przełącz motyw"
+   },
+diff --git a/i18n/pl/products/detail.json b/i18n/pl/products/detail.json
+index fd87267..18e1e96 100644
+--- a/i18n/pl/products/detail.json
++++ b/i18n/pl/products/detail.json
+@@ -7,7 +7,6 @@
+     "gallery": {
+       "showImage": "Pokaż zdjęcie {index} z {total}"
+     },
+-    "addToCart": "Dodaj do koszyka",
+     "availability": {
+       "inStock": "W magazynie",
+       "outOfStock": "Brak w magazynie"

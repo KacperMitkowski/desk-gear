@@ -6,7 +6,6 @@
     "workspace": "Akcesoria"
   },
   "header": {
-    "cart": "Koszyk",
     "cartWithCount": "Koszyk, liczba produktów: {count}",
     "toggleTheme": "Przełącz motyw"
   },
