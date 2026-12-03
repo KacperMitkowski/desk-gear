@@ -14,9 +14,10 @@ export const metadata: Metadata = {
 }
 
 // Koszyk czytany po stronie serwera wprost z serwisu, bez Server Action (R1); dostępny dla gościa i zalogowanego.
-// Bez przycisku „Do kasy” (R7, D3) i bez widoku ładowania (R26, D12).
+// Bez widoku ładowania (R26, D12). „Do kasy” prowadzi na placeholder checkoutu; gdy żadna pozycja nie jest dostępna, przycisk jest nieaktywny.
 export default async function CartPage() {
   const cart = await getCart(await getCartContext())
+  const canCheckout = cart.items.some((item) => item.available)
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 md:py-12">
@@ -39,6 +40,27 @@ export default async function CartPage() {
           <p className="mt-6 text-right text-xl font-semibold leading-7">
             {t("cart.page.total", { total: formatMoney(cart.total) })}
           </p>
+          <div className="mt-6 flex flex-col items-end gap-2">
+            {canCheckout ? (
+              <Button asChild size="lg" className="h-11 px-8">
+                <Link href={ROUTES.CHECKOUT}>{t("cart.page.checkout")}</Link>
+              </Button>
+            ) : (
+              <>
+                <Button
+                  size="lg"
+                  className="h-11 px-8"
+                  disabled
+                  aria-describedby="checkout-unavailable"
+                >
+                  {t("cart.page.checkout")}
+                </Button>
+                <p id="checkout-unavailable" className="text-sm text-muted-foreground">
+                  {t("cart.page.checkoutUnavailable")}
+                </p>
+              </>
+            )}
+          </div>
         </>
       )}
     </div>

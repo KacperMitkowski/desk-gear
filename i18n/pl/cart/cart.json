@@ -13,7 +13,9 @@
       "title": "Twój koszyk jest pusty",
       "browseProducts": "Przeglądaj produkty"
     },
-    "total": "Razem: {total}"
+    "total": "Razem: {total}",
+    "checkout": "Do kasy",
+    "checkoutUnavailable": "Żaden produkt w koszyku nie jest dostępny do zamówienia."
   },
   "item": {
     "unitPriceValue": "{price} / szt.",
