@@ -183,12 +183,10 @@ describe("ProductPage", () => {
     })
     await renderPage("desk")
 
-    await userEvent
-      .setup()
-      .type(screen.getByLabelText("Ilość"), "4", {
-        initialSelectionStart: 0,
-        initialSelectionEnd: 1,
-      })
+    await userEvent.setup().type(screen.getByLabelText("Ilość"), "4", {
+      initialSelectionStart: 0,
+      initialSelectionEnd: 1,
+    })
     await userEvent.setup().click(screen.getByRole("button", { name: "Dodaj do koszyka" }))
 
     expect(await screen.findByText("Wartość może wynosić najwyżej 3")).toBeInTheDocument()
