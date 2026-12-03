@@ -1,0 +1,42 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/cart-merge.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+stderr | tests/integration/cart-merge.integration.test.ts > loginAction - scalenie koszyka gościa z istniejącym koszykiem użytkownika > błąd po zapisie pierwszej pozycji zostawia oba koszyki bez zmian
+[cart-merge] Nie udało się scalić koszyka gościa Error: merge fault
+    at setItemQuantity (C:/Users/Dell/Desktop/Projekty/desk-gear/tests/integration/cart-merge.integration.test.ts:47:63)
+    at C:/Users/Dell/Desktop/Projekty/desk-gear/features/cart/services/cart.service.ts:170:13
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at Proxy._transactionWithCallback (C:\Users\Dell\Desktop\Projekty\desk-gear\lib\generated\prisma\runtime\client.js:79:4800)
+    at mergeGuestIntoUser (C:/Users/Dell/Desktop/Projekty/desk-gear/features/cart/services/cart.service.ts:148:3)
+    at C:/Users/Dell/Desktop/Projekty/desk-gear/features/auth/actions.ts:51:9
+    at toActionResult (C:/Users/Dell/Desktop/Projekty/desk-gear/lib/actions/to-action-result.ts:12:18)
+    at C:/Users/Dell/Desktop/Projekty/desk-gear/tests/integration/cart-merge.integration.test.ts:322:5
+    at file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+ ✓ |integration| tests/integration/cart-merge.integration.test.ts (12 tests) 7169ms
+   ✓ loginAction - przejęcie koszyka gościa przez użytkownika bez koszyka (5)
+     ✓ koszyk gościa staje się koszykiem użytkownika z tymi samymi pozycjami, bez tokenu i wygaśnięcia  631ms
+     ✓ wygasły koszyk gościa i e-mail w innej wielkości liter: koszyk trafia do tego konta  460ms
+     ✓ bez cookie gościa logowanie nie zmienia żadnego koszyka ani cookie 255ms
+     ✓ 'błędne dane logowania': wynik jak dziś, koszyk gościa i cookie bez zmian 266ms
+     ✓ 'błąd walidacji formularza': wynik jak dziś, koszyk gościa i cookie bez zmian 246ms
+   ✓ loginAction - scalenie koszyka gościa z istniejącym koszykiem użytkownika (2)
+     ✓ pozycje obu koszyków trafiają do koszyka użytkownika wg reguły sumy, a koszyk gościa znika  1020ms
+     ✓ błąd po zapisie pierwszej pozycji zostawia oba koszyki bez zmian  1005ms
+   ✓ loginAction - cookie gościa bez koszyka w bazie (2)
+     ✓ 'użytkownik z koszykiem': cookie jest kasowane, koszyk użytkownika bez zmian, wynik z tym samym redirectTo  720ms
+     ✓ 'użytkownik bez koszyka': cookie jest kasowane, koszyk użytkownika bez zmian, wynik z tym samym redirectTo  378ms
+   ✓ loginAction - błąd scalania nie blokuje logowania (3)
+     ✓ błąd scalania: logowanie kończy się sukcesem z tym samym redirectTo, cookie i oba koszyki zostają  765ms
+     ✓ błąd pobrania id użytkownika: ten sam wynik, log i zachowane cookie 248ms
+     ✓ udane logowanie, a brak konta o e-mailu z formularza: ten sam wynik, log i zachowane cookie 266ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  12:38:19
+   Duration  9.36s (transform 430ms, setup 573ms, import 1.34s, tests 7.17s, environment 0ms)
+
+exit=0

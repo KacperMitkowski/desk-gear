@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 // Realna baza (Prisma → DATABASE_URL), bez mockowania Prismy. Logowanie Auth.js (signIn), pakiet
 // next-auth i cookies są mockowane jak w auth-login i cart-remove: next/headers i next/server
@@ -360,4 +360,74 @@ describe("loginAction - cookie gościa bez koszyka w bazie", () => {
       expect(await quantities(otherGuestCart.id)).toEqual({ "CART-MRG-LOW": 2 })
     },
   )
+})
+
+describe("loginAction - błąd scalania nie blokuje logowania", () => {
+  const MERGE_ERROR_LOG = "[cart-merge] Nie udało się scalić koszyka gościa"
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("błąd scalania: logowanie kończy się sukcesem z tym samym redirectTo, cookie i oba koszyki zostają", async () => {
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {})
+    const userCart = await createUserCart([["CART-MRG-A", 4]])
+    const guestCart = await createGuestCart(GUEST_TOKEN, [
+      ["CART-MRG-A", 3],
+      ["CART-MRG-LOW", 2],
+    ])
+    cookieJar.guestToken = GUEST_TOKEN
+    mergeFault.enabled = true
+
+    const result = await loginAction({ email: USER_EMAIL, password: PASSWORD }, "/products")
+
+    expect(result).toEqual({ status: "success", data: { redirectTo: "/products" } })
+    expect(errorLog).toHaveBeenCalledWith(
+      MERGE_ERROR_LOG,
+      expect.objectContaining({ message: "merge fault" }),
+    )
+    expect(cookieJar.guestToken).toBe(GUEST_TOKEN)
+    expect(cookieWrite).not.toHaveBeenCalled()
+    expect(await prisma.cart.findUniqueOrThrow({ where: { id: userCart.id } })).toEqual(userCart)
+    expect(await quantities(userCart.id)).toEqual({ "CART-MRG-A": 4 })
+    expect(await prisma.cart.findUniqueOrThrow({ where: { id: guestCart.id } })).toEqual(guestCart)
+    expect(await quantities(guestCart.id)).toEqual({ "CART-MRG-A": 3, "CART-MRG-LOW": 2 })
+  })
+
+  it("błąd pobrania id użytkownika: ten sam wynik, log i zachowane cookie", async () => {
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {})
+    vi.spyOn(prisma.user, "findUnique").mockRejectedValueOnce(new Error("db down"))
+    const guestCart = await createGuestCart(GUEST_TOKEN, [["CART-MRG-A", 2]])
+    cookieJar.guestToken = GUEST_TOKEN
+
+    const result = await loginAction({ email: USER_EMAIL, password: PASSWORD }, "/products")
+
+    expect(result).toEqual({ status: "success", data: { redirectTo: "/products" } })
+    expect(errorLog).toHaveBeenCalledWith(
+      MERGE_ERROR_LOG,
+      expect.objectContaining({ message: "db down" }),
+    )
+    expect(cookieJar.guestToken).toBe(GUEST_TOKEN)
+    expect(cookieWrite).not.toHaveBeenCalled()
+    expect(await prisma.cart.findUniqueOrThrow({ where: { id: guestCart.id } })).toEqual(guestCart)
+    expect(await quantities(guestCart.id)).toEqual({ "CART-MRG-A": 2 })
+  })
+
+  it("udane logowanie, a brak konta o e-mailu z formularza: ten sam wynik, log i zachowane cookie", async () => {
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {})
+    const guestCart = await createGuestCart(GUEST_TOKEN, [["CART-MRG-A", 2]])
+    cookieJar.guestToken = GUEST_TOKEN
+
+    const result = await loginAction(
+      { email: "cart-merge-nobody@desk-gear.test", password: PASSWORD },
+      "/products",
+    )
+
+    expect(result).toEqual({ status: "success", data: { redirectTo: "/products" } })
+    expect(errorLog).toHaveBeenCalledWith(MERGE_ERROR_LOG, expect.any(Error))
+    expect(cookieJar.guestToken).toBe(GUEST_TOKEN)
+    expect(cookieWrite).not.toHaveBeenCalled()
+    expect(await prisma.cart.findUniqueOrThrow({ where: { id: guestCart.id } })).toEqual(guestCart)
+    expect(await quantities(guestCart.id)).toEqual({ "CART-MRG-A": 2 })
+  })
 })

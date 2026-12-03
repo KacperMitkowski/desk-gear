@@ -41,13 +41,18 @@ export async function loginAction(
     }
 
     // Scalanie koszyka gościa (D1, R2): tylko po udanym logowaniu i tylko z cookie gościa w żądaniu;
-    // wynik wraca dopiero po zakończeniu scalania (R1).
+    // wynik wraca dopiero po zakończeniu scalania (R1). Błąd scalania (także pobrania id i brak konta)
+    // nie blokuje logowania: jest logowany, a cookie zostaje na kolejną próbę (R10, D8).
     const cookieStore = await cookies()
     const guestToken = cookieStore.get(GUEST_CART_COOKIE)?.value
     if (guestToken) {
-      const userId = await getUserIdByEmail(data.email)
-      await mergeGuestIntoUser(guestToken, userId)
-      await clearGuestCartCookie()
+      try {
+        const userId = await getUserIdByEmail(data.email)
+        await mergeGuestIntoUser(guestToken, userId)
+        await clearGuestCartCookie()
+      } catch (error) {
+        console.error("[cart-merge] Nie udało się scalić koszyka gościa", error)
+      }
     }
 
     return { redirectTo: isSafeRedirectPath(callbackUrl) ? callbackUrl : ROUTES.HOME }
