@@ -2422,12 +2422,12 @@ npm run typecheck && npm run test:unit
 
 ### 15.2. Środowiska
 
-| Środowisko       | URL                     | DB                                          | Faza  |
-| ---------------- | ----------------------- | ------------------------------------------- | ----- |
-| Local            | localhost:3000          | local Postgres (docker) lub Neon dev branch | 1     |
-| Production       | deskgear.vercel.app     | Neon `main` branch                          | 1     |
-| Preview (per PR) | `*-deskgear.vercel.app` | Neon preview branches                       | **2** |
-| Staging          | staging.deskgear.\*     | Neon staging                                | 3     |
+| Środowisko       | URL                      | DB                                          | Faza  |
+| ---------------- | ------------------------ | ------------------------------------------- | ----- |
+| Local            | localhost:3000           | local Postgres (docker) lub Neon dev branch | 1     |
+| Production       | desk-gear.vercel.app     | Neon `main` branch                          | 1     |
+| Preview (per PR) | `*-desk-gear.vercel.app` | Neon preview branches                       | **2** |
+| Staging          | staging.deskgear.\*      | Neon staging                                | 3     |
 
 ### 15.3. Neon Preview Branching — dlaczego faza 2 i jak to działa
 
@@ -2498,7 +2498,7 @@ Vercel: deploy preview z tym DATABASE_URL
 CI/CD: prisma migrate deploy (na NEON BRANCH, nie na main!)
        │  ← dodaje kolumnę `tags` na kopii prod-danych
        ▼
-✅ Preview deployment dostępny pod https://pr-142-deskgear.vercel.app
+✅ Preview deployment dostępny pod https://pr-142-desk-gear.vercel.app
 ```
 
 **Teraz**:
@@ -2558,7 +2558,7 @@ DATABASE_URL=
 
 # Auth (NextAuth / Auth.js v5)
 AUTH_SECRET=            # openssl rand -base64 32
-AUTH_URL=               # http://localhost:3000 (dev) lub https://deskgear.vercel.app (prod)
+AUTH_URL=               # http://localhost:3000 (dev) lub https://desk-gear.vercel.app (prod)
 AUTH_TRUST_HOST=true    # dla Vercel deployment
 
 # Seed (admin)
@@ -2588,6 +2588,8 @@ Validacja przez `zod` na starcie aplikacji (`env.ts` z `@t3-oss/env-nextjs`).
 
 ### Co jest w MVP (Faza 1), a co w Fazie 2 — high-level
 
+Stan na 2026-12-03: zakres MVP dostarczony, Faza 1 zamknięta ([Gate Fazy 1](#gate-fazy-1)). Następna jest Faza 2.
+
 | Zakres                                                                  | MVP (Faza 1) |  Faza 2  |
 | ----------------------------------------------------------------------- | :----------: | :------: |
 | Przeglądanie produktów (PLP, PDP, filtry)                               |      ✅      |          |
@@ -2615,6 +2617,8 @@ Validacja przez `zod` na starcie aplikacji (`env.ts` z `@t3-oss/env-nextjs`).
 
 ### Faza 0 — Fundament (1-2 tyg.)
 
+> **Status**: ✅ zamknięta (fundament wszedł do MVP, zamkniętego bramką Gate Fazy 1).
+
 **Cel**: szkielet projektu, zero biznesu, ale CI/CD i fundament są gotowe. Login działa, jeden formularz, deploy zielony.
 
 - [ ] Init Next.js + TS + Tailwind + ESLint + Prettier (`create-next-app`)
@@ -2634,6 +2638,8 @@ Validacja przez `zod` na starcie aplikacji (`env.ts` z `@t3-oss/env-nextjs`).
 ---
 
 ### Faza 1 — MVP, Sklep publiczny (3-4 tyg.)
+
+> **Status**: ✅ zamknięta 2026-12-03, wszystkie kryteria [Gate Fazy 1](#gate-fazy-1) spełnione. Poniższe checklisty E1-E8 to plan z początku fazy, nie odhaczany punkt po punkcie.
 
 > **Format poniżej**: każdy bullet = osobny GitHub Issue z dokładnymi acceptance criteria. Pogrupowane w epickie zadania (E1-E8) dla łatwiejszego trackowania.
 
@@ -3020,13 +3026,15 @@ Każdy wraper = osobny issue z component testem.
 
 #### Gate Fazy 1
 
-- [ ] Wszystkie joby CI/CD zielone
-- [ ] Coverage ≥ 60% globalnie, ≥ 80% w `features/*/services` i `features/*/actions`
-- [ ] Gość przechodzi pełen flow: PLP → PDP → add to cart → cart → próba checkout (placeholder)
-- [ ] User: register → login → cart merged → reset hasła działa
-- [ ] Lighthouse Performance ≥ 90 na PLP i PDP
-- [ ] Deploy na Vercel + Neon main zielony
-- [ ] README pokazuje jak uruchomić projekt lokalnie
+Zamknięty 2026-12-03 (#45).
+
+- [x] Wszystkie joby CI/CD zielone (#59)
+- [x] Coverage ≥ 60% globalnie, ≥ 80% w `features/*/services` i `features/*/actions` (#54)
+- [x] Gość przechodzi pełen flow: PLP → PDP → add to cart → cart → próba checkout (placeholder) (#44)
+- [x] User: register → login → cart merged → reset hasła działa (#55)
+- [x] Lighthouse Performance ≥ 90 na PLP i PDP (#45)
+- [x] Deploy na Vercel + Neon main zielony (#11)
+- [x] README pokazuje jak uruchomić projekt lokalnie (#5, #11)
 
 ---
 

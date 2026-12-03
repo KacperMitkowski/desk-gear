@@ -67,6 +67,20 @@ describe("ProductCard", () => {
     expect(screen.getByAltText("Zdjęcie główne")).toBeInTheDocument()
   })
 
+  it("aboveFold ładuje obrazek od razu z wysokim priorytetem (kandydat na LCP)", () => {
+    render(<ProductCard product={makeProduct()} aboveFold />)
+    const img = screen.getByAltText("Zdjęcie główne")
+    expect(img).toHaveAttribute("loading", "eager")
+    expect(img).toHaveAttribute("fetchpriority", "high")
+  })
+
+  it("bez aboveFold zostawia domyślne leniwe ładowanie", () => {
+    render(<ProductCard product={makeProduct()} />)
+    const img = screen.getByAltText("Zdjęcie główne")
+    expect(img).not.toHaveAttribute("loading")
+    expect(img).not.toHaveAttribute("fetchpriority")
+  })
+
   it("pokazuje placeholder zamiast obrazka gdy brak primaryImage", () => {
     render(<ProductCard product={makeProduct({ primaryImage: null })} />)
     expect(screen.getByRole("img", { name: "Brak zdjęcia" })).toBeInTheDocument()
