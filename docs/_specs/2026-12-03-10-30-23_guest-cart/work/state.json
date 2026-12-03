@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "f74b722d14c5d8bd88e7e90f595e204a412d7787",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -18,12 +18,12 @@
       "notes": []
     },
     "2": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T2.review.2",
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
@@ -31,7 +31,9 @@
       "previous": null,
       "report": "review/T2-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- Minor | lib/cart/guest-cookie.ts:9 | Leftover: `GUEST_CART_TTL_MS` and `guestCartCookieOptions(nodeEnv)` (line 12) are used nowhere in the code and no DoD clause of T2 needs them; T2 only reads the cookie via `GUEST_CART_COOKIE`. No effect on behaviour."
+      ]
     },
     "3": {
       "state": "todo",

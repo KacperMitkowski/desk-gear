@@ -4,11 +4,17 @@ Issue: #29
 
 ## Tasks
 
-- T1 - Błędy koszyka z polskim tekstem i parametrami w wyniku akcji: done
-- T2 - Odczyt koszyka gościa i zalogowanego z itemCount: review
+- T1 - Błędy koszyka z polskim tekstem i parametrami w wyniku akcji: done f74b722
+- T2 - Odczyt koszyka gościa i zalogowanego z itemCount: done
 - T3 - Ikona koszyka w headerze z linkiem /cart i badge: todo
 - T4 - Akcja addToCartAction z cookie gościa i regułą stocku: todo
 - T5 - PDP: dodawanie do koszyka z polem ilości i toastami: todo
+
+## Notes
+
+### T2
+
+- Minor | lib/cart/guest-cookie.ts:9 | Leftover: `GUEST_CART_TTL_MS` and `guestCartCookieOptions(nodeEnv)` (line 12) are used nowhere in the code and no DoD clause of T2 needs them; T2 only reads the cookie via `GUEST_CART_COOKIE`. No effect on behaviour.
 
 ## Phases
 

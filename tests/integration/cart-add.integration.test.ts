@@ -1,0 +1,200 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+
+// Realna baza (Prisma → DATABASE_URL) — odczyt koszyka po userId i po cookie gościa, bez mockowania Prismy.
+// Sesja (auth) i cookies z next/headers są mockowane: oba ciągną next/server, którego node-owy Vitest nie rozwiązuje.
+const session = vi.hoisted(() => ({ userId: null as string | null }))
+vi.mock("@/lib/auth/auth", () => ({
+  auth: vi.fn(async () => (session.userId ? { user: { id: session.userId } } : null)),
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+}))
+
+const cookieJar = vi.hoisted(() => ({ guestToken: undefined as string | undefined }))
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(async () => ({
+    get: (name: string) =>
+      name === "__dg_guest_cart" && cookieJar.guestToken !== undefined
+        ? { name, value: cookieJar.guestToken }
+        : undefined,
+  })),
+}))
+
+import { getCartContext } from "@/features/cart/context"
+import { getCart } from "@/features/cart/services/cart.service"
+import { prisma } from "@/lib/db/prisma"
+
+const USER_EMAIL = "cart-add@desk-gear.test"
+const PRODUCT_SLUGS = ["cart-add-active", "cart-add-inactive"]
+const GUEST_TOKEN = "cart-add-guest-main"
+const OTHER_GUEST_TOKEN = "cart-add-guest-other"
+const EMPTY_GUEST_TOKEN = "cart-add-guest-empty"
+const MISSING_GUEST_TOKEN = "cart-add-guest-missing"
+const GUEST_TOKENS = [GUEST_TOKEN, OTHER_GUEST_TOKEN, EMPTY_GUEST_TOKEN, MISSING_GUEST_TOKEN]
+
+const FIXED_UPDATED_AT = new Date("2026-11-01T10:00:00.000Z")
+const FIXED_EXPIRES_AT = new Date("2026-12-01T10:00:00.000Z")
+
+let userId: string
+const variantIds: Record<string, string> = {}
+
+async function purgeTestData() {
+  await prisma.cart.deleteMany({ where: { guestToken: { in: GUEST_TOKENS } } })
+  await prisma.user.deleteMany({ where: { email: USER_EMAIL } })
+  await prisma.product.deleteMany({ where: { slug: { in: PRODUCT_SLUGS } } })
+}
+
+const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
+
+beforeAll(async () => {
+  await purgeTestData()
+  const category = await prisma.category.findFirstOrThrow()
+  const user = await prisma.user.create({
+    data: { email: USER_EMAIL, passwordHash: "test-not-a-real-hash" },
+  })
+  userId = user.id
+
+  const active = await prisma.product.create({
+    data: {
+      slug: PRODUCT_SLUGS[0]!,
+      name: "Cart add aktywny",
+      description: "Opis.",
+      categoryId: category.id,
+      isActive: true,
+      variants: {
+        create: [
+          { sku: "CART-ADD-A", attributes: ATTRS, priceGross: "249.9", stockQuantity: 10 },
+          { sku: "CART-ADD-B", attributes: ATTRS, priceGross: "99", stockQuantity: 10 },
+          { sku: "CART-ADD-OUT", attributes: ATTRS, priceGross: "10", stockQuantity: 0 },
+        ],
+      },
+    },
+    include: { variants: true },
+  })
+  const inactive = await prisma.product.create({
+    data: {
+      slug: PRODUCT_SLUGS[1]!,
+      name: "Cart add nieaktywny",
+      description: "Opis.",
+      categoryId: category.id,
+      isActive: false,
+      variants: {
+        create: [
+          { sku: "CART-ADD-INACTIVE", attributes: ATTRS, priceGross: "5", stockQuantity: 10 },
+        ],
+      },
+    },
+    include: { variants: true },
+  })
+  for (const v of [...active.variants, ...inactive.variants]) variantIds[v.sku] = v.id
+})
+
+beforeEach(async () => {
+  session.userId = null
+  cookieJar.guestToken = undefined
+  await prisma.cart.deleteMany({
+    where: { OR: [{ userId }, { guestToken: { in: GUEST_TOKENS } }] },
+  })
+})
+
+afterAll(async () => {
+  await purgeTestData()
+  await prisma.$disconnect()
+})
+
+async function createGuestCart(token: string, items: Array<[string, number]>) {
+  return prisma.cart.create({
+    data: {
+      guestToken: token,
+      updatedAt: FIXED_UPDATED_AT,
+      expiresAt: FIXED_EXPIRES_AT,
+      items: {
+        create: items.map(([sku, quantity]) => ({ variantId: variantIds[sku]!, quantity })),
+      },
+    },
+  })
+}
+
+describe("getCart", () => {
+  it("koszyk gościa z cookie: itemCount to suma sztuk, ceny jako Money, a odczyt niczego nie zapisuje", async () => {
+    const cart = await createGuestCart(GUEST_TOKEN, [
+      ["CART-ADD-A", 2],
+      ["CART-ADD-B", 1],
+    ])
+    cookieJar.guestToken = GUEST_TOKEN
+
+    const result = await getCart(await getCartContext())
+
+    expect(result.id).toBe(cart.id)
+    expect(result.itemCount).toBe(3)
+    expect(result.items.map((i) => [i.sku, i.quantity, i.unitPrice]).sort()).toEqual([
+      ["CART-ADD-A", 2, "249.90"],
+      ["CART-ADD-B", 1, "99.00"],
+    ])
+    const after = await prisma.cart.findUniqueOrThrow({
+      where: { id: cart.id },
+      include: { items: true },
+    })
+    expect(after.updatedAt).toEqual(FIXED_UPDATED_AT)
+    expect(after.expiresAt).toEqual(FIXED_EXPIRES_AT)
+    expect(after.items.map((i) => i.quantity).sort()).toEqual([1, 2])
+  })
+
+  it("pozycje ze stanem 0 i z produktu nieaktywnego nie wliczają się do itemCount", async () => {
+    await createGuestCart(GUEST_TOKEN, [
+      ["CART-ADD-A", 2],
+      ["CART-ADD-OUT", 4],
+      ["CART-ADD-INACTIVE", 5],
+    ])
+    cookieJar.guestToken = GUEST_TOKEN
+
+    const result = await getCart(await getCartContext())
+
+    expect(result.itemCount).toBe(2)
+    expect(
+      result.items
+        .filter((i) => !i.available)
+        .map((i) => i.sku)
+        .sort(),
+    ).toEqual(["CART-ADD-INACTIVE", "CART-ADD-OUT"])
+  })
+
+  it("cookie wskazujące nieistniejący koszyk albo brak cookie dają pusty koszyk i nie tworzą wiersza Cart", async () => {
+    const before = await prisma.cart.count()
+
+    cookieJar.guestToken = MISSING_GUEST_TOKEN
+    const withStaleCookie = await getCart(await getCartContext())
+    cookieJar.guestToken = undefined
+    const withoutCookie = await getCart(await getCartContext())
+
+    expect(withStaleCookie).toEqual({ id: null, items: [], itemCount: 0 })
+    expect(withoutCookie).toEqual({ id: null, items: [], itemCount: 0 })
+    expect(await prisma.cart.count()).toBe(before)
+    expect(await prisma.cart.findUnique({ where: { guestToken: MISSING_GUEST_TOKEN } })).toBeNull()
+  })
+
+  it("zalogowany dostaje koszyk po userId i ignoruje cookie gościa wskazujące inny koszyk", async () => {
+    const userCart = await prisma.cart.create({
+      data: { userId, items: { create: [{ variantId: variantIds["CART-ADD-B"]!, quantity: 4 }] } },
+    })
+    await createGuestCart(OTHER_GUEST_TOKEN, [["CART-ADD-A", 7]])
+    session.userId = userId
+    cookieJar.guestToken = OTHER_GUEST_TOKEN
+
+    const result = await getCart(await getCartContext())
+
+    expect(result.id).toBe(userCart.id)
+    expect(result.itemCount).toBe(4)
+    expect(result.items.map((i) => i.sku)).toEqual(["CART-ADD-B"])
+  })
+
+  it("zalogowany bez własnego koszyka dostaje pusty koszyk, nawet gdy cookie gościa wskazuje pełny", async () => {
+    await createGuestCart(OTHER_GUEST_TOKEN, [["CART-ADD-A", 7]])
+    session.userId = userId
+    cookieJar.guestToken = OTHER_GUEST_TOKEN
+
+    const result = await getCart(await getCartContext())
+
+    expect(result).toEqual({ id: null, items: [], itemCount: 0 })
+    expect(await prisma.cart.findUnique({ where: { userId } })).toBeNull()
+  })
+})

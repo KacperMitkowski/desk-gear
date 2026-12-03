@@ -1,0 +1,378 @@
+diff --git a/features/cart/context.ts b/features/cart/context.ts
+new file mode 100644
+index 0000000..e736c01
+--- /dev/null
++++ b/features/cart/context.ts
+@@ -0,0 +1,16 @@
++import { cookies } from "next/headers"
++
++import { auth } from "@/lib/auth/auth"
++import { GUEST_CART_COOKIE } from "@/lib/cart/guest-cookie"
++
++import type { CartContext } from "./types"
++
++// Kontekst koszyka bieżącego żądania (R1): userId z sesji albo token z cookie gościa.
++export async function getCartContext(): Promise<CartContext> {
++  const session = await auth()
++  const userId = session?.user?.id
++  if (userId) return { kind: "user", userId }
++
++  const cookieStore = await cookies()
++  return { kind: "guest", guestToken: cookieStore.get(GUEST_CART_COOKIE)?.value ?? null }
++}
+diff --git a/features/cart/repositories/cart.repository.ts b/features/cart/repositories/cart.repository.ts
+new file mode 100644
+index 0000000..e01a25c
+--- /dev/null
++++ b/features/cart/repositories/cart.repository.ts
+@@ -0,0 +1,54 @@
++import { prisma } from "@/lib/db/prisma"
++import { toMoney } from "@/lib/money/types"
++
++import type { CartContext, CartRow } from "../types"
++
++// Koszyk właściciela z kontekstu (userId albo token gościa) z pozycjami; brak koszyka -> null.
++// Tylko odczyt: nic nie tworzy ani nie przedłuża (R7). Decimal ceny mapujemy na Money tutaj.
++export async function findCart(ctx: CartContext): Promise<CartRow | null> {
++  const where =
++    ctx.kind === "user"
++      ? { userId: ctx.userId }
++      : ctx.guestToken
++        ? { guestToken: ctx.guestToken }
++        : null
++  if (!where) return null
++
++  const cart = await prisma.cart.findUnique({
++    where,
++    select: {
++      id: true,
++      items: {
++        orderBy: { id: "asc" },
++        select: {
++          id: true,
++          variantId: true,
++          quantity: true,
++          variant: {
++            select: {
++              sku: true,
++              priceGross: true,
++              stockQuantity: true,
++              product: { select: { name: true, isActive: true } },
++            },
++          },
++        },
++      },
++    },
++  })
++  if (!cart) return null
++
++  return {
++    id: cart.id,
++    items: cart.items.map((item) => ({
++      id: item.id,
++      variantId: item.variantId,
++      sku: item.variant.sku,
++      productName: item.variant.product.name,
++      quantity: item.quantity,
++      unitPrice: toMoney(item.variant.priceGross),
++      stock: item.variant.stockQuantity,
++      productActive: item.variant.product.isActive,
++    })),
++  }
++}
+diff --git a/features/cart/services/cart.service.ts b/features/cart/services/cart.service.ts
+new file mode 100644
+index 0000000..1af617a
+--- /dev/null
++++ b/features/cart/services/cart.service.ts
+@@ -0,0 +1,18 @@
++import { findCart } from "../repositories/cart.repository"
++import type { Cart, CartContext, CartItemRow } from "../types"
++
++// Pozycja niedostępna: wariant ze stanem 0 albo wariant produktu nieaktywnego (R9).
++function isAvailable(item: CartItemRow): boolean {
++  return item.stock > 0 && item.productActive
++}
++
++// Odczyt koszyka dla komponentów serwerowych (R7): niczego nie zapisuje, brak koszyka to pusty koszyk (R5).
++// itemCount = suma sztuk dostępnych pozycji (R8, D4).
++export async function getCart(ctx: CartContext): Promise<Cart> {
++  const cart = await findCart(ctx)
++  if (!cart) return { id: null, items: [], itemCount: 0 }
++
++  const items = cart.items.map((item) => ({ ...item, available: isAvailable(item) }))
++  const itemCount = items.reduce((sum, item) => sum + (item.available ? item.quantity : 0), 0)
++  return { id: cart.id, items, itemCount }
++}
+diff --git a/features/cart/types.ts b/features/cart/types.ts
+new file mode 100644
+index 0000000..2f15e7d
+--- /dev/null
++++ b/features/cart/types.ts
+@@ -0,0 +1,34 @@
++import type { Money } from "@/lib/money/types"
++
++// Kontekst koszyka (R1): zalogowany -> koszyk po userId, gość -> koszyk wskazany cookie.
++// Zalogowany ignoruje cookie gościa (R2), więc przy userId guestToken jest zawsze null.
++export type CartContext =
++  | { kind: "user"; userId: string }
++  | { kind: "guest"; guestToken: string | null }
++
++// Pozycja koszyka ze stanu bazy; `available` rozstrzyga serwis (R9).
++export type CartItemRow = {
++  id: string
++  variantId: string
++  sku: string
++  productName: string
++  quantity: number
++  unitPrice: Money
++  stock: number
++  productActive: boolean
++}
++
++export type CartRow = {
++  id: string
++  items: CartItemRow[]
++}
++
++export type CartItemView = CartItemRow & { available: boolean }
++
++// Koszyk do odczytu w komponentach serwerowych. `id` null = koszyk jeszcze nie istnieje (R5, R7).
++export type Cart = {
++  id: string | null
++  items: CartItemView[]
++  // Suma sztuk dostępnych pozycji (R8, D4).
++  itemCount: number
++}
+diff --git a/lib/cart/guest-cookie.ts b/lib/cart/guest-cookie.ts
+new file mode 100644
+index 0000000..735f894
+--- /dev/null
++++ b/lib/cart/guest-cookie.ts
+@@ -0,0 +1,20 @@
++// Cookie koszyka gościa (D13): losowy UUID wskazujący Cart.guestToken.
++export const GUEST_CART_COOKIE = "__dg_guest_cart"
++
++// Rolling TTL 30 dni (D3): licznik biegnie od każdej mutacji koszyka.
++export const GUEST_CART_TTL_DAYS = 30
++const DAY_MS = 24 * 60 * 60 * 1000
++const DAY_SECONDS = 24 * 60 * 60
++
++export const GUEST_CART_TTL_MS = GUEST_CART_TTL_DAYS * DAY_MS
++
++// Opcje do `cookies().set(GUEST_CART_COOKIE, token, guestCartCookieOptions(env))` (flaga secure tylko na produkcji).
++export function guestCartCookieOptions(nodeEnv: string | undefined) {
++  return {
++    httpOnly: true,
++    sameSite: "lax" as const,
++    path: "/",
++    secure: nodeEnv === "production",
++    maxAge: GUEST_CART_TTL_DAYS * DAY_SECONDS,
++  }
++}
+diff --git a/tests/integration/cart-add.integration.test.ts b/tests/integration/cart-add.integration.test.ts
+new file mode 100644
+index 0000000..fb5773f
+--- /dev/null
++++ b/tests/integration/cart-add.integration.test.ts
+@@ -0,0 +1,200 @@
++import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
++
++// Realna baza (Prisma → DATABASE_URL) — odczyt koszyka po userId i po cookie gościa, bez mockowania Prismy.
++// Sesja (auth) i cookies z next/headers są mockowane: oba ciągną next/server, którego node-owy Vitest nie rozwiązuje.
++const session = vi.hoisted(() => ({ userId: null as string | null }))
++vi.mock("@/lib/auth/auth", () => ({
++  auth: vi.fn(async () => (session.userId ? { user: { id: session.userId } } : null)),
++  signIn: vi.fn(),
++  signOut: vi.fn(),
++}))
++
++const cookieJar = vi.hoisted(() => ({ guestToken: undefined as string | undefined }))
++vi.mock("next/headers", () => ({
++  cookies: vi.fn(async () => ({
++    get: (name: string) =>
++      name === "__dg_guest_cart" && cookieJar.guestToken !== undefined
++        ? { name, value: cookieJar.guestToken }
++        : undefined,
++  })),
++}))
++
++import { getCartContext } from "@/features/cart/context"
++import { getCart } from "@/features/cart/services/cart.service"
++import { prisma } from "@/lib/db/prisma"
++
++const USER_EMAIL = "cart-add@desk-gear.test"
++const PRODUCT_SLUGS = ["cart-add-active", "cart-add-inactive"]
++const GUEST_TOKEN = "cart-add-guest-main"
++const OTHER_GUEST_TOKEN = "cart-add-guest-other"
++const EMPTY_GUEST_TOKEN = "cart-add-guest-empty"
++const MISSING_GUEST_TOKEN = "cart-add-guest-missing"
++const GUEST_TOKENS = [GUEST_TOKEN, OTHER_GUEST_TOKEN, EMPTY_GUEST_TOKEN, MISSING_GUEST_TOKEN]
++
++const FIXED_UPDATED_AT = new Date("2026-11-01T10:00:00.000Z")
++const FIXED_EXPIRES_AT = new Date("2026-12-01T10:00:00.000Z")
++
++let userId: string
++const variantIds: Record<string, string> = {}
++
++async function purgeTestData() {
++  await prisma.cart.deleteMany({ where: { guestToken: { in: GUEST_TOKENS } } })
++  await prisma.user.deleteMany({ where: { email: USER_EMAIL } })
++  await prisma.product.deleteMany({ where: { slug: { in: PRODUCT_SLUGS } } })
++}
++
++const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
++
++beforeAll(async () => {
++  await purgeTestData()
++  const category = await prisma.category.findFirstOrThrow()
++  const user = await prisma.user.create({
++    data: { email: USER_EMAIL, passwordHash: "test-not-a-real-hash" },
++  })
++  userId = user.id
++
++  const active = await prisma.product.create({
++    data: {
++      slug: PRODUCT_SLUGS[0]!,
++      name: "Cart add aktywny",
++      description: "Opis.",
++      categoryId: category.id,
++      isActive: true,
++      variants: {
++        create: [
++          { sku: "CART-ADD-A", attributes: ATTRS, priceGross: "249.9", stockQuantity: 10 },
++          { sku: "CART-ADD-B", attributes: ATTRS, priceGross: "99", stockQuantity: 10 },
++          { sku: "CART-ADD-OUT", attributes: ATTRS, priceGross: "10", stockQuantity: 0 },
++        ],
++      },
++    },
++    include: { variants: true },
++  })
++  const inactive = await prisma.product.create({
++    data: {
++      slug: PRODUCT_SLUGS[1]!,
++      name: "Cart add nieaktywny",
++      description: "Opis.",
++      categoryId: category.id,
++      isActive: false,
++      variants: {
++        create: [
++          { sku: "CART-ADD-INACTIVE", attributes: ATTRS, priceGross: "5", stockQuantity: 10 },
++        ],
++      },
++    },
++    include: { variants: true },
++  })
++  for (const v of [...active.variants, ...inactive.variants]) variantIds[v.sku] = v.id
++})
++
++beforeEach(async () => {
++  session.userId = null
++  cookieJar.guestToken = undefined
++  await prisma.cart.deleteMany({
++    where: { OR: [{ userId }, { guestToken: { in: GUEST_TOKENS } }] },
++  })
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.$disconnect()
++})
++
++async function createGuestCart(token: string, items: Array<[string, number]>) {
++  return prisma.cart.create({
++    data: {
++      guestToken: token,
++      updatedAt: FIXED_UPDATED_AT,
++      expiresAt: FIXED_EXPIRES_AT,
++      items: {
++        create: items.map(([sku, quantity]) => ({ variantId: variantIds[sku]!, quantity })),
++      },
++    },
++  })
++}
++
++describe("getCart", () => {
++  it("koszyk gościa z cookie: itemCount to suma sztuk, ceny jako Money, a odczyt niczego nie zapisuje", async () => {
++    const cart = await createGuestCart(GUEST_TOKEN, [
++      ["CART-ADD-A", 2],
++      ["CART-ADD-B", 1],
++    ])
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const result = await getCart(await getCartContext())
++
++    expect(result.id).toBe(cart.id)
++    expect(result.itemCount).toBe(3)
++    expect(result.items.map((i) => [i.sku, i.quantity, i.unitPrice]).sort()).toEqual([
++      ["CART-ADD-A", 2, "249.90"],
++      ["CART-ADD-B", 1, "99.00"],
++    ])
++    const after = await prisma.cart.findUniqueOrThrow({
++      where: { id: cart.id },
++      include: { items: true },
++    })
++    expect(after.updatedAt).toEqual(FIXED_UPDATED_AT)
++    expect(after.expiresAt).toEqual(FIXED_EXPIRES_AT)
++    expect(after.items.map((i) => i.quantity).sort()).toEqual([1, 2])
++  })
++
++  it("pozycje ze stanem 0 i z produktu nieaktywnego nie wliczają się do itemCount", async () => {
++    await createGuestCart(GUEST_TOKEN, [
++      ["CART-ADD-A", 2],
++      ["CART-ADD-OUT", 4],
++      ["CART-ADD-INACTIVE", 5],
++    ])
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const result = await getCart(await getCartContext())
++
++    expect(result.itemCount).toBe(2)
++    expect(
++      result.items
++        .filter((i) => !i.available)
++        .map((i) => i.sku)
++        .sort(),
++    ).toEqual(["CART-ADD-INACTIVE", "CART-ADD-OUT"])
++  })
++
++  it("cookie wskazujące nieistniejący koszyk albo brak cookie dają pusty koszyk i nie tworzą wiersza Cart", async () => {
++    const before = await prisma.cart.count()
++
++    cookieJar.guestToken = MISSING_GUEST_TOKEN
++    const withStaleCookie = await getCart(await getCartContext())
++    cookieJar.guestToken = undefined
++    const withoutCookie = await getCart(await getCartContext())
++
++    expect(withStaleCookie).toEqual({ id: null, items: [], itemCount: 0 })
++    expect(withoutCookie).toEqual({ id: null, items: [], itemCount: 0 })
++    expect(await prisma.cart.count()).toBe(before)
++    expect(await prisma.cart.findUnique({ where: { guestToken: MISSING_GUEST_TOKEN } })).toBeNull()
++  })
++
++  it("zalogowany dostaje koszyk po userId i ignoruje cookie gościa wskazujące inny koszyk", async () => {
++    const userCart = await prisma.cart.create({
++      data: { userId, items: { create: [{ variantId: variantIds["CART-ADD-B"]!, quantity: 4 }] } },
++    })
++    await createGuestCart(OTHER_GUEST_TOKEN, [["CART-ADD-A", 7]])
++    session.userId = userId
++    cookieJar.guestToken = OTHER_GUEST_TOKEN
++
++    const result = await getCart(await getCartContext())
++
++    expect(result.id).toBe(userCart.id)
++    expect(result.itemCount).toBe(4)
++    expect(result.items.map((i) => i.sku)).toEqual(["CART-ADD-B"])
++  })
++
++  it("zalogowany bez własnego koszyka dostaje pusty koszyk, nawet gdy cookie gościa wskazuje pełny", async () => {
++    await createGuestCart(OTHER_GUEST_TOKEN, [["CART-ADD-A", 7]])
++    session.userId = userId
++    cookieJar.guestToken = OTHER_GUEST_TOKEN
++
++    const result = await getCart(await getCartContext())
++
++    expect(result).toEqual({ id: null, items: [], itemCount: 0 })
++    expect(await prisma.cart.findUnique({ where: { userId } })).toBeNull()
++  })
++})

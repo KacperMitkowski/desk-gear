@@ -1,0 +1,20 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/cart-add.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ enable debugging { debug: true }
+
+ ✓ |integration| tests/integration/cart-add.integration.test.ts (5 tests) 2105ms
+   ✓ getCart (5)
+     ✓ koszyk gościa z cookie: itemCount to suma sztuk, ceny jako Money, a odczyt niczego nie zapisuje  302ms
+     ✓ pozycje ze stanem 0 i z produktu nieaktywnego nie wliczają się do itemCount 251ms
+     ✓ cookie wskazujące nieistniejący koszyk albo brak cookie dają pusty koszyk i nie tworzą wiersza Cart 134ms
+     ✓ zalogowany dostaje koszyk po userId i ignoruje cookie gościa wskazujące inny koszyk  345ms
+     ✓ zalogowany bez własnego koszyka dostaje pusty koszyk, nawet gdy cookie gościa wskazuje pełny 194ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  10:42:41
+   Duration  3.56s (transform 222ms, setup 644ms, import 438ms, tests 2.11s, environment 0ms)
+
+exit=0
