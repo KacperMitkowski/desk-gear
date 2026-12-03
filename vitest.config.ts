@@ -9,6 +9,17 @@ export default defineConfig({
   test: {
     globals: true,
     reporters: ["tree"],
+    coverage: {
+      provider: "v8",
+      include: ["{app,features,lib,components}/**/*.{ts,tsx}"],
+      exclude: ["lib/generated/**", "**/*.test.{ts,tsx}", "**/*.d.ts"],
+      // Gate Fazy 1 (ARCHITECTURE.md §16). auth ma actions.ts jako plik, cart katalog actions/.
+      thresholds: {
+        lines: 60,
+        "features/*/services/**": { lines: 80 },
+        "features/*/{actions.ts,actions/**}": { lines: 80 },
+      },
+    },
     projects: [
       {
         extends: true,
