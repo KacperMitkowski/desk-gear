@@ -66,8 +66,9 @@ export default async function ProductsPage({
                 <ProductsSort current={filters.sort} filters={filters} />
               </div>
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                {items.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                {items.map((product, index) => (
+                  // Pierwszy rząd siatki (do 3 kolumn na xl) jest widoczny bez przewijania.
+                  <ProductCard key={product.id} product={product} aboveFold={index < 3} />
                 ))}
               </div>
             </>

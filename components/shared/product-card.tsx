@@ -6,7 +6,14 @@ import { t } from "@/i18n/translate"
 import type { ProductListItem } from "@/features/products/repositories/product.repository"
 import { formatMoney } from "@/lib/money/format"
 
-export function ProductCard({ product }: { product: ProductListItem }) {
+// aboveFold: karta widoczna bez przewijania; jej zdjęcie jest kandydatem na LCP, więc ładujemy je od razu.
+export function ProductCard({
+  product,
+  aboveFold = false,
+}: {
+  product: ProductListItem
+  aboveFold?: boolean
+}) {
   return (
     <Link
       href={`/products/${product.slug}`}
@@ -19,6 +26,8 @@ export function ProductCard({ product }: { product: ProductListItem }) {
             alt={product.primaryImage.alt}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 320px"
+            loading={aboveFold ? "eager" : undefined}
+            fetchPriority={aboveFold ? "high" : undefined}
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
