@@ -23,6 +23,7 @@
     "unavailable": "Niedostępny",
     "onlyAvailable": "Dostępne tylko {stock} szt.",
     "remove": "Usuń",
+    "removed": "Usunięto z koszyka",
     "removeLabel": "Usuń z koszyka: {name}"
   },
   "attributes": {

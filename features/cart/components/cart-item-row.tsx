@@ -1,12 +1,14 @@
 "use client"
 
-import { AlertTriangle } from "lucide-react"
+import { AlertTriangle, Loader2 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
+import { toast } from "sonner"
 
 import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
 import { Button } from "@/components/ui/button"
+import { removeFromCartAction } from "@/features/cart/actions/remove-from-cart.action"
 import { updateCartItemAction } from "@/features/cart/actions/update-cart-item.action"
 import {
   CartItemQuantity,
@@ -26,6 +28,7 @@ export function CartItemRow({ item }: { item: CartItemView }) {
   const attributes = formatVariantAttributes(item.attributes)
   const overStock = item.available && item.quantity > item.stock
   const [pending, setPending] = useState(false)
+  const [removing, setRemoving] = useState(false)
 
   // true po udanej zmianie (bez toastu, bez aktualizacji optymistycznej); false po błędzie z toastem (R15).
   async function changeQuantity(quantity: number) {
@@ -36,6 +39,20 @@ export function CartItemRow({ item }: { item: CartItemView }) {
       showCartActionError(result.error)
       return false
     } finally {
+      setPending(false)
+    }
+  }
+
+  // „Usuń” bez potwierdzenia (R20, D8): w trakcie blokuje wszystkie kontrolki pozycji, po sukcesie toast, po błędzie toast z komunikatem (R15).
+  async function remove() {
+    setPending(true)
+    setRemoving(true)
+    try {
+      const result = await removeFromCartAction({ itemId: item.id })
+      if (result.status === "success") toast.success(t("cart.item.removed"))
+      else showCartActionError(result.error)
+    } finally {
+      setRemoving(false)
       setPending(false)
     }
   }
@@ -107,7 +124,10 @@ export function CartItemRow({ item }: { item: CartItemView }) {
             className="h-11 cursor-pointer px-3 sm:h-8"
             aria-label={t("cart.item.removeLabel", { name: item.productName })}
             disabled={pending}
+            aria-busy={removing}
+            onClick={() => void remove()}
           >
+            {removing ? <Loader2 aria-hidden className="animate-spin" /> : null}
             {t("cart.item.remove")}
           </Button>
         </div>

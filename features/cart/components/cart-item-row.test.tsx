@@ -11,6 +11,10 @@ const updateCartItemAction = vi.hoisted(() =>
   vi.fn<(input: unknown) => Promise<ActionResult<null>>>(),
 )
 vi.mock("@/features/cart/actions/update-cart-item.action", () => ({ updateCartItemAction }))
+const removeFromCartAction = vi.hoisted(() =>
+  vi.fn<(input: unknown) => Promise<ActionResult<null>>>(),
+)
+vi.mock("@/features/cart/actions/remove-from-cart.action", () => ({ removeFromCartAction }))
 
 // next/image i next/link sprowadzamy do prostych elementów DOM (jsdom nie ma routera/optymalizacji obrazów).
 vi.mock("next/image", () => ({
@@ -62,6 +66,7 @@ const ITEM_ID = "6f1c1c1e-2d0e-4c1f-9d57-0d3a4f6c8a11"
 // Sonner sprawdza matchMedia przy montowaniu; jsdom go nie ma.
 beforeEach(() => {
   updateCartItemAction.mockReset()
+  removeFromCartAction.mockReset()
   window.matchMedia ??= ((query: string) => ({
     matches: false,
     media: query,
@@ -310,6 +315,87 @@ describe("CartItemRow", () => {
 
       expect(await screen.findByText("Wartość musi być co najmniej 1")).toBeInTheDocument()
       expect(quantityInput()).toHaveValue(3)
+    })
+  })
+
+  describe("usuwanie", () => {
+    const remove = () => screen.getByRole("button", { name: /Usuń/ })
+
+    it("„Usuń” od razu wywołuje removeFromCartAction bez potwierdzenia i po sukcesie pokazuje toast", async () => {
+      removeFromCartAction.mockResolvedValue({ status: "success", data: null })
+      const user = userEvent.setup()
+      renderRow(makeItem())
+
+      await user.click(remove())
+
+      expect(removeFromCartAction).toHaveBeenCalledTimes(1)
+      expect(removeFromCartAction).toHaveBeenCalledWith({ itemId: ITEM_ID })
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+      expect(await screen.findByText("Usunięto z koszyka")).toBeInTheDocument()
+    })
+
+    it("w trakcie usuwania pokazuje stan ładowania i blokuje „−”, pole, „+” i „Usuń”", async () => {
+      let resolve!: (result: ActionResult<null>) => void
+      removeFromCartAction.mockReturnValue(
+        new Promise<ActionResult<null>>((r) => {
+          resolve = r
+        }),
+      )
+      const user = userEvent.setup()
+      renderRow(makeItem({ quantity: 3 }))
+
+      await user.click(remove())
+
+      expect(remove()).toBeDisabled()
+      expect(remove()).toHaveAttribute("aria-busy", "true")
+      expect(remove().querySelector("svg.animate-spin")).not.toBeNull()
+      expect(decrease()).toBeDisabled()
+      expect(quantityInput()).toBeDisabled()
+      expect(increase()).toBeDisabled()
+
+      resolve({ status: "success", data: null })
+
+      await waitFor(() => expect(remove()).toBeEnabled())
+      expect(remove()).not.toHaveAttribute("aria-busy", "true")
+    })
+
+    it("po błędzie pokazuje toast z przetłumaczonym komunikatem i odblokowuje kontrolki", async () => {
+      removeFromCartAction.mockResolvedValue({
+        status: "error",
+        error: { type: "server", message: "errors.unexpected", traceId: "abc-123" },
+      })
+      const user = userEvent.setup()
+      renderRow(makeItem({ quantity: 3 }))
+
+      await user.click(remove())
+
+      expect(await screen.findByText("Coś poszło nie tak. Spróbuj ponownie.")).toBeInTheDocument()
+      expect(screen.queryByText("Usunięto z koszyka")).not.toBeInTheDocument()
+      expect(remove()).toBeEnabled()
+      expect(increase()).toBeEnabled()
+      expect(quantityInput()).toBeEnabled()
+    })
+
+    it("„Usuń” działa także przy pozycji niedostępnej", async () => {
+      removeFromCartAction.mockResolvedValue({ status: "success", data: null })
+      const user = userEvent.setup()
+      renderRow(makeItem({ available: false, stock: 0 }))
+
+      expect(remove()).toBeEnabled()
+      await user.click(remove())
+
+      expect(removeFromCartAction).toHaveBeenCalledWith({ itemId: ITEM_ID })
+    })
+
+    it("w trakcie zmiany ilości „Usuń” jest zablokowany i nie wywołuje akcji", async () => {
+      deferredAction()
+      const user = userEvent.setup()
+      renderRow(makeItem({ quantity: 3 }))
+
+      await user.click(increase())
+      await user.click(remove())
+
+      expect(removeFromCartAction).not.toHaveBeenCalled()
     })
   })
 })

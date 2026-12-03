@@ -106,7 +106,7 @@
       "open": null,
       "after": [1, 4, 6],
       "extra": [],
-      "sha": null,
+      "sha": "367f9cec22273eb7849a3b233ba71c75224b4784",
       "fix": "fix/T7-check.md",
       "previous": null,
       "report": "review/T7-3.md",
@@ -114,18 +114,18 @@
       "notes": []
     },
     "8": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [5, 6, 7],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T8-2.md",
       "why": "",
       "notes": []
     }

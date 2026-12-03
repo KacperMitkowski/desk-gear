@@ -1,0 +1,236 @@
+diff --git a/features/cart/components/cart-item-row.test.tsx b/features/cart/components/cart-item-row.test.tsx
+index 676b892..9a99fa7 100644
+--- a/features/cart/components/cart-item-row.test.tsx
++++ b/features/cart/components/cart-item-row.test.tsx
+@@ -11,6 +11,10 @@ const updateCartItemAction = vi.hoisted(() =>
+   vi.fn<(input: unknown) => Promise<ActionResult<null>>>(),
+ )
+ vi.mock("@/features/cart/actions/update-cart-item.action", () => ({ updateCartItemAction }))
++const removeFromCartAction = vi.hoisted(() =>
++  vi.fn<(input: unknown) => Promise<ActionResult<null>>>(),
++)
++vi.mock("@/features/cart/actions/remove-from-cart.action", () => ({ removeFromCartAction }))
+ 
+ // next/image i next/link sprowadzamy do prostych elementów DOM (jsdom nie ma routera/optymalizacji obrazów).
+ vi.mock("next/image", () => ({
+@@ -62,6 +66,7 @@ const ITEM_ID = "6f1c1c1e-2d0e-4c1f-9d57-0d3a4f6c8a11"
+ // Sonner sprawdza matchMedia przy montowaniu; jsdom go nie ma.
+ beforeEach(() => {
+   updateCartItemAction.mockReset()
++  removeFromCartAction.mockReset()
+   window.matchMedia ??= ((query: string) => ({
+     matches: false,
+     media: query,
+@@ -312,4 +317,85 @@ describe("CartItemRow", () => {
+       expect(quantityInput()).toHaveValue(3)
+     })
+   })
++
++  describe("usuwanie", () => {
++    const remove = () => screen.getByRole("button", { name: /Usuń/ })
++
++    it("„Usuń” od razu wywołuje removeFromCartAction bez potwierdzenia i po sukcesie pokazuje toast", async () => {
++      removeFromCartAction.mockResolvedValue({ status: "success", data: null })
++      const user = userEvent.setup()
++      renderRow(makeItem())
++
++      await user.click(remove())
++
++      expect(removeFromCartAction).toHaveBeenCalledTimes(1)
++      expect(removeFromCartAction).toHaveBeenCalledWith({ itemId: ITEM_ID })
++      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
++      expect(await screen.findByText("Usunięto z koszyka")).toBeInTheDocument()
++    })
++
++    it("w trakcie usuwania pokazuje stan ładowania i blokuje „−”, pole, „+” i „Usuń”", async () => {
++      let resolve!: (result: ActionResult<null>) => void
++      removeFromCartAction.mockReturnValue(
++        new Promise<ActionResult<null>>((r) => {
++          resolve = r
++        }),
++      )
++      const user = userEvent.setup()
++      renderRow(makeItem({ quantity: 3 }))
++
++      await user.click(remove())
++
++      expect(remove()).toBeDisabled()
++      expect(remove()).toHaveAttribute("aria-busy", "true")
++      expect(remove().querySelector("svg.animate-spin")).not.toBeNull()
++      expect(decrease()).toBeDisabled()
++      expect(quantityInput()).toBeDisabled()
++      expect(increase()).toBeDisabled()
++
++      resolve({ status: "success", data: null })
++
++      await waitFor(() => expect(remove()).toBeEnabled())
++      expect(remove()).not.toHaveAttribute("aria-busy", "true")
++    })
++
++    it("po błędzie pokazuje toast z przetłumaczonym komunikatem i odblokowuje kontrolki", async () => {
++      removeFromCartAction.mockResolvedValue({
++        status: "error",
++        error: { type: "server", message: "errors.unexpected", traceId: "abc-123" },
++      })
++      const user = userEvent.setup()
++      renderRow(makeItem({ quantity: 3 }))
++
++      await user.click(remove())
++
++      expect(await screen.findByText("Coś poszło nie tak. Spróbuj ponownie.")).toBeInTheDocument()
++      expect(screen.queryByText("Usunięto z koszyka")).not.toBeInTheDocument()
++      expect(remove()).toBeEnabled()
++      expect(increase()).toBeEnabled()
++      expect(quantityInput()).toBeEnabled()
++    })
++
++    it("„Usuń” działa także przy pozycji niedostępnej", async () => {
++      removeFromCartAction.mockResolvedValue({ status: "success", data: null })
++      const user = userEvent.setup()
++      renderRow(makeItem({ available: false, stock: 0 }))
++
++      expect(remove()).toBeEnabled()
++      await user.click(remove())
++
++      expect(removeFromCartAction).toHaveBeenCalledWith({ itemId: ITEM_ID })
++    })
++
++    it("w trakcie zmiany ilości „Usuń” jest zablokowany i nie wywołuje akcji", async () => {
++      deferredAction()
++      const user = userEvent.setup()
++      renderRow(makeItem({ quantity: 3 }))
++
++      await user.click(increase())
++      await user.click(remove())
++
++      expect(removeFromCartAction).not.toHaveBeenCalled()
++    })
++  })
+ })
+diff --git a/features/cart/components/cart-item-row.tsx b/features/cart/components/cart-item-row.tsx
+index 7736c85..ea408ef 100644
+--- a/features/cart/components/cart-item-row.tsx
++++ b/features/cart/components/cart-item-row.tsx
+@@ -1,12 +1,14 @@
+ "use client"
+ 
+-import { AlertTriangle } from "lucide-react"
++import { AlertTriangle, Loader2 } from "lucide-react"
+ import Image from "next/image"
+ import Link from "next/link"
+ import { useState } from "react"
++import { toast } from "sonner"
+ 
+ import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
+ import { Button } from "@/components/ui/button"
++import { removeFromCartAction } from "@/features/cart/actions/remove-from-cart.action"
+ import { updateCartItemAction } from "@/features/cart/actions/update-cart-item.action"
+ import {
+   CartItemQuantity,
+@@ -26,6 +28,7 @@ export function CartItemRow({ item }: { item: CartItemView }) {
+   const attributes = formatVariantAttributes(item.attributes)
+   const overStock = item.available && item.quantity > item.stock
+   const [pending, setPending] = useState(false)
++  const [removing, setRemoving] = useState(false)
+ 
+   // true po udanej zmianie (bez toastu, bez aktualizacji optymistycznej); false po błędzie z toastem (R15).
+   async function changeQuantity(quantity: number) {
+@@ -40,6 +43,20 @@ export function CartItemRow({ item }: { item: CartItemView }) {
+     }
+   }
+ 
++  // „Usuń” bez potwierdzenia (R20, D8): w trakcie blokuje wszystkie kontrolki pozycji, po sukcesie toast, po błędzie toast z komunikatem (R15).
++  async function remove() {
++    setPending(true)
++    setRemoving(true)
++    try {
++      const result = await removeFromCartAction({ itemId: item.id })
++      if (result.status === "success") toast.success(t("cart.item.removed"))
++      else showCartActionError(result.error)
++    } finally {
++      setRemoving(false)
++      setPending(false)
++    }
++  }
++
+   return (
+     <li className="flex gap-4 py-6 sm:gap-6">
+       <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted sm:size-24">
+@@ -107,7 +124,10 @@ export function CartItemRow({ item }: { item: CartItemView }) {
+             className="h-11 cursor-pointer px-3 sm:h-8"
+             aria-label={t("cart.item.removeLabel", { name: item.productName })}
+             disabled={pending}
++            aria-busy={removing}
++            onClick={() => void remove()}
+           >
++            {removing ? <Loader2 aria-hidden className="animate-spin" /> : null}
+             {t("cart.item.remove")}
+           </Button>
+         </div>
+diff --git a/i18n/pl/cart/cart.json b/i18n/pl/cart/cart.json
+index c778593..02ac907 100644
+--- a/i18n/pl/cart/cart.json
++++ b/i18n/pl/cart/cart.json
+@@ -23,6 +23,7 @@
+     "unavailable": "Niedostępny",
+     "onlyAvailable": "Dostępne tylko {stock} szt.",
+     "remove": "Usuń",
++    "removed": "Usunięto z koszyka",
+     "removeLabel": "Usuń z koszyka: {name}"
+   },
+   "attributes": {
+diff --git a/tests/e2e/cart.spec.ts b/tests/e2e/cart.spec.ts
+new file mode 100644
+index 0000000..27553c4
+--- /dev/null
++++ b/tests/e2e/cart.spec.ts
+@@ -0,0 +1,49 @@
++import { expect, test, type Page } from "@playwright/test"
++
++// Prereq: `npm run db:seed`. Seed bez zmian (D13): produkt do testu szukamy na liście /products.
++// Gość przechodzi PDP -> „Dodaj do koszyka” -> /cart: zmiana ilości i usunięcie pozycji (R31).
++
++// Otwiera po kolei karty z /products, aż trafi na PDP z aktywnym „Dodaj do koszyka” i polem ilości o max >= 2.
++async function openAddableProduct(page: Page): Promise<string> {
++  await page.goto("/products")
++  const hrefs = await page
++    .locator('a[href^="/products/"]')
++    .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""))
++
++  for (const href of new Set(hrefs)) {
++    await page.goto(href)
++    const addButton = page.getByRole("button", { name: "Dodaj do koszyka" })
++    const quantity = page.getByLabel("Ilość", { exact: true })
++    if ((await addButton.count()) === 0 || (await quantity.count()) === 0) continue
++    if (!(await addButton.isEnabled())) continue
++    const max = Number(await quantity.getAttribute("max"))
++    if (max >= 2) {
++      return (await page.getByRole("heading", { level: 1 }).innerText()).trim()
++    }
++  }
++  throw new Error("Seed nie zawiera produktu z aktywnym „Dodaj do koszyka” i stanem >= 2")
++}
++
++test("gość: PDP -> dodaj do koszyka -> /cart: zmiana ilości i usunięcie pozycji", async ({
++  page,
++}) => {
++  const name = await openAddableProduct(page)
++
++  await page.getByRole("button", { name: "Dodaj do koszyka" }).click()
++  await expect(page.getByText("Dodano do koszyka")).toBeVisible()
++
++  await page.goto("/cart")
++  const quantity = page.getByRole("spinbutton", { name: `Ilość: ${name}` })
++  await expect(page.getByRole("link", { name, exact: true })).toBeVisible()
++  await expect(quantity).toHaveValue("1")
++
++  await page.getByRole("button", { name: `Zwiększ ilość: ${name}` }).click()
++  await expect(quantity).toHaveValue("2")
++
++  await page.getByRole("button", { name: `Zmniejsz ilość: ${name}` }).click()
++  await expect(quantity).toHaveValue("1")
++
++  await page.getByRole("button", { name: `Usuń z koszyka: ${name}` }).click()
++  await expect(page.getByText("Usunięto z koszyka")).toBeVisible()
++  await expect(page.getByText("Twój koszyk jest pusty")).toBeVisible()
++})

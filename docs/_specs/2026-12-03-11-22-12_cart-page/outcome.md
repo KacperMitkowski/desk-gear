@@ -10,8 +10,8 @@ Issue: #29
 - T4 - Dodaj updateCartItemAction ustawiającą ilość pozycji: done 93f2e94
 - T5 - Dodaj removeFromCartAction usuwającą pozycję: done 147abb3
 - T6 - Pokaż koszyk na stronie /cart: done 928b4b9
-- T7 - Zmieniaj ilość pozycji na /cart przyciskami i polem: done
-- T8 - Usuwaj pozycje z /cart i sprawdź flow PDP do koszyka e2e: todo
+- T7 - Zmieniaj ilość pozycji na /cart przyciskami i polem: done 367f9ce
+- T8 - Usuwaj pozycje z /cart i sprawdź flow PDP do koszyka e2e: done
 
 ## Phases
 

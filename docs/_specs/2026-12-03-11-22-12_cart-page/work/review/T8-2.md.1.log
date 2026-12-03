@@ -1,0 +1,41 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/cart/components/cart-item-row.test.tsx (22 tests) 1813ms
+   ✓ CartItemRow (22)
+     ✓ pokazuje miniaturę, nazwę jako link do PDP, atrybuty, cenę, ilość, wartość pozycji i przycisk Usuń 228ms
+     ✓ bez zdjęcia produktu pokazuje placeholder zdjęcia 19ms
+     ✓ pozycja niedostępna ma oznaczenie Niedostępny i wyszarzoną wartość pozycji 14ms
+     ✓ pozycja z ilością ponad stan (stan > 0) pokazuje, ile sztuk jest dostępnych 11ms
+     ✓ zmiana ilości (13)
+       ✓ „−” i „+” od razu wywołują akcję z ilością o 1 mniejszą/większą 117ms
+       ✓ wartość wpisana w pole jest wysyłana na blur 162ms
+       ✓ wartość wpisana w pole jest wysyłana na Enter 95ms
+       ✓ przy ilości 1 blokuje „−” 29ms
+       ✓ przy ilości równej stanowi blokuje „+” 24ms
+       ✓ przy ilości ponad stan blokuje „+”, a „−” i wpisanie wartości do stanu działają 154ms
+       ✓ pozycja niedostępna ma zablokowane „−”, pole i „+”, a „Usuń” działa 20ms
+       ✓ puste pole po blur wraca do poprzedniej ilości bez wywołania akcji 76ms
+       ✓ puste pole po Enter wraca do poprzedniej ilości bez wywołania akcji 64ms
+       ✓ w trakcie akcji blokuje „−”, pole, „+” i „Usuń”, a po sukcesie nie pokazuje toastu 108ms
+       ✓ po błędzie business z parametrami przywraca poprzednią ilość i pokazuje toast z komunikatem 128ms
+       ✓ po błędzie server przywraca poprzednią ilość i pokazuje toast z komunikatem 109ms
+       ✓ po błędzie walidacji z serwera pokazuje toast z komunikatem pola ilości 46ms
+     ✓ usuwanie (5)
+       ✓ „Usuń” od razu wywołuje removeFromCartAction bez potwierdzenia i po sukcesie pokazuje toast 77ms
+       ✓ w trakcie usuwania pokazuje stan ładowania i blokuje „−”, pole, „+” i „Usuń” 96ms
+       ✓ po błędzie pokazuje toast z przetłumaczonym komunikatem i odblokowuje kontrolki 65ms
+       ✓ „Usuń” działa także przy pozycji niedostępnej 53ms
+       ✓ w trakcie zmiany ilości „Usuń” jest zablokowany i nie wywołuje akcji 114ms
+
+ Test Files  1 passed (1)
+      Tests  22 passed (22)
+   Start at  11:52:12
+   Duration  6.04s (transform 343ms, setup 679ms, import 1.14s, tests 1.81s, environment 2.15s)
+
+
+Running 1 test using 1 worker
+
+[1A[2K[1/1] [chromium] › tests\e2e\cart.spec.ts:27:5 › gość: PDP -> dodaj do koszyka -> /cart: zmiana ilości i usunięcie pozycji
+[1A[2K  1 passed (5.5s)
+exit=0
