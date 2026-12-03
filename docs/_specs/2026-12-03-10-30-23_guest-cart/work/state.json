@@ -85,16 +85,16 @@
     }
   },
   "close": {
-    "step": "test-fix",
+    "step": "writers",
     "open": [],
-    "seq": 3,
+    "seq": 5,
     "round": 1,
     "overruns": {
       "memory": 0,
       "rules": 0
     },
     "ext": 0,
-    "tests": "FAIL",
+    "tests": "PASS",
     "partial": false,
     "found": [],
     "left": [],
