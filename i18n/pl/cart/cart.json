@@ -5,5 +5,45 @@
     "submitting": "Dodawanie…",
     "success": "Dodano do koszyka",
     "goToCart": "Przejdź do koszyka"
+  },
+  "page": {
+    "title": "Koszyk",
+    "retry": "Spróbuj ponownie",
+    "empty": {
+      "title": "Twój koszyk jest pusty",
+      "browseProducts": "Przeglądaj produkty"
+    },
+    "total": "Razem: {total}"
+  },
+  "item": {
+    "unitPriceValue": "{price} / szt.",
+    "quantityValue": "{quantity} szt.",
+    "unavailable": "Niedostępny",
+    "onlyAvailable": "Dostępne tylko {stock} szt.",
+    "remove": "Usuń",
+    "removeLabel": "Usuń z koszyka: {name}"
+  },
+  "attributes": {
+    "yes": "Tak",
+    "no": "Nie",
+    "labels": {
+      "layout": "Układ",
+      "switch": "Przełącznik",
+      "color": "Kolor",
+      "connectivity": "Łączność",
+      "dpi": "DPI",
+      "driverSize": "Przetwornik",
+      "pattern": "Charakterystyka",
+      "diagonal": "Przekątna",
+      "refreshRate": "Odświeżanie",
+      "panel": "Matryca",
+      "capacity": "Pojemność",
+      "interface": "Interfejs",
+      "length": "Długość",
+      "standard": "Standard",
+      "armrests": "Podłokietniki",
+      "type": "Typ",
+      "size": "Rozmiar"
+    }
   }
 }

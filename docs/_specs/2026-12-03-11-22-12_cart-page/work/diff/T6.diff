@@ -1,0 +1,389 @@
+diff --git a/app/cart/error.tsx b/app/cart/error.tsx
+new file mode 100644
+index 0000000..63ff772
+--- /dev/null
++++ b/app/cart/error.tsx
+@@ -0,0 +1,16 @@
++"use client"
++
++import { Button } from "@/components/ui/button"
++import { t } from "@/i18n/translate"
++
++// Nieoczekiwany błąd /cart (R26): komunikat ze wspólnych błędów i ponowienie renderowania, jak na liście produktów.
++export default function CartError({ reset }: { error: Error; reset: () => void }) {
++  return (
++    <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center">
++      <h2 className="text-lg font-semibold">{t("errors.unexpected")}</h2>
++      <Button onClick={reset} variant="outline">
++        {t("cart.page.retry")}
++      </Button>
++    </div>
++  )
++}
+diff --git a/app/cart/page.tsx b/app/cart/page.tsx
+new file mode 100644
+index 0000000..4836066
+--- /dev/null
++++ b/app/cart/page.tsx
+@@ -0,0 +1,46 @@
++import type { Metadata } from "next"
++import Link from "next/link"
++
++import { Button } from "@/components/ui/button"
++import { getCartContext } from "@/features/cart/context"
++import { CartItemRow } from "@/features/cart/components/cart-item-row"
++import { getCart } from "@/features/cart/services/cart.service"
++import { t } from "@/i18n/translate"
++import { formatMoney } from "@/lib/money/format"
++import { ROUTES } from "@/lib/routes"
++
++export const metadata: Metadata = {
++  title: `${t("cart.page.title")} | DeskGear`,
++}
++
++// Koszyk czytany po stronie serwera wprost z serwisu, bez Server Action (R1); dostępny dla gościa i zalogowanego.
++// Bez przycisku „Do kasy” (R7, D3) i bez widoku ładowania (R26, D12).
++export default async function CartPage() {
++  const cart = await getCart(await getCartContext())
++
++  return (
++    <div className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 md:py-12">
++      <h1 className="text-2xl font-bold leading-8 tracking-tight">{t("cart.page.title")}</h1>
++
++      {cart.items.length === 0 ? (
++        <div className="flex flex-col items-center gap-6 py-16 text-center">
++          <p className="text-lg font-semibold">{t("cart.page.empty.title")}</p>
++          <Button asChild size="lg" className="h-11 px-8">
++            <Link href={ROUTES.PRODUCTS}>{t("cart.page.empty.browseProducts")}</Link>
++          </Button>
++        </div>
++      ) : (
++        <>
++          <ul className="mt-6 divide-y border-y">
++            {cart.items.map((item) => (
++              <CartItemRow key={item.id} item={item} />
++            ))}
++          </ul>
++          <p className="mt-6 text-right text-xl font-semibold leading-7">
++            {t("cart.page.total", { total: formatMoney(cart.total) })}
++          </p>
++        </>
++      )}
++    </div>
++  )
++}
+diff --git a/features/cart/components/cart-item-row.test.tsx b/features/cart/components/cart-item-row.test.tsx
+new file mode 100644
+index 0000000..38e64e5
+--- /dev/null
++++ b/features/cart/components/cart-item-row.test.tsx
+@@ -0,0 +1,95 @@
++import { render, screen } from "@testing-library/react"
++import { describe, expect, it, vi } from "vitest"
++
++// next/image i next/link sprowadzamy do prostych elementów DOM (jsdom nie ma routera/optymalizacji obrazów).
++vi.mock("next/image", () => ({
++  default: (props: Record<string, unknown>) => {
++    const imgProps = { ...props }
++    delete imgProps.fill
++    // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
++    return <img {...imgProps} />
++  },
++}))
++vi.mock("next/link", () => ({
++  default: ({ href, children, ...rest }: { href: unknown; children: React.ReactNode }) => (
++    <a href={typeof href === "string" ? href : "#"} {...rest}>
++      {children}
++    </a>
++  ),
++}))
++
++import type { CartItemView } from "@/features/cart/types"
++import { toMoney } from "@/lib/money/types"
++
++import { CartItemRow } from "./cart-item-row"
++
++// Intl dla pl-PL używa U+00A0 w kwotach; normalizujemy do zwykłej spacji.
++const money = (text: string) => (content: string) => content.replace(/\s/g, " ") === text
++
++function makeItem(overrides: Partial<CartItemView> = {}): CartItemView {
++  return {
++    id: "item-1",
++    variantId: "variant-1",
++    sku: "KB-001",
++    productName: "Klawiatura Alfa",
++    productSlug: "klawiatura-alfa",
++    image: { path: "/products/alfa.jpg", alt: "Klawiatura Alfa z góry" },
++    attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "czarny" },
++    quantity: 2,
++    unitPrice: toMoney("249.00"),
++    stock: 10,
++    productActive: true,
++    available: true,
++    lineTotal: toMoney("498.00"),
++    ...overrides,
++  }
++}
++
++function renderRow(item: CartItemView) {
++  return render(
++    <ul>
++      <CartItemRow item={item} />
++    </ul>,
++  )
++}
++
++describe("CartItemRow", () => {
++  it("pokazuje miniaturę, nazwę jako link do PDP, atrybuty, cenę, ilość, wartość pozycji i przycisk Usuń", () => {
++    renderRow(makeItem())
++
++    expect(screen.getByRole("img")).toHaveAttribute("src", "/products/alfa.jpg")
++    expect(screen.getByRole("img")).toHaveAttribute("alt", "Klawiatura Alfa z góry")
++    expect(screen.getByRole("link", { name: "Klawiatura Alfa" })).toHaveAttribute(
++      "href",
++      "/products/klawiatura-alfa",
++    )
++    expect(screen.getByText("Układ: TKL · Przełącznik: Brown · Kolor: czarny")).toBeInTheDocument()
++    expect(screen.getByText(money("249,00 zł / szt."))).toBeInTheDocument()
++    expect(screen.getByText("2 szt.")).toBeInTheDocument()
++    expect(screen.getByText(money("498,00 zł"))).toBeInTheDocument()
++    expect(screen.getByRole("button", { name: /Usuń/ })).toBeEnabled()
++    expect(screen.queryByText("Niedostępny")).not.toBeInTheDocument()
++    expect(screen.queryByText(/Dostępne tylko/)).not.toBeInTheDocument()
++  })
++
++  it("bez zdjęcia produktu pokazuje placeholder zdjęcia", () => {
++    renderRow(makeItem({ image: null }))
++
++    expect(screen.getByRole("img", { name: "Brak zdjęcia" })).toBeInTheDocument()
++  })
++
++  it("pozycja niedostępna ma oznaczenie Niedostępny i wyszarzoną wartość pozycji", () => {
++    renderRow(makeItem({ available: false, stock: 0 }))
++
++    expect(screen.getByText("Niedostępny")).toBeInTheDocument()
++    expect(screen.getByText(money("498,00 zł"))).toHaveClass("text-muted-foreground")
++    expect(screen.queryByText(/Dostępne tylko/)).not.toBeInTheDocument()
++  })
++
++  it("pozycja z ilością ponad stan (stan > 0) pokazuje, ile sztuk jest dostępnych", () => {
++    renderRow(makeItem({ quantity: 5, stock: 3, lineTotal: toMoney("1245.00") }))
++
++    expect(screen.getByText("Dostępne tylko 3 szt.")).toBeInTheDocument()
++    expect(screen.queryByText("Niedostępny")).not.toBeInTheDocument()
++  })
++})
+diff --git a/features/cart/components/cart-item-row.tsx b/features/cart/components/cart-item-row.tsx
+new file mode 100644
+index 0000000..ad81c89
+--- /dev/null
++++ b/features/cart/components/cart-item-row.tsx
+@@ -0,0 +1,86 @@
++import { AlertTriangle } from "lucide-react"
++import Image from "next/image"
++import Link from "next/link"
++
++import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
++import { Button } from "@/components/ui/button"
++import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
++import type { CartItemView } from "@/features/cart/types"
++import { t } from "@/i18n/translate"
++import { formatMoney } from "@/lib/money/format"
++import { ROUTES } from "@/lib/routes"
++import { cn } from "@/lib/utils"
++
++// Pozycja koszyka na /cart (R3): miniatura, nazwa z atrybutami, cena, ilość, wartość pozycji i „Usuń”.
++// Ilość ponad stan (stan > 0) ostrzega (R12); pozycja niedostępna ma oznaczenie i wyszarzoną wartość (R5, R11).
++export function CartItemRow({ item }: { item: CartItemView }) {
++  const attributes = formatVariantAttributes(item.attributes)
++  const overStock = item.available && item.quantity > item.stock
++
++  return (
++    <li className="flex gap-4 py-6 sm:gap-6">
++      <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted sm:size-24">
++        {item.image ? (
++          <Image
++            src={item.image.path}
++            alt={item.image.alt}
++            fill
++            sizes="96px"
++            className="object-cover"
++          />
++        ) : (
++          <ProductImagePlaceholder />
++        )}
++      </div>
++
++      <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:justify-between sm:gap-6">
++        <div className="flex min-w-0 flex-col gap-1">
++          <Link
++            href={`${ROUTES.PRODUCTS}/${item.productSlug}`}
++            className="text-base font-medium leading-6 text-foreground underline-offset-4 hover:underline focus-visible:underline"
++          >
++            {item.productName}
++          </Link>
++          {attributes && <p className="text-sm leading-5 text-muted-foreground">{attributes}</p>}
++          <p className="text-sm leading-5 text-muted-foreground">
++            {t("cart.item.unitPriceValue", { price: formatMoney(item.unitPrice) })}
++          </p>
++          {!item.available && (
++            <p className="flex items-center gap-1 text-sm font-medium leading-5 text-destructive">
++              <AlertTriangle aria-hidden className="size-4" />
++              {t("cart.item.unavailable")}
++            </p>
++          )}
++          {overStock && (
++            <p className="flex items-center gap-1 text-sm font-medium leading-5 text-destructive">
++              <AlertTriangle aria-hidden className="size-4" />
++              {t("cart.item.onlyAvailable", { stock: item.stock })}
++            </p>
++          )}
++        </div>
++
++        <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:justify-between">
++          <p className="text-sm leading-5 text-muted-foreground">
++            {t("cart.item.quantityValue", { quantity: item.quantity })}
++          </p>
++          <p
++            className={cn(
++              "text-base font-semibold leading-6",
++              item.available ? "text-foreground" : "text-muted-foreground",
++            )}
++          >
++            {formatMoney(item.lineTotal)}
++          </p>
++          <Button
++            type="button"
++            variant="ghost"
++            className="h-11 cursor-pointer px-3 sm:h-8"
++            aria-label={t("cart.item.removeLabel", { name: item.productName })}
++          >
++            {t("cart.item.remove")}
++          </Button>
++        </div>
++      </div>
++    </li>
++  )
++}
+diff --git a/features/cart/format-variant-attributes.test.ts b/features/cart/format-variant-attributes.test.ts
+new file mode 100644
+index 0000000..b002094
+--- /dev/null
++++ b/features/cart/format-variant-attributes.test.ts
+@@ -0,0 +1,37 @@
++import { describe, expect, it } from "vitest"
++
++import { formatVariantAttributes } from "./format-variant-attributes"
++
++describe("formatVariantAttributes", () => {
++  it("formatuje atrybuty jako 'Etykieta: wartość' rozdzielone ' · ' z polskimi etykietami", () => {
++    expect(
++      formatVariantAttributes({
++        categoryType: "keyboard",
++        layout: "TKL",
++        switch: "Brown",
++        color: "czarny",
++      }),
++    ).toBe("Układ: TKL · Przełącznik: Brown · Kolor: czarny")
++  })
++
++  it("pomija klucze nieobecne w wariancie (monitor nie ma koloru)", () => {
++    const text = formatVariantAttributes({
++      categoryType: "monitor",
++      diagonal: "27",
++      refreshRate: "144Hz",
++      panel: "IPS",
++    })
++
++    expect(text).toBe("Przekątna: 27 · Odświeżanie: 144Hz · Matryca: IPS")
++    expect(text).not.toContain("Kolor")
++  })
++
++  it("pokazuje wartości logiczne jako Tak/Nie", () => {
++    expect(
++      formatVariantAttributes({ categoryType: "chair", color: "czarny", armrests: true }),
++    ).toBe("Kolor: czarny · Podłokietniki: Tak")
++    expect(formatVariantAttributes({ categoryType: "chair", armrests: false })).toBe(
++      "Podłokietniki: Nie",
++    )
++  })
++})
+diff --git a/features/cart/format-variant-attributes.ts b/features/cart/format-variant-attributes.ts
+new file mode 100644
+index 0000000..d841056
+--- /dev/null
++++ b/features/cart/format-variant-attributes.ts
+@@ -0,0 +1,23 @@
++import { t } from "@/i18n/translate"
++
++const SEPARATOR = " · "
++
++function formatValue(value: unknown): string {
++  if (typeof value === "boolean") return t(value ? "cart.attributes.yes" : "cart.attributes.no")
++  return String(value)
++}
++
++// Atrybuty wariantu pod nazwą pozycji (R4, D1): "Etykieta: wartość" rozdzielone " · ".
++// Dyskryminator `categoryType` nie jest atrybutem; klucze nieobecne w wariancie nie pojawiają się w tekście.
++// Klucz bez etykiety w tłumaczeniach pokazuje się pod własną nazwą.
++export function formatVariantAttributes(attributes: Readonly<Record<string, unknown>>): string {
++  return Object.entries(attributes)
++    .filter(([key, value]) => key !== "categoryType" && value !== undefined && value !== null)
++    .map(([key, value]) => {
++      const labelKey = `cart.attributes.labels.${key}`
++      const translated = t(labelKey)
++      const label = translated === labelKey ? key : translated
++      return `${label}: ${formatValue(value)}`
++    })
++    .join(SEPARATOR)
++}
+diff --git a/i18n/pl/cart/cart.json b/i18n/pl/cart/cart.json
+index bc839c1..94f56a2 100644
+--- a/i18n/pl/cart/cart.json
++++ b/i18n/pl/cart/cart.json
+@@ -5,5 +5,45 @@
+     "submitting": "Dodawanie…",
+     "success": "Dodano do koszyka",
+     "goToCart": "Przejdź do koszyka"
++  },
++  "page": {
++    "title": "Koszyk",
++    "retry": "Spróbuj ponownie",
++    "empty": {
++      "title": "Twój koszyk jest pusty",
++      "browseProducts": "Przeglądaj produkty"
++    },
++    "total": "Razem: {total}"
++  },
++  "item": {
++    "unitPriceValue": "{price} / szt.",
++    "quantityValue": "{quantity} szt.",
++    "unavailable": "Niedostępny",
++    "onlyAvailable": "Dostępne tylko {stock} szt.",
++    "remove": "Usuń",
++    "removeLabel": "Usuń z koszyka: {name}"
++  },
++  "attributes": {
++    "yes": "Tak",
++    "no": "Nie",
++    "labels": {
++      "layout": "Układ",
++      "switch": "Przełącznik",
++      "color": "Kolor",
++      "connectivity": "Łączność",
++      "dpi": "DPI",
++      "driverSize": "Przetwornik",
++      "pattern": "Charakterystyka",
++      "diagonal": "Przekątna",
++      "refreshRate": "Odświeżanie",
++      "panel": "Matryca",
++      "capacity": "Pojemność",
++      "interface": "Interfejs",
++      "length": "Długość",
++      "standard": "Standard",
++      "armrests": "Podłokietniki",
++      "type": "Typ",
++      "size": "Rozmiar"
++    }
+   }
+ }

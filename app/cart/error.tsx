@@ -1,0 +1,16 @@
+"use client"
+
+import { Button } from "@/components/ui/button"
+import { t } from "@/i18n/translate"
+
+// Nieoczekiwany błąd /cart (R26): komunikat ze wspólnych błędów i ponowienie renderowania, jak na liście produktów.
+export default function CartError({ reset }: { error: Error; reset: () => void }) {
+  return (
+    <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center">
+      <h2 className="text-lg font-semibold">{t("errors.unexpected")}</h2>
+      <Button onClick={reset} variant="outline">
+        {t("cart.page.retry")}
+      </Button>
+    </div>
+  )
+}
