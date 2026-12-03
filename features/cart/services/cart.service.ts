@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db/prisma"
+import { Prisma } from "@/lib/generated/prisma"
+import { toMoney } from "@/lib/money/types"
 import { AppErrors } from "@/lib/errors/app-error"
 import { GUEST_CART_TTL_MS } from "@/lib/cart/guest-cookie"
 
@@ -19,14 +21,21 @@ function isAvailable(item: CartItemRow): boolean {
 }
 
 // Odczyt koszyka dla komponentów serwerowych (R7): niczego nie zapisuje, brak koszyka to pusty koszyk (R5).
-// itemCount = suma sztuk dostępnych pozycji (R8, D4).
+// itemCount = suma sztuk dostępnych pozycji (R8, D4). Kwoty liczone na Decimal; suma obejmuje tylko
+// pozycje dostępne, każdą pełną ilością z koszyka, także ponad stan (R6, D2).
 export async function getCart(ctx: CartContext): Promise<Cart> {
   const cart = await findCart(ctx)
-  if (!cart) return { id: null, items: [], itemCount: 0 }
+  if (!cart) return { id: null, items: [], itemCount: 0, total: toMoney("0") }
 
-  const items = cart.items.map((item) => ({ ...item, available: isAvailable(item) }))
+  let total = new Prisma.Decimal(0)
+  const items = cart.items.map((item) => {
+    const available = isAvailable(item)
+    const lineTotal = new Prisma.Decimal(item.unitPrice).times(item.quantity)
+    if (available) total = total.plus(lineTotal)
+    return { ...item, available, lineTotal: toMoney(lineTotal) }
+  })
   const itemCount = items.reduce((sum, item) => sum + (item.available ? item.quantity : 0), 0)
-  return { id: cart.id, items, itemCount }
+  return { id: cart.id, items, itemCount, total: toMoney(total) }
 }
 
 // Dodanie wariantu do koszyka w jednej transakcji (D14): każdy błąd wycofuje całość, więc koszyk

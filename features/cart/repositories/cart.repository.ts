@@ -1,3 +1,4 @@
+import { variantAttributesSchema } from "@/features/products/schemas"
 import { prisma } from "@/lib/db/prisma"
 import type { Prisma } from "@/lib/generated/prisma"
 import { toMoney } from "@/lib/money/types"
@@ -30,7 +31,20 @@ export async function findCart(ctx: CartContext): Promise<CartRow | null> {
               sku: true,
               priceGross: true,
               stockQuantity: true,
-              product: { select: { name: true, isActive: true } },
+              attributes: true,
+              product: {
+                select: {
+                  name: true,
+                  slug: true,
+                  isActive: true,
+                  images: {
+                    where: { isPrimary: true },
+                    orderBy: [{ position: "asc" }, { id: "asc" }],
+                    take: 1,
+                    select: { path: true, alt: true },
+                  },
+                },
+              },
             },
           },
         },
@@ -46,6 +60,9 @@ export async function findCart(ctx: CartContext): Promise<CartRow | null> {
       variantId: item.variantId,
       sku: item.variant.sku,
       productName: item.variant.product.name,
+      productSlug: item.variant.product.slug,
+      image: item.variant.product.images[0] ?? null,
+      attributes: variantAttributesSchema.parse(item.variant.attributes),
       quantity: item.quantity,
       unitPrice: toMoney(item.variant.priceGross),
       stock: item.variant.stockQuantity,

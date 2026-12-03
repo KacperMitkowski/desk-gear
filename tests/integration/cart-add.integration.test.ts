@@ -184,8 +184,8 @@ describe("getCart", () => {
     cookieJar.guestToken = undefined
     const withoutCookie = await getCart(await getCartContext())
 
-    expect(withStaleCookie).toEqual({ id: null, items: [], itemCount: 0 })
-    expect(withoutCookie).toEqual({ id: null, items: [], itemCount: 0 })
+    expect(withStaleCookie).toEqual({ id: null, items: [], itemCount: 0, total: "0.00" })
+    expect(withoutCookie).toEqual({ id: null, items: [], itemCount: 0, total: "0.00" })
     expect(await prisma.cart.count()).toBe(before)
     expect(await prisma.cart.findUnique({ where: { guestToken: MISSING_GUEST_TOKEN } })).toBeNull()
   })
@@ -212,7 +212,7 @@ describe("getCart", () => {
 
     const result = await getCart(await getCartContext())
 
-    expect(result).toEqual({ id: null, items: [], itemCount: 0 })
+    expect(result).toEqual({ id: null, items: [], itemCount: 0, total: "0.00" })
     expect(await prisma.cart.findUnique({ where: { userId } })).toBeNull()
   })
 })

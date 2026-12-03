@@ -4,9 +4,9 @@ Issue: #29
 
 ## Tasks
 
-- T1 - Napraw wpisywanie w FormNumberInput po wyczyszczeniu pola: done
+- T1 - Napraw wpisywanie w FormNumberInput po wyczyszczeniu pola: done c42e4b0
 - T2 - Usuń nieużywane klucze tłumaczeń koszyka z headera i PDP: done b2dfb5f
-- T3 - Rozszerz odczyt koszyka o dane strony /cart i sumę: coder
+- T3 - Rozszerz odczyt koszyka o dane strony /cart i sumę: done
 - T4 - Dodaj updateCartItemAction ustawiającą ilość pozycji: todo
 - T5 - Dodaj removeFromCartAction usuwającą pozycję: todo
 - T6 - Pokaż koszyk na stronie /cart: todo

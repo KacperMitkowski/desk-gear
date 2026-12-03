@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { Cart, CartContext } from "@/features/cart/types"
+import type { Money } from "@/lib/money/types"
 
 const location = vi.hoisted(() => ({ pathname: "/" }))
 vi.mock("next/navigation", () => ({
@@ -63,7 +64,7 @@ describe("SiteHeader", () => {
   it("pokazuje w ikonie koszyka itemCount odczytany na serwerze dla kontekstu żądania", async () => {
     const ctx: CartContext = { kind: "guest", guestToken: "token-1" }
     cart.getCartContext.mockResolvedValue(ctx)
-    cart.getCart.mockResolvedValue({ id: "c", items: [], itemCount: 4 })
+    cart.getCart.mockResolvedValue({ id: "c", items: [], itemCount: 4, total: "0.00" as Money })
 
     render(await SiteHeader())
 

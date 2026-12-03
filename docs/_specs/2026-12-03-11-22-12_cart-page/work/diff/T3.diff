@@ -1,0 +1,320 @@
+diff --git a/components/layout/header-cart.test.tsx b/components/layout/header-cart.test.tsx
+index d5a93fe..1e8063e 100644
+--- a/components/layout/header-cart.test.tsx
++++ b/components/layout/header-cart.test.tsx
+@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
+ import type { Cart, CartContext } from "@/features/cart/types"
++import type { Money } from "@/lib/money/types"
+ 
+ const location = vi.hoisted(() => ({ pathname: "/" }))
+ vi.mock("next/navigation", () => ({
+@@ -63,7 +64,7 @@ describe("SiteHeader", () => {
+   it("pokazuje w ikonie koszyka itemCount odczytany na serwerze dla kontekstu żądania", async () => {
+     const ctx: CartContext = { kind: "guest", guestToken: "token-1" }
+     cart.getCartContext.mockResolvedValue(ctx)
+-    cart.getCart.mockResolvedValue({ id: "c", items: [], itemCount: 4 })
++    cart.getCart.mockResolvedValue({ id: "c", items: [], itemCount: 4, total: "0.00" as Money })
+ 
+     render(await SiteHeader())
+ 
+diff --git a/features/cart/repositories/cart.repository.ts b/features/cart/repositories/cart.repository.ts
+index 78a3b6f..e2ead31 100644
+--- a/features/cart/repositories/cart.repository.ts
++++ b/features/cart/repositories/cart.repository.ts
+@@ -1,3 +1,4 @@
++import { variantAttributesSchema } from "@/features/products/schemas"
+ import { prisma } from "@/lib/db/prisma"
+ import type { Prisma } from "@/lib/generated/prisma"
+ import { toMoney } from "@/lib/money/types"
+@@ -30,7 +31,20 @@ export async function findCart(ctx: CartContext): Promise<CartRow | null> {
+               sku: true,
+               priceGross: true,
+               stockQuantity: true,
+-              product: { select: { name: true, isActive: true } },
++              attributes: true,
++              product: {
++                select: {
++                  name: true,
++                  slug: true,
++                  isActive: true,
++                  images: {
++                    where: { isPrimary: true },
++                    orderBy: [{ position: "asc" }, { id: "asc" }],
++                    take: 1,
++                    select: { path: true, alt: true },
++                  },
++                },
++              },
+             },
+           },
+         },
+@@ -46,6 +60,9 @@ export async function findCart(ctx: CartContext): Promise<CartRow | null> {
+       variantId: item.variantId,
+       sku: item.variant.sku,
+       productName: item.variant.product.name,
++      productSlug: item.variant.product.slug,
++      image: item.variant.product.images[0] ?? null,
++      attributes: variantAttributesSchema.parse(item.variant.attributes),
+       quantity: item.quantity,
+       unitPrice: toMoney(item.variant.priceGross),
+       stock: item.variant.stockQuantity,
+diff --git a/features/cart/services/cart.service.ts b/features/cart/services/cart.service.ts
+index b250175..a7c6011 100644
+--- a/features/cart/services/cart.service.ts
++++ b/features/cart/services/cart.service.ts
+@@ -1,4 +1,6 @@
+ import { prisma } from "@/lib/db/prisma"
++import { Prisma } from "@/lib/generated/prisma"
++import { toMoney } from "@/lib/money/types"
+ import { AppErrors } from "@/lib/errors/app-error"
+ import { GUEST_CART_TTL_MS } from "@/lib/cart/guest-cookie"
+ 
+@@ -19,14 +21,21 @@ function isAvailable(item: CartItemRow): boolean {
+ }
+ 
+ // Odczyt koszyka dla komponentów serwerowych (R7): niczego nie zapisuje, brak koszyka to pusty koszyk (R5).
+-// itemCount = suma sztuk dostępnych pozycji (R8, D4).
++// itemCount = suma sztuk dostępnych pozycji (R8, D4). Kwoty liczone na Decimal; suma obejmuje tylko
++// pozycje dostępne, każdą pełną ilością z koszyka, także ponad stan (R6, D2).
+ export async function getCart(ctx: CartContext): Promise<Cart> {
+   const cart = await findCart(ctx)
+-  if (!cart) return { id: null, items: [], itemCount: 0 }
++  if (!cart) return { id: null, items: [], itemCount: 0, total: toMoney("0") }
+ 
+-  const items = cart.items.map((item) => ({ ...item, available: isAvailable(item) }))
++  let total = new Prisma.Decimal(0)
++  const items = cart.items.map((item) => {
++    const available = isAvailable(item)
++    const lineTotal = new Prisma.Decimal(item.unitPrice).times(item.quantity)
++    if (available) total = total.plus(lineTotal)
++    return { ...item, available, lineTotal: toMoney(lineTotal) }
++  })
+   const itemCount = items.reduce((sum, item) => sum + (item.available ? item.quantity : 0), 0)
+-  return { id: cart.id, items, itemCount }
++  return { id: cart.id, items, itemCount, total: toMoney(total) }
+ }
+ 
+ // Dodanie wariantu do koszyka w jednej transakcji (D14): każdy błąd wycofuje całość, więc koszyk
+diff --git a/features/cart/types.ts b/features/cart/types.ts
+index cd522fe..fd08401 100644
+--- a/features/cart/types.ts
++++ b/features/cart/types.ts
+@@ -1,3 +1,4 @@
++import type { VariantAttributes } from "@/features/products/schemas"
+ import type { Money } from "@/lib/money/types"
+ 
+ // Kontekst koszyka (R1): zalogowany -> koszyk po userId, gość -> koszyk wskazany cookie.
+@@ -12,6 +13,10 @@ export type CartItemRow = {
+   variantId: string
+   sku: string
+   productName: string
++  productSlug: string
++  // Główne zdjęcie produktu; null gdy produkt go nie ma.
++  image: { path: string; alt: string } | null
++  attributes: VariantAttributes
+   quantity: number
+   unitPrice: Money
+   stock: number
+@@ -23,7 +28,8 @@ export type CartRow = {
+   items: CartItemRow[]
+ }
+ 
+-export type CartItemView = CartItemRow & { available: boolean }
++// `lineTotal` = cena jednostkowa × ilość, także dla pozycji niedostępnej (R5).
++export type CartItemView = CartItemRow & { available: boolean; lineTotal: Money }
+ 
+ // Koszyk do odczytu w komponentach serwerowych. `id` null = koszyk jeszcze nie istnieje (R5, R7).
+ export type Cart = {
+@@ -31,6 +37,8 @@ export type Cart = {
+   items: CartItemView[]
+   // Suma sztuk dostępnych pozycji (R8, D4).
+   itemCount: number
++  // Suma pozycji dostępnych, każdej pełną ilością z koszyka (R6, D2); pusty koszyk -> "0.00".
++  total: Money
+ }
+ 
+ // Wynik dodania do koszyka: token koszyka gościa do zapisania w cookie (null dla zalogowanego, R2).
+diff --git a/tests/integration/cart-add.integration.test.ts b/tests/integration/cart-add.integration.test.ts
+index c956e97..181b793 100644
+--- a/tests/integration/cart-add.integration.test.ts
++++ b/tests/integration/cart-add.integration.test.ts
+@@ -184,8 +184,8 @@ describe("getCart", () => {
+     cookieJar.guestToken = undefined
+     const withoutCookie = await getCart(await getCartContext())
+ 
+-    expect(withStaleCookie).toEqual({ id: null, items: [], itemCount: 0 })
+-    expect(withoutCookie).toEqual({ id: null, items: [], itemCount: 0 })
++    expect(withStaleCookie).toEqual({ id: null, items: [], itemCount: 0, total: "0.00" })
++    expect(withoutCookie).toEqual({ id: null, items: [], itemCount: 0, total: "0.00" })
+     expect(await prisma.cart.count()).toBe(before)
+     expect(await prisma.cart.findUnique({ where: { guestToken: MISSING_GUEST_TOKEN } })).toBeNull()
+   })
+@@ -212,7 +212,7 @@ describe("getCart", () => {
+ 
+     const result = await getCart(await getCartContext())
+ 
+-    expect(result).toEqual({ id: null, items: [], itemCount: 0 })
++    expect(result).toEqual({ id: null, items: [], itemCount: 0, total: "0.00" })
+     expect(await prisma.cart.findUnique({ where: { userId } })).toBeNull()
+   })
+ })
+diff --git a/tests/integration/cart-read.integration.test.ts b/tests/integration/cart-read.integration.test.ts
+new file mode 100644
+index 0000000..a5fb4a9
+--- /dev/null
++++ b/tests/integration/cart-read.integration.test.ts
+@@ -0,0 +1,152 @@
++import { afterAll, beforeAll, describe, expect, it } from "vitest"
++
++// Realna baza (Prisma → DATABASE_URL): odczyt koszyka z danymi strony /cart. Serwis wołany wprost z kontekstem gościa.
++import { getCart } from "@/features/cart/services/cart.service"
++import { prisma } from "@/lib/db/prisma"
++
++const PRODUCT_SLUGS = ["cart-read-keyboard", "cart-read-mouse"]
++const GUEST_TOKEN = "cart-read-guest-main"
++const EMPTY_GUEST_TOKEN = "cart-read-guest-empty"
++const GUEST_TOKENS = [GUEST_TOKEN, EMPTY_GUEST_TOKEN]
++const FIXED_UPDATED_AT = new Date("2026-11-01T10:00:00.000Z")
++const FIXED_EXPIRES_AT = new Date("2026-12-01T10:00:00.000Z")
++
++const KEYBOARD_ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
++const MOUSE_ATTRS = { categoryType: "mouse", connectivity: "wireless", dpi: "1600", color: "Biały" }
++
++const variantIds: Record<string, string> = {}
++
++async function purgeTestData() {
++  await prisma.cart.deleteMany({ where: { guestToken: { in: GUEST_TOKENS } } })
++  await prisma.product.deleteMany({ where: { slug: { in: PRODUCT_SLUGS } } })
++}
++
++const pause = () => new Promise((resolve) => setTimeout(resolve, 15))
++
++beforeAll(async () => {
++  await purgeTestData()
++  const category = await prisma.category.findFirstOrThrow()
++
++  const keyboard = await prisma.product.create({
++    data: {
++      slug: PRODUCT_SLUGS[0]!,
++      name: "Cart read klawiatura",
++      description: "Opis.",
++      categoryId: category.id,
++      isActive: true,
++      images: {
++        create: [
++          { path: "/img/secondary.jpg", alt: "Drugie", position: 0, isPrimary: false },
++          { path: "/img/primary.jpg", alt: "Główne", position: 1, isPrimary: true },
++        ],
++      },
++      variants: {
++        create: [
++          { sku: "CART-READ-KB", attributes: KEYBOARD_ATTRS, priceGross: "249.9", stockQuantity: 10 },
++          { sku: "CART-READ-KB-OUT", attributes: KEYBOARD_ATTRS, priceGross: "10", stockQuantity: 0 },
++        ],
++      },
++    },
++    include: { variants: true },
++  })
++  const mouse = await prisma.product.create({
++    data: {
++      slug: PRODUCT_SLUGS[1]!,
++      name: "Cart read mysz",
++      description: "Opis.",
++      categoryId: category.id,
++      isActive: true,
++      variants: {
++        create: [
++          { sku: "CART-READ-MS", attributes: MOUSE_ATTRS, priceGross: "33.33", stockQuantity: 2 },
++        ],
++      },
++    },
++    include: { variants: true },
++  })
++  for (const v of [...keyboard.variants, ...mouse.variants]) variantIds[v.sku] = v.id
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.$disconnect()
++})
++
++describe("getCart: dane strony /cart", () => {
++  it("pozycje po kolei dodania ze slugiem, głównym zdjęciem, atrybutami i wartością pozycji; suma tylko z dostępnych pełną ilością; odczyt niczego nie zapisuje", async () => {
++    const cart = await prisma.cart.create({
++      data: { guestToken: GUEST_TOKEN, updatedAt: FIXED_UPDATED_AT, expiresAt: FIXED_EXPIRES_AT },
++    })
++    // Kolejność dodania = kolejność tworzenia pozycji (id UUIDv7), więc tworzymy je osobno z przerwą.
++    for (const [sku, quantity] of [
++      ["CART-READ-MS", 5], // ilość ponad stan 2: wchodzi do sumy pełną ilością (D2)
++      ["CART-READ-KB-OUT", 4], // niedostępna: wartość pozycji liczona, poza sumą
++      ["CART-READ-KB", 3],
++    ] as const) {
++      await prisma.cartItem.create({ data: { cartId: cart.id, variantId: variantIds[sku]!, quantity } })
++      await pause()
++    }
++
++    const result = await getCart({ kind: "guest", guestToken: GUEST_TOKEN })
++
++    expect(result.itemCount).toBe(8)
++    expect(
++      result.items.map((i) => ({
++        sku: i.sku,
++        productSlug: i.productSlug,
++        image: i.image,
++        attributes: i.attributes,
++        quantity: i.quantity,
++        available: i.available,
++        lineTotal: i.lineTotal,
++      })),
++    ).toEqual([
++      {
++        sku: "CART-READ-MS",
++        productSlug: "cart-read-mouse",
++        image: null,
++        attributes: MOUSE_ATTRS,
++        quantity: 5,
++        available: true,
++        lineTotal: "166.65",
++      },
++      {
++        sku: "CART-READ-KB-OUT",
++        productSlug: "cart-read-keyboard",
++        image: { path: "/img/primary.jpg", alt: "Główne" },
++        attributes: KEYBOARD_ATTRS,
++        quantity: 4,
++        available: false,
++        lineTotal: "40.00",
++      },
++      {
++        sku: "CART-READ-KB",
++        productSlug: "cart-read-keyboard",
++        image: { path: "/img/primary.jpg", alt: "Główne" },
++        attributes: KEYBOARD_ATTRS,
++        quantity: 3,
++        available: true,
++        lineTotal: "749.70",
++      },
++    ])
++    expect(result.total).toBe("916.35")
++
++    const after = await prisma.cart.findUniqueOrThrow({
++      where: { id: cart.id },
++      include: { items: true },
++    })
++    expect(after.updatedAt).toEqual(FIXED_UPDATED_AT)
++    expect(after.expiresAt).toEqual(FIXED_EXPIRES_AT)
++    expect(after.items.map((i) => i.quantity).sort()).toEqual([3, 4, 5])
++  })
++
++  it("pusty koszyk ma sumę zerową", async () => {
++    await prisma.cart.create({ data: { guestToken: EMPTY_GUEST_TOKEN } })
++
++    const result = await getCart({ kind: "guest", guestToken: EMPTY_GUEST_TOKEN })
++
++    expect(result.items).toEqual([])
++    expect(result.itemCount).toBe(0)
++    expect(result.total).toBe("0.00")
++  })
++})
