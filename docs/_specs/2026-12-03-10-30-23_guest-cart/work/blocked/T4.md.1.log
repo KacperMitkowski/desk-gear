@@ -1,0 +1,31 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/cart-add.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ override existing { override: true }
+
+ ✓ |integration| tests/integration/cart-add.integration.test.ts (15 tests) 5636ms
+   ✓ getCart (5)
+     ✓ koszyk gościa z cookie: itemCount to suma sztuk, ceny jako Money, a odczyt niczego nie zapisuje  612ms
+     ✓ pozycje ze stanem 0 i z produktu nieaktywnego nie wliczają się do itemCount  319ms
+     ✓ cookie wskazujące nieistniejący koszyk albo brak cookie dają pusty koszyk i nie tworzą wiersza Cart 164ms
+     ✓ zalogowany dostaje koszyk po userId i ignoruje cookie gościa wskazujące inny koszyk  428ms
+     ✓ zalogowany bez własnego koszyka dostaje pusty koszyk, nawet gdy cookie gościa wskazuje pełny 238ms
+   ✓ addToCartAction (10)
+     ✓ gość bez cookie: tworzy koszyk i cookie leniwie, kolejne dodanie zwiększa tę samą pozycję i przedłuża TTL  697ms
+     ✓ flaga secure cookie tylko na produkcji, a cookie wskazujące nieistniejący koszyk daje nowy koszyk gościa  341ms
+     ✓ zalogowany bez koszyka dostaje koszyk po userId i nie dotyka cookie ani koszyka gościa  462ms
+     ✓ przekroczenie stanu odrzuca całość błędem INSUFFICIENT_STOCK z X = stan i Y = ilość w koszyku  367ms
+     ✓ wariant ze stanem 0 nie zostaje dodany i nie powstaje koszyk 245ms
+     ✓ nieistniejący wariant i wariant produktu nieaktywnego dają ten sam błąd niedostępnego produktu  365ms
+     ✓ variantId niebędący UUID daje wynik validation bez zapisu 94ms
+     ✓ ilość 0 daje wynik validation bez zapisu 96ms
+     ✓ ilość -1 daje wynik validation bez zapisu 98ms
+     ✓ ilość 1.5 daje wynik validation bez zapisu 100ms
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  10:47:19
+   Duration  7.38s (transform 370ms, setup 753ms, import 630ms, tests 5.64s, environment 0ms)
+
+exit=0

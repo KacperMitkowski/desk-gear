@@ -6,8 +6,8 @@ Issue: #29
 
 - T1 - Błędy koszyka z polskim tekstem i parametrami w wyniku akcji: done f74b722
 - T2 - Odczyt koszyka gościa i zalogowanego z itemCount: done c8f362a
-- T3 - Ikona koszyka w headerze z linkiem /cart i badge: done
-- T4 - Akcja addToCartAction z cookie gościa i regułą stocku: review
+- T3 - Ikona koszyka w headerze z linkiem /cart i badge: done 6a785a0
+- T4 - Akcja addToCartAction z cookie gościa i regułą stocku: done
 - T5 - PDP: dodawanie do koszyka z polem ilości i toastami: todo
 
 ## Notes

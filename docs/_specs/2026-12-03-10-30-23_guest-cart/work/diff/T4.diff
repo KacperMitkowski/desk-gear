@@ -1,0 +1,457 @@
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index 93f2213..93d7722 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -1682,6 +1682,7 @@ CHECK constraint w SQL migration: `CartItem_quantity_positive` (sekcja 5.4).
+ - Nazwa: `__dg_guest_cart`
+ - Wartość: opaque token (crypto.randomUUID)
+ - `httpOnly: true`, `sameSite: 'lax'`, `path: '/'`
++- `secure: true` tylko na produkcji (`NODE_ENV === 'production'`), żeby cookie działało też na `http://localhost`
+ - TTL: 30 dni (rolling)
+ - Set lazy — przy pierwszej akcji "add to cart"
+ 
+diff --git a/features/cart/actions/add-to-cart.action.ts b/features/cart/actions/add-to-cart.action.ts
+new file mode 100644
+index 0000000..08d6a33
+--- /dev/null
++++ b/features/cart/actions/add-to-cart.action.ts
+@@ -0,0 +1,30 @@
++"use server"
++
++import { revalidatePath } from "next/cache"
++import { cookies } from "next/headers"
++
++import { getCartContext } from "@/features/cart/context"
++import { type AddToCartInput, addToCartSchema } from "@/features/cart/schemas"
++import { addToCart } from "@/features/cart/services/cart.service"
++import type { ActionResult } from "@/lib/actions/action-result"
++import { toActionResult } from "@/lib/actions/to-action-result"
++import { GUEST_CART_COOKIE, guestCartCookieOptions } from "@/lib/cart/guest-cookie"
++import { ROUTES } from "@/lib/routes"
++
++// Dodanie wariantu do koszyka gościa albo zalogowanego (R10): kontekst, walidacja, serwis (transakcja),
++// cookie gościa (R3, R4), odświeżenie layoutu, żeby badge w headerze policzył się na nowo (R19).
++export async function addToCartAction(input: AddToCartInput): Promise<ActionResult<null>> {
++  return toActionResult(async () => {
++    const ctx = await getCartContext()
++    const data = addToCartSchema.parse(input)
++
++    const { guestToken } = await addToCart(ctx, data.variantId, data.quantity)
++    if (guestToken) {
++      const cookieStore = await cookies()
++      cookieStore.set(GUEST_CART_COOKIE, guestToken, guestCartCookieOptions(process.env.NODE_ENV))
++    }
++
++    revalidatePath(ROUTES.HOME, "layout")
++    return null
++  })
++}
+diff --git a/features/cart/repositories/cart.repository.ts b/features/cart/repositories/cart.repository.ts
+index e01a25c..78a3b6f 100644
+--- a/features/cart/repositories/cart.repository.ts
++++ b/features/cart/repositories/cart.repository.ts
+@@ -1,4 +1,5 @@
+ import { prisma } from "@/lib/db/prisma"
++import type { Prisma } from "@/lib/generated/prisma"
+ import { toMoney } from "@/lib/money/types"
+ 
+ import type { CartContext, CartRow } from "../types"
+@@ -52,3 +53,77 @@ export async function findCart(ctx: CartContext): Promise<CartRow | null> {
+     })),
+   }
+ }
++
++// --- Mutacje: wszystkie działają w transakcji serwisu (D14), stąd klient `tx` z zewnątrz. ---
++
++export type CartTx = Prisma.TransactionClient
++
++// Wariant do dodania: stan i aktywność produktu (aktywność tylko na Product.isActive); brak wariantu -> null.
++export async function findVariantForCart(
++  tx: CartTx,
++  variantId: string,
++): Promise<{ stock: number; productActive: boolean } | null> {
++  const variant = await tx.productVariant.findUnique({
++    where: { id: variantId },
++    select: { stockQuantity: true, product: { select: { isActive: true } } },
++  })
++  if (!variant) return null
++  return { stock: variant.stockQuantity, productActive: variant.product.isActive }
++}
++
++// Id koszyka właściciela z kontekstu bez pozycji; brak koszyka (albo brak tokenu gościa) -> null.
++export async function findCartId(tx: CartTx, ctx: CartContext): Promise<string | null> {
++  const where =
++    ctx.kind === "user"
++      ? { userId: ctx.userId }
++      : ctx.guestToken
++        ? { guestToken: ctx.guestToken }
++        : null
++  if (!where) return null
++  const cart = await tx.cart.findUnique({ where, select: { id: true } })
++  return cart?.id ?? null
++}
++
++// Zapis koszyka zakłada blokadę wiersza do końca transakcji: równoległe dodania do tego samego koszyka
++// ustawiają się w kolejce, więc reguła stocku widzi ilość po poprzednim dodaniu.
++export async function touchCart(tx: CartTx, cartId: string, expiresAt: Date | null): Promise<void> {
++  await tx.cart.update({
++    where: { id: cartId },
++    data: { updatedAt: new Date(), ...(expiresAt ? { expiresAt } : {}) },
++  })
++}
++
++export async function createCart(
++  tx: CartTx,
++  owner: { userId: string } | { guestToken: string },
++  expiresAt: Date | null,
++): Promise<string> {
++  const cart = await tx.cart.create({ data: { ...owner, expiresAt }, select: { id: true } })
++  return cart.id
++}
++
++export async function findItemQuantity(
++  tx: CartTx,
++  cartId: string,
++  variantId: string,
++): Promise<number> {
++  const item = await tx.cartItem.findUnique({
++    where: { cartId_variantId: { cartId, variantId } },
++    select: { quantity: true },
++  })
++  return item?.quantity ?? 0
++}
++
++// Jedna pozycja na wariant (R13): ustawia łączną ilość pozycji, tworząc ją przy pierwszym dodaniu.
++export async function setItemQuantity(
++  tx: CartTx,
++  cartId: string,
++  variantId: string,
++  quantity: number,
++): Promise<void> {
++  await tx.cartItem.upsert({
++    where: { cartId_variantId: { cartId, variantId } },
++    create: { cartId, variantId, quantity },
++    update: { quantity },
++  })
++}
+diff --git a/features/cart/schemas.ts b/features/cart/schemas.ts
+new file mode 100644
+index 0000000..39d1043
+--- /dev/null
++++ b/features/cart/schemas.ts
+@@ -0,0 +1,9 @@
++import { z } from "zod"
++
++// Wejście addToCartAction (R11): variantId to UUID, ilość to liczba całkowita >= 1.
++export const addToCartSchema = z.object({
++  variantId: z.uuid(),
++  quantity: z.number().int().min(1),
++})
++
++export type AddToCartInput = z.infer<typeof addToCartSchema>
+diff --git a/features/cart/services/cart.service.ts b/features/cart/services/cart.service.ts
+index 1af617a..b250175 100644
+--- a/features/cart/services/cart.service.ts
++++ b/features/cart/services/cart.service.ts
+@@ -1,5 +1,17 @@
+-import { findCart } from "../repositories/cart.repository"
+-import type { Cart, CartContext, CartItemRow } from "../types"
++import { prisma } from "@/lib/db/prisma"
++import { AppErrors } from "@/lib/errors/app-error"
++import { GUEST_CART_TTL_MS } from "@/lib/cart/guest-cookie"
++
++import {
++  createCart,
++  findCart,
++  findCartId,
++  findItemQuantity,
++  findVariantForCart,
++  setItemQuantity,
++  touchCart,
++} from "../repositories/cart.repository"
++import type { AddToCartOutcome, Cart, CartContext, CartItemRow } from "../types"
+ 
+ // Pozycja niedostępna: wariant ze stanem 0 albo wariant produktu nieaktywnego (R9).
+ function isAvailable(item: CartItemRow): boolean {
+@@ -16,3 +28,42 @@ export async function getCart(ctx: CartContext): Promise<Cart> {
+   const itemCount = items.reduce((sum, item) => sum + (item.available ? item.quantity : 0), 0)
+   return { id: cart.id, items, itemCount }
+ }
++
++// Dodanie wariantu do koszyka w jednej transakcji (D14): każdy błąd wycofuje całość, więc koszyk
++// (także świeżo utworzony, R6) zostaje bez zmian. Kolejność: wariant (R14), koszyk (R3, R5, R6),
++// reguła stocku (R12, D6), pozycja (R13).
++export async function addToCart(
++  ctx: CartContext,
++  variantId: string,
++  quantity: number,
++): Promise<AddToCartOutcome> {
++  const now = Date.now()
++  // Rolling TTL (D3, R4): każda mutacja koszyka gościa przesuwa wygaśnięcie na 30 dni od teraz.
++  const expiresAt = ctx.kind === "guest" ? new Date(now + GUEST_CART_TTL_MS) : null
++
++  return prisma.$transaction(async (tx) => {
++    const variant = await findVariantForCart(tx, variantId)
++    if (!variant || !variant.productActive) throw AppErrors.productUnavailable()
++
++    let guestToken: string | null = null
++    let cartId = await findCartId(tx, ctx)
++    if (cartId) {
++      await touchCart(tx, cartId, expiresAt)
++      guestToken = ctx.kind === "guest" ? ctx.guestToken : null
++    } else if (ctx.kind === "user") {
++      cartId = await createCart(tx, { userId: ctx.userId }, null)
++    } else {
++      // Brak cookie albo cookie wskazuje nieistniejący koszyk (R5): nowy token, stary nie wraca.
++      guestToken = crypto.randomUUID()
++      cartId = await createCart(tx, { guestToken }, expiresAt)
++    }
++
++    const inCart = await findItemQuantity(tx, cartId, variantId)
++    if (inCart + quantity > variant.stock) {
++      throw AppErrors.insufficientStock(variant.stock, inCart)
++    }
++    await setItemQuantity(tx, cartId, variantId, inCart + quantity)
++
++    return { guestToken }
++  })
++}
+diff --git a/features/cart/types.ts b/features/cart/types.ts
+index 2f15e7d..cd522fe 100644
+--- a/features/cart/types.ts
++++ b/features/cart/types.ts
+@@ -32,3 +32,8 @@ export type Cart = {
+   // Suma sztuk dostępnych pozycji (R8, D4).
+   itemCount: number
+ }
++
++// Wynik dodania do koszyka: token koszyka gościa do zapisania w cookie (null dla zalogowanego, R2).
++export type AddToCartOutcome = {
++  guestToken: string | null
++}
+diff --git a/tests/integration/cart-add.integration.test.ts b/tests/integration/cart-add.integration.test.ts
+index fb5773f..c956e97 100644
+--- a/tests/integration/cart-add.integration.test.ts
++++ b/tests/integration/cart-add.integration.test.ts
+@@ -1,4 +1,4 @@
+-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
++import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+ 
+ // Realna baza (Prisma → DATABASE_URL) — odczyt koszyka po userId i po cookie gościa, bez mockowania Prismy.
+ // Sesja (auth) i cookies z next/headers są mockowane: oba ciągną next/server, którego node-owy Vitest nie rozwiązuje.
+@@ -10,15 +10,25 @@ vi.mock("@/lib/auth/auth", () => ({
+ }))
+ 
+ const cookieJar = vi.hoisted(() => ({ guestToken: undefined as string | undefined }))
++const cookieSet = vi.hoisted(() => vi.fn())
+ vi.mock("next/headers", () => ({
+   cookies: vi.fn(async () => ({
+     get: (name: string) =>
+       name === "__dg_guest_cart" && cookieJar.guestToken !== undefined
+         ? { name, value: cookieJar.guestToken }
+         : undefined,
++    // Jak przeglądarka: zapisane cookie wraca w kolejnym żądaniu.
++    set: (name: string, value: string, options: unknown) => {
++      cookieSet(name, value, options)
++      if (name === "__dg_guest_cart") cookieJar.guestToken = value
++    },
+   })),
+ }))
+ 
++const revalidatePath = vi.hoisted(() => vi.fn())
++vi.mock("next/cache", () => ({ revalidatePath }))
++
++import { addToCartAction } from "@/features/cart/actions/add-to-cart.action"
+ import { getCartContext } from "@/features/cart/context"
+ import { getCart } from "@/features/cart/services/cart.service"
+ import { prisma } from "@/lib/db/prisma"
+@@ -91,11 +101,19 @@ beforeAll(async () => {
+ beforeEach(async () => {
+   session.userId = null
+   cookieJar.guestToken = undefined
++  cookieSet.mockClear()
++  revalidatePath.mockClear()
+   await prisma.cart.deleteMany({
+     where: { OR: [{ userId }, { guestToken: { in: GUEST_TOKENS } }] },
+   })
+ })
+ 
++// Tokeny wystawione przez akcję (losowe UUID) nie są na liście GUEST_TOKENS: sprzątamy je po cookie.
++afterEach(async () => {
++  const issued = cookieSet.mock.calls.map((call) => call[1] as string)
++  await prisma.cart.deleteMany({ where: { guestToken: { in: issued } } })
++})
++
+ afterAll(async () => {
+   await purgeTestData()
+   await prisma.$disconnect()
+@@ -198,3 +216,169 @@ describe("getCart", () => {
+     expect(await prisma.cart.findUnique({ where: { userId } })).toBeNull()
+   })
+ })
++
++const DAY_MS = 24 * 60 * 60 * 1000
++const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60
++const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
++const MISSING_VARIANT_ID = "0198a000-0000-7000-8000-000000000000"
++
++async function cartItems(cartId: string) {
++  const items = await prisma.cartItem.findMany({ where: { cartId } })
++  return items.map((i) => [i.variantId, i.quantity] as const)
++}
++
++describe("addToCartAction", () => {
++  it("gość bez cookie: tworzy koszyk i cookie leniwie, kolejne dodanie zwiększa tę samą pozycję i przedłuża TTL", async () => {
++    const cartsBefore = await prisma.cart.count()
++    const variantId = variantIds["CART-ADD-A"]!
++
++    const first = await addToCartAction({ variantId, quantity: 2 })
++
++    expect(first.status).toBe("success")
++    expect(cookieSet).toHaveBeenCalledTimes(1)
++    const [name, token, options] = cookieSet.mock.calls[0]!
++    expect(name).toBe("__dg_guest_cart")
++    expect(token).toMatch(UUID_RE)
++    expect(options).toEqual({
++      httpOnly: true,
++      sameSite: "lax",
++      path: "/",
++      secure: false,
++      maxAge: THIRTY_DAYS_SECONDS,
++    })
++    expect(await prisma.cart.count()).toBe(cartsBefore + 1)
++    const cart = await prisma.cart.findUniqueOrThrow({ where: { guestToken: token } })
++    expect((await getCart(await getCartContext())).itemCount).toBe(2)
++    expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
++
++    // Kolejna mutacja przy bliskim wygaśnięciu: wygaśnięcie wraca do 30 dni od teraz (R4).
++    await prisma.cart.update({
++      where: { id: cart.id },
++      data: { expiresAt: new Date(Date.now() + DAY_MS) },
++    })
++    cookieSet.mockClear()
++    const second = await addToCartAction({ variantId, quantity: 3 })
++
++    expect(second.status).toBe("success")
++    expect(await cartItems(cart.id)).toEqual([[variantId, 5]])
++    expect(cookieSet).toHaveBeenCalledTimes(1)
++    expect(cookieSet.mock.calls[0]![1]).toBe(token)
++    expect(cookieSet.mock.calls[0]![2]).toMatchObject({ maxAge: THIRTY_DAYS_SECONDS })
++    const refreshed = await prisma.cart.findUniqueOrThrow({ where: { id: cart.id } })
++    expect(Math.abs(refreshed.expiresAt!.getTime() - (Date.now() + 30 * DAY_MS))).toBeLessThan(
++      60_000,
++    )
++  })
++
++  it("flaga secure cookie tylko na produkcji, a cookie wskazujące nieistniejący koszyk daje nowy koszyk gościa", async () => {
++    vi.stubEnv("NODE_ENV", "production")
++    cookieJar.guestToken = MISSING_GUEST_TOKEN
++
++    let result
++    try {
++      result = await addToCartAction({ variantId: variantIds["CART-ADD-A"]!, quantity: 1 })
++    } finally {
++      vi.unstubAllEnvs()
++    }
++
++    expect(result.status).toBe("success")
++    const [, token, options] = cookieSet.mock.calls[0]!
++    expect(options).toMatchObject({ secure: true })
++    expect(token).toMatch(UUID_RE)
++    expect(token).not.toBe(MISSING_GUEST_TOKEN)
++    expect(await prisma.cart.findUnique({ where: { guestToken: MISSING_GUEST_TOKEN } })).toBeNull()
++    const cart = await prisma.cart.findUniqueOrThrow({ where: { guestToken: token } })
++    expect(await cartItems(cart.id)).toEqual([[variantIds["CART-ADD-A"], 1]])
++  })
++
++  it("zalogowany bez koszyka dostaje koszyk po userId i nie dotyka cookie ani koszyka gościa", async () => {
++    const guestCart = await createGuestCart(OTHER_GUEST_TOKEN, [["CART-ADD-B", 1]])
++    session.userId = userId
++    cookieJar.guestToken = OTHER_GUEST_TOKEN
++
++    const result = await addToCartAction({ variantId: variantIds["CART-ADD-A"]!, quantity: 2 })
++
++    expect(result.status).toBe("success")
++    const userCart = await prisma.cart.findUniqueOrThrow({ where: { userId } })
++    expect(await cartItems(userCart.id)).toEqual([[variantIds["CART-ADD-A"], 2]])
++    expect(cookieSet).not.toHaveBeenCalled()
++    const guestAfter = await prisma.cart.findUniqueOrThrow({
++      where: { id: guestCart.id },
++      include: { items: true },
++    })
++    expect(guestAfter.updatedAt).toEqual(FIXED_UPDATED_AT)
++    expect(guestAfter.expiresAt).toEqual(FIXED_EXPIRES_AT)
++    expect(guestAfter.items.map((i) => i.quantity)).toEqual([1])
++  })
++
++  it("przekroczenie stanu odrzuca całość błędem INSUFFICIENT_STOCK z X = stan i Y = ilość w koszyku", async () => {
++    const cart = await createGuestCart(GUEST_TOKEN, [["CART-ADD-A", 8]])
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const result = await addToCartAction({ variantId: variantIds["CART-ADD-A"]!, quantity: 3 })
++
++    expect(result).toMatchObject({
++      status: "error",
++      error: {
++        type: "business",
++        message: "errors.INSUFFICIENT_STOCK",
++        params: { available: 10, requested: 8 },
++      },
++    })
++    expect(await cartItems(cart.id)).toEqual([[variantIds["CART-ADD-A"], 8]])
++    expect(cookieSet).not.toHaveBeenCalled()
++    expect(revalidatePath).not.toHaveBeenCalled()
++  })
++
++  it("wariant ze stanem 0 nie zostaje dodany i nie powstaje koszyk", async () => {
++    const cartsBefore = await prisma.cart.count()
++
++    const result = await addToCartAction({ variantId: variantIds["CART-ADD-OUT"]!, quantity: 1 })
++
++    expect(result).toMatchObject({
++      status: "error",
++      error: {
++        type: "business",
++        message: "errors.INSUFFICIENT_STOCK",
++        params: { available: 0, requested: 0 },
++      },
++    })
++    expect(await prisma.cart.count()).toBe(cartsBefore)
++    expect(cookieSet).not.toHaveBeenCalled()
++  })
++
++  it("nieistniejący wariant i wariant produktu nieaktywnego dają ten sam błąd niedostępnego produktu", async () => {
++    const cart = await createGuestCart(GUEST_TOKEN, [["CART-ADD-B", 1]])
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const results = [
++      await addToCartAction({ variantId: MISSING_VARIANT_ID, quantity: 1 }),
++      await addToCartAction({ variantId: variantIds["CART-ADD-INACTIVE"]!, quantity: 1 }),
++    ]
++
++    for (const result of results) {
++      expect(result).toMatchObject({
++        status: "error",
++        error: { type: "business", message: "errors.PRODUCT_UNAVAILABLE" },
++      })
++    }
++    expect(await cartItems(cart.id)).toEqual([[variantIds["CART-ADD-B"], 1]])
++    expect(cookieSet).not.toHaveBeenCalled()
++  })
++
++  it.each([
++    ["variantId niebędący UUID", { variantId: "nie-uuid", quantity: 1 }],
++    ["ilość 0", { variantId: MISSING_VARIANT_ID, quantity: 0 }],
++    ["ilość -1", { variantId: MISSING_VARIANT_ID, quantity: -1 }],
++    ["ilość 1.5", { variantId: MISSING_VARIANT_ID, quantity: 1.5 }],
++  ])("%s daje wynik validation bez zapisu", async (_label, input) => {
++    const cartsBefore = await prisma.cart.count()
++
++    const result = await addToCartAction(input)
++
++    expect(result).toMatchObject({ status: "error", error: { type: "validation" } })
++    expect(await prisma.cart.count()).toBe(cartsBefore)
++    expect(cookieSet).not.toHaveBeenCalled()
++    expect(revalidatePath).not.toHaveBeenCalled()
++  })
++})

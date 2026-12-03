@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma"
+import type { Prisma } from "@/lib/generated/prisma"
 import { toMoney } from "@/lib/money/types"
 
 import type { CartContext, CartRow } from "../types"
@@ -51,4 +52,78 @@ export async function findCart(ctx: CartContext): Promise<CartRow | null> {
       productActive: item.variant.product.isActive,
     })),
   }
+}
+
+// --- Mutacje: wszystkie działają w transakcji serwisu (D14), stąd klient `tx` z zewnątrz. ---
+
+export type CartTx = Prisma.TransactionClient
+
+// Wariant do dodania: stan i aktywność produktu (aktywność tylko na Product.isActive); brak wariantu -> null.
+export async function findVariantForCart(
+  tx: CartTx,
+  variantId: string,
+): Promise<{ stock: number; productActive: boolean } | null> {
+  const variant = await tx.productVariant.findUnique({
+    where: { id: variantId },
+    select: { stockQuantity: true, product: { select: { isActive: true } } },
+  })
+  if (!variant) return null
+  return { stock: variant.stockQuantity, productActive: variant.product.isActive }
+}
+
+// Id koszyka właściciela z kontekstu bez pozycji; brak koszyka (albo brak tokenu gościa) -> null.
+export async function findCartId(tx: CartTx, ctx: CartContext): Promise<string | null> {
+  const where =
+    ctx.kind === "user"
+      ? { userId: ctx.userId }
+      : ctx.guestToken
+        ? { guestToken: ctx.guestToken }
+        : null
+  if (!where) return null
+  const cart = await tx.cart.findUnique({ where, select: { id: true } })
+  return cart?.id ?? null
+}
+
+// Zapis koszyka zakłada blokadę wiersza do końca transakcji: równoległe dodania do tego samego koszyka
+// ustawiają się w kolejce, więc reguła stocku widzi ilość po poprzednim dodaniu.
+export async function touchCart(tx: CartTx, cartId: string, expiresAt: Date | null): Promise<void> {
+  await tx.cart.update({
+    where: { id: cartId },
+    data: { updatedAt: new Date(), ...(expiresAt ? { expiresAt } : {}) },
+  })
+}
+
+export async function createCart(
+  tx: CartTx,
+  owner: { userId: string } | { guestToken: string },
+  expiresAt: Date | null,
+): Promise<string> {
+  const cart = await tx.cart.create({ data: { ...owner, expiresAt }, select: { id: true } })
+  return cart.id
+}
+
+export async function findItemQuantity(
+  tx: CartTx,
+  cartId: string,
+  variantId: string,
+): Promise<number> {
+  const item = await tx.cartItem.findUnique({
+    where: { cartId_variantId: { cartId, variantId } },
+    select: { quantity: true },
+  })
+  return item?.quantity ?? 0
+}
+
+// Jedna pozycja na wariant (R13): ustawia łączną ilość pozycji, tworząc ją przy pierwszym dodaniu.
+export async function setItemQuantity(
+  tx: CartTx,
+  cartId: string,
+  variantId: string,
+  quantity: number,
+): Promise<void> {
+  await tx.cartItem.upsert({
+    where: { cartId_variantId: { cartId, variantId } },
+    create: { cartId, variantId, quantity },
+    update: { quantity },
+  })
 }

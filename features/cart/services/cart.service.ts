@@ -1,5 +1,17 @@
-import { findCart } from "../repositories/cart.repository"
-import type { Cart, CartContext, CartItemRow } from "../types"
+import { prisma } from "@/lib/db/prisma"
+import { AppErrors } from "@/lib/errors/app-error"
+import { GUEST_CART_TTL_MS } from "@/lib/cart/guest-cookie"
+
+import {
+  createCart,
+  findCart,
+  findCartId,
+  findItemQuantity,
+  findVariantForCart,
+  setItemQuantity,
+  touchCart,
+} from "../repositories/cart.repository"
+import type { AddToCartOutcome, Cart, CartContext, CartItemRow } from "../types"
 
 // Pozycja niedostępna: wariant ze stanem 0 albo wariant produktu nieaktywnego (R9).
 function isAvailable(item: CartItemRow): boolean {
@@ -15,4 +27,43 @@ export async function getCart(ctx: CartContext): Promise<Cart> {
   const items = cart.items.map((item) => ({ ...item, available: isAvailable(item) }))
   const itemCount = items.reduce((sum, item) => sum + (item.available ? item.quantity : 0), 0)
   return { id: cart.id, items, itemCount }
+}
+
+// Dodanie wariantu do koszyka w jednej transakcji (D14): każdy błąd wycofuje całość, więc koszyk
+// (także świeżo utworzony, R6) zostaje bez zmian. Kolejność: wariant (R14), koszyk (R3, R5, R6),
+// reguła stocku (R12, D6), pozycja (R13).
+export async function addToCart(
+  ctx: CartContext,
+  variantId: string,
+  quantity: number,
+): Promise<AddToCartOutcome> {
+  const now = Date.now()
+  // Rolling TTL (D3, R4): każda mutacja koszyka gościa przesuwa wygaśnięcie na 30 dni od teraz.
+  const expiresAt = ctx.kind === "guest" ? new Date(now + GUEST_CART_TTL_MS) : null
+
+  return prisma.$transaction(async (tx) => {
+    const variant = await findVariantForCart(tx, variantId)
+    if (!variant || !variant.productActive) throw AppErrors.productUnavailable()
+
+    let guestToken: string | null = null
+    let cartId = await findCartId(tx, ctx)
+    if (cartId) {
+      await touchCart(tx, cartId, expiresAt)
+      guestToken = ctx.kind === "guest" ? ctx.guestToken : null
+    } else if (ctx.kind === "user") {
+      cartId = await createCart(tx, { userId: ctx.userId }, null)
+    } else {
+      // Brak cookie albo cookie wskazuje nieistniejący koszyk (R5): nowy token, stary nie wraca.
+      guestToken = crypto.randomUUID()
+      cartId = await createCart(tx, { guestToken }, expiresAt)
+    }
+
+    const inCart = await findItemQuantity(tx, cartId, variantId)
+    if (inCart + quantity > variant.stock) {
+      throw AppErrors.insufficientStock(variant.stock, inCart)
+    }
+    await setItemQuantity(tx, cartId, variantId, inCart + quantity)
+
+    return { guestToken }
+  })
 }

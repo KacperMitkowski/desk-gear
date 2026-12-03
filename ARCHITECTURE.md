@@ -1682,6 +1682,7 @@ CHECK constraint w SQL migration: `CartItem_quantity_positive` (sekcja 5.4).
 - Nazwa: `__dg_guest_cart`
 - Wartość: opaque token (crypto.randomUUID)
 - `httpOnly: true`, `sameSite: 'lax'`, `path: '/'`
+- `secure: true` tylko na produkcji (`NODE_ENV === 'production'`), żeby cookie działało też na `http://localhost`
 - TTL: 30 dni (rolling)
 - Set lazy — przy pierwszej akcji "add to cart"
 

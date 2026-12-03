@@ -32,3 +32,8 @@ export type Cart = {
   // Suma sztuk dostępnych pozycji (R8, D4).
   itemCount: number
 }
+
+// Wynik dodania do koszyka: token koszyka gościa do zapisania w cookie (null dla zalogowanego, R2).
+export type AddToCartOutcome = {
+  guestToken: string | null
+}
