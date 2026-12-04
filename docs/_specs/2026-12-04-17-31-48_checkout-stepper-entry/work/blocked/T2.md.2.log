@@ -1,0 +1,21 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/checkout/page.test.tsx (4 tests) 246ms
+   ✓ CheckoutPage (4)
+     ✓ przekierowuje na /cart przy pustym koszyku 4ms
+     ✓ przekierowuje na /cart, gdy którakolwiek pozycja jest niedostępna 1ms
+     ✓ przy dostępnych pozycjach pokazuje nagłówek „Zamówienie” nad formularzem z krokiem Kontakt 221ms
+     ✓ wypełnia „E-mail” e-mailem konta zalogowanego, a dla gościa zostawia puste 16ms
+ ✓ |unit| features/checkout/components/checkout-form.test.tsx (3 tests) 551ms
+   ✓ CheckoutForm: krok Kontakt (3)
+     ✓ pokazuje krok „Kontakt” z polem „E-mail” z podpowiedzią autouzupełniania email 214ms
+     ✓ zaczyna od pustego e-maila dla gościa 9ms
+     ✓ zaczyna od e-maila konta dla zalogowanego i pozwala go zmienić  325ms
+
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+   Start at  18:00:06
+   Duration  5.46s (transform 443ms, setup 1.58s, import 1.76s, tests 797ms, environment 5.74s)
+
+exit=0

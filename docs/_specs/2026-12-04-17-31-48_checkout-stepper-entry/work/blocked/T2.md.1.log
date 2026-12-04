@@ -1,0 +1,157 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/checkout/components/checkout-form.test.tsx (0 test)
+ ❯ |unit| app/checkout/page.test.tsx (4 tests | 4 failed) 179ms
+   ❯ CheckoutPage (4)
+     × przekierowuje na /cart przy pustym koszyku 7ms
+     × przekierowuje na /cart, gdy którakolwiek pozycja jest niedostępna 2ms
+     × przy dostępnych pozycjach pokazuje nagłówek „Zamówienie” nad formularzem z krokiem Kontakt 159ms
+     × wypełnia „E-mail” e-mailem konta zalogowanego, a dla gościa zostawia puste 8ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx [ features/checkout/components/checkout-form.test.tsx ]
+Error: Failed to resolve import "./checkout-form" from "features/checkout/components/checkout-form.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: C:/Users/Dell/Desktop/Projekty/desk-gear/features/checkout/components/checkout-form.test.tsx:5:29
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { describe, expect, it } from "vitest";
+  4  |  import { CheckoutForm } from "./checkout-form";
+     |                                ^
+  5  |  var _jsxFileName = "C:/Users/Dell/Desktop/Projekty/desk-gear/features/checkout/components/checkout-form.test.tsx";
+  6  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:30488:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:30485:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:27728:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:27791:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:27759:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:30273:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:24532:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| app/checkout/page.test.tsx > CheckoutPage > przekierowuje na /cart przy pustym koszyku
+TypeError: You must provide a Promise to expect() when using .rejects, not 'object'.
+ ❯ app/checkout/page.test.tsx:63:32
+     61|     setCart([])
+     62|
+     63|     await expect(CheckoutPage()).rejects.toThrow("NEXT_REDIRECT:/cart")
+       |                                ^
+     64|   })
+     65|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |unit| app/checkout/page.test.tsx > CheckoutPage > przekierowuje na /cart, gdy którakolwiek pozycja jest niedostępna
+TypeError: You must provide a Promise to expect() when using .rejects, not 'object'.
+ ❯ app/checkout/page.test.tsx:69:32
+     67|     setCart([makeItem("a", true), makeItem("b", false)])
+     68|
+     69|     await expect(CheckoutPage()).rejects.toThrow("NEXT_REDIRECT:/cart")
+       |                                ^
+     70|   })
+     71|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |unit| app/checkout/page.test.tsx > CheckoutPage > przy dostępnych pozycjach pokazuje nagłówek „Zamówienie” nad formularzem z krokiem Kontakt
+TestingLibraryElementError: Unable to find a label with the text of: E-mail
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto flex w-full max-w-[1280px] flex-col items-center gap-6 px-4 py-16 text-center sm:px-6"[39m
+    [36m>[39m
+      [36m<h1[39m
+        [33mclass[39m=[32m"text-2xl font-bold leading-8 tracking-tight"[39m
+      [36m>[39m
+        [0mZamówienie[0m
+      [36m</h1>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"text-lg text-muted-foreground"[39m
+      [36m>[39m
+        [0mSkładanie zamówień będzie dostępne wkrótce.[0m
+      [36m</p>[39m
+      [36m<a[39m
+        [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 gap-1.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 h-11 px-8"[39m
+        [33mdata-size[39m=[32m"lg"[39m
+        [33mdata-slot[39m=[32m"button"[39m
+        [33mdata-variant[39m=[32m"default"[39m
+        [33mhref[39m=[32m"/cart"[39m
+      [36m>[39m
+        [0mWróć do koszyka[0m
+      [36m</a>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ getAllByLabelText node_modules/@testing-library/dom/dist/queries/label-text.js:111:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/checkout/page.test.tsx:78:25
+     76|
+     77|     const heading = screen.getByRole("heading", { level: 1, name: "Zam…
+     78|     const form = screen.getByLabelText("E-mail").closest("form")
+       |                         ^
+     79|     expect(heading.compareDocumentPosition(form!)).toBe(Node.DOCUMENT_…
+     80|     expect(screen.getByRole("heading", { name: "Kontakt" })).toBeInThe…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |unit| app/checkout/page.test.tsx > CheckoutPage > wypełnia „E-mail” e-mailem konta zalogowanego, a dla gościa zostawia puste
+TestingLibraryElementError: Unable to find a label with the text of: E-mail
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto flex w-full max-w-[1280px] flex-col items-center gap-6 px-4 py-16 text-center sm:px-6"[39m
+    [36m>[39m
+      [36m<h1[39m
+        [33mclass[39m=[32m"text-2xl font-bold leading-8 tracking-tight"[39m
+      [36m>[39m
+        [0mZamówienie[0m
+      [36m</h1>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"text-lg text-muted-foreground"[39m
+      [36m>[39m
+        [0mSkładanie zamówień będzie dostępne wkrótce.[0m
+      [36m</p>[39m
+      [36m<a[39m
+        [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 gap-1.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 h-11 px-8"[39m
+        [33mdata-size[39m=[32m"lg"[39m
+        [33mdata-slot[39m=[32m"button"[39m
+        [33mdata-variant[39m=[32m"default"[39m
+        [33mhref[39m=[32m"/cart"[39m
+      [36m>[39m
+        [0mWróć do koszyka[0m
+      [36m</a>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ getAllByLabelText node_modules/@testing-library/dom/dist/queries/label-text.js:111:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/checkout/page.test.tsx:88:19
+     86|     mockAuth.mockResolvedValue({ user: { id: "u1", email: "jan@example…
+     87|     const { unmount } = render(await CheckoutPage())
+     88|     expect(screen.getByLabelText("E-mail")).toHaveValue("jan@example.c…
+       |                   ^
+     89|     unmount()
+     90|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  4 failed (4)
+   Start at  17:59:28
+   Duration  4.96s (transform 331ms, setup 1.67s, import 928ms, tests 179ms, environment 5.21s)
+
+exit=1

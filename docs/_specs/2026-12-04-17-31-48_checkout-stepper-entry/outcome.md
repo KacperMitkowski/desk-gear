@@ -4,8 +4,8 @@ Issue: #47
 
 ## Tasks
 
-- T1 - Allow "Do kasy" only when every cart item is available: done
-- T2 - Replace the checkout placeholder with the Kontakt step: review
+- T1 - Allow "Do kasy" only when every cart item is available: done cfae489
+- T2 - Replace the checkout placeholder with the Kontakt step: done
 - T3 - Move through the Kontakt, Adres and Podsumowanie steps: todo
 - T4 - Show the checkout step bar with return to completed steps: todo
 - T5 - Show cart, amounts and entered data on Podsumowanie: todo

@@ -1,0 +1,252 @@
+diff --git a/app/checkout/page.test.tsx b/app/checkout/page.test.tsx
+new file mode 100644
+index 0000000..76f9892
+--- /dev/null
++++ b/app/checkout/page.test.tsx
+@@ -0,0 +1,95 @@
++import { render, screen } from "@testing-library/react"
++import { beforeEach, describe, expect, it, vi } from "vitest"
++
++// Kontekst i serwis koszyka oraz sesja to granica z cookies i bazą; formularz działa naprawdę.
++vi.mock("@/features/cart/context", () => ({ getCartContext: vi.fn() }))
++vi.mock("@/features/cart/services/cart.service", () => ({ getCart: vi.fn() }))
++vi.mock("@/lib/auth/auth", () => ({ auth: vi.fn() }))
++// Prawdziwy redirect przerywa renderowanie wyjątkiem; mock robi to samo i zapamiętuje cel.
++vi.mock("next/navigation", () => ({
++  redirect: vi.fn((url: string) => {
++    throw new Error(`NEXT_REDIRECT:${url}`)
++  }),
++}))
++
++import * as cartService from "@/features/cart/services/cart.service"
++import type { Cart, CartItemView } from "@/features/cart/types"
++import { auth } from "@/lib/auth/auth"
++import { toMoney } from "@/lib/money/types"
++
++import CheckoutPage, { metadata } from "./page"
++
++const mockGetCart = vi.mocked(cartService.getCart)
++const mockAuth = vi.mocked(auth) as unknown as ReturnType<typeof vi.fn>
++
++function makeItem(id: string, available: boolean): CartItemView {
++  return {
++    id,
++    variantId: `variant-${id}`,
++    sku: `SKU-${id}`,
++    productName: `Produkt ${id}`,
++    productSlug: `produkt-${id}`,
++    image: null,
++    attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "czarny" },
++    quantity: 1,
++    unitPrice: toMoney("100.00"),
++    stock: available ? 5 : 0,
++    productActive: true,
++    available,
++    lineTotal: toMoney("100.00"),
++  }
++}
++
++function setCart(items: CartItemView[]) {
++  const cart: Cart = {
++    id: items.length ? "cart-1" : null,
++    items,
++    itemCount: items.filter((item) => item.available).length,
++    total: toMoney("100.00"),
++  }
++  mockGetCart.mockResolvedValue(cart)
++}
++
++describe("CheckoutPage", () => {
++  beforeEach(() => {
++    mockGetCart.mockReset()
++    mockAuth.mockReset()
++    mockAuth.mockResolvedValue(null)
++  })
++
++  it("przekierowuje na /cart przy pustym koszyku", async () => {
++    setCart([])
++
++    await expect(CheckoutPage()).rejects.toThrow("NEXT_REDIRECT:/cart")
++  })
++
++  it("przekierowuje na /cart, gdy którakolwiek pozycja jest niedostępna", async () => {
++    setCart([makeItem("a", true), makeItem("b", false)])
++
++    await expect(CheckoutPage()).rejects.toThrow("NEXT_REDIRECT:/cart")
++  })
++
++  it("przy dostępnych pozycjach pokazuje nagłówek „Zamówienie” nad formularzem z krokiem Kontakt", async () => {
++    setCart([makeItem("a", true)])
++
++    render(await CheckoutPage())
++
++    const heading = screen.getByRole("heading", { level: 1, name: "Zamówienie" })
++    const form = screen.getByLabelText("E-mail").closest("form")
++    expect(heading.compareDocumentPosition(form!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
++    expect(screen.getByRole("heading", { name: "Kontakt" })).toBeInTheDocument()
++    expect(metadata.title).toBe("Zamówienie | DeskGear")
++  })
++
++  it("wypełnia „E-mail” e-mailem konta zalogowanego, a dla gościa zostawia puste", async () => {
++    setCart([makeItem("a", true)])
++    mockAuth.mockResolvedValue({ user: { id: "u1", email: "jan@example.com" } })
++    const { unmount } = render(await CheckoutPage())
++    expect(screen.getByLabelText("E-mail")).toHaveValue("jan@example.com")
++    unmount()
++
++    mockAuth.mockResolvedValue(null)
++    render(await CheckoutPage())
++    expect(screen.getByLabelText("E-mail")).toHaveValue("")
++  })
++})
+diff --git a/app/checkout/page.tsx b/app/checkout/page.tsx
+index 79348e6..9ff24e1 100644
+--- a/app/checkout/page.tsx
++++ b/app/checkout/page.tsx
+@@ -1,25 +1,32 @@
+ import type { Metadata } from "next"
+-import Link from "next/link"
++import { redirect } from "next/navigation"
+ 
+-import { Button } from "@/components/ui/button"
++import { getCartContext } from "@/features/cart/context"
++import { getCart } from "@/features/cart/services/cart.service"
++import { CheckoutForm } from "@/features/checkout/components/checkout-form"
+ import { t } from "@/i18n/translate"
++import { auth } from "@/lib/auth/auth"
+ import { ROUTES } from "@/lib/routes"
+ 
+ export const metadata: Metadata = {
+-  title: `${t("checkout.placeholder.title")} | DeskGear`,
++  title: `${t("checkout.page.title")} | DeskGear`,
+ }
+ 
+-// Placeholder checkoutu (Gate Fazy 1); zastąpi go stepper checkoutu z Fazy 2.
+-export default function CheckoutPage() {
++// Kasa (R2, R9): pusty koszyk albo niedostępna pozycja odsyła na /cart (D2); jedna kolumna o szerokości formularzy logowania.
++export default async function CheckoutPage() {
++  const cart = await getCart(await getCartContext())
++  if (cart.items.length === 0 || cart.items.some((item) => !item.available)) {
++    redirect(ROUTES.CART)
++  }
++
++  const session = await auth()
++
+   return (
+-    <div className="mx-auto flex w-full max-w-[1280px] flex-col items-center gap-6 px-4 py-16 text-center sm:px-6">
+-      <h1 className="text-2xl font-bold leading-8 tracking-tight">
+-        {t("checkout.placeholder.title")}
+-      </h1>
+-      <p className="text-lg text-muted-foreground">{t("checkout.placeholder.message")}</p>
+-      <Button asChild size="lg" className="h-11 px-8">
+-        <Link href={ROUTES.CART}>{t("checkout.placeholder.backToCart")}</Link>
+-      </Button>
++    <div className="mx-auto w-full max-w-[520px] px-4 py-8 md:py-12">
++      <h1 className="text-2xl font-bold leading-8 tracking-tight">{t("checkout.page.title")}</h1>
++      <div className="mt-6">
++        <CheckoutForm defaultEmail={session?.user?.email ?? ""} />
++      </div>
+     </div>
+   )
+ }
+diff --git a/features/checkout/components/checkout-form.test.tsx b/features/checkout/components/checkout-form.test.tsx
+new file mode 100644
+index 0000000..e9bcb3c
+--- /dev/null
++++ b/features/checkout/components/checkout-form.test.tsx
+@@ -0,0 +1,33 @@
++import { render, screen } from "@testing-library/react"
++import userEvent from "@testing-library/user-event"
++import { describe, expect, it } from "vitest"
++
++import { CheckoutForm } from "./checkout-form"
++
++describe("CheckoutForm: krok Kontakt", () => {
++  it("pokazuje krok „Kontakt” z polem „E-mail” z podpowiedzią autouzupełniania email", () => {
++    render(<CheckoutForm defaultEmail="" />)
++
++    expect(screen.getByRole("heading", { name: "Kontakt" })).toBeInTheDocument()
++    expect(screen.getByLabelText("E-mail")).toHaveAttribute("autocomplete", "email")
++  })
++
++  it("zaczyna od pustego e-maila dla gościa", () => {
++    render(<CheckoutForm defaultEmail="" />)
++
++    expect(screen.getByLabelText("E-mail")).toHaveValue("")
++  })
++
++  it("zaczyna od e-maila konta dla zalogowanego i pozwala go zmienić", async () => {
++    const user = userEvent.setup()
++    render(<CheckoutForm defaultEmail="jan@example.com" />)
++
++    const email = screen.getByLabelText("E-mail")
++    expect(email).toHaveValue("jan@example.com")
++
++    await user.clear(email)
++    await user.type(email, "anna@example.com")
++
++    expect(email).toHaveValue("anna@example.com")
++  })
++})
+diff --git a/features/checkout/components/checkout-form.tsx b/features/checkout/components/checkout-form.tsx
+new file mode 100644
+index 0000000..e4bd61e
+--- /dev/null
++++ b/features/checkout/components/checkout-form.tsx
+@@ -0,0 +1,35 @@
++"use client"
++
++import { zodResolver } from "@hookform/resolvers/zod"
++import { FormProvider, useForm } from "react-hook-form"
++
++import { FormTextInput } from "@/components/form/form-text-input"
++import { placeOrderSchema, type PlaceOrderInput } from "@/features/orders/schemas"
++import { t } from "@/i18n/translate"
++
++// Jeden formularz kasy (D1) ze wspólnym schematem zamówienia; kolejne kroki dojdą jako warunkowo renderowane sekcje.
++// `defaultEmail`: e-mail konta zalogowanego (R10) albo pusty ciąg dla gościa.
++export function CheckoutForm({ defaultEmail }: { defaultEmail: string }) {
++  const form = useForm<PlaceOrderInput>({
++    resolver: zodResolver(placeOrderSchema),
++    mode: "onSubmit",
++    defaultValues: {
++      email: defaultEmail,
++      shippingAddress: { fullName: "", line1: "", line2: "", city: "", postalCode: "" },
++    },
++  })
++
++  return (
++    <FormProvider {...form}>
++      <form onSubmit={(event) => event.preventDefault()} noValidate className="flex flex-col gap-6">
++        <h2 className="text-xl font-semibold leading-7">{t("checkout.steps.contact")}</h2>
++        <FormTextInput<PlaceOrderInput>
++          name="email"
++          type="email"
++          label={t("checkout.fields.email")}
++          autoComplete="email"
++        />
++      </form>
++    </FormProvider>
++  )
++}
+diff --git a/i18n/pl/checkout/checkout.json b/i18n/pl/checkout/checkout.json
+index 4a702ff..7bfb96c 100644
+--- a/i18n/pl/checkout/checkout.json
++++ b/i18n/pl/checkout/checkout.json
+@@ -1,8 +1,12 @@
+ {
+-  "placeholder": {
+-    "title": "Zamówienie",
+-    "message": "Składanie zamówień będzie dostępne wkrótce.",
+-    "backToCart": "Wróć do koszyka"
++  "page": {
++    "title": "Zamówienie"
++  },
++  "steps": {
++    "contact": "Kontakt"
++  },
++  "fields": {
++    "email": "E-mail"
+   },
+   "thankYou": {
+     "metaTitle": "Dziękujemy za zamówienie",
