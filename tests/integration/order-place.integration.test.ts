@@ -12,6 +12,7 @@ const USER_EMAIL = "order-place-user@desk-gear.test"
 const GUEST_EMAIL = "order-place-guest@desk-gear.test"
 const EMPTY_EMAIL = "order-place-empty@desk-gear.test"
 const UNAVAILABLE_EMAIL = "order-place-unavailable@desk-gear.test"
+const DOUBLE_EMAIL = "order-place-double@desk-gear.test"
 const PRODUCT_SLUG = "order-place-product"
 // Produkty do odmów: stałe id wariantów, żeby kolejność rosnąca po id była znana z góry (PAD < MOUSE).
 const PAD_SLUG = "order-place-pad"
@@ -58,7 +59,9 @@ async function purgeTestData() {
   await prisma.order.deleteMany({
     where: {
       OR: [
-        { email: { in: [USER_EMAIL, GUEST_EMAIL, EMPTY_EMAIL, UNAVAILABLE_EMAIL] } },
+        {
+          email: { in: [USER_EMAIL, GUEST_EMAIL, EMPTY_EMAIL, UNAVAILABLE_EMAIL, DOUBLE_EMAIL] },
+        },
         { orderNumber: SEED_ORDER_NUMBER },
       ],
     },
@@ -355,5 +358,31 @@ describe("placeOrder", () => {
       params: { productName: "Podkładka testowa", available: 0, requested: 1 },
     })
     expect((await unavailableStock()).pad).toBe(0)
+  })
+
+  it("dwa równoległe zamówienia z tego samego koszyka: jedno przechodzi, drugie czeka i dostaje CART_EMPTY", async () => {
+    const { cartId, ctx } = await createGuestCart([{ variantId: variantIds.b, quantity: 2 }])
+    const stockBefore = (await stock()).b
+
+    const results = await Promise.allSettled([
+      placeOrder(ctx, input(DOUBLE_EMAIL)),
+      placeOrder(ctx, input(DOUBLE_EMAIL)),
+    ])
+
+    const fulfilled = results.filter((r) => r.status === "fulfilled")
+    const rejected = results.filter((r) => r.status === "rejected")
+    expect(fulfilled).toHaveLength(1)
+    expect(rejected).toHaveLength(1)
+    expect(rejected[0]!.reason).toBeInstanceOf(AppError)
+    expect(rejected[0]!.reason).toMatchObject({ code: "CART_EMPTY", params: {} })
+    const orders = await prisma.order.findMany({
+      where: { email: DOUBLE_EMAIL },
+      include: { items: { select: { variantId: true, quantity: true } } },
+    })
+    expect(orders).toHaveLength(1)
+    expect(orders[0]!.id).toBe(fulfilled[0]!.value.orderId)
+    expect(orders[0]!.items).toEqual([{ variantId: variantIds.b, quantity: 2 }])
+    expect((await stock()).b).toBe(stockBefore - 2)
+    expect(await prisma.cart.findUnique({ where: { id: cartId } })).toBeNull()
   })
 })

@@ -1,0 +1,64 @@
+diff --git a/features/orders/CLAUDE.md b/features/orders/CLAUDE.md
+index f377157..69548b1 100644
+--- a/features/orders/CLAUDE.md
++++ b/features/orders/CLAUDE.md
+@@ -4,4 +4,5 @@
+ - The status update is guarded by `status = from`, so a concurrent change ends in `ORDER_INVALID_STATUS_TRANSITION` too, not a silent overwrite.
+ - A change to CANCELLED returns the items' quantities to stock in the same transaction.
+ - `placeOrder` writes the order, items, history rows, stock decrement and cart deletion in one transaction and passes that transaction to `changeStatus` for the PENDING -> PAID step.
++- `placeOrder` locks the cart row first (an `updatedAt` write, as the cart's touch does), then the variant rows with `SELECT ... FOR UPDATE` in ascending id order; a concurrent second call with the same cart waits, finds no cart and throws `CART_EMPTY`. Keep this lock order to avoid deadlocks.
+ - The order number is built by the pure `buildOrderNumber` (Europe/Warsaw year) from the next `order_number_seq` value; `ORD-` seed numbers are never touched.
+diff --git a/tests/integration/order-place.integration.test.ts b/tests/integration/order-place.integration.test.ts
+index be372c3..ee17e8a 100644
+--- a/tests/integration/order-place.integration.test.ts
++++ b/tests/integration/order-place.integration.test.ts
+@@ -12,6 +12,7 @@ const USER_EMAIL = "order-place-user@desk-gear.test"
+ const GUEST_EMAIL = "order-place-guest@desk-gear.test"
+ const EMPTY_EMAIL = "order-place-empty@desk-gear.test"
+ const UNAVAILABLE_EMAIL = "order-place-unavailable@desk-gear.test"
++const DOUBLE_EMAIL = "order-place-double@desk-gear.test"
+ const PRODUCT_SLUG = "order-place-product"
+ // Produkty do odmów: stałe id wariantów, żeby kolejność rosnąca po id była znana z góry (PAD < MOUSE).
+ const PAD_SLUG = "order-place-pad"
+@@ -58,7 +59,9 @@ async function purgeTestData() {
+   await prisma.order.deleteMany({
+     where: {
+       OR: [
+-        { email: { in: [USER_EMAIL, GUEST_EMAIL, EMPTY_EMAIL, UNAVAILABLE_EMAIL] } },
++        {
++          email: { in: [USER_EMAIL, GUEST_EMAIL, EMPTY_EMAIL, UNAVAILABLE_EMAIL, DOUBLE_EMAIL] },
++        },
+         { orderNumber: SEED_ORDER_NUMBER },
+       ],
+     },
+@@ -356,4 +359,30 @@ describe("placeOrder", () => {
+     })
+     expect((await unavailableStock()).pad).toBe(0)
+   })
++
++  it("dwa równoległe zamówienia z tego samego koszyka: jedno przechodzi, drugie czeka i dostaje CART_EMPTY", async () => {
++    const { cartId, ctx } = await createGuestCart([{ variantId: variantIds.b, quantity: 2 }])
++    const stockBefore = (await stock()).b
++
++    const results = await Promise.allSettled([
++      placeOrder(ctx, input(DOUBLE_EMAIL)),
++      placeOrder(ctx, input(DOUBLE_EMAIL)),
++    ])
++
++    const fulfilled = results.filter((r) => r.status === "fulfilled")
++    const rejected = results.filter((r) => r.status === "rejected")
++    expect(fulfilled).toHaveLength(1)
++    expect(rejected).toHaveLength(1)
++    expect(rejected[0]!.reason).toBeInstanceOf(AppError)
++    expect(rejected[0]!.reason).toMatchObject({ code: "CART_EMPTY", params: {} })
++    const orders = await prisma.order.findMany({
++      where: { email: DOUBLE_EMAIL },
++      include: { items: { select: { variantId: true, quantity: true } } },
++    })
++    expect(orders).toHaveLength(1)
++    expect(orders[0]!.id).toBe(fulfilled[0]!.value.orderId)
++    expect(orders[0]!.items).toEqual([{ variantId: variantIds.b, quantity: 2 }])
++    expect((await stock()).b).toBe(stockBefore - 2)
++    expect(await prisma.cart.findUnique({ where: { id: cartId } })).toBeNull()
++  })
+ })

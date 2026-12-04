@@ -7,8 +7,8 @@ Issue: #46
 - T1 - Add the order_number_seq migration and placeOrder types: done afc52af
 - T2 - Place a paid order from a cart with a DG order number: done c5ef0c2
 - T3 - Refuse a missing or empty cart with CART_EMPTY: done 02d0d7d
-- T4 - Refuse unavailable items with ORDER_ITEM_UNAVAILABLE: done
-- T5 - Lock the cart so a double submit creates one order: todo
+- T4 - Refuse unavailable items with ORDER_ITEM_UNAVAILABLE: done e2f1d8b
+- T5 - Lock the cart so a double submit creates one order: done
 
 ## Phases
 
