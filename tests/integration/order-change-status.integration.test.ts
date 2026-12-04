@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { changeStatus } from "@/features/orders/services/order.service"
 import { prisma } from "@/lib/db/prisma"
+import { AppError } from "@/lib/errors/app-error"
 import type { OrderStatus } from "@/lib/generated/prisma"
 
 // Realna baza (Prisma → DATABASE_URL), zamówienia tworzone wprost przez Prismę.
@@ -120,5 +121,33 @@ describe("changeStatus", () => {
 
     expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe("PAID")
     expect(await history(order.id)).toHaveLength(1)
+  })
+
+  it("odrzuca przejście spoza R1 błędem ORDER_INVALID_STATUS_TRANSITION z from i to, bez zmiany zamówienia i historii", async () => {
+    // Ten sam status, wyjście ze statusu końcowego, SHIPPED -> CANCELLED (D1) i przeskok statusu.
+    const rejectedPairs: Array<[OrderStatus, OrderStatus]> = [
+      ["PAID", "PAID"],
+      ["DELIVERED", "PENDING"],
+      ["CANCELLED", "PAID"],
+      ["SHIPPED", "CANCELLED"],
+      ["PENDING", "SHIPPED"],
+    ]
+
+    for (const [from, to] of rejectedPairs) {
+      const order = await createOrder(from)
+
+      const error = await changeStatus(order.id, to, { changedById: userId }).catch(
+        (caught: unknown) => caught,
+      )
+
+      expect(error).toBeInstanceOf(AppError)
+      expect(error).toMatchObject({
+        code: "ORDER_INVALID_STATUS_TRANSITION",
+        params: { from, to },
+      })
+      const stored = await prisma.order.findUniqueOrThrow({ where: { id: order.id } })
+      expect(stored.status).toBe(from)
+      expect(await history(order.id)).toHaveLength(0)
+    }
   })
 })
