@@ -1,0 +1,23 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/order-change-status.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ override existing { override: true }
+
+ ✓ |integration| tests/integration/order-change-status.integration.test.ts (8 tests) 9128ms
+   ✓ changeStatus (8)
+     ✓ wykonuje każde dozwolone przejście bez transakcji z zewnątrz: zapisuje status, zwraca go i dopisuje jeden systemowy wiersz historii  2069ms
+     ✓ zapisuje podane changedById i reason, bez sprawdzania roli  301ms
+     ✓ w transakcji z zewnątrz wycofuje zmianę razem z nią, a bez wycofania zatwierdza ją razem z transakcją  574ms
+     ✓ odrzuca przejście spoza R1 błędem ORDER_INVALID_STATUS_TRANSITION z from i to, bez zmiany zamówienia i historii  1059ms
+     ✓ dla id nieistniejącego zamówienia kończy się notFound() z next/navigation, nie AppError, i nie zapisuje historii 196ms
+     ✓ anulowanie z PENDING, PAID i PROCESSING zwiększa stock każdego wariantu o ilości wszystkich pozycji, także gdy dwie pozycje mają ten sam wariant  1876ms
+     ✓ przejście na status inny niż CANCELLED nie zmienia stocku żadnego wariantu  1526ms
+     ✓ anulowanie w transakcji z zewnątrz, która potem rzuca, wycofuje stock razem ze statusem i historią  600ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  10:46:41
+   Duration  10.53s (transform 181ms, setup 550ms, import 507ms, tests 9.13s, environment 0ms)
+
+exit=0

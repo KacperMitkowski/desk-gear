@@ -35,3 +35,19 @@ export async function createStatusChange(
 ): Promise<void> {
   await tx.orderStatusChange.create({ data })
 }
+
+// Zwraca na stan ilości ze wszystkich pozycji zamówienia (R10); pozycje tego samego wariantu sumują się.
+// `increment` liczy po stronie bazy, więc równoległa zmiana stocku nie ginie.
+export async function returnItemsToStock(tx: OrderTx, orderId: string): Promise<void> {
+  const totals = await tx.orderItem.groupBy({
+    by: ["variantId"],
+    where: { orderId },
+    _sum: { quantity: true },
+  })
+  for (const { variantId, _sum } of totals) {
+    await tx.productVariant.update({
+      where: { id: variantId },
+      data: { stockQuantity: { increment: _sum.quantity ?? 0 } },
+    })
+  }
+}

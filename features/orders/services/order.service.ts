@@ -7,6 +7,7 @@ import { AppErrors } from "@/lib/errors/app-error"
 import {
   createStatusChange,
   findOrderStatus,
+  returnItemsToStock,
   updateOrderStatus,
   type OrderTx,
 } from "../repositories/order.repository"
@@ -16,7 +17,7 @@ import type { ChangeStatusOptions, ChangeStatusOutcome } from "../types"
 // Jedyna droga zmiany statusu zamówienia (R3). Bez roli: sprawdzają ją akcje (R6, D3).
 // Przejście spoza tabeli R1 -> ORDER_INVALID_STATUS_TRANSITION (D4); brak zamówienia -> notFound() (D6).
 // Z `tx` działa w transakcji wołającego (R4), bez niej otwiera własną; zmiana i wiersz historii (R5)
-// zapisują się razem albo wcale.
+// zapisują się razem albo wcale. Anulowanie zwraca też ilości pozycji na stan (R10, D7), w tej samej transakcji.
 export async function changeStatus(
   orderId: string,
   toStatus: OrderStatus,
@@ -45,5 +46,6 @@ async function applyStatusChange(
     throw AppErrors.orderInvalidStatusTransition(fromStatus, toStatus)
   }
   await createStatusChange(tx, { orderId, fromStatus, toStatus, changedById, reason })
+  if (toStatus === "CANCELLED") await returnItemsToStock(tx, orderId)
   return { status: toStatus }
 }

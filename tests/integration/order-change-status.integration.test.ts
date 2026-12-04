@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { notFound } from "next/navigation"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 
 import { changeStatus } from "@/features/orders/services/order.service"
 import { prisma } from "@/lib/db/prisma"
@@ -10,6 +10,8 @@ import type { OrderStatus } from "@/lib/generated/prisma"
 // Realna baza (Prisma → DATABASE_URL), zamówienia tworzone wprost przez Prismę.
 const USER_EMAIL = "order-change-status@desk-gear.test"
 const ORDER_PREFIX = "TEST-OCS-"
+const PRODUCT_SLUG = "order-change-status-product"
+const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
 
 // Siedem przejść z R1; każde dostaje własne zamówienie w statusie źródłowym.
 const ALLOWED_PAIRS: Array<[OrderStatus, OrderStatus]> = [
@@ -24,10 +26,12 @@ const ALLOWED_PAIRS: Array<[OrderStatus, OrderStatus]> = [
 
 let userId: string
 let sequence = 0
+const variantIds = { a: "", b: "" }
 
 async function purgeTestData() {
   await prisma.order.deleteMany({ where: { orderNumber: { startsWith: ORDER_PREFIX } } })
   await prisma.user.deleteMany({ where: { email: USER_EMAIL } })
+  await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
 }
 
 async function createOrder(status: OrderStatus) {
@@ -46,6 +50,42 @@ async function createOrder(status: OrderStatus) {
   })
 }
 
+// Zamówienie z pozycjami: dwie pozycje tego samego wariantu A (2 + 3 szt.) i jedna wariantu B (4 szt.).
+async function createOrderWithItems(status: OrderStatus) {
+  const order = await createOrder(status)
+  const item = (variantId: string, quantity: number) => ({
+    orderId: order.id,
+    variantId,
+    quantity,
+    unitPrice: "10.00",
+    productNameSnapshot: "Produkt testowy",
+    variantAttributesSnapshot: ATTRS,
+  })
+  await prisma.orderItem.createMany({
+    data: [item(variantIds.a, 2), item(variantIds.a, 3), item(variantIds.b, 4)],
+  })
+  return order
+}
+
+const INITIAL_STOCK = { a: 100, b: 200 }
+
+async function resetStock() {
+  await prisma.productVariant.update({
+    where: { id: variantIds.a },
+    data: { stockQuantity: INITIAL_STOCK.a },
+  })
+  await prisma.productVariant.update({
+    where: { id: variantIds.b },
+    data: { stockQuantity: INITIAL_STOCK.b },
+  })
+}
+
+async function stock() {
+  const a = await prisma.productVariant.findUniqueOrThrow({ where: { id: variantIds.a } })
+  const b = await prisma.productVariant.findUniqueOrThrow({ where: { id: variantIds.b } })
+  return { a: a.stockQuantity, b: b.stockQuantity }
+}
+
 async function history(orderId: string) {
   return prisma.orderStatusChange.findMany({ where: { orderId } })
 }
@@ -56,7 +96,27 @@ beforeAll(async () => {
     data: { email: USER_EMAIL, passwordHash: "test-not-a-real-hash" },
   })
   userId = user.id
+  const category = await prisma.category.findFirstOrThrow()
+  const product = await prisma.product.create({
+    data: {
+      slug: PRODUCT_SLUG,
+      name: "Produkt testowy",
+      description: "Opis.",
+      categoryId: category.id,
+      variants: {
+        create: [
+          { sku: "OCS-A", attributes: ATTRS, priceGross: "10", stockQuantity: INITIAL_STOCK.a },
+          { sku: "OCS-B", attributes: ATTRS, priceGross: "10", stockQuantity: INITIAL_STOCK.b },
+        ],
+      },
+    },
+    include: { variants: true },
+  })
+  variantIds.a = product.variants.find((v) => v.sku === "OCS-A")!.id
+  variantIds.b = product.variants.find((v) => v.sku === "OCS-B")!.id
 })
+
+beforeEach(resetStock)
 
 afterAll(async () => {
   await purgeTestData()
@@ -171,5 +231,52 @@ describe("changeStatus", () => {
     expect(error).not.toBeInstanceOf(AppError)
     expect(error).toMatchObject({ digest: expected.digest })
     expect(await history(missingId)).toHaveLength(0)
+  })
+
+  it("anulowanie z PENDING, PAID i PROCESSING zwiększa stock każdego wariantu o ilości wszystkich pozycji, także gdy dwie pozycje mają ten sam wariant", async () => {
+    // Każde anulowanie zwraca A: 2 + 3 = 5 i B: 4.
+    let returned = 0
+    for (const from of ["PENDING", "PAID", "PROCESSING"] as const) {
+      const order = await createOrderWithItems(from)
+
+      await changeStatus(order.id, "CANCELLED")
+      returned += 1
+
+      expect(await stock()).toEqual({
+        a: INITIAL_STOCK.a + 5 * returned,
+        b: INITIAL_STOCK.b + 4 * returned,
+      })
+    }
+  })
+
+  it("przejście na status inny niż CANCELLED nie zmienia stocku żadnego wariantu", async () => {
+    const pairs: Array<[OrderStatus, OrderStatus]> = [
+      ["PENDING", "PAID"],
+      ["PAID", "PROCESSING"],
+      ["PROCESSING", "SHIPPED"],
+      ["SHIPPED", "DELIVERED"],
+    ]
+    for (const [from, to] of pairs) {
+      const order = await createOrderWithItems(from)
+
+      await changeStatus(order.id, to)
+
+      expect(await stock()).toEqual(INITIAL_STOCK)
+    }
+  })
+
+  it("anulowanie w transakcji z zewnątrz, która potem rzuca, wycofuje stock razem ze statusem i historią", async () => {
+    const order = await createOrderWithItems("PAID")
+
+    await expect(
+      prisma.$transaction(async (tx) => {
+        await changeStatus(order.id, "CANCELLED", { tx })
+        throw new Error("rollback")
+      }),
+    ).rejects.toThrow("rollback")
+
+    expect(await stock()).toEqual(INITIAL_STOCK)
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe("PAID")
+    expect(await history(order.id)).toHaveLength(0)
   })
 })
