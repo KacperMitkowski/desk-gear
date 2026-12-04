@@ -8,3 +8,4 @@
 - The order number is built by the pure `buildOrderNumber` (Europe/Warsaw year) from the next `order_number_seq` value; `ORD-` seed numbers are never touched.
 - `placeOrderAction` validates the input (`placeOrderSchema`) and, for a guest, clears the guest cart cookie and sets the order cookie; it fixes country "Polska", shipping `COURIER` at 0.00 and no invoice.
 - The order cookie (`lib/orders/order-cookie.ts`) holds only the latest order number for 24 hours: a second guest order overwrites it, so the earlier order's thank-you page is no longer authorized.
+- Thank-you access (`getOrderForViewer`, used by `app/checkout/[orderNumber]/thank-you/page.tsx`): a logged-in user sees an order only when its `userId` equals theirs; a guest only when the order cookie holds this order number; everything else (unknown number, someone else's order, a logged-in user on a guest order, no or other cookie) is the same `notFound()` 404. The page lists items from the order snapshots.

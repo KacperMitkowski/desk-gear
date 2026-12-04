@@ -1,4 +1,8 @@
+import { prisma } from "@/lib/db/prisma"
 import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
+import { toMoney } from "@/lib/money/types"
+
+import type { OrderAddress, OrderView } from "../types"
 
 export type OrderTx = Prisma.TransactionClient
 
@@ -179,4 +183,54 @@ export async function decrementStock(
 // Usuwa koszyk razem z pozycjami (kaskada cart_item) (R11).
 export async function deleteCart(tx: OrderTx, cartId: string): Promise<void> {
   await tx.cart.delete({ where: { id: cartId } })
+}
+
+// Zamówienie po numerze razem z pozycjami (snapshoty) (R18); nieznany numer -> null. Tylko odczyt, bez
+// sprawdzania, kto pyta: dostęp rozstrzyga serwis (R17). Decimal mapujemy na Money tutaj.
+export async function findOrderByNumber(orderNumber: string): Promise<OrderView | null> {
+  const order = await prisma.order.findUnique({
+    where: { orderNumber },
+    select: {
+      id: true,
+      orderNumber: true,
+      userId: true,
+      email: true,
+      status: true,
+      shippingMethod: true,
+      shippingAddress: true,
+      subtotal: true,
+      shipping: true,
+      total: true,
+      items: {
+        orderBy: { id: "asc" },
+        select: {
+          id: true,
+          quantity: true,
+          unitPrice: true,
+          productNameSnapshot: true,
+          variantAttributesSnapshot: true,
+        },
+      },
+    },
+  })
+  if (!order) return null
+  return {
+    id: order.id,
+    orderNumber: order.orderNumber,
+    userId: order.userId,
+    email: order.email,
+    status: order.status,
+    shippingMethod: order.shippingMethod,
+    shippingAddress: order.shippingAddress as OrderAddress,
+    subtotal: toMoney(order.subtotal),
+    shipping: toMoney(order.shipping),
+    total: toMoney(order.total),
+    items: order.items.map((item) => ({
+      id: item.id,
+      productName: item.productNameSnapshot,
+      attributes: item.variantAttributesSnapshot as Record<string, unknown>,
+      quantity: item.quantity,
+      unitPrice: toMoney(item.unitPrice),
+    })),
+  }
 }

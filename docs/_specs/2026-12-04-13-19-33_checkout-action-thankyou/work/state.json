@@ -26,7 +26,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "77e5b9e2e65b656d03d5d68d4bce53f9d64d27f1",
       "fix": null,
       "previous": null,
       "report": "review/T2-2.md",
@@ -34,18 +34,23 @@
       "notes": []
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2],
-      "extra": [],
+      "extra": [
+        "features/orders/services/order-number.ts",
+        "features/orders/services/order-number.test.ts",
+        "features/orders/transitions.ts",
+        "features/orders/transitions.test.ts"
+      ],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T3-2.md",
       "why": "",
       "notes": []
     }
