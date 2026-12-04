@@ -1,0 +1,70 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/order-change-status.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+ ❯ |integration| tests/integration/order-change-status.integration.test.ts (5 tests | 1 failed) 6247ms
+   ❯ changeStatus (5)
+     ✓ wykonuje każde dozwolone przejście bez transakcji z zewnątrz: zapisuje status, zwraca go i dopisuje jeden systemowy wiersz historii  2526ms
+     ✓ zapisuje podane changedById i reason, bez sprawdzania roli  448ms
+     ✓ w transakcji z zewnątrz wycofuje zmianę razem z nią, a bez wycofania zatwierdza ją razem z transakcją  800ms
+     ✓ odrzuca przejście spoza R1 błędem ORDER_INVALID_STATUS_TRANSITION z from i to, bez zmiany zamówienia i historii  1608ms
+     × dla id nieistniejącego zamówienia kończy się notFound() z next/navigation, nie AppError, i nie zapisuje historii 123ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| tests/integration/order-change-status.integration.test.ts > changeStatus > dla id nieistniejącego zamówienia kończy się notFound() z next/navigation, nie AppError, i nie zapisuje historii
+AssertionError: expected PrismaClientKnownRequestError{ …(7) } to match object { Object (digest) }
+(6 matching properties omitted from actual)
+
+- Expected
++ Received
+
+- {
+-   "digest": "NEXT_HTTP_ERROR_FALLBACK;404",
++ PrismaClientKnownRequestError {
++   "message": "
++ Invalid `tx.order.findUnique()` invocation in
++ C:/Users/Dell/Desktop/Projekty/desk-gear/features/orders/repositories/order.repository.ts:7:32
++
++   4 
++   5 // Bieżący status zamówienia; brak zamówienia -> null.
++   6 export async function findOrderStatus(tx: OrderTx, orderId: string): Promise<OrderStatus | null> {
++ → 7   const order = await tx.order.findUnique(
++ Invalid input value: invalid input syntax for type uuid: \"missing-order-id\"",
++   "code": "P2007",
++   "meta": {
++     "driverAdapterError": DriverAdapterError {
++       "message": "invalid input syntax for type uuid: \"missing-order-id\"",
++       "cause": {
++         "kind": "InvalidInputValue",
++         "message": "invalid input syntax for type uuid: \"missing-order-id\"",
++         "originalCode": "22P02",
++         "originalMessage": "invalid input syntax for type uuid: \"missing-order-id\"",
++       },
++       "name": "DriverAdapterError",
++     },
++     "modelName": "Order",
++   },
++   "clientVersion": "7.8.0",
++   "name": "PrismaClientKnownRequestError",
+  }
+
+ ❯ tests/integration/order-change-status.integration.test.ts:171:19
+    169|
+    170|     expect(error).not.toBeInstanceOf(AppError)
+    171|     expect(error).toMatchObject({ digest: expected.digest })
+       |                   ^
+    172|     expect(await history(missingId)).toHaveLength(0)
+    173|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  10:42:50
+   Duration  7.91s (transform 226ms, setup 707ms, import 583ms, tests 6.25s, environment 0ms)
+
+exit=1

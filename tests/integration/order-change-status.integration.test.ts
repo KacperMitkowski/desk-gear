@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto"
+import { notFound } from "next/navigation"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { changeStatus } from "@/features/orders/services/order.service"
@@ -149,5 +151,25 @@ describe("changeStatus", () => {
       expect(stored.status).toBe(from)
       expect(await history(order.id)).toHaveLength(0)
     }
+  })
+
+  it("dla id nieistniejącego zamówienia kończy się notFound() z next/navigation, nie AppError, i nie zapisuje historii", async () => {
+    const missingId = randomUUID()
+    // Błąd, który rzuca notFound() w tej wersji Next.js.
+    const expected = (() => {
+      try {
+        notFound()
+      } catch (caught) {
+        return caught
+      }
+    })() as Error & { digest: string }
+
+    const error = await changeStatus(missingId, "PAID", { changedById: userId }).catch(
+      (caught: unknown) => caught,
+    )
+
+    expect(error).not.toBeInstanceOf(AppError)
+    expect(error).toMatchObject({ digest: expected.digest })
+    expect(await history(missingId)).toHaveLength(0)
   })
 })

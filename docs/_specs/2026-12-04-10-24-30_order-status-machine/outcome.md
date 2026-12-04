@@ -6,8 +6,8 @@ Issue: #46
 
 - T1 - Add ORDER_INVALID_STATUS_TRANSITION error code and text: done e09817f
 - T2 - Change order status on allowed transitions with history: done 20332c4
-- T3 - Reject status transitions the table does not allow: done
-- T4 - End changeStatus on a missing order in notFound: todo
+- T3 - Reject status transitions the table does not allow: done 5c6e716
+- T4 - End changeStatus on a missing order in notFound: done
 - T5 - Return item quantities to stock when an order is cancelled: todo
 
 ## Phases
