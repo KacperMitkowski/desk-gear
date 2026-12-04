@@ -1,0 +1,210 @@
+diff --git a/features/checkout/components/checkout-form.test.tsx b/features/checkout/components/checkout-form.test.tsx
+index 369fe75..ccaafb0 100644
+--- a/features/checkout/components/checkout-form.test.tsx
++++ b/features/checkout/components/checkout-form.test.tsx
+@@ -1,4 +1,4 @@
+-import { render, screen } from "@testing-library/react"
++import { render, screen, within } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
+ import { describe, expect, it } from "vitest"
+ 
+@@ -189,3 +189,35 @@ describe("CheckoutForm: „Wstecz” i fokus", () => {
+     expect(screen.getByRole("heading", { name: "Kontakt" })).toHaveFocus()
+   })
+ })
++
++describe("CheckoutForm: pasek kroków", () => {
++  it("stoi nad bieżącym krokiem i oznacza go aria-current", async () => {
++    const user = userEvent.setup()
++    await goToAddress(user)
++
++    const stepBar = screen.getByRole("navigation", { name: "Kroki zamówienia" })
++    const heading = screen.getByRole("heading", { name: "Adres" })
++    expect(stepBar.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
++    expect(within(stepBar).getByText("Adres").closest("li")).toHaveAttribute("aria-current", "step")
++  })
++
++  it("po kliknięciu ukończonego kroku pokazuje go z zachowanymi danymi i fokusem na nagłówku", async () => {
++    const user = userEvent.setup()
++    await goToAddress(user)
++    await fillAddress(user)
++    await user.click(screen.getByRole("button", { name: "Dalej" }))
++    const stepBar = screen.getByRole("navigation", { name: "Kroki zamówienia" })
++
++    await user.click(within(stepBar).getByRole("button", { name: "Adres" }))
++
++    expect(screen.getByRole("heading", { name: "Adres" })).toHaveFocus()
++    expect(screen.getByLabelText("Miasto")).toHaveValue("Warszawa")
++    expect(screen.getByLabelText("Kod pocztowy")).toHaveValue("00-950")
++
++    await user.click(within(stepBar).getByRole("button", { name: "Kontakt" }))
++
++    expect(screen.getByRole("heading", { name: "Kontakt" })).toHaveFocus()
++    expect(screen.getByLabelText("E-mail")).toHaveValue("jan@example.com")
++    expect(within(stepBar).queryByRole("button", { name: "Podsumowanie" })).not.toBeInTheDocument()
++  })
++})
+diff --git a/features/checkout/components/checkout-form.tsx b/features/checkout/components/checkout-form.tsx
+index aa6033a..e8035e2 100644
+--- a/features/checkout/components/checkout-form.tsx
++++ b/features/checkout/components/checkout-form.tsx
+@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button"
+ import { placeOrderSchema, type PlaceOrderInput } from "@/features/orders/schemas"
+ import { t } from "@/i18n/translate"
+ 
+-type Step = 1 | 2 | 3
++import { CheckoutStepBar, type CheckoutStep } from "./checkout-step-bar"
++
++type Step = CheckoutStep
+ 
+ const STEP_TITLE_KEYS = {
+   1: "checkout.steps.contact",
+@@ -63,6 +65,7 @@ export function CheckoutForm({ defaultEmail }: { defaultEmail: string }) {
+   return (
+     <FormProvider {...form}>
+       <form onSubmit={(event) => event.preventDefault()} noValidate className="flex flex-col gap-6">
++        <CheckoutStepBar currentStep={step} onSelectStep={setStep} />
+         <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold leading-7 outline-none">
+           {t(STEP_TITLE_KEYS[step])}
+         </h2>
+diff --git a/features/checkout/components/checkout-step-bar.test.tsx b/features/checkout/components/checkout-step-bar.test.tsx
+new file mode 100644
+index 0000000..0d7b45b
+--- /dev/null
++++ b/features/checkout/components/checkout-step-bar.test.tsx
+@@ -0,0 +1,42 @@
++import { render, screen, within } from "@testing-library/react"
++import userEvent from "@testing-library/user-event"
++import { describe, expect, it, vi } from "vitest"
++
++import { CheckoutStepBar } from "./checkout-step-bar"
++
++describe("CheckoutStepBar", () => {
++  it("pokazuje uporządkowaną listę trzech kroków z numerami i oznacza bieżący krok", () => {
++    render(<CheckoutStepBar currentStep={2} onSelectStep={() => {}} />)
++
++    const items = within(screen.getByRole("list")).getAllByRole("listitem")
++    expect(items.map((item) => item.textContent)).toEqual(["1Kontakt", "2Adres", "3Podsumowanie"])
++    expect(screen.getByRole("list").tagName).toBe("OL")
++    expect(items[1]).toHaveAttribute("aria-current", "step")
++    expect(items[0]).not.toHaveAttribute("aria-current")
++    expect(items[2]).not.toHaveAttribute("aria-current")
++  })
++
++  it("daje przyciski tylko ukończonym krokom, a bieżący i przyszłe kroki są zwykłym tekstem", () => {
++    render(<CheckoutStepBar currentStep={2} onSelectStep={() => {}} />)
++
++    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["1Kontakt"])
++    expect(screen.getByText("Adres")).toBeInTheDocument()
++    expect(screen.getByText("Podsumowanie")).toBeInTheDocument()
++  })
++
++  it("na pierwszym kroku nie ma żadnego przycisku", () => {
++    render(<CheckoutStepBar currentStep={1} onSelectStep={() => {}} />)
++
++    expect(screen.queryByRole("button")).not.toBeInTheDocument()
++  })
++
++  it("zgłasza numer klikniętego ukończonego kroku", async () => {
++    const user = userEvent.setup()
++    const onSelectStep = vi.fn()
++    render(<CheckoutStepBar currentStep={3} onSelectStep={onSelectStep} />)
++
++    await user.click(screen.getByRole("button", { name: "Adres" }))
++
++    expect(onSelectStep).toHaveBeenCalledWith(2)
++  })
++})
+diff --git a/features/checkout/components/checkout-step-bar.tsx b/features/checkout/components/checkout-step-bar.tsx
+new file mode 100644
+index 0000000..da1d328
+--- /dev/null
++++ b/features/checkout/components/checkout-step-bar.tsx
+@@ -0,0 +1,73 @@
++import { Button } from "@/components/ui/button"
++import { t } from "@/i18n/translate"
++import { cn } from "@/lib/utils"
++
++export type CheckoutStep = 1 | 2 | 3
++
++const STEPS = [
++  { step: 1, labelKey: "checkout.steps.contact" },
++  { step: 2, labelKey: "checkout.steps.address" },
++  { step: 3, labelKey: "checkout.steps.summary" },
++] as const satisfies ReadonlyArray<{ step: CheckoutStep; labelKey: string }>
++
++// Pasek kroków kasy (R7): ukończone kroki to przyciski powrotu, bieżący ma aria-current="step", przyszłe to zwykły tekst.
++export function CheckoutStepBar({
++  currentStep,
++  onSelectStep,
++}: {
++  currentStep: CheckoutStep
++  onSelectStep: (step: CheckoutStep) => void
++}) {
++  return (
++    <nav aria-label={t("checkout.stepBar.label")}>
++      <ol className="flex items-center justify-between gap-2">
++        {STEPS.map(({ step, labelKey }) => {
++          const isCurrent = step === currentStep
++          const isCompleted = step < currentStep
++          const content = (
++            <>
++              <span
++                aria-hidden="true"
++                className={cn(
++                  "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
++                  isCurrent && "border-primary bg-primary text-primary-foreground",
++                  isCompleted && "border-primary text-foreground",
++                  !isCurrent && !isCompleted && "border-border text-muted-foreground",
++                )}
++              >
++                {step}
++              </span>
++              <span>{t(labelKey)}</span>
++            </>
++          )
++
++          return (
++            <li
++              key={step}
++              aria-current={isCurrent ? "step" : undefined}
++              className={cn(
++                "flex min-w-0 items-center gap-2 text-sm",
++                isCurrent ? "font-semibold text-foreground" : "font-medium",
++                !isCurrent && !isCompleted && "text-muted-foreground",
++              )}
++            >
++              {isCompleted ? (
++                <Button
++                  type="button"
++                  variant="ghost"
++                  size="sm"
++                  className="gap-2 px-1"
++                  onClick={() => onSelectStep(step)}
++                >
++                  {content}
++                </Button>
++              ) : (
++                content
++              )}
++            </li>
++          )
++        })}
++      </ol>
++    </nav>
++  )
++}
+diff --git a/i18n/pl/checkout/checkout.json b/i18n/pl/checkout/checkout.json
+index bf18545..3643438 100644
+--- a/i18n/pl/checkout/checkout.json
++++ b/i18n/pl/checkout/checkout.json
+@@ -7,6 +7,9 @@
+     "address": "Adres",
+     "summary": "Podsumowanie"
+   },
++  "stepBar": {
++    "label": "Kroki zamówienia"
++  },
+   "fields": {
+     "email": "E-mail",
+     "fullName": "Imię i nazwisko",

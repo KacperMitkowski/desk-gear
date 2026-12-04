@@ -7,6 +7,9 @@
     "address": "Adres",
     "summary": "Podsumowanie"
   },
+  "stepBar": {
+    "label": "Kroki zamówienia"
+  },
   "fields": {
     "email": "E-mail",
     "fullName": "Imię i nazwisko",

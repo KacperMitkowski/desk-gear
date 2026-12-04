@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button"
 import { placeOrderSchema, type PlaceOrderInput } from "@/features/orders/schemas"
 import { t } from "@/i18n/translate"
 
-type Step = 1 | 2 | 3
+import { CheckoutStepBar, type CheckoutStep } from "./checkout-step-bar"
+
+type Step = CheckoutStep
 
 const STEP_TITLE_KEYS = {
   1: "checkout.steps.contact",
@@ -63,6 +65,7 @@ export function CheckoutForm({ defaultEmail }: { defaultEmail: string }) {
   return (
     <FormProvider {...form}>
       <form onSubmit={(event) => event.preventDefault()} noValidate className="flex flex-col gap-6">
+        <CheckoutStepBar currentStep={step} onSelectStep={setStep} />
         <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold leading-7 outline-none">
           {t(STEP_TITLE_KEYS[step])}
         </h2>

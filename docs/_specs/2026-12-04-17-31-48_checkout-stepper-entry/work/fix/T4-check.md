@@ -1,0 +1,2 @@
+- Critical | - | Files | FILES names 'none outside Files (touched: features/checkout/components/checkout-step-bar.tsx', which is no file of this repository outside .temp/ | return in FILES only repo-relative paths of files this task changed
+- Critical | - | Files | FILES names 'i18n/pl/checkout/checkout.json)', which is no file of this repository outside .temp/ | return in FILES only repo-relative paths of files this task changed

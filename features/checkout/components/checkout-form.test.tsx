@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 
@@ -187,5 +187,37 @@ describe("CheckoutForm: „Wstecz” i fokus", () => {
 
     await user.click(screen.getByRole("button", { name: "Wstecz" }))
     expect(screen.getByRole("heading", { name: "Kontakt" })).toHaveFocus()
+  })
+})
+
+describe("CheckoutForm: pasek kroków", () => {
+  it("stoi nad bieżącym krokiem i oznacza go aria-current", async () => {
+    const user = userEvent.setup()
+    await goToAddress(user)
+
+    const stepBar = screen.getByRole("navigation", { name: "Kroki zamówienia" })
+    const heading = screen.getByRole("heading", { name: "Adres" })
+    expect(stepBar.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(stepBar).getByText("Adres").closest("li")).toHaveAttribute("aria-current", "step")
+  })
+
+  it("po kliknięciu ukończonego kroku pokazuje go z zachowanymi danymi i fokusem na nagłówku", async () => {
+    const user = userEvent.setup()
+    await goToAddress(user)
+    await fillAddress(user)
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+    const stepBar = screen.getByRole("navigation", { name: "Kroki zamówienia" })
+
+    await user.click(within(stepBar).getByRole("button", { name: "Adres" }))
+
+    expect(screen.getByRole("heading", { name: "Adres" })).toHaveFocus()
+    expect(screen.getByLabelText("Miasto")).toHaveValue("Warszawa")
+    expect(screen.getByLabelText("Kod pocztowy")).toHaveValue("00-950")
+
+    await user.click(within(stepBar).getByRole("button", { name: "Kontakt" }))
+
+    expect(screen.getByRole("heading", { name: "Kontakt" })).toHaveFocus()
+    expect(screen.getByLabelText("E-mail")).toHaveValue("jan@example.com")
+    expect(within(stepBar).queryByRole("button", { name: "Podsumowanie" })).not.toBeInTheDocument()
   })
 })
