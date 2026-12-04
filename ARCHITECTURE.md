@@ -1764,7 +1764,7 @@ Cron (faza 2, Vercel Cron) — usuwa cart guestów z `expiresAt < now()`.
 
 Flow:
 
-1. Stepper: Koszyk → Dane → Dostawa → Podsumowanie
+1. Stepper: Kontakt → Adres → Podsumowanie
 2. **Jeden duży formularz RHF** z conditional render krokami (jeden submit, jedna walidacja)
 3. Submit → Server Action `placeOrderAction`:
    - Walidacja całego payloadu (Zod)
@@ -3055,7 +3055,7 @@ Zamknięty 2026-12-03 (#45).
 
 ### Faza 2 — Checkout + Admin podstawowy (3-4 tyg.)
 
-- [ ] Stepper checkout (1 form RHF, conditional steps)
+- [x] Stepper checkout (1 form RHF, conditional steps)
 - [ ] Order, OrderItem, OrderStatusChange + state machine
 - [ ] Order creation z transakcją + decrement stock (`SELECT FOR UPDATE`)
 - [ ] "Fake PAID" status po submit
@@ -3294,7 +3294,7 @@ Lista decyzji wraz z odrzuconymi alternatywami. **ADR-y są append-only** — gd
 
 11. **Weryfikacja Gate Fazy 1** (lista w sekcji 16 na końcu fazy).
 12. **Demo dla siebie**: nagrać 5-minutowy walkthrough — to dobre ćwiczenie pod rozmowy rekrutacyjne.
-13. **Decyzje pre-Faza 2**: czy Neon preview branches OD RAZU w fazie 2, czy później; jak będzie wyglądał stepper checkout (jedno page vs sub-routes).
+13. **Decyzje pre-Faza 2**: czy Neon preview branches OD RAZU w fazie 2, czy później (otwarte). Stepper checkout rozstrzygnięty: jedna strona, jeden formularz, kroki Kontakt, Adres, Podsumowanie.
 14. **Update tego dokumentu**: sekcja 16 → faza 2 z taskami w stylu E1-E8 jak teraz.
 
 ### Ciągły rytm pracy

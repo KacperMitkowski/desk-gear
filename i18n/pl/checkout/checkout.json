@@ -3,10 +3,23 @@
     "title": "Zamówienie"
   },
   "steps": {
-    "contact": "Kontakt"
+    "contact": "Kontakt",
+    "address": "Adres",
+    "summary": "Podsumowanie"
   },
   "fields": {
-    "email": "E-mail"
+    "email": "E-mail",
+    "fullName": "Imię i nazwisko",
+    "line1": "Ulica i numer domu",
+    "line2": "Numer mieszkania (opcjonalnie)",
+    "postalCode": "Kod pocztowy",
+    "postalCodeHint": "Format: 00-000",
+    "city": "Miasto",
+    "country": "Kraj: Polska"
+  },
+  "actions": {
+    "next": "Dalej",
+    "back": "Wstecz"
   },
   "thankYou": {
     "metaTitle": "Dziękujemy za zamówienie",

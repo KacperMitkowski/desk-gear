@@ -1,0 +1,28 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/checkout/components/checkout-form.test.tsx (13 tests) 5230ms
+   ✓ CheckoutForm: krok Kontakt (3)
+     ✓ pokazuje krok „Kontakt” z polem „E-mail” z podpowiedzią autouzupełniania email 219ms
+     ✓ zaczyna od pustego e-maila dla gościa 10ms
+     ✓ zaczyna od e-maila konta dla zalogowanego i pozwala go zmienić  338ms
+   ✓ CheckoutForm: przejście z Kontaktu do Adresu (3)
+     ✓ zostaje na Kontakcie z komunikatem pola, gdy e-mail jest pusty 74ms
+     ✓ zostaje na Kontakcie z komunikatem pola, gdy e-mail jest niepoprawny 259ms
+     ✓ pokazuje krok „Adres” z polami, podpowiedziami i krajem po poprawnym e-mailu 165ms
+   ✓ CheckoutForm: przejście z Adresu do Podsumowania (4)
+     ✓ zostaje na Adresie z komunikatami pól, gdy pola adresu są puste 116ms
+     ✓ pokazuje komunikat INVALID_POSTAL_CODE dla błędnego kodu pocztowego  819ms
+     ✓ pokazuje krok „Podsumowanie” po poprawnym adresie, z samym przyciskiem „Wstecz”  828ms
+     ✓ daje na kroku Adres przyciski „Wstecz” i „Dalej”, a na Kontakcie tylko „Dalej” 62ms
+   ✓ CheckoutForm: „Wstecz” i fokus (3)
+     ✓ wraca bez walidacji i zachowuje wpisane dane  496ms
+     ✓ wraca z Podsumowania do Adresu z zachowanymi danymi  936ms
+     ✓ przenosi fokus na nagłówek nowego kroku po każdej zmianie kroku  901ms
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  18:05:52
+   Duration  10.21s (transform 406ms, setup 832ms, import 1.22s, tests 5.23s, environment 2.59s)
+
+exit=0
