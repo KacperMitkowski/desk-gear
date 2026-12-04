@@ -15,7 +15,7 @@
     },
     "total": "Razem: {total}",
     "checkout": "Do kasy",
-    "checkoutUnavailable": "Żaden produkt w koszyku nie jest dostępny do zamówienia."
+    "checkoutUnavailable": "Usuń z koszyka niedostępne produkty, aby przejść do kasy."
   },
   "item": {
     "unitPriceValue": "{price} / szt.",

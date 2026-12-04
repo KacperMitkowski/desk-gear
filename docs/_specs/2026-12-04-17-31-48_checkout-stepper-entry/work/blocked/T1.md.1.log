@@ -1,0 +1,143 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| app/cart/page.test.tsx (4 tests | 2 failed) 289ms
+   ❯ CartPage: „Do kasy” (4)
+     ✓ przy pustym koszyku nie pokazuje „Do kasy” 51ms
+     ✓ przy wszystkich pozycjach dostępnych pokazuje link „Do kasy” na /checkout 174ms
+     × przy mieszance pozycji dostępnych i niedostępnych pokazuje nieaktywny przycisk z wyjaśnieniem 41ms
+     × przy samych niedostępnych pozycjach pokazuje nieaktywny przycisk z wyjaśnieniem 19ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| app/cart/page.test.tsx > CartPage: „Do kasy” > przy mieszance pozycji dostępnych i niedostępnych pokazuje nieaktywny przycisk z wyjaśnieniem
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Do kasy"
+
+Here are the accessible roles:
+
+  heading:
+
+  Name "Koszyk":
+  [36m<h1[39m
+    [33mclass[39m=[32m"text-2xl font-bold leading-8 tracking-tight"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ul[39m
+    [33mclass[39m=[32m"mt-6 divide-y border-y"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li />[39m
+
+  Name "":
+  [36m<li />[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"mt-6 text-right text-xl font-semibold leading-7"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  link:
+
+  Name "Do kasy":
+  [36m<a[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 gap-1.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 h-11 px-8"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"default"[39m
+    [33mhref[39m=[32m"/checkout"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 md:py-12"[39m
+    [36m>[39m
+      [36m<h1[39m
+        [33mclass[39m=[32m"text-2xl font-bold leading-8 tracking-tight"[39m
+      [36m>[39m
+        [0mKoszyk[0m
+      [36m</h1>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"mt-6 divide-y border-y"[39m
+      [36m>[39m
+        [36m<li>[39m
+          [0mProdukt a[0m
+        [36m</li>[39m
+        [36m<li>[39m
+          [0mProdukt b[0m
+        [36m</li>[39m
+      [36m</ul>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"mt-6 text-right text-xl font-semibold leading-7"[39m
+      [36m>[39m
+        [0mRazem: 100,00 zł[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mt-6 flex flex-col items-end gap-2"[39m
+      [36m>[39m
+        [36m<a[39m
+          [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 gap-1.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 h-11 px-8"[39m
+          [33mdata-size[39m=[32m"lg"[39m
+          [33mdata-slot[39m=[32m"button"[39m
+          [33mdata-variant[39m=[32m"default"[39m
+          [33mhref[39m=[32m"/checkout"[39m
+        [36m>[39m
+          [0mDo kasy[0m
+        [36m</a>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/cart/page.test.tsx:75:27
+     73|     await renderWith([makeItem("a", false), makeItem("b", true)])
+     74|
+     75|     const button = screen.getByRole("button", { name: "Do kasy" })
+       |                           ^
+     76|     expect(button).toBeDisabled()
+     77|     expect(button).toHaveAccessibleDescription(UNAVAILABLE_TEXT)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| app/cart/page.test.tsx > CartPage: „Do kasy” > przy samych niedostępnych pozycjach pokazuje nieaktywny przycisk z wyjaśnieniem
+Error: [2mexpect([22m[31melement[39m[2m).toHaveAccessibleDescription()[22m
+
+Expected element to have accessible description:
+[32m  Usuń z koszyka niedostępne produkty, aby przejść do kasy.[39m
+Received:
+[31m  Żaden produkt w koszyku nie jest dostępny do zamówienia.[39m
+ ❯ app/cart/page.test.tsx:86:20
+     84|     const button = screen.getByRole("button", { name: "Do kasy" })
+     85|     expect(button).toBeDisabled()
+     86|     expect(button).toHaveAccessibleDescription(UNAVAILABLE_TEXT)
+       |                    ^
+     87|     expect(screen.queryByRole("link", { name: "Do kasy" })).not.toBeIn…
+     88|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Start at  17:59:27
+   Duration  4.98s (transform 326ms, setup 807ms, import 736ms, tests 289ms, environment 2.79s)
+
+exit=1

@@ -1,0 +1,16 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/cart/page.test.tsx (4 tests) 279ms
+   ✓ CartPage: „Do kasy” (4)
+     ✓ przy pustym koszyku nie pokazuje „Do kasy” 50ms
+     ✓ przy wszystkich pozycjach dostępnych pokazuje link „Do kasy” na /checkout 173ms
+     ✓ przy mieszance pozycji dostępnych i niedostępnych pokazuje nieaktywny przycisk z wyjaśnieniem 28ms
+     ✓ przy samych niedostępnych pozycjach pokazuje nieaktywny przycisk z wyjaśnieniem 22ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  18:00:11
+   Duration  4.53s (transform 291ms, setup 782ms, import 755ms, tests 279ms, environment 2.40s)
+
+exit=0

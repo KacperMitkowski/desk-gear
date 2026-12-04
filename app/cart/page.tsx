@@ -14,10 +14,11 @@ export const metadata: Metadata = {
 }
 
 // Koszyk czytany po stronie serwera wprost z serwisu, bez Server Action (R1); dostępny dla gościa i zalogowanego.
-// Bez widoku ładowania (R26, D12). „Do kasy” prowadzi na placeholder checkoutu; gdy żadna pozycja nie jest dostępna, przycisk jest nieaktywny.
+// Bez widoku ładowania (R26, D12). „Do kasy” (R1) jest linkiem do checkoutu tylko wtedy, gdy każda pozycja jest dostępna;
+// przy choć jednej niedostępnej jest nieaktywnym przyciskiem z opisem, że trzeba usunąć niedostępne produkty.
 export default async function CartPage() {
   const cart = await getCart(await getCartContext())
-  const canCheckout = cart.items.some((item) => item.available)
+  const canCheckout = cart.items.every((item) => item.available)
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 md:py-12">
