@@ -4,7 +4,7 @@ Issue: #47
 
 ## Tasks
 
-- T1 - Add the checkout Zod schema for the order input: todo
+- T1 - Add the checkout Zod schema for the order input: done
 - T2 - Add placeOrderAction placing the order from the cart: todo
 - T3 - Add the thank-you page with owner and guest-cookie access: todo
 
