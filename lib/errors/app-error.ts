@@ -11,6 +11,7 @@ export type AppErrorCode =
   | "CART_EMPTY"
   | "ORDER_CANNOT_BE_CANCELLED"
   | "ORDER_INVALID_STATUS_TRANSITION"
+  | "ORDER_ITEM_UNAVAILABLE"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "INTERNAL_ERROR"
@@ -43,4 +44,8 @@ export const AppErrors = {
   // Każde niedozwolone przejście z tabeli przejść zamówienia (D4): jeden kod, from/to niesie params dla logów.
   orderInvalidStatusTransition: (from: OrderStatus, to: OrderStatus) =>
     new AppError("ORDER_INVALID_STATUS_TRANSITION", { from, to }),
+  // Pozycja koszyka nie do kupienia przy składaniu zamówienia (R9, D10): tekst nazywa produkt.
+  // `available` to 0 dla nieaktywnego produktu, inaczej stan wariantu (R10, D11).
+  orderItemUnavailable: (productName: string, available: number, requested: number) =>
+    new AppError("ORDER_ITEM_UNAVAILABLE", { productName, available, requested }),
 }

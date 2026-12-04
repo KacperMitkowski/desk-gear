@@ -72,10 +72,12 @@ export type CartLine = {
   variantId: string
   quantity: number
   productName: string
+  productActive: boolean
   attributes: Prisma.JsonValue
 }
 
-// Pozycje koszyka rosnąco po id wariantu, razem z nazwą produktu i atrybutami do snapshotów (R5).
+// Pozycje koszyka rosnąco po id wariantu, razem z nazwą produktu i atrybutami do snapshotów (R5)
+// oraz aktywnością produktu do sprawdzenia dostępności (R9).
 export async function findCartLines(tx: OrderTx, cartId: string): Promise<CartLine[]> {
   const items = await tx.cartItem.findMany({
     where: { cartId },
@@ -83,13 +85,16 @@ export async function findCartLines(tx: OrderTx, cartId: string): Promise<CartLi
     select: {
       variantId: true,
       quantity: true,
-      variant: { select: { attributes: true, product: { select: { name: true } } } },
+      variant: {
+        select: { attributes: true, product: { select: { name: true, isActive: true } } },
+      },
     },
   })
   return items.map((item) => ({
     variantId: item.variantId,
     quantity: item.quantity,
     productName: item.variant.product.name,
+    productActive: item.variant.product.isActive,
     attributes: item.variant.attributes,
   }))
 }

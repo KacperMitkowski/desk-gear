@@ -1,0 +1,58 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| lib/errors/app-error.test.ts (17 tests | 2 failed) 11ms
+   ✓ AppError (2)
+     ✓ ustawia code, domyślne params i brak field 2ms
+     ✓ przyjmuje params i field 0ms
+   ❯ AppErrors (8)
+     ✓ emailExists ustawia code, params i field 0ms
+     ✓ insufficientStock ustawia code i params 0ms
+     ✓ productUnavailable ustawia code PRODUCT_UNAVAILABLE bez params i field 0ms
+     ✓ quantityExceedsStock niesie stan w params i nie ma field 0ms
+     ✓ cartItemNotFound ustawia code CART_ITEM_NOT_FOUND bez params i field 0ms
+     ✓ cartEmpty ustawia code CART_EMPTY bez params i field 0ms
+     ✓ orderInvalidStatusTransition niesie from i to w params i nie ma field 0ms
+     × orderItemUnavailable niesie nazwę produktu, stan i ilość w params i nie ma field 3ms
+   ❯ teksty błędów koszyka (7)
+     ✓ INSUFFICIENT_STOCK z params fabryki daje polski komunikat ze stanem i ilością w koszyku 0ms
+     ✓ PRODUCT_UNAVAILABLE daje polski komunikat 0ms
+     ✓ CART_QUANTITY_EXCEEDS_STOCK daje polski komunikat ze stanem 0ms
+     ✓ CART_ITEM_NOT_FOUND daje polski komunikat 0ms
+     ✓ CART_EMPTY daje polski komunikat 0ms
+     ✓ ORDER_INVALID_STATUS_TRANSITION daje polski komunikat bez nazw statusów 0ms
+     × ORDER_ITEM_UNAVAILABLE daje polski komunikat z nazwą produktu, stanem i ilością w koszyku 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| lib/errors/app-error.test.ts > AppErrors > orderItemUnavailable niesie nazwę produktu, stan i ilość w params i nie ma field
+TypeError: AppErrors.orderItemUnavailable is not a function
+ ❯ lib/errors/app-error.test.ts:82:27
+     80|
+     81|   it("orderItemUnavailable niesie nazwę produktu, stan i ilość w param…
+     82|     const err = AppErrors.orderItemUnavailable("Mysz", 0, 2)
+       |                           ^
+     83|     expect(err).toBeInstanceOf(AppError)
+     84|     expect(err.code).toBe("ORDER_ITEM_UNAVAILABLE")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| lib/errors/app-error.test.ts > teksty błędów koszyka > ORDER_ITEM_UNAVAILABLE daje polski komunikat z nazwą produktu, stanem i ilością w koszyku
+TypeError: AppErrors.orderItemUnavailable is not a function
+ ❯ lib/errors/app-error.test.ts:126:27
+    124|
+    125|   it("ORDER_ITEM_UNAVAILABLE daje polski komunikat z nazwą produktu, s…
+    126|     const err = AppErrors.orderItemUnavailable("Klawiatura X", 1, 3)
+       |                           ^
+    127|     expect(t(`errors.${err.code}`, err.params)).toBe(
+    128|       "Produkt Klawiatura X jest niedostępny w zamówionej ilości (dost…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 15 passed (17)
+   Start at  12:11:08
+   Duration  2.97s (transform 157ms, setup 624ms, import 170ms, tests 11ms, environment 1.90s)
+
+exit=1

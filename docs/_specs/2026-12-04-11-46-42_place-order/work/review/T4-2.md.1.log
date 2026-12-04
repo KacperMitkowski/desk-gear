@@ -1,0 +1,45 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| lib/errors/app-error.test.ts (17 tests) 9ms
+   ✓ AppError (2)
+     ✓ ustawia code, domyślne params i brak field 2ms
+     ✓ przyjmuje params i field 0ms
+   ✓ AppErrors (8)
+     ✓ emailExists ustawia code, params i field 0ms
+     ✓ insufficientStock ustawia code i params 0ms
+     ✓ productUnavailable ustawia code PRODUCT_UNAVAILABLE bez params i field 0ms
+     ✓ quantityExceedsStock niesie stan w params i nie ma field 0ms
+     ✓ cartItemNotFound ustawia code CART_ITEM_NOT_FOUND bez params i field 0ms
+     ✓ cartEmpty ustawia code CART_EMPTY bez params i field 0ms
+     ✓ orderInvalidStatusTransition niesie from i to w params i nie ma field 0ms
+     ✓ orderItemUnavailable niesie nazwę produktu, stan i ilość w params i nie ma field 0ms
+   ✓ teksty błędów koszyka (7)
+     ✓ INSUFFICIENT_STOCK z params fabryki daje polski komunikat ze stanem i ilością w koszyku 0ms
+     ✓ PRODUCT_UNAVAILABLE daje polski komunikat 0ms
+     ✓ CART_QUANTITY_EXCEEDS_STOCK daje polski komunikat ze stanem 0ms
+     ✓ CART_ITEM_NOT_FOUND daje polski komunikat 0ms
+     ✓ CART_EMPTY daje polski komunikat 0ms
+     ✓ ORDER_INVALID_STATUS_TRANSITION daje polski komunikat bez nazw statusów 0ms
+     ✓ ORDER_ITEM_UNAVAILABLE daje polski komunikat z nazwą produktu, stanem i ilością w koszyku 0ms
+stdout | tests/integration/order-place.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+ ✓ |integration| tests/integration/order-place.integration.test.ts (9 tests) 9552ms
+   ✓ placeOrder (9)
+     ✓ z koszyka zalogowanego tworzy opłacone zamówienie z numerem, snapshotami i sumami, zmniejsza stan i usuwa koszyk  2116ms
+     ✓ z koszyka gościa tworzy zamówienie bez użytkownika, nadaje kolejny numer i nie rusza numeru ORD-  1755ms
+     ✓ brak koszyka zalogowanego: rzuca CART_EMPTY i nic nie zapisuje  311ms
+     ✓ gość bez tokena: rzuca CART_EMPTY i nic nie zapisuje  491ms
+     ✓ pusty koszyk: rzuca CART_EMPTY i nic nie zapisuje  414ms
+     ✓ za mało na stanie: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian  540ms
+     ✓ nieaktywny produkt za pozycją, która by przeszła: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian  772ms
+     ✓ dwie niedostępne pozycje: nazwana ta o niższym id wariantu: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian  578ms
+     ✓ dwa równoległe zamówienia z różnych koszyków o ostatnią sztukę: jedno przechodzi, drugie dostaje ORDER_ITEM_UNAVAILABLE  1280ms
+
+ Test Files  2 passed (2)
+      Tests  26 passed (26)
+   Start at  12:15:27
+   Duration  13.78s (transform 335ms, setup 1.10s, import 697ms, tests 9.56s, environment 1.94s)
+
+exit=0

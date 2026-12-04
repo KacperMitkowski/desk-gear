@@ -1161,6 +1161,7 @@ export type AppErrorCode =
   | "CART_EMPTY"
   | "ORDER_CANNOT_BE_CANCELLED"
   | "ORDER_INVALID_STATUS_TRANSITION"
+  | "ORDER_ITEM_UNAVAILABLE"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "INTERNAL_ERROR"
@@ -1174,6 +1175,8 @@ export const AppErrors = {
   insufficientStock: (available: number, requested: number) =>
     new AppError("INSUFFICIENT_STOCK", { available, requested }),
   cartEmpty: () => new AppError("CART_EMPTY"),
+  orderItemUnavailable: (productName: string, available: number, requested: number) =>
+    new AppError("ORDER_ITEM_UNAVAILABLE", { productName, available, requested }),
 }
 ```
 
@@ -3242,15 +3245,15 @@ Lista decyzji wraz z odrzuconymi alternatywami. **ADR-y są append-only** — gd
 
 ### Ryzyka
 
-| Ryzyko                                                  | Mitygacja                                                                                          |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Solo dev → burn out na boilerplate                      | Generatory (Plop?) w razie potrzeby                                                                |
-| Złe wczesne decyzje w error structure → trudny refactor | Sekcja 6 świadomie szczegółowa, testy chronią                                                      |
-| Wydajność PLP z dużą liczbą wariantów                   | Indeksy DB; `unstable_cache`/`fetch` cache na poziomie repo w fazie 2 jeśli pomiar pokaże potrzebę |
-| Race condition przy decrement stock                     | Transakcja Prismy + `SELECT FOR UPDATE` w `orderService.placeOrder`                                |
-| Email-less reset hasła w fazie 1                        | Resend od fazy 1 — ADR-001                                                                         |
-| Filtrowanie po `attributes` JSONB wolne                 | GIN index na konkretne klucze w fazie 2                                                            |
-| Eksplozja kategorii i typów wariantów                   | Discriminated union w Zod (ADR-012) — dodanie kategorii = 1 schema + 1 case                        |
+| Ryzyko                                                  | Mitygacja                                                                                                                                                                                                                                      |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Solo dev → burn out na boilerplate                      | Generatory (Plop?) w razie potrzeby                                                                                                                                                                                                            |
+| Złe wczesne decyzje w error structure → trudny refactor | Sekcja 6 świadomie szczegółowa, testy chronią                                                                                                                                                                                                  |
+| Wydajność PLP z dużą liczbą wariantów                   | Indeksy DB; `unstable_cache`/`fetch` cache na poziomie repo w fazie 2 jeśli pomiar pokaże potrzebę                                                                                                                                             |
+| Race condition przy decrement stock                     | Transakcja Prismy w `orderService.placeOrder`: wiersze wariantów z cartu blokowane `SELECT ... FOR UPDATE` w rosnącej kolejności id (bez zakleszczeń), każda pozycja sprawdzana wobec swojego zablokowanego wiersza (`ORDER_ITEM_UNAVAILABLE`) |
+| Email-less reset hasła w fazie 1                        | Resend od fazy 1 — ADR-001                                                                                                                                                                                                                     |
+| Filtrowanie po `attributes` JSONB wolne                 | GIN index na konkretne klucze w fazie 2                                                                                                                                                                                                        |
+| Eksplozja kategorii i typów wariantów                   | Discriminated union w Zod (ADR-012) — dodanie kategorii = 1 schema + 1 case                                                                                                                                                                    |
 
 ---
 

@@ -87,11 +87,20 @@ export async function placeOrder(
       tx,
       lines.map((line) => line.variantId),
     )
-    const priceOf = new Map(locked.map((variant) => [variant.id, variant.priceGross]))
+    const lockedById = new Map(locked.map((variant) => [variant.id, variant]))
+    // Każda pozycja wobec swojego zablokowanego wiersza, rosnąco po id wariantu (R9): pierwsza
+    // niedostępna przerywa transakcję, więc nic się nie zapisuje (R3). Nieaktywny produkt ma
+    // dostępne 0 bez względu na stan (R10, D11).
+    for (const line of lines) {
+      const available = line.productActive ? lockedById.get(line.variantId)!.stockQuantity : 0
+      if (!line.productActive || available < line.quantity) {
+        throw AppErrors.orderItemUnavailable(line.productName, available, line.quantity)
+      }
+    }
     const items = lines.map((line) => ({
       variantId: line.variantId,
       quantity: line.quantity,
-      unitPrice: priceOf.get(line.variantId)!,
+      unitPrice: lockedById.get(line.variantId)!.priceGross,
       productNameSnapshot: line.productName,
       variantAttributesSnapshot: line.attributes as Prisma.InputJsonValue,
     }))

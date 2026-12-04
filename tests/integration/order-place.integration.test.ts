@@ -11,7 +11,14 @@ import { toMoney } from "@/lib/money/types"
 const USER_EMAIL = "order-place-user@desk-gear.test"
 const GUEST_EMAIL = "order-place-guest@desk-gear.test"
 const EMPTY_EMAIL = "order-place-empty@desk-gear.test"
+const UNAVAILABLE_EMAIL = "order-place-unavailable@desk-gear.test"
 const PRODUCT_SLUG = "order-place-product"
+// Produkty do odmów: stałe id wariantów, żeby kolejność rosnąca po id była znana z góry (PAD < MOUSE).
+const PAD_SLUG = "order-place-pad"
+const MOUSE_SLUG = "order-place-retired-mouse"
+const PAD_VARIANT_ID = "00000000-0000-4000-8000-000000000461"
+const MOUSE_VARIANT_ID = "00000000-0000-4000-8000-000000000462"
+const TEST_SLUGS = [PRODUCT_SLUG, PAD_SLUG, MOUSE_SLUG]
 const SEED_ORDER_NUMBER = "ORD-T2-0001"
 const ATTRS_A = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
 const ATTRS_B = { categoryType: "keyboard", layout: "60%", switch: "Red", color: "Biały" }
@@ -51,16 +58,28 @@ async function purgeTestData() {
   await prisma.order.deleteMany({
     where: {
       OR: [
-        { email: { in: [USER_EMAIL, GUEST_EMAIL, EMPTY_EMAIL] } },
+        { email: { in: [USER_EMAIL, GUEST_EMAIL, EMPTY_EMAIL, UNAVAILABLE_EMAIL] } },
         { orderNumber: SEED_ORDER_NUMBER },
       ],
     },
   })
   await prisma.cart.deleteMany({
-    where: { items: { some: { variant: { product: { slug: PRODUCT_SLUG } } } } },
+    where: { items: { some: { variant: { product: { slug: { in: TEST_SLUGS } } } } } },
   })
   await prisma.user.deleteMany({ where: { email: USER_EMAIL } })
-  await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
+  await prisma.product.deleteMany({ where: { slug: { in: TEST_SLUGS } } })
+}
+
+async function unavailableStock() {
+  const pad = await prisma.productVariant.findUniqueOrThrow({ where: { id: PAD_VARIANT_ID } })
+  const mouse = await prisma.productVariant.findUniqueOrThrow({ where: { id: MOUSE_VARIANT_ID } })
+  return { pad: pad.stockQuantity, mouse: mouse.stockQuantity }
+}
+
+async function createGuestCart(items: Array<{ variantId: string; quantity: number }>) {
+  const guestToken = randomUUID()
+  const cart = await prisma.cart.create({ data: { guestToken, items: { create: items } } })
+  return { cartId: cart.id, ctx: { kind: "guest" as const, guestToken } }
 }
 
 async function stock() {
@@ -99,6 +118,45 @@ beforeAll(async () => {
   })
   variantIds.a = product.variants.find((v) => v.sku === "OP-A")!.id
   variantIds.b = product.variants.find((v) => v.sku === "OP-B")!.id
+  await prisma.product.create({
+    data: {
+      slug: PAD_SLUG,
+      name: "Podkładka testowa",
+      description: "Opis.",
+      categoryId: category.id,
+      variants: {
+        create: [
+          {
+            id: PAD_VARIANT_ID,
+            sku: "OP-PAD",
+            attributes: ATTRS_A,
+            priceGross: "5.00",
+            stockQuantity: 1,
+          },
+        ],
+      },
+    },
+  })
+  await prisma.product.create({
+    data: {
+      slug: MOUSE_SLUG,
+      name: "Mysz wycofana",
+      description: "Opis.",
+      categoryId: category.id,
+      isActive: false,
+      variants: {
+        create: [
+          {
+            id: MOUSE_VARIANT_ID,
+            sku: "OP-MOUSE",
+            attributes: ATTRS_B,
+            priceGross: "7.00",
+            stockQuantity: 10,
+          },
+        ],
+      },
+    },
+  })
 })
 
 afterAll(async () => {
@@ -229,5 +287,73 @@ describe("placeOrder", () => {
     expect(await prisma.order.count({ where: { email: EMPTY_EMAIL } })).toBe(0)
     expect(await stock()).toEqual(stockBefore)
     await prisma.cart.deleteMany({ where: { userId } })
+  })
+
+  it.each([
+    [
+      "za mało na stanie",
+      [{ variantId: PAD_VARIANT_ID, quantity: 2 }],
+      { productName: "Podkładka testowa", available: 1, requested: 2 },
+    ],
+    [
+      "nieaktywny produkt za pozycją, która by przeszła",
+      [
+        { variantId: PAD_VARIANT_ID, quantity: 1 },
+        { variantId: MOUSE_VARIANT_ID, quantity: 1 },
+      ],
+      { productName: "Mysz wycofana", available: 0, requested: 1 },
+    ],
+    [
+      "dwie niedostępne pozycje: nazwana ta o niższym id wariantu",
+      [
+        { variantId: MOUSE_VARIANT_ID, quantity: 1 },
+        { variantId: PAD_VARIANT_ID, quantity: 2 },
+      ],
+      { productName: "Podkładka testowa", available: 1, requested: 2 },
+    ],
+  ])(
+    "%s: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian",
+    async (_name, items, params) => {
+      const { cartId, ctx } = await createGuestCart(items)
+
+      const error = await placeOrder(ctx, input(UNAVAILABLE_EMAIL)).catch((e: unknown) => e)
+
+      expect(error).toBeInstanceOf(AppError)
+      expect(error).toMatchObject({ code: "ORDER_ITEM_UNAVAILABLE", params })
+      expect(await unavailableStock()).toEqual({ pad: 1, mouse: 10 })
+      const cartItems = await prisma.cartItem.findMany({
+        where: { cartId },
+        select: { variantId: true, quantity: true },
+      })
+      expect(cartItems).toEqual(expect.arrayContaining(items))
+      expect(cartItems).toHaveLength(items.length)
+      expect(await prisma.order.count({ where: { email: UNAVAILABLE_EMAIL } })).toBe(0)
+      await prisma.cart.delete({ where: { id: cartId } })
+    },
+  )
+
+  it("dwa równoległe zamówienia z różnych koszyków o ostatnią sztukę: jedno przechodzi, drugie dostaje ORDER_ITEM_UNAVAILABLE", async () => {
+    await prisma.productVariant.update({
+      where: { id: PAD_VARIANT_ID },
+      data: { stockQuantity: 1 },
+    })
+    const first = await createGuestCart([{ variantId: PAD_VARIANT_ID, quantity: 1 }])
+    const second = await createGuestCart([{ variantId: PAD_VARIANT_ID, quantity: 1 }])
+
+    const results = await Promise.allSettled([
+      placeOrder(first.ctx, input(UNAVAILABLE_EMAIL)),
+      placeOrder(second.ctx, input(UNAVAILABLE_EMAIL)),
+    ])
+
+    const fulfilled = results.filter((r) => r.status === "fulfilled")
+    const rejected = results.filter((r) => r.status === "rejected")
+    expect(fulfilled).toHaveLength(1)
+    expect(rejected).toHaveLength(1)
+    expect(rejected[0]!.reason).toBeInstanceOf(AppError)
+    expect(rejected[0]!.reason).toMatchObject({
+      code: "ORDER_ITEM_UNAVAILABLE",
+      params: { productName: "Podkładka testowa", available: 0, requested: 1 },
+    })
+    expect((await unavailableStock()).pad).toBe(0)
   })
 })

@@ -1,0 +1,66 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/order-place.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ override existing { override: true }
+
+ ❯ |integration| tests/integration/order-place.integration.test.ts (8 tests | 2 failed) 7255ms
+   ❯ placeOrder (8)
+     ✓ z koszyka zalogowanego tworzy opłacone zamówienie z numerem, snapshotami i sumami, zmniejsza stan i usuwa koszyk  1207ms
+     ✓ z koszyka gościa tworzy zamówienie bez użytkownika, nadaje kolejny numer i nie rusza numeru ORD-  2057ms
+     ✓ brak koszyka zalogowanego: rzuca CART_EMPTY i nic nie zapisuje  305ms
+     ✓ gość bez tokena: rzuca CART_EMPTY i nic nie zapisuje 252ms
+     ✓ pusty koszyk: rzuca CART_EMPTY i nic nie zapisuje  439ms
+     ✓ za mało na stanie: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian  563ms
+     × nieaktywny produkt za pozycją, która by przeszła: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian 756ms
+     × dwie niedostępne pozycje: nazwana ta o niższym id wariantu: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian 416ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| tests/integration/order-place.integration.test.ts > placeOrder > nieaktywny produkt za pozycją, która by przeszła: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian
+AssertionError: expected { …(2) } to be an instance of AppError
+ ❯ tests/integration/order-place.integration.test.ts:321:21
+    319|       const error = await placeOrder(ctx, input(UNAVAILABLE_EMAIL)).ca…
+    320|
+    321|       expect(error).toBeInstanceOf(AppError)
+       |                     ^
+    322|       expect(error).toMatchObject({ code: "ORDER_ITEM_UNAVAILABLE", pa…
+    323|       expect(await unavailableStock()).toEqual({ pad: 1, mouse: 10 })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |integration| tests/integration/order-place.integration.test.ts > placeOrder > dwie niedostępne pozycje: nazwana ta o niższym id wariantu: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian
+AssertionError: expected AppError: ORDER_ITEM_UNAVAILABLE { …(3) } to match object { Object (code, params) }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+- {
++ AppError {
+    "code": "ORDER_ITEM_UNAVAILABLE",
+    "params": {
+-     "available": 1,
++     "available": 0,
+      "productName": "Podkładka testowa",
+      "requested": 2,
+    },
+  }
+
+ ❯ tests/integration/order-place.integration.test.ts:322:21
+    320|
+    321|       expect(error).toBeInstanceOf(AppError)
+    322|       expect(error).toMatchObject({ code: "ORDER_ITEM_UNAVAILABLE", pa…
+       |                     ^
+    323|       expect(await unavailableStock()).toEqual({ pad: 1, mouse: 10 })
+    324|       const cartItems = await prisma.cartItem.findMany({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 6 passed (8)
+   Start at  12:12:57
+   Duration  8.50s (transform 203ms, setup 492ms, import 511ms, tests 7.25s, environment 0ms)
+
+exit=1
