@@ -83,20 +83,22 @@
     }
   },
   "close": {
-    "step": "tasks",
+    "step": "writers",
     "open": [],
-    "seq": 0,
+    "seq": 3,
     "round": 0,
     "overruns": {
       "memory": 0,
       "rules": 0
     },
     "ext": 0,
-    "tests": "not run",
+    "tests": "PASS",
     "partial": false,
     "found": [],
     "left": [],
-    "notes": [],
+    "notes": [
+      "- final review | Minor | ARCHITECTURE.md:1791 | The §9.3 state diagram, left unchanged beside the line the build rewrote (1796), still draws cancel only from PENDING and PAID (`└──cancel──► CANCELLED ◄─cancel(admin)─┘` closing under PAID), while R1/D1 and `features/orders/transitions.ts:8` (`PROCESSING: [\"SHIPPED\", \"CANCELLED\"]`) allow PROCESSING->CANCELLED; the diagram is stale."
+    ],
     "end": []
   },
   "before": []

@@ -10,6 +10,12 @@ Issue: #46
 - T4 - End changeStatus on a missing order in notFound: done 64b8bf3
 - T5 - Return item quantities to stock when an order is cancelled: done 16da536
 
+## Notes
+
+### Close
+
+- final review | Minor | ARCHITECTURE.md:1791 | The §9.3 state diagram, left unchanged beside the line the build rewrote (1796), still draws cancel only from PENDING and PAID (`└──cancel──► CANCELLED ◄─cancel(admin)─┘` closing under PAID), while R1/D1 and `features/orders/transitions.ts:8` (`PROCESSING: ["SHIPPED", "CANCELLED"]`) allow PROCESSING->CANCELLED; the diagram is stale.
+
 ## Phases
 
 Shared facts:
