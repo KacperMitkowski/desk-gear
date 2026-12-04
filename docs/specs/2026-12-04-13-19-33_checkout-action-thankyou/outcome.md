@@ -2,6 +2,13 @@
 
 Issue: #47
 
+## Summary
+
+Delivered: a guest or logged-in customer can place an order from the cart through `placeOrderAction` (R1-R15): the whole input is validated by one shared Zod schema with Polish postal code message, the order is stored with country "Polska", courier `COURIER` at 0.00 and no invoice, and `CART_EMPTY` and `ORDER_ITEM_UNAVAILABLE` come back as business errors. A logged-in order carries the user's id. For a guest the cart cookie is cleared, the 24 h httpOnly `__dg_order` cookie is set, the header cart count is refreshed, and the action returns `/checkout/{orderNumber}/thank-you`. The thank-you page (R16-R18) shows the order from its snapshots, and responds 404 unless the viewer is the owner or the guest holding the order cookie. Tests pass; the architecture doc (R19) was not re-checked here.
+Not delivered: none
+Spec drift: none
+Next: nothing for P1; phase P2 (stepper form, "Do kasy" gating, `/checkout` redirect, e2e) is a later run on the same branch.
+
 ## Tasks
 
 - T1 - Add the checkout Zod schema for the order input: done e2fe16a
@@ -17,7 +24,7 @@ Shared facts:
 - Thank-you page `/checkout/{orderNumber}/thank-you`: logged-in user sees only an order with their userId; guest only with an httpOnly cookie holding that order number, valid 24 h, set when placing; everything else 404.
 - Out of scope: Stripe, VAT invoice, confirmation email, phone, saved addresses, shipping choice, a second e2e for a logged-in user.
 
-### P1 - Akcja składania i strona thank-you
+### P1 - Akcja składania i strona thank-you (built)
 
 - `placeOrderAction` validates the whole input with the shared schema; invalid input returns field errors and does not call `placeOrder`.
 - `CART_EMPTY` and `ORDER_ITEM_UNAVAILABLE` come back as business messages (texts from errors.json).
