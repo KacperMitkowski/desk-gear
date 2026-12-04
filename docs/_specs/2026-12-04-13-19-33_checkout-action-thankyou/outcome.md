@@ -6,7 +6,7 @@ Issue: #47
 
 - T1 - Add the checkout Zod schema for the order input: done e2fe16a
 - T2 - Add placeOrderAction placing the order from the cart: done 77e5b9e
-- T3 - Add the thank-you page with owner and guest-cookie access: done
+- T3 - Add the thank-you page with owner and guest-cookie access: done 1f8db1f
 
 ## Phases
 
