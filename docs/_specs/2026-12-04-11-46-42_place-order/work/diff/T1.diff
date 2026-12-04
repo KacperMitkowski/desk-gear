@@ -1,0 +1,50 @@
+diff --git a/features/orders/types.ts b/features/orders/types.ts
+index 882dd75..dd60b29 100644
+--- a/features/orders/types.ts
++++ b/features/orders/types.ts
+@@ -1,4 +1,5 @@
+ import type { OrderStatus, Prisma } from "@/lib/generated/prisma"
++import type { Money } from "@/lib/money/types"
+ 
+ // Opcje zmiany statusu (R2, R4, R6): bez `changedById` zmiana jest systemowa (null w historii);
+ // `tx` to transakcja z zewnątrz (np. tworzenie zamówienia), bez niej serwis otwiera własną.
+@@ -12,3 +13,30 @@ export type ChangeStatusOptions = {
+ export type ChangeStatusOutcome = {
+   status: OrderStatus
+ }
++
++// Adres zamówienia (D1): pola zapisywane bez walidacji formatu; walidację robi checkout (#47).
++export type OrderAddress = {
++  fullName: string
++  line1: string
++  line2?: string
++  city: string
++  postalCode: string
++  country: string
++}
++
++// Wejście `placeOrder` (D1, D3): kwoty w `Money`, dane zapisywane tak, jak przyszły.
++export type PlaceOrderInput = {
++  email: string
++  shippingMethod: string
++  shippingCost: Money
++  shippingAddress: OrderAddress
++  billingAddress?: OrderAddress
++  invoiceRequired: boolean
++  vatId?: string
++}
++
++// Wynik `placeOrder` (D2): tylko to, czego potrzebuje przekierowanie na podziękowanie.
++export type PlaceOrderResult = {
++  orderId: string
++  orderNumber: string
++}
+diff --git a/prisma/migrations/20261204120000_add_order_number_seq/migration.sql b/prisma/migrations/20261204120000_add_order_number_seq/migration.sql
+new file mode 100644
+index 0000000..5e16a7a
+--- /dev/null
++++ b/prisma/migrations/20261204120000_add_order_number_seq/migration.sql
+@@ -0,0 +1,3 @@
++-- CreateSequence
++-- Sekwencja numerów zamówień (DG-<rok>-<n>); nigdy nie resetowana per rok (D5).
++CREATE SEQUENCE "order_number_seq";

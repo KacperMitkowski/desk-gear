@@ -2,18 +2,18 @@
   "base": "5767e1e3cd590446f0f800f508b834ef88bc2fed",
   "tasks": {
     "1": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [],
-      "extra": [],
+      "extra": ["prisma/migrations/20261204120000_add_order_number_seq/migration.sql"],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T1-2.md",
       "why": "",
       "notes": []
     },

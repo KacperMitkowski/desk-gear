@@ -1,0 +1,9 @@
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma\schema.prisma.
+Datasource "db": PostgreSQL database "neondb", schema "public" at "ep-divine-poetry-alyhr80q-pooler.c-3.eu-central-1.aws.neon.tech"
+
+Error: P1001: Can't reach database server at `ep-divine-poetry-alyhr80q-pooler.c-3.eu-central-1.aws.neon.tech:5432`
+
+Please make sure your database server is running at `ep-divine-poetry-alyhr80q-pooler.c-3.eu-central-1.aws.neon.tech:5432`.
+exit=1

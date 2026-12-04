@@ -1,0 +1,12 @@
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma\schema.prisma.
+Datasource "db": PostgreSQL database "neondb", schema "public" at "ep-divine-poetry-alyhr80q-pooler.c-3.eu-central-1.aws.neon.tech"
+
+8 migrations found in prisma/migrations
+Following migration have not yet been applied:
+20261204120000_add_order_number_seq
+
+To apply migrations in development run prisma migrate dev.
+To apply migrations in production run prisma migrate deploy.
+exit=1
