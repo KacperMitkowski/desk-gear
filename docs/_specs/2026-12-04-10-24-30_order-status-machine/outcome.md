@@ -2,6 +2,13 @@
 
 Issue: #46
 
+## Summary
+
+Delivered: `changeStatus(orderId, toStatus, { changedById?, reason? })` in `features/orders` moves an order along the allowed transitions and returns `{ status }` (R1, R2, R3). It runs in a transaction passed in from outside or in its own (R4). It writes one `OrderStatusChange` row per transition, with `changedById` null when none is given and no role check (R5, R6). A not-allowed transition throws `ORDER_INVALID_STATUS_TRANSITION` with `{ from, to }` and changes nothing (R7). The code has a factory in `AppErrors` and the Polish text (R8). A missing order ends in `notFound()` (R9). Cancelling returns item quantities to stock in the same transaction (R10). Tests passed (5/5 tasks done).
+Not delivered: none
+Spec drift: none
+Next: nothing from the tasks. Open items are the stale §9.3 state diagram in ARCHITECTURE.md:1791, which still shows no cancel from PROCESSING (Minor finding left standing in `## Notes`), and the order-id format check (a non-UUID id makes Prisma throw P2007), which the server actions of #47 and #53 must do before calling `changeStatus`.
+
 ## Tasks
 
 - T1 - Add ORDER_INVALID_STATUS_TRANSITION error code and text: done e09817f
@@ -26,7 +33,7 @@ Shared facts:
 - Error codes with Polish texts in i18n/pl/common/errors.json: `ORDER_INVALID_STATUS_TRANSITION` {from,to} "Ta zmiana statusu zamówienia jest niedozwolona"; `ORDER_ITEM_UNAVAILABLE` {productName, available, requested} "Produkt {productName} jest niedostępny w zamówionej ilości (dostępne: {available} szt., w koszyku: {requested})"; `CART_EMPTY` with factory `AppErrors.cartEmpty()` "Twój koszyk jest pusty". `ORDER_CANNOT_BE_CANCELLED` untouched.
 - No server actions, no UI, no guest cookie handling; role checks belong to actions in #47 and #53.
 
-### P1 - State machine statusów
+### P1 - State machine statusów (built)
 
 - `changeStatus(orderId, toStatus, { changedById?, reason? })` changes status on an allowed transition and returns `{ status }`.
 - Every transition writes an `OrderStatusChange` row (from, to, changedById or null, reason).

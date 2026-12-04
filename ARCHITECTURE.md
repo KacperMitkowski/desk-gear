@@ -1787,10 +1787,13 @@ Flow:
 
 ```
 PENDING ──pay──► PAID ──admin──► PROCESSING ──ship──► SHIPPED ──deliver──► DELIVERED
-   │              │                                                              │
-   └──cancel──► CANCELLED ◄─cancel(admin)─┘                                       │
-                                                                                  │
-                                          DELIVERED jest stanem terminalnym ──────┘
+   │               │                  │
+   │ cancel        │ cancel(admin)    │ cancel(admin)
+   ▼               ▼                  ▼
+   └──────────► CANCELLED ◄───────────┘
+
+DELIVERED i CANCELLED są stanami terminalnymi. Po wysyłce (SHIPPED) anulowanie nie jest możliwe.
+Anulowanie oddaje ilości z `OrderItem` na stan wariantów (w tej samej transakcji).
 ```
 
 Każda zmiana statusu = `OrderStatusChange` row (audit trail). Tylko przez `changeStatus(orderId, toStatus, { changedById?, reason? })` z `features/orders/services/order.service.ts` (zwraca `{ status }`, bez sprawdzania ról: te należą do akcji). Opcjonalne `tx` w opcjach to transakcja z zewnątrz, np. z tworzenia zamówienia; bez niego `changeStatus` otwiera własną.
