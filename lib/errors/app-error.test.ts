@@ -61,6 +61,14 @@ describe("AppErrors", () => {
     expect(err.params).toEqual({})
     expect(err.field).toBeUndefined()
   })
+
+  it("orderInvalidStatusTransition niesie from i to w params i nie ma field", () => {
+    const err = AppErrors.orderInvalidStatusTransition("SHIPPED", "CANCELLED")
+    expect(err).toBeInstanceOf(AppError)
+    expect(err.code).toBe("ORDER_INVALID_STATUS_TRANSITION")
+    expect(err.params).toEqual({ from: "SHIPPED", to: "CANCELLED" })
+    expect(err.field).toBeUndefined()
+  })
 })
 
 describe("teksty błędów koszyka", () => {
@@ -84,5 +92,12 @@ describe("teksty błędów koszyka", () => {
   it("CART_ITEM_NOT_FOUND daje polski komunikat", () => {
     const err = AppErrors.cartItemNotFound()
     expect(t(`errors.${err.code}`, err.params)).toBe("Pozycja nie istnieje w koszyku")
+  })
+
+  it("ORDER_INVALID_STATUS_TRANSITION daje polski komunikat bez nazw statusów", () => {
+    const err = AppErrors.orderInvalidStatusTransition("PENDING", "DELIVERED")
+    expect(t(`errors.${err.code}`, err.params)).toBe(
+      "Ta zmiana statusu zamówienia jest niedozwolona",
+    )
   })
 })

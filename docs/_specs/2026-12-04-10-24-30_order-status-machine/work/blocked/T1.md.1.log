@@ -1,0 +1,27 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| lib/errors/app-error.test.ts (13 tests) 14ms
+   ✓ AppError (2)
+     ✓ ustawia code, domyślne params i brak field 3ms
+     ✓ przyjmuje params i field 1ms
+   ✓ AppErrors (6)
+     ✓ emailExists ustawia code, params i field 1ms
+     ✓ insufficientStock ustawia code i params 0ms
+     ✓ productUnavailable ustawia code PRODUCT_UNAVAILABLE bez params i field 0ms
+     ✓ quantityExceedsStock niesie stan w params i nie ma field 1ms
+     ✓ cartItemNotFound ustawia code CART_ITEM_NOT_FOUND bez params i field 1ms
+     ✓ orderInvalidStatusTransition niesie from i to w params i nie ma field 1ms
+   ✓ teksty błędów koszyka (5)
+     ✓ INSUFFICIENT_STOCK z params fabryki daje polski komunikat ze stanem i ilością w koszyku 1ms
+     ✓ PRODUCT_UNAVAILABLE daje polski komunikat 0ms
+     ✓ CART_QUANTITY_EXCEEDS_STOCK daje polski komunikat ze stanem 0ms
+     ✓ CART_ITEM_NOT_FOUND daje polski komunikat 0ms
+     ✓ ORDER_INVALID_STATUS_TRANSITION daje polski komunikat bez nazw statusów 0ms
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  10:34:27
+   Duration  9.06s (transform 293ms, setup 2.15s, import 240ms, tests 14ms, environment 5.80s)
+
+exit=0

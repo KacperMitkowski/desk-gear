@@ -4,7 +4,7 @@ Issue: #46
 
 ## Tasks
 
-- T1 - Add ORDER_INVALID_STATUS_TRANSITION error code and text: todo
+- T1 - Add ORDER_INVALID_STATUS_TRANSITION error code and text: done
 - T2 - Change order status on allowed transitions with history: todo
 - T3 - Reject status transitions the table does not allow: todo
 - T4 - End changeStatus on a missing order in notFound: todo
