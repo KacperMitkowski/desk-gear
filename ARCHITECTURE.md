@@ -1793,7 +1793,7 @@ PENDING ──pay──► PAID ──admin──► PROCESSING ──ship──
                                           DELIVERED jest stanem terminalnym ──────┘
 ```
 
-Każda zmiana statusu = `OrderStatusChange` row (audit trail). Tylko przez `orderService.changeStatus(id, to, reason?)`.
+Każda zmiana statusu = `OrderStatusChange` row (audit trail). Tylko przez `changeStatus(orderId, toStatus, { changedById?, reason? })` z `features/orders/services/order.service.ts` (zwraca `{ status }`, bez sprawdzania ról: te należą do akcji). Opcjonalne `tx` w opcjach to transakcja z zewnątrz, np. z tworzenia zamówienia; bez niego `changeStatus` otwiera własną.
 
 ---
 

@@ -1,0 +1,47 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/orders/transitions.test.ts (7 tests | 7 failed) 19ms
+   ❯ isTransitionAllowed (7)
+     × allows PENDING -> PAID 9ms
+     × allows PENDING -> CANCELLED 1ms
+     × allows PAID -> PROCESSING 1ms
+     × allows PAID -> CANCELLED 1ms
+     × allows PROCESSING -> SHIPPED 1ms
+     × allows PROCESSING -> CANCELLED 1ms
+     × allows SHIPPED -> DELIVERED 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/orders/transitions.test.ts > isTransitionAllowed > allows PENDING -> PAID
+ FAIL  |unit| features/orders/transitions.test.ts > isTransitionAllowed > allows PENDING -> CANCELLED
+ FAIL  |unit| features/orders/transitions.test.ts > isTransitionAllowed > allows PAID -> PROCESSING
+ FAIL  |unit| features/orders/transitions.test.ts > isTransitionAllowed > allows PAID -> CANCELLED
+ FAIL  |unit| features/orders/transitions.test.ts > isTransitionAllowed > allows PROCESSING -> SHIPPED
+ FAIL  |unit| features/orders/transitions.test.ts > isTransitionAllowed > allows PROCESSING -> CANCELLED
+ FAIL  |unit| features/orders/transitions.test.ts > isTransitionAllowed > allows SHIPPED -> DELIVERED
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ features/orders/transitions.test.ts:15:43
+     13|     ["SHIPPED", "DELIVERED"],
+     14|   ] as const)("allows %s -> %s", (from, to) => {
+     15|     expect(isTransitionAllowed(from, to)).toBe(true)
+       |                                           ^
+     16|   })
+     17| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed (7)
+   Start at  10:36:42
+   Duration  4.26s (transform 69ms, setup 878ms, import 32ms, tests 19ms, environment 2.90s)
+
+exit=1
