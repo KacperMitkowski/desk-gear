@@ -1,14 +1,22 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useEffect, useRef, useState } from "react"
-import { FormProvider, useForm } from "react-hook-form"
+import { AlertCircle } from "lucide-react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useEffect, useRef, useState, type FormEvent } from "react"
+import { FormProvider, useForm, type Path } from "react-hook-form"
+import { toast } from "sonner"
 
+import { FormSubmitButton } from "@/components/form/form-submit-button"
 import { FormTextInput } from "@/components/form/form-text-input"
 import { Button } from "@/components/ui/button"
 import type { Cart } from "@/features/cart/types"
+import { placeOrderAction } from "@/features/orders/actions/place-order.action"
 import { placeOrderSchema, type PlaceOrderInput } from "@/features/orders/schemas"
 import { t } from "@/i18n/translate"
+import type { ActionResult } from "@/lib/actions/action-result"
+import { ROUTES } from "@/lib/routes"
 
 import { CheckoutStepBar, type CheckoutStep } from "./checkout-step-bar"
 import { CheckoutSummary } from "./checkout-summary"
@@ -33,11 +41,25 @@ const STEP_FIELDS = {
   ],
 } as const
 
+type OrderError = Extract<ActionResult<string>, { status: "error" }>["error"]
+
+// Krok, na którym leży pole o danej pełnej ścieżce błędu (R17); nieznana ścieżka nie ma kroku.
+function stepOfPath(path: (string | number)[]): Step | null {
+  if (path[0] === "email") return 1
+  if (path[0] === "shippingAddress") return 2
+  return null
+}
+
 // Jeden formularz kasy (D1) ze wspólnym schematem zamówienia; kroki to warunkowo renderowane sekcje.
 // `defaultEmail`: e-mail konta zalogowanego (R10) albo pusty ciąg dla gościa.
 // `cart`: koszyk odczytany przez stronę; pozycje i kwoty widać tylko na Podsumowaniu (R9, D5).
 export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; cart: Cart }) {
+  const router = useRouter()
   const [step, setStep] = useState<Step>(1)
+  // Po sukcesie przycisk zostaje zablokowany do końca nawigacji (R14, R15).
+  const [redirecting, setRedirecting] = useState(false)
+  // Błąd biznesowy (R16) widać na Podsumowaniu z linkiem do koszyka; dane formularza zostają.
+  const [businessError, setBusinessError] = useState<OrderError | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const previousStep = useRef<Step>(step)
   const form = useForm<PlaceOrderInput>({
@@ -65,9 +87,63 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
     if (valid) setStep((current) => (current + 1) as Step)
   }
 
+  function showValidationErrors(error: OrderError) {
+    const steps: Step[] = []
+    for (const fieldError of error.fieldErrors ?? []) {
+      const fieldStep = stepOfPath(fieldError.path)
+      if (!fieldStep) continue
+      // Pełna ścieżka z kropkami, także zagnieżdżona (D10), a nie tylko pierwszy segment.
+      form.setError(fieldError.path.join(".") as Path<PlaceOrderInput>, {
+        message: fieldError.message,
+      })
+      steps.push(fieldStep)
+    }
+    if (steps.length === 0) {
+      // Błąd bez pola formularza nie może zniknąć bez śladu: pokazujemy go jak błąd biznesowy.
+      setBusinessError(error)
+      return
+    }
+    setStep(Math.min(...steps) as Step)
+  }
+
+  async function placeOrder(values: PlaceOrderInput) {
+    setBusinessError(null)
+    const result = await placeOrderAction(values)
+    if (result.status === "success") {
+      setRedirecting(true)
+      router.replace(result.data)
+      return
+    }
+
+    const { error } = result
+    switch (error.type) {
+      case "validation":
+        showValidationErrors(error)
+        break
+      case "business":
+        setBusinessError(error)
+        break
+      default:
+        toast.error(t(error.message), {
+          description: error.traceId
+            ? t("checkout.errors.traceId", { traceId: error.traceId })
+            : undefined,
+        })
+    }
+  }
+
+  // Na krokach 1 i 2 Enter nic nie wysyła; zamówienie składa dopiero „Zamawiam i płacę” na Podsumowaniu.
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (step < 3) {
+      event.preventDefault()
+      return
+    }
+    void form.handleSubmit(placeOrder)(event)
+  }
+
   return (
     <FormProvider {...form}>
-      <form onSubmit={(event) => event.preventDefault()} noValidate className="flex flex-col gap-6">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
         <CheckoutStepBar currentStep={step} onSelectStep={setStep} />
         <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold leading-7 outline-none">
           {t(STEP_TITLE_KEYS[step])}
@@ -124,6 +200,26 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
             onEditAddress={() => setStep(2)}
           />
         )}
+        {step === 3 && businessError && (
+          <div
+            role="alert"
+            className="flex flex-col gap-2 rounded-md border border-destructive/40 p-4 text-sm"
+          >
+            <p className="flex items-start gap-2 font-medium text-destructive">
+              <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              {t(
+                businessError.message,
+                businessError.params ?? businessError.fieldErrors?.[0]?.params,
+              )}
+            </p>
+            <Link
+              href={ROUTES.CART}
+              className="w-fit text-primary underline underline-offset-4 hover:text-primary/80"
+            >
+              {t("checkout.errors.backToCart")}
+            </Link>
+          </div>
+        )}
         <div className="flex gap-3">
           {step > 1 && (
             <Button type="button" size="lg" variant="outline" onClick={goBack}>
@@ -134,6 +230,14 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
             <Button type="button" size="lg" onClick={goNext}>
               {t("checkout.actions.next")}
             </Button>
+          )}
+          {step === 3 && (
+            <FormSubmitButton
+              label={t("checkout.actions.submit")}
+              submittingLabel={t("checkout.actions.submitting")}
+              pending={redirecting}
+              className="mt-0"
+            />
           )}
         </div>
       </form>

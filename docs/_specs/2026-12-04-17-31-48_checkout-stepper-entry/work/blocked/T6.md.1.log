@@ -1,0 +1,740 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/checkout/components/checkout-form.test.tsx (19 tests | 2 failed) 10291ms
+   ✓ CheckoutForm: krok Kontakt (3)
+     ✓ pokazuje krok „Kontakt” z polem „E-mail” z podpowiedzią autouzupełniania email 222ms
+     ✓ zaczyna od pustego e-maila dla gościa 13ms
+     ✓ zaczyna od e-maila konta dla zalogowanego i pozwala go zmienić  363ms
+   ✓ CheckoutForm: przejście z Kontaktu do Adresu (3)
+     ✓ zostaje na Kontakcie z komunikatem pola, gdy e-mail jest pusty 107ms
+     ✓ zostaje na Kontakcie z komunikatem pola, gdy e-mail jest niepoprawny 231ms
+     ✓ pokazuje krok „Adres” z polami, podpowiedziami i krajem po poprawnym e-mailu 212ms
+   ✓ CheckoutForm: przejście z Adresu do Podsumowania (4)
+     ✓ zostaje na Adresie z komunikatami pól, gdy pola adresu są puste 104ms
+     ✓ pokazuje komunikat INVALID_POSTAL_CODE dla błędnego kodu pocztowego  840ms
+     ✓ pokazuje krok „Podsumowanie” po poprawnym adresie, z samym przyciskiem „Wstecz”  923ms
+     ✓ daje na kroku Adres przyciski „Wstecz” i „Dalej”, a na Kontakcie tylko „Dalej” 46ms
+   ✓ CheckoutForm: „Wstecz” i fokus (3)
+     ✓ wraca bez walidacji i zachowuje wpisane dane  505ms
+     ✓ wraca z Podsumowania do Adresu z zachowanymi danymi  917ms
+     ✓ przenosi fokus na nagłówek nowego kroku po każdej zmianie kroku  959ms
+   ✓ CheckoutForm: pasek kroków (2)
+     ✓ stoi nad bieżącym krokiem i oznacza go aria-current 66ms
+     ✓ po kliknięciu ukończonego kroku pokazuje go z zachowanymi danymi i fokusem na nagłówku  993ms
+   ✓ CheckoutForm: pozycje i kwoty tylko na Podsumowaniu (2)
+     ✓ pokazuje koszyk i kwoty z wpisanymi danymi na Podsumowaniu, a nie na Kontakcie i Adresie  813ms
+     ✓ „Zmień” przy e-mailu pokazuje Kontakt, a przy adresie Adres, z zachowanymi danymi  1028ms
+   ❯ CheckoutForm: złożenie zamówienia (2)
+     × wysyła cały formularz do akcji i podmienia wpis historii na URL podziękowania bez toastu 973ms
+     × blokuje przycisk na czas wysyłania 970ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > wysyła cały formularz do akcji i podmienia wpis historii na URL podziękowania bez toastu
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Zamawiam i płacę"
+
+Here are the accessible roles:
+
+  navigation:
+
+  Name "Kroki zamówienia":
+  [36m<nav[39m
+    [33maria-label[39m=[32m"Kroki zamówienia"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ol[39m
+    [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<ul[39m
+    [33mclass[39m=[32m"divide-y border-y"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33maria-current[39m=[32m"step"[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex items-start justify-between gap-4 py-4"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Kontakt":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"ghost"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Adres":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"ghost"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Zmień":
+  [36m<button[39m
+    [33maria-describedby[39m=[32m"_r_e_"[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Zmień":
+  [36m<button[39m
+    [33maria-describedby[39m=[32m"_r_f_"[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Wstecz":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Podsumowanie":
+  [36m<h2[39m
+    [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  Name "Produkty":
+  [36m<h3[39m
+    [33mclass[39m=[32m"text-base font-medium leading-6"[39m
+  [36m/>[39m
+
+  Name "E-mail":
+  [36m<h3[39m
+    [33mclass[39m=[32m"text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mid[39m=[32m"_r_e_"[39m
+  [36m/>[39m
+
+  Name "Adres dostawy":
+  [36m<h3[39m
+    [33mclass[39m=[32m"text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mid[39m=[32m"_r_f_"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-base font-medium leading-6"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"shrink-0 text-base font-semibold leading-6 tabular-nums"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"flex justify-between gap-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-right text-base leading-6 tabular-nums"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"flex justify-between gap-4 pt-2 text-xl font-semibold leading-7"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"break-all text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p />[39m
+
+  --------------------------------------------------
+  region:
+
+  Name "E-mail":
+  [36m<section[39m
+    [33maria-labelledby[39m=[32m"_r_e_"[39m
+    [33mclass[39m=[32m"flex items-start justify-between gap-4"[39m
+  [36m/>[39m
+
+  Name "Adres dostawy":
+  [36m<section[39m
+    [33maria-labelledby[39m=[32m"_r_f_"[39m
+    [33mclass[39m=[32m"flex items-start justify-between gap-4"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  group:
+
+  Name "":
+  [36m<address[39m
+    [33mclass[39m=[32m"flex flex-col text-base leading-6 not-italic"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<form[39m
+      [33mclass[39m=[32m"flex flex-col gap-6"[39m
+      [33mnovalidate[39m=[32m""[39m
+    [36m>[39m
+      [36m<nav[39m
+        [33maria-label[39m=[32m"Kroki zamówienia"[39m
+      [36m>[39m
+        [36m<ol[39m
+          [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+              [33mdata-size[39m=[32m"sm"[39m
+              [33mdata-slot[39m=[32m"button"[39m
+              [33mdata-variant[39m=[32m"ghost"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary text-foreground"[39m
+              [36m>[39m
+                [0m1[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0mKontakt[0m
+              [36m</span>[39m
+            [36m</button>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+              [33mdata-size[39m=[32m"sm"[39m
+              [33mdata-slot[39m=[32m"button"[39m
+              [33mdata-variant[39m=[32m"ghost"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary text-foreground"[39m
+              [36m>[39m
+                [0m2[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0mAdres[0m
+              [36m</span>[39m
+            [36m</button>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33maria-current[39m=[32m"step"[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary bg-primary text-primary-foreground"[39m
+            [36m>[39m
+              [0m3[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0mPodsumowanie[0m
+            [36m</span>[39m
+          [36m</li>[39m
+        [36m</ol>[39m
+      [36m</nav>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [0mPodsumowanie[0m
+      [36m</h2>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex flex-col gap-8"[39m
+      [36m>[39m
+        [36m<section[39m
+          [33mclass[39m=[32m"flex flex-col gap-2"[39m
+        [36m>[39m
+          [36m<h3[39m
+            [33mclass[39m=[32m"text-base font-medium leading-6"[39m
+          [36m>[39m
+            [0mProdukty[0m
+          [36m</h3>[39m
+          [36m<ul[39m
+            [33mclass[39m=[32m"divide-y border-y"[39m
+          [36m>[39m
+            [36m<li[39m
+              [33mclass[39m=[32m"flex items-start justify-between gap-4 py-4"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex min-w-0 flex-col gap-1"[39m
+              [36m>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"text-base font-medium leading-6"[39m
+                [36m>[39m
+                  [0mKlawiatura Alfa[0m
+                [36m</p>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+                [36m>[39m
+                  [0mUkład: TKL · Przełącznik: Brown · Kolor: czarny[0m
+                [36m</p>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+                [36m>[39m
+                  [0m2 × 149,00 zł[0m
+                [36m</p>[39m
+              [36m</div>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"shrink-0 text-base font-semibold leading-6 tabular-nums"[39m
+              [36m>[39m
+                [0m298,00 zł[0m
+              [36m</p>[39m
+            [36m</li>[39m
+          [36m</ul>[39m
+        [36m</section>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-2"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"flex justify-between gap-4 text-base leading-6"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0mWartość produktów[0m
+            [36m</span>[39m
+            [36m...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/checkout/components/checkout-form.test.tsx:326:29
+    324|     await goToSummary(user)
+    325|
+    326|     await user.click(screen.getByRole("button", { name: "Zamawiam i pł…
+       |                             ^
+    327|
+    328|     expect(mocks.placeOrderAction).toHaveBeenCalledWith({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > blokuje przycisk na czas wysyłania
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Zamawiam i płacę"
+
+Here are the accessible roles:
+
+  navigation:
+
+  Name "Kroki zamówienia":
+  [36m<nav[39m
+    [33maria-label[39m=[32m"Kroki zamówienia"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ol[39m
+    [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<ul[39m
+    [33mclass[39m=[32m"divide-y border-y"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33maria-current[39m=[32m"step"[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex items-start justify-between gap-4 py-4"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Kontakt":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"ghost"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Adres":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"ghost"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Zmień":
+  [36m<button[39m
+    [33maria-describedby[39m=[32m"_r_g_"[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Zmień":
+  [36m<button[39m
+    [33maria-describedby[39m=[32m"_r_h_"[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Wstecz":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Podsumowanie":
+  [36m<h2[39m
+    [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  Name "Produkty":
+  [36m<h3[39m
+    [33mclass[39m=[32m"text-base font-medium leading-6"[39m
+  [36m/>[39m
+
+  Name "E-mail":
+  [36m<h3[39m
+    [33mclass[39m=[32m"text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mid[39m=[32m"_r_g_"[39m
+  [36m/>[39m
+
+  Name "Adres dostawy":
+  [36m<h3[39m
+    [33mclass[39m=[32m"text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mid[39m=[32m"_r_h_"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-base font-medium leading-6"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"shrink-0 text-base font-semibold leading-6 tabular-nums"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"flex justify-between gap-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-right text-base leading-6 tabular-nums"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"flex justify-between gap-4 pt-2 text-xl font-semibold leading-7"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"break-all text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p />[39m
+
+  --------------------------------------------------
+  region:
+
+  Name "E-mail":
+  [36m<section[39m
+    [33maria-labelledby[39m=[32m"_r_g_"[39m
+    [33mclass[39m=[32m"flex items-start justify-between gap-4"[39m
+  [36m/>[39m
+
+  Name "Adres dostawy":
+  [36m<section[39m
+    [33maria-labelledby[39m=[32m"_r_h_"[39m
+    [33mclass[39m=[32m"flex items-start justify-between gap-4"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  group:
+
+  Name "":
+  [36m<address[39m
+    [33mclass[39m=[32m"flex flex-col text-base leading-6 not-italic"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<form[39m
+      [33mclass[39m=[32m"flex flex-col gap-6"[39m
+      [33mnovalidate[39m=[32m""[39m
+    [36m>[39m
+      [36m<nav[39m
+        [33maria-label[39m=[32m"Kroki zamówienia"[39m
+      [36m>[39m
+        [36m<ol[39m
+          [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+              [33mdata-size[39m=[32m"sm"[39m
+              [33mdata-slot[39m=[32m"button"[39m
+              [33mdata-variant[39m=[32m"ghost"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary text-foreground"[39m
+              [36m>[39m
+                [0m1[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0mKontakt[0m
+              [36m</span>[39m
+            [36m</button>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+              [33mdata-size[39m=[32m"sm"[39m
+              [33mdata-slot[39m=[32m"button"[39m
+              [33mdata-variant[39m=[32m"ghost"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary text-foreground"[39m
+              [36m>[39m
+                [0m2[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0mAdres[0m
+              [36m</span>[39m
+            [36m</button>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33maria-current[39m=[32m"step"[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary bg-primary text-primary-foreground"[39m
+            [36m>[39m
+              [0m3[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0mPodsumowanie[0m
+            [36m</span>[39m
+          [36m</li>[39m
+        [36m</ol>[39m
+      [36m</nav>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [0mPodsumowanie[0m
+      [36m</h2>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex flex-col gap-8"[39m
+      [36m>[39m
+        [36m<section[39m
+          [33mclass[39m=[32m"flex flex-col gap-2"[39m
+        [36m>[39m
+          [36m<h3[39m
+            [33mclass[39m=[32m"text-base font-medium leading-6"[39m
+          [36m>[39m
+            [0mProdukty[0m
+          [36m</h3>[39m
+          [36m<ul[39m
+            [33mclass[39m=[32m"divide-y border-y"[39m
+          [36m>[39m
+            [36m<li[39m
+              [33mclass[39m=[32m"flex items-start justify-between gap-4 py-4"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex min-w-0 flex-col gap-1"[39m
+              [36m>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"text-base font-medium leading-6"[39m
+                [36m>[39m
+                  [0mKlawiatura Alfa[0m
+                [36m</p>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+                [36m>[39m
+                  [0mUkład: TKL · Przełącznik: Brown · Kolor: czarny[0m
+                [36m</p>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+                [36m>[39m
+                  [0m2 × 149,00 zł[0m
+                [36m</p>[39m
+              [36m</div>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"shrink-0 text-base font-semibold leading-6 tabular-nums"[39m
+              [36m>[39m
+                [0m298,00 zł[0m
+              [36m</p>[39m
+            [36m</li>[39m
+          [36m</ul>[39m
+        [36m</section>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-2"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"flex justify-between gap-4 text-base leading-6"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0mWartość produktów[0m
+            [36m</span>[39m
+            [36m...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/checkout/components/checkout-form.test.tsx:349:29
+    347|     await goToSummary(user)
+    348|
+    349|     await user.click(screen.getByRole("button", { name: "Zamawiam i pł…
+       |                             ^
+    350|
+    351|     expect(screen.getByRole("button", { name: "Składanie zamówienia…" …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 17 passed (19)
+   Start at  18:19:28
+   Duration  15.25s (transform 409ms, setup 811ms, import 1.23s, tests 10.29s, environment 2.57s)
+
+exit=1

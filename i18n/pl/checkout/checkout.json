@@ -22,7 +22,13 @@
   },
   "actions": {
     "next": "Dalej",
-    "back": "Wstecz"
+    "back": "Wstecz",
+    "submit": "Zamawiam i płacę",
+    "submitting": "Składanie zamówienia…"
+  },
+  "errors": {
+    "backToCart": "Wróć do koszyka",
+    "traceId": "ID błędu: {traceId}"
   },
   "summary": {
     "items": "Produkty",

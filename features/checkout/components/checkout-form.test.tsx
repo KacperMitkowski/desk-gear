@@ -1,8 +1,20 @@
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import "@/lib/validation/zod-error-map"
+
+const mocks = vi.hoisted(() => ({
+  replace: vi.fn(),
+  placeOrderAction: vi.fn(),
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
+}))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace }) }))
+vi.mock("@/features/orders/actions/place-order.action", () => ({
+  placeOrderAction: mocks.placeOrderAction,
+}))
+vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }))
 
 import type { Cart } from "@/features/cart/types"
 import { toMoney } from "@/lib/money/types"
@@ -289,5 +301,153 @@ describe("CheckoutForm: pozycje i kwoty tylko na Podsumowaniu", () => {
     expect(editContact).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Kontakt" })).toHaveFocus()
     expect(screen.getByLabelText("E-mail")).toHaveValue("jan@example.com")
+  })
+})
+
+async function goToSummary(user: ReturnType<typeof userEvent.setup>) {
+  await goToAddress(user)
+  await fillAddress(user)
+  await user.click(screen.getByRole("button", { name: "Dalej" }))
+}
+
+describe("CheckoutForm: złożenie zamówienia", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("wysyła cały formularz do akcji i podmienia wpis historii na URL podziękowania bez toastu", async () => {
+    mocks.placeOrderAction.mockResolvedValue({
+      status: "success",
+      data: "/checkout/ORD-2026-000001/thank-you",
+    })
+    const user = userEvent.setup()
+    await goToSummary(user)
+
+    await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
+
+    expect(mocks.placeOrderAction).toHaveBeenCalledWith({
+      email: "jan@example.com",
+      shippingAddress: {
+        fullName: "Jan Kowalski",
+        line1: "Prosta 1",
+        city: "Warszawa",
+        postalCode: "00-950",
+      },
+    })
+    expect(mocks.replace).toHaveBeenCalledWith("/checkout/ORD-2026-000001/thank-you")
+    expect(mocks.toastSuccess).not.toHaveBeenCalled()
+    expect(mocks.toastError).not.toHaveBeenCalled()
+  })
+
+  it("blokuje przycisk na czas wysyłania", async () => {
+    let resolve!: (value: unknown) => void
+    mocks.placeOrderAction.mockReturnValue(new Promise((r) => (resolve = r)))
+    const user = userEvent.setup()
+    await goToSummary(user)
+
+    await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
+
+    expect(screen.getByRole("button", { name: "Składanie zamówienia…" })).toBeDisabled()
+    resolve({ status: "success", data: "/checkout/ORD-1/thank-you" })
+  })
+
+  it.each([
+    ["CART_EMPTY", { type: "business", message: "errors.CART_EMPTY" }, "Twój koszyk jest pusty"],
+    [
+      "ORDER_ITEM_UNAVAILABLE",
+      {
+        type: "business",
+        message: "errors.ORDER_ITEM_UNAVAILABLE",
+        params: { productName: "Klawiatura Alfa", available: 1, requested: 2 },
+      },
+      "Produkt Klawiatura Alfa jest niedostępny w zamówionej ilości (dostępne: 1 szt., w koszyku: 2)",
+    ],
+  ])(
+    "przy błędzie biznesowym %s pokazuje komunikat i link do koszyka z zachowanymi danymi",
+    async (_code, error, message) => {
+      mocks.placeOrderAction.mockResolvedValue({ status: "error", error })
+      const user = userEvent.setup()
+      await goToSummary(user)
+
+      await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
+
+      expect(await screen.findByText(message)).toBeInTheDocument()
+      expect(screen.getByRole("link", { name: "Wróć do koszyka" })).toHaveAttribute("href", "/cart")
+      expect(screen.getByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: "Zamawiam i płacę" })).toBeEnabled()
+      expect(mocks.replace).not.toHaveBeenCalled()
+      expect(mocks.toastError).not.toHaveBeenCalled()
+      await user.click(screen.getByRole("button", { name: "Wstecz" }))
+      expect(screen.getByLabelText("Miasto")).toHaveValue("Warszawa")
+    },
+  )
+
+  it("ustawia komunikat serwera na polu o pełnej ścieżce i wraca na jego krok", async () => {
+    mocks.placeOrderAction.mockResolvedValue({
+      status: "error",
+      error: {
+        type: "validation",
+        message: "errors.validation.failed",
+        fieldErrors: [
+          {
+            code: "too_small",
+            message: JSON.stringify({ code: "too_small", params: { minimum: 2 } }),
+            path: ["shippingAddress", "city"],
+          },
+        ],
+      },
+    })
+    const user = userEvent.setup()
+    await goToSummary(user)
+
+    await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
+
+    expect(await screen.findByRole("heading", { name: "Adres" })).toHaveFocus()
+    expect(screen.getByLabelText("Miasto")).toHaveAttribute("aria-invalid", "true")
+    expect(screen.getByLabelText("Kod pocztowy")).toHaveAttribute("aria-invalid", "false")
+    expect(screen.getByLabelText("Miasto")).toHaveValue("Warszawa")
+  })
+
+  it("przy błędach w e-mailu i adresie wraca do najwcześniejszego kroku, Kontaktu", async () => {
+    const message = JSON.stringify({ code: "too_small", params: { minimum: 2 } })
+    mocks.placeOrderAction.mockResolvedValue({
+      status: "error",
+      error: {
+        type: "validation",
+        message: "errors.validation.failed",
+        fieldErrors: [
+          { code: "too_small", message, path: ["shippingAddress", "city"] },
+          { code: "too_small", message, path: ["email"] },
+        ],
+      },
+    })
+    const user = userEvent.setup()
+    await goToSummary(user)
+
+    await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
+
+    expect(await screen.findByRole("heading", { name: "Kontakt" })).toBeInTheDocument()
+    expect(screen.getByLabelText("E-mail")).toHaveAttribute("aria-invalid", "true")
+  })
+
+  it("przy błędzie technicznym pokazuje toast z ID błędu i zachowuje dane", async () => {
+    mocks.placeOrderAction.mockResolvedValue({
+      status: "error",
+      error: { type: "server", message: "errors.unexpected", traceId: "trace-123" },
+    })
+    const user = userEvent.setup()
+    await goToSummary(user)
+
+    await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
+
+    await vi.waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith("Coś poszło nie tak. Spróbuj ponownie.", {
+        description: "ID błędu: trace-123",
+      }),
+    )
+    expect(mocks.replace).not.toHaveBeenCalled()
+    expect(screen.getByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Zamawiam i płacę" })).toBeEnabled()
+    expect(screen.queryByRole("link", { name: "Wróć do koszyka" })).not.toBeInTheDocument()
   })
 })

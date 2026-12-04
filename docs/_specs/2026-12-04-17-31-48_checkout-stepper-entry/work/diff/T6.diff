@@ -1,0 +1,360 @@
+diff --git a/features/checkout/components/checkout-form.test.tsx b/features/checkout/components/checkout-form.test.tsx
+index b4f93ca..3e5b160 100644
+--- a/features/checkout/components/checkout-form.test.tsx
++++ b/features/checkout/components/checkout-form.test.tsx
+@@ -1,9 +1,21 @@
+ import { render, screen, within } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
+-import { describe, expect, it } from "vitest"
++import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
+ import "@/lib/validation/zod-error-map"
+ 
++const mocks = vi.hoisted(() => ({
++  replace: vi.fn(),
++  placeOrderAction: vi.fn(),
++  toastSuccess: vi.fn(),
++  toastError: vi.fn(),
++}))
++vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace }) }))
++vi.mock("@/features/orders/actions/place-order.action", () => ({
++  placeOrderAction: mocks.placeOrderAction,
++}))
++vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }))
++
+ import type { Cart } from "@/features/cart/types"
+ import { toMoney } from "@/lib/money/types"
+ 
+@@ -291,3 +303,151 @@ describe("CheckoutForm: pozycje i kwoty tylko na Podsumowaniu", () => {
+     expect(screen.getByLabelText("E-mail")).toHaveValue("jan@example.com")
+   })
+ })
++
++async function goToSummary(user: ReturnType<typeof userEvent.setup>) {
++  await goToAddress(user)
++  await fillAddress(user)
++  await user.click(screen.getByRole("button", { name: "Dalej" }))
++}
++
++describe("CheckoutForm: złożenie zamówienia", () => {
++  beforeEach(() => {
++    vi.clearAllMocks()
++  })
++
++  it("wysyła cały formularz do akcji i podmienia wpis historii na URL podziękowania bez toastu", async () => {
++    mocks.placeOrderAction.mockResolvedValue({
++      status: "success",
++      data: "/checkout/ORD-2026-000001/thank-you",
++    })
++    const user = userEvent.setup()
++    await goToSummary(user)
++
++    await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
++
++    expect(mocks.placeOrderAction).toHaveBeenCalledWith({
++      email: "jan@example.com",
++      shippingAddress: {
++        fullName: "Jan Kowalski",
++        line1: "Prosta 1",
++        city: "Warszawa",
++        postalCode: "00-950",
++      },
++    })
++    expect(mocks.replace).toHaveBeenCalledWith("/checkout/ORD-2026-000001/thank-you")
++    expect(mocks.toastSuccess).not.toHaveBeenCalled()
++    expect(mocks.toastError).not.toHaveBeenCalled()
++  })
++
++  it("blokuje przycisk na czas wysyłania", async () => {
++    let resolve!: (value: unknown) => void
++    mocks.placeOrderAction.mockReturnValue(new Promise((r) => (resolve = r)))
++    const user = userEvent.setup()
++    await goToSummary(user)
++
++    await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
++
++    expect(screen.getByRole("button", { name: "Składanie zamówienia…" })).toBeDisabled()
++    resolve({ status: "success", data: "/checkout/ORD-1/thank-you" })
++  })
++
++  it.each([
++    ["CART_EMPTY", { type: "business", message: "errors.CART_EMPTY" }, "Twój koszyk jest pusty"],
++    [
++      "ORDER_ITEM_UNAVAILABLE",
++      {
++        type: "business",
++        message: "errors.ORDER_ITEM_UNAVAILABLE",
++        params: { productName: "Klawiatura Alfa", available: 1, requested: 2 },
++      },
++      "Produkt Klawiatura Alfa jest niedostępny w zamówionej ilości (dostępne: 1 szt., w koszyku: 2)",
++    ],
++  ])(
++    "przy błędzie biznesowym %s pokazuje komunikat i link do koszyka z zachowanymi danymi",
++    async (_code, error, message) => {
++      mocks.placeOrderAction.mockResolvedValue({ status: "error", error })
++      const user = userEvent.setup()
++      await goToSummary(user)
++
++      await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
++
++      expect(await screen.findByText(message)).toBeInTheDocument()
++      expect(screen.getByRole("link", { name: "Wróć do koszyka" })).toHaveAttribute("href", "/cart")
++      expect(screen.getByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
++      expect(screen.getByRole("button", { name: "Zamawiam i płacę" })).toBeEnabled()
++      expect(mocks.replace).not.toHaveBeenCalled()
++      expect(mocks.toastError).not.toHaveBeenCalled()
++      await user.click(screen.getByRole("button", { name: "Wstecz" }))
++      expect(screen.getByLabelText("Miasto")).toHaveValue("Warszawa")
++    },
++  )
++
++  it("ustawia komunikat serwera na polu o pełnej ścieżce i wraca na jego krok", async () => {
++    mocks.placeOrderAction.mockResolvedValue({
++      status: "error",
++      error: {
++        type: "validation",
++        message: "errors.validation.failed",
++        fieldErrors: [
++          {
++            code: "too_small",
++            message: JSON.stringify({ code: "too_small", params: { minimum: 2 } }),
++            path: ["shippingAddress", "city"],
++          },
++        ],
++      },
++    })
++    const user = userEvent.setup()
++    await goToSummary(user)
++
++    await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
++
++    expect(await screen.findByRole("heading", { name: "Adres" })).toHaveFocus()
++    expect(screen.getByLabelText("Miasto")).toHaveAttribute("aria-invalid", "true")
++    expect(screen.getByLabelText("Kod pocztowy")).toHaveAttribute("aria-invalid", "false")
++    expect(screen.getByLabelText("Miasto")).toHaveValue("Warszawa")
++  })
++
++  it("przy błędach w e-mailu i adresie wraca do najwcześniejszego kroku, Kontaktu", async () => {
++    const message = JSON.stringify({ code: "too_small", params: { minimum: 2 } })
++    mocks.placeOrderAction.mockResolvedValue({
++      status: "error",
++      error: {
++        type: "validation",
++        message: "errors.validation.failed",
++        fieldErrors: [
++          { code: "too_small", message, path: ["shippingAddress", "city"] },
++          { code: "too_small", message, path: ["email"] },
++        ],
++      },
++    })
++    const user = userEvent.setup()
++    await goToSummary(user)
++
++    await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
++
++    expect(await screen.findByRole("heading", { name: "Kontakt" })).toBeInTheDocument()
++    expect(screen.getByLabelText("E-mail")).toHaveAttribute("aria-invalid", "true")
++  })
++
++  it("przy błędzie technicznym pokazuje toast z ID błędu i zachowuje dane", async () => {
++    mocks.placeOrderAction.mockResolvedValue({
++      status: "error",
++      error: { type: "server", message: "errors.unexpected", traceId: "trace-123" },
++    })
++    const user = userEvent.setup()
++    await goToSummary(user)
++
++    await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
++
++    await vi.waitFor(() =>
++      expect(mocks.toastError).toHaveBeenCalledWith("Coś poszło nie tak. Spróbuj ponownie.", {
++        description: "ID błędu: trace-123",
++      }),
++    )
++    expect(mocks.replace).not.toHaveBeenCalled()
++    expect(screen.getByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
++    expect(screen.getByRole("button", { name: "Zamawiam i płacę" })).toBeEnabled()
++    expect(screen.queryByRole("link", { name: "Wróć do koszyka" })).not.toBeInTheDocument()
++  })
++})
+diff --git a/features/checkout/components/checkout-form.tsx b/features/checkout/components/checkout-form.tsx
+index 462eda1..9dccc99 100644
+--- a/features/checkout/components/checkout-form.tsx
++++ b/features/checkout/components/checkout-form.tsx
+@@ -1,14 +1,22 @@
+ "use client"
+ 
+ import { zodResolver } from "@hookform/resolvers/zod"
+-import { useEffect, useRef, useState } from "react"
+-import { FormProvider, useForm } from "react-hook-form"
++import { AlertCircle } from "lucide-react"
++import Link from "next/link"
++import { useRouter } from "next/navigation"
++import { useEffect, useRef, useState, type FormEvent } from "react"
++import { FormProvider, useForm, type Path } from "react-hook-form"
++import { toast } from "sonner"
+ 
++import { FormSubmitButton } from "@/components/form/form-submit-button"
+ import { FormTextInput } from "@/components/form/form-text-input"
+ import { Button } from "@/components/ui/button"
+ import type { Cart } from "@/features/cart/types"
++import { placeOrderAction } from "@/features/orders/actions/place-order.action"
+ import { placeOrderSchema, type PlaceOrderInput } from "@/features/orders/schemas"
+ import { t } from "@/i18n/translate"
++import type { ActionResult } from "@/lib/actions/action-result"
++import { ROUTES } from "@/lib/routes"
+ 
+ import { CheckoutStepBar, type CheckoutStep } from "./checkout-step-bar"
+ import { CheckoutSummary } from "./checkout-summary"
+@@ -33,11 +41,25 @@ const STEP_FIELDS = {
+   ],
+ } as const
+ 
++type OrderError = Extract<ActionResult<string>, { status: "error" }>["error"]
++
++// Krok, na którym leży pole o danej pełnej ścieżce błędu (R17); nieznana ścieżka nie ma kroku.
++function stepOfPath(path: (string | number)[]): Step | null {
++  if (path[0] === "email") return 1
++  if (path[0] === "shippingAddress") return 2
++  return null
++}
++
+ // Jeden formularz kasy (D1) ze wspólnym schematem zamówienia; kroki to warunkowo renderowane sekcje.
+ // `defaultEmail`: e-mail konta zalogowanego (R10) albo pusty ciąg dla gościa.
+ // `cart`: koszyk odczytany przez stronę; pozycje i kwoty widać tylko na Podsumowaniu (R9, D5).
+ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; cart: Cart }) {
++  const router = useRouter()
+   const [step, setStep] = useState<Step>(1)
++  // Po sukcesie przycisk zostaje zablokowany do końca nawigacji (R14, R15).
++  const [redirecting, setRedirecting] = useState(false)
++  // Błąd biznesowy (R16) widać na Podsumowaniu z linkiem do koszyka; dane formularza zostają.
++  const [businessError, setBusinessError] = useState<OrderError | null>(null)
+   const headingRef = useRef<HTMLHeadingElement>(null)
+   const previousStep = useRef<Step>(step)
+   const form = useForm<PlaceOrderInput>({
+@@ -65,9 +87,63 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
+     if (valid) setStep((current) => (current + 1) as Step)
+   }
+ 
++  function showValidationErrors(error: OrderError) {
++    const steps: Step[] = []
++    for (const fieldError of error.fieldErrors ?? []) {
++      const fieldStep = stepOfPath(fieldError.path)
++      if (!fieldStep) continue
++      // Pełna ścieżka z kropkami, także zagnieżdżona (D10), a nie tylko pierwszy segment.
++      form.setError(fieldError.path.join(".") as Path<PlaceOrderInput>, {
++        message: fieldError.message,
++      })
++      steps.push(fieldStep)
++    }
++    if (steps.length === 0) {
++      // Błąd bez pola formularza nie może zniknąć bez śladu: pokazujemy go jak błąd biznesowy.
++      setBusinessError(error)
++      return
++    }
++    setStep(Math.min(...steps) as Step)
++  }
++
++  async function placeOrder(values: PlaceOrderInput) {
++    setBusinessError(null)
++    const result = await placeOrderAction(values)
++    if (result.status === "success") {
++      setRedirecting(true)
++      router.replace(result.data)
++      return
++    }
++
++    const { error } = result
++    switch (error.type) {
++      case "validation":
++        showValidationErrors(error)
++        break
++      case "business":
++        setBusinessError(error)
++        break
++      default:
++        toast.error(t(error.message), {
++          description: error.traceId
++            ? t("checkout.errors.traceId", { traceId: error.traceId })
++            : undefined,
++        })
++    }
++  }
++
++  // Na krokach 1 i 2 Enter nic nie wysyła; zamówienie składa dopiero „Zamawiam i płacę” na Podsumowaniu.
++  function handleSubmit(event: FormEvent<HTMLFormElement>) {
++    if (step < 3) {
++      event.preventDefault()
++      return
++    }
++    void form.handleSubmit(placeOrder)(event)
++  }
++
+   return (
+     <FormProvider {...form}>
+-      <form onSubmit={(event) => event.preventDefault()} noValidate className="flex flex-col gap-6">
++      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+         <CheckoutStepBar currentStep={step} onSelectStep={setStep} />
+         <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold leading-7 outline-none">
+           {t(STEP_TITLE_KEYS[step])}
+@@ -124,6 +200,26 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
+             onEditAddress={() => setStep(2)}
+           />
+         )}
++        {step === 3 && businessError && (
++          <div
++            role="alert"
++            className="flex flex-col gap-2 rounded-md border border-destructive/40 p-4 text-sm"
++          >
++            <p className="flex items-start gap-2 font-medium text-destructive">
++              <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
++              {t(
++                businessError.message,
++                businessError.params ?? businessError.fieldErrors?.[0]?.params,
++              )}
++            </p>
++            <Link
++              href={ROUTES.CART}
++              className="w-fit text-primary underline underline-offset-4 hover:text-primary/80"
++            >
++              {t("checkout.errors.backToCart")}
++            </Link>
++          </div>
++        )}
+         <div className="flex gap-3">
+           {step > 1 && (
+             <Button type="button" size="lg" variant="outline" onClick={goBack}>
+@@ -135,6 +231,14 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
+               {t("checkout.actions.next")}
+             </Button>
+           )}
++          {step === 3 && (
++            <FormSubmitButton
++              label={t("checkout.actions.submit")}
++              submittingLabel={t("checkout.actions.submitting")}
++              pending={redirecting}
++              className="mt-0"
++            />
++          )}
+         </div>
+       </form>
+     </FormProvider>
+diff --git a/i18n/pl/checkout/checkout.json b/i18n/pl/checkout/checkout.json
+index 8673f52..a488617 100644
+--- a/i18n/pl/checkout/checkout.json
++++ b/i18n/pl/checkout/checkout.json
+@@ -22,7 +22,13 @@
+   },
+   "actions": {
+     "next": "Dalej",
+-    "back": "Wstecz"
++    "back": "Wstecz",
++    "submit": "Zamawiam i płacę",
++    "submitting": "Składanie zamówienia…"
++  },
++  "errors": {
++    "backToCart": "Wróć do koszyka",
++    "traceId": "ID błędu: {traceId}"
+   },
+   "summary": {
+     "items": "Produkty",
