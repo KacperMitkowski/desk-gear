@@ -61,6 +61,30 @@ describe("AppErrors", () => {
     expect(err.params).toEqual({})
     expect(err.field).toBeUndefined()
   })
+
+  it("cartEmpty ustawia code CART_EMPTY bez params i field", () => {
+    const err = AppErrors.cartEmpty()
+    expect(err).toBeInstanceOf(AppError)
+    expect(err.code).toBe("CART_EMPTY")
+    expect(err.params).toEqual({})
+    expect(err.field).toBeUndefined()
+  })
+
+  it("orderInvalidStatusTransition niesie from i to w params i nie ma field", () => {
+    const err = AppErrors.orderInvalidStatusTransition("SHIPPED", "CANCELLED")
+    expect(err).toBeInstanceOf(AppError)
+    expect(err.code).toBe("ORDER_INVALID_STATUS_TRANSITION")
+    expect(err.params).toEqual({ from: "SHIPPED", to: "CANCELLED" })
+    expect(err.field).toBeUndefined()
+  })
+
+  it("orderItemUnavailable niesie nazwę produktu, stan i ilość w params i nie ma field", () => {
+    const err = AppErrors.orderItemUnavailable("Mysz", 0, 2)
+    expect(err).toBeInstanceOf(AppError)
+    expect(err.code).toBe("ORDER_ITEM_UNAVAILABLE")
+    expect(err.params).toEqual({ productName: "Mysz", available: 0, requested: 2 })
+    expect(err.field).toBeUndefined()
+  })
 })
 
 describe("teksty błędów koszyka", () => {
@@ -84,5 +108,24 @@ describe("teksty błędów koszyka", () => {
   it("CART_ITEM_NOT_FOUND daje polski komunikat", () => {
     const err = AppErrors.cartItemNotFound()
     expect(t(`errors.${err.code}`, err.params)).toBe("Pozycja nie istnieje w koszyku")
+  })
+
+  it("CART_EMPTY daje polski komunikat", () => {
+    const err = AppErrors.cartEmpty()
+    expect(t(`errors.${err.code}`, err.params)).toBe("Twój koszyk jest pusty")
+  })
+
+  it("ORDER_INVALID_STATUS_TRANSITION daje polski komunikat bez nazw statusów", () => {
+    const err = AppErrors.orderInvalidStatusTransition("PENDING", "DELIVERED")
+    expect(t(`errors.${err.code}`, err.params)).toBe(
+      "Ta zmiana statusu zamówienia jest niedozwolona",
+    )
+  })
+
+  it("ORDER_ITEM_UNAVAILABLE daje polski komunikat z nazwą produktu, stanem i ilością w koszyku", () => {
+    const err = AppErrors.orderItemUnavailable("Klawiatura X", 1, 3)
+    expect(t(`errors.${err.code}`, err.params)).toBe(
+      "Produkt Klawiatura X jest niedostępny w zamówionej ilości (dostępne: 1 szt., w koszyku: 3)",
+    )
   })
 })

@@ -1160,6 +1160,8 @@ export type AppErrorCode =
   | "INSUFFICIENT_STOCK"
   | "CART_EMPTY"
   | "ORDER_CANNOT_BE_CANCELLED"
+  | "ORDER_INVALID_STATUS_TRANSITION"
+  | "ORDER_ITEM_UNAVAILABLE"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "INTERNAL_ERROR"
@@ -1172,6 +1174,9 @@ export const AppErrors = {
   emailExists: (email: string) => new AppError("EMAIL_ALREADY_EXISTS", { email }, "email"),
   insufficientStock: (available: number, requested: number) =>
     new AppError("INSUFFICIENT_STOCK", { available, requested }),
+  cartEmpty: () => new AppError("CART_EMPTY"),
+  orderItemUnavailable: (productName: string, available: number, requested: number) =>
+    new AppError("ORDER_ITEM_UNAVAILABLE", { productName, available, requested }),
 }
 ```
 
@@ -1763,13 +1768,14 @@ Flow:
 2. **Jeden duży formularz RHF** z conditional render krokami (jeden submit, jedna walidacja)
 3. Submit → Server Action `placeOrderAction`:
    - Walidacja całego payloadu (Zod)
-   - Transakcja:
-     - Stworzenie `Order` ze statusem `PAID` (fake)
-     - Stworzenie `OrderItem[]` ze snapshotami cen, nazw i atrybutów wariantu
-     - Dekrement `ProductVariant.stockQuantity` (z `SELECT FOR UPDATE`)
-     - Zapis `OrderStatusChange { status: PAID, at: now }`
-     - Wyczyszczenie cartu
-   - Generacja `orderNumber`: `DG-YYYY-NNNN`
+   - `placeOrder(ctx, input)` z `features/orders/services/order.service.ts` (zwraca `{ orderId, orderNumber }`), jedna transakcja:
+     - Blokada wiersza cartu, potem `SELECT ... FOR UPDATE` wariantów z cartu w rosnącej kolejności id
+     - Stworzenie `Order` ze statusem `PENDING` i wiersza historii `null → PENDING`
+     - Stworzenie `OrderItem[]` ze snapshotami ceny (`priceGross` wariantu), nazwy produktu i atrybutów wariantu
+     - Przejście do `PAID` (fake) przez `changeStatus` z tą samą transakcją: wiersz historii `PENDING → PAID`, powód "fake payment"
+     - Dekrement `ProductVariant.stockQuantity`
+     - Usunięcie cartu wraz z pozycjami
+   - Numer zamówienia: `DG-<rok>-<n>`, gdzie `<rok>` to rok chwili utworzenia w strefie Europe/Warsaw, a `<n>` to następna wartość sekwencji Postgresa `order_number_seq`, dopełniona zerami do co najmniej 4 cyfr (powyżej 9999 cyfr przybywa); sekwencja nie jest zerowana co roku (np. `DG-2026-0001`, `DG-2027-0002`). Zamówienia z seedu zachowują numery `ORD-…`
 4. Redirect na `/checkout/{orderNumber}/thank-you`
 
 ### 9.2. Faza 2 — Stripe
@@ -1786,13 +1792,16 @@ Flow:
 
 ```
 PENDING ──pay──► PAID ──admin──► PROCESSING ──ship──► SHIPPED ──deliver──► DELIVERED
-   │              │                                                              │
-   └──cancel──► CANCELLED ◄─cancel(admin)─┘                                       │
-                                                                                  │
-                                          DELIVERED jest stanem terminalnym ──────┘
+   │               │                  │
+   │ cancel        │ cancel(admin)    │ cancel(admin)
+   ▼               ▼                  ▼
+   └──────────► CANCELLED ◄───────────┘
+
+DELIVERED i CANCELLED są stanami terminalnymi. Po wysyłce (SHIPPED) anulowanie nie jest możliwe.
+Anulowanie oddaje ilości z `OrderItem` na stan wariantów (w tej samej transakcji).
 ```
 
-Każda zmiana statusu = `OrderStatusChange` row (audit trail). Tylko przez `orderService.changeStatus(id, to, reason?)`.
+Każda zmiana statusu = `OrderStatusChange` row (audit trail). Tylko przez `changeStatus(orderId, toStatus, { changedById?, reason? })` z `features/orders/services/order.service.ts` (zwraca `{ status }`, bez sprawdzania ról: te należą do akcji). Opcjonalne `tx` w opcjach to transakcja z zewnątrz, np. z tworzenia zamówienia; bez niego `changeStatus` otwiera własną. `placeOrder` przekazuje swoją transakcję do `changeStatus`, więc zamówienie, historia, stany i usunięcie cartu zatwierdzają się razem albo wcale.
 
 ---
 
@@ -3236,15 +3245,15 @@ Lista decyzji wraz z odrzuconymi alternatywami. **ADR-y są append-only** — gd
 
 ### Ryzyka
 
-| Ryzyko                                                  | Mitygacja                                                                                          |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Solo dev → burn out na boilerplate                      | Generatory (Plop?) w razie potrzeby                                                                |
-| Złe wczesne decyzje w error structure → trudny refactor | Sekcja 6 świadomie szczegółowa, testy chronią                                                      |
-| Wydajność PLP z dużą liczbą wariantów                   | Indeksy DB; `unstable_cache`/`fetch` cache na poziomie repo w fazie 2 jeśli pomiar pokaże potrzebę |
-| Race condition przy decrement stock                     | Transakcja Prismy + `SELECT FOR UPDATE` w `orderService.placeOrder`                                |
-| Email-less reset hasła w fazie 1                        | Resend od fazy 1 — ADR-001                                                                         |
-| Filtrowanie po `attributes` JSONB wolne                 | GIN index na konkretne klucze w fazie 2                                                            |
-| Eksplozja kategorii i typów wariantów                   | Discriminated union w Zod (ADR-012) — dodanie kategorii = 1 schema + 1 case                        |
+| Ryzyko                                                  | Mitygacja                                                                                                                                                                                                                                      |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Solo dev → burn out na boilerplate                      | Generatory (Plop?) w razie potrzeby                                                                                                                                                                                                            |
+| Złe wczesne decyzje w error structure → trudny refactor | Sekcja 6 świadomie szczegółowa, testy chronią                                                                                                                                                                                                  |
+| Wydajność PLP z dużą liczbą wariantów                   | Indeksy DB; `unstable_cache`/`fetch` cache na poziomie repo w fazie 2 jeśli pomiar pokaże potrzebę                                                                                                                                             |
+| Race condition przy decrement stock                     | Transakcja Prismy w `orderService.placeOrder`: wiersze wariantów z cartu blokowane `SELECT ... FOR UPDATE` w rosnącej kolejności id (bez zakleszczeń), każda pozycja sprawdzana wobec swojego zablokowanego wiersza (`ORDER_ITEM_UNAVAILABLE`) |
+| Email-less reset hasła w fazie 1                        | Resend od fazy 1 — ADR-001                                                                                                                                                                                                                     |
+| Filtrowanie po `attributes` JSONB wolne                 | GIN index na konkretne klucze w fazie 2                                                                                                                                                                                                        |
+| Eksplozja kategorii i typów wariantów                   | Discriminated union w Zod (ADR-012) — dodanie kategorii = 1 schema + 1 case                                                                                                                                                                    |
 
 ---
 
