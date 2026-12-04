@@ -43,6 +43,9 @@ export async function returnItemsToStock(tx: OrderTx, orderId: string): Promise<
     by: ["variantId"],
     where: { orderId },
     _sum: { quantity: true },
+    // Rosnąco po id, jak blokady wariantów w placeOrder: równoległe anulowania i składanie
+    // zamówień blokują wiersze w tej samej kolejności, więc się nie zakleszczą.
+    orderBy: { variantId: "asc" },
   })
   for (const { variantId, _sum } of totals) {
     await tx.productVariant.update({
