@@ -6,10 +6,12 @@ import { FormProvider, useForm } from "react-hook-form"
 
 import { FormTextInput } from "@/components/form/form-text-input"
 import { Button } from "@/components/ui/button"
+import type { Cart } from "@/features/cart/types"
 import { placeOrderSchema, type PlaceOrderInput } from "@/features/orders/schemas"
 import { t } from "@/i18n/translate"
 
 import { CheckoutStepBar, type CheckoutStep } from "./checkout-step-bar"
+import { CheckoutSummary } from "./checkout-summary"
 
 type Step = CheckoutStep
 
@@ -33,7 +35,8 @@ const STEP_FIELDS = {
 
 // Jeden formularz kasy (D1) ze wspólnym schematem zamówienia; kroki to warunkowo renderowane sekcje.
 // `defaultEmail`: e-mail konta zalogowanego (R10) albo pusty ciąg dla gościa.
-export function CheckoutForm({ defaultEmail }: { defaultEmail: string }) {
+// `cart`: koszyk odczytany przez stronę; pozycje i kwoty widać tylko na Podsumowaniu (R9, D5).
+export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; cart: Cart }) {
   const [step, setStep] = useState<Step>(1)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const previousStep = useRef<Step>(step)
@@ -111,6 +114,15 @@ export function CheckoutForm({ defaultEmail }: { defaultEmail: string }) {
             />
             <p className="text-sm text-muted-foreground">{t("checkout.fields.country")}</p>
           </>
+        )}
+        {step === 3 && (
+          <CheckoutSummary
+            cart={cart}
+            email={form.getValues("email")}
+            address={form.getValues("shippingAddress")}
+            onEditContact={() => setStep(1)}
+            onEditAddress={() => setStep(2)}
+          />
         )}
         <div className="flex gap-3">
           {step > 1 && (

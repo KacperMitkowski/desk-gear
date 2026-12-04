@@ -7,8 +7,8 @@ Issue: #47
 - T1 - Allow "Do kasy" only when every cart item is available: done cfae489
 - T2 - Replace the checkout placeholder with the Kontakt step: done da45d20
 - T3 - Move through the Kontakt, Adres and Podsumowanie steps: done 078cfac
-- T4 - Show the checkout step bar with return to completed steps: done
-- T5 - Show cart, amounts and entered data on Podsumowanie: todo
+- T4 - Show the checkout step bar with return to completed steps: done 47c19d4
+- T5 - Show cart, amounts and entered data on Podsumowanie: done
 - T6 - Place the order from Podsumowanie and handle its result: todo
 - T7 - Add the guest checkout e2e and end the cart e2e at Kontakt: todo
 

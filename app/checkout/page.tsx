@@ -25,7 +25,7 @@ export default async function CheckoutPage() {
     <div className="mx-auto w-full max-w-[520px] px-4 py-8 md:py-12">
       <h1 className="text-2xl font-bold leading-8 tracking-tight">{t("checkout.page.title")}</h1>
       <div className="mt-6">
-        <CheckoutForm defaultEmail={session?.user?.email ?? ""} />
+        <CheckoutForm defaultEmail={session?.user?.email ?? ""} cart={cart} />
       </div>
     </div>
   )

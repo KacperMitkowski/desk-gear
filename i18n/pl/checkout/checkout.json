@@ -24,6 +24,17 @@
     "next": "Dalej",
     "back": "Wstecz"
   },
+  "summary": {
+    "items": "Produkty",
+    "quantityPrice": "{quantity} × {price}",
+    "subtotal": "Wartość produktów",
+    "shipping": "Kurier: {price}",
+    "total": "Razem",
+    "email": "E-mail",
+    "address": "Adres dostawy",
+    "country": "Polska",
+    "edit": "Zmień"
+  },
   "thankYou": {
     "metaTitle": "Dziękujemy za zamówienie",
     "title": "Dziękujemy za zamówienie",

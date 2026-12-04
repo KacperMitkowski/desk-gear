@@ -4,25 +4,51 @@ import { describe, expect, it } from "vitest"
 
 import "@/lib/validation/zod-error-map"
 
+import type { Cart } from "@/features/cart/types"
+import { toMoney } from "@/lib/money/types"
+
 import { CheckoutForm } from "./checkout-form"
+
+const cart: Cart = {
+  id: "cart-1",
+  items: [
+    {
+      id: "item-1",
+      variantId: "variant-1",
+      sku: "SKU-1",
+      productName: "Klawiatura Alfa",
+      productSlug: "klawiatura-alfa",
+      image: null,
+      attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "czarny" },
+      quantity: 2,
+      unitPrice: toMoney("149.00"),
+      stock: 10,
+      productActive: true,
+      available: true,
+      lineTotal: toMoney("298.00"),
+    },
+  ],
+  itemCount: 2,
+  total: toMoney("298.00"),
+}
 
 describe("CheckoutForm: krok Kontakt", () => {
   it("pokazuje krok „Kontakt” z polem „E-mail” z podpowiedzią autouzupełniania email", () => {
-    render(<CheckoutForm defaultEmail="" />)
+    render(<CheckoutForm defaultEmail="" cart={cart} />)
 
     expect(screen.getByRole("heading", { name: "Kontakt" })).toBeInTheDocument()
     expect(screen.getByLabelText("E-mail")).toHaveAttribute("autocomplete", "email")
   })
 
   it("zaczyna od pustego e-maila dla gościa", () => {
-    render(<CheckoutForm defaultEmail="" />)
+    render(<CheckoutForm defaultEmail="" cart={cart} />)
 
     expect(screen.getByLabelText("E-mail")).toHaveValue("")
   })
 
   it("zaczyna od e-maila konta dla zalogowanego i pozwala go zmienić", async () => {
     const user = userEvent.setup()
-    render(<CheckoutForm defaultEmail="jan@example.com" />)
+    render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
 
     const email = screen.getByLabelText("E-mail")
     expect(email).toHaveValue("jan@example.com")
@@ -40,7 +66,7 @@ describe("CheckoutForm: przejście z Kontaktu do Adresu", () => {
     ["niepoprawny", "nie-email"],
   ])("zostaje na Kontakcie z komunikatem pola, gdy e-mail jest %s", async (_name, value) => {
     const user = userEvent.setup()
-    render(<CheckoutForm defaultEmail="" />)
+    render(<CheckoutForm defaultEmail="" cart={cart} />)
 
     if (value) await user.type(screen.getByLabelText("E-mail"), value)
     await user.click(screen.getByRole("button", { name: "Dalej" }))
@@ -52,7 +78,7 @@ describe("CheckoutForm: przejście z Kontaktu do Adresu", () => {
 
   it("pokazuje krok „Adres” z polami, podpowiedziami i krajem po poprawnym e-mailu", async () => {
     const user = userEvent.setup()
-    render(<CheckoutForm defaultEmail="jan@example.com" />)
+    render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
 
     await user.click(screen.getByRole("button", { name: "Dalej" }))
 
@@ -81,7 +107,7 @@ describe("CheckoutForm: przejście z Kontaktu do Adresu", () => {
 })
 
 async function goToAddress(user: ReturnType<typeof userEvent.setup>) {
-  render(<CheckoutForm defaultEmail="jan@example.com" />)
+  render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
   await user.click(screen.getByRole("button", { name: "Dalej" }))
 }
 
@@ -129,7 +155,7 @@ describe("CheckoutForm: przejście z Adresu do Podsumowania", () => {
 
   it("daje na kroku Adres przyciski „Wstecz” i „Dalej”, a na Kontakcie tylko „Dalej”", async () => {
     const user = userEvent.setup()
-    render(<CheckoutForm defaultEmail="jan@example.com" />)
+    render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
     expect(screen.getByRole("button", { name: "Dalej" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Wstecz" })).not.toBeInTheDocument()
 
@@ -219,5 +245,49 @@ describe("CheckoutForm: pasek kroków", () => {
     expect(screen.getByRole("heading", { name: "Kontakt" })).toHaveFocus()
     expect(screen.getByLabelText("E-mail")).toHaveValue("jan@example.com")
     expect(within(stepBar).queryByRole("button", { name: "Podsumowanie" })).not.toBeInTheDocument()
+  })
+})
+
+describe("CheckoutForm: pozycje i kwoty tylko na Podsumowaniu", () => {
+  it("pokazuje koszyk i kwoty z wpisanymi danymi na Podsumowaniu, a nie na Kontakcie i Adresie", async () => {
+    const user = userEvent.setup()
+    render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
+    expect(screen.queryByText("Klawiatura Alfa")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+    expect(screen.queryByText("Klawiatura Alfa")).not.toBeInTheDocument()
+    expect(screen.queryByText("Razem")).not.toBeInTheDocument()
+    await fillAddress(user)
+
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+
+    expect(screen.getByText("Klawiatura Alfa")).toBeInTheDocument()
+    expect(screen.getByText("2 × 149,00 zł")).toBeInTheDocument()
+    expect(screen.getByText("Kurier: 0,00 zł")).toBeInTheDocument()
+    expect(screen.getByText("Razem").nextElementSibling).toHaveTextContent("298,00 zł")
+    expect(screen.getByText("jan@example.com")).toBeInTheDocument()
+    expect(screen.getByText("Jan Kowalski")).toBeInTheDocument()
+    expect(screen.getByText("00-950 Warszawa")).toBeInTheDocument()
+    expect(screen.getByText("Polska")).toBeInTheDocument()
+  })
+
+  it("„Zmień” przy e-mailu pokazuje Kontakt, a przy adresie Adres, z zachowanymi danymi", async () => {
+    const user = userEvent.setup()
+    await goToAddress(user)
+    await fillAddress(user)
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+
+    const [editContact, editAddress] = screen.getAllByRole("button", { name: "Zmień" })
+    await user.click(editAddress!)
+
+    expect(screen.getByRole("heading", { name: "Adres" })).toHaveFocus()
+    expect(screen.getByLabelText("Imię i nazwisko")).toHaveValue("Jan Kowalski")
+    expect(screen.getByLabelText("Kod pocztowy")).toHaveValue("00-950")
+
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+    await user.click(screen.getAllByRole("button", { name: "Zmień" })[0]!)
+
+    expect(editContact).not.toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Kontakt" })).toHaveFocus()
+    expect(screen.getByLabelText("E-mail")).toHaveValue("jan@example.com")
   })
 })

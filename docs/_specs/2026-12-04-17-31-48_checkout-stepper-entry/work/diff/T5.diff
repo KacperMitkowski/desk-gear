@@ -1,0 +1,512 @@
+diff --git a/app/checkout/page.test.tsx b/app/checkout/page.test.tsx
+index 76f9892..4c1930f 100644
+--- a/app/checkout/page.test.tsx
++++ b/app/checkout/page.test.tsx
+@@ -1,4 +1,5 @@
+ import { render, screen } from "@testing-library/react"
++import userEvent from "@testing-library/user-event"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
+ // Kontekst i serwis koszyka oraz sesja to granica z cookies i bazą; formularz działa naprawdę.
+@@ -92,4 +93,23 @@ describe("CheckoutPage", () => {
+     render(await CheckoutPage())
+     expect(screen.getByLabelText("E-mail")).toHaveValue("")
+   })
++
++  it("przekazuje odczytany koszyk do formularza: pozycje i kwoty widać dopiero na Podsumowaniu", async () => {
++    const user = userEvent.setup()
++    setCart([makeItem("a", true)])
++    mockAuth.mockResolvedValue({ user: { id: "u1", email: "jan@example.com" } })
++    render(await CheckoutPage())
++    expect(screen.queryByText("Produkt a")).not.toBeInTheDocument()
++
++    await user.click(screen.getByRole("button", { name: "Dalej" }))
++    expect(screen.queryByText("Produkt a")).not.toBeInTheDocument()
++    await user.type(screen.getByLabelText("Imię i nazwisko"), "Jan Kowalski")
++    await user.type(screen.getByLabelText("Ulica i numer domu"), "Prosta 1")
++    await user.type(screen.getByLabelText("Miasto"), "Warszawa")
++    await user.type(screen.getByLabelText("Kod pocztowy"), "00-950")
++    await user.click(screen.getByRole("button", { name: "Dalej" }))
++
++    expect(screen.getByText("Produkt a")).toBeInTheDocument()
++    expect(screen.getByText("Razem").nextElementSibling).toHaveTextContent("100,00 zł")
++  })
+ })
+diff --git a/app/checkout/page.tsx b/app/checkout/page.tsx
+index 9ff24e1..c5bacf0 100644
+--- a/app/checkout/page.tsx
++++ b/app/checkout/page.tsx
+@@ -25,7 +25,7 @@ export default async function CheckoutPage() {
+     <div className="mx-auto w-full max-w-[520px] px-4 py-8 md:py-12">
+       <h1 className="text-2xl font-bold leading-8 tracking-tight">{t("checkout.page.title")}</h1>
+       <div className="mt-6">
+-        <CheckoutForm defaultEmail={session?.user?.email ?? ""} />
++        <CheckoutForm defaultEmail={session?.user?.email ?? ""} cart={cart} />
+       </div>
+     </div>
+   )
+diff --git a/features/checkout/components/checkout-form.test.tsx b/features/checkout/components/checkout-form.test.tsx
+index ccaafb0..b4f93ca 100644
+--- a/features/checkout/components/checkout-form.test.tsx
++++ b/features/checkout/components/checkout-form.test.tsx
+@@ -4,25 +4,51 @@ import { describe, expect, it } from "vitest"
+ 
+ import "@/lib/validation/zod-error-map"
+ 
++import type { Cart } from "@/features/cart/types"
++import { toMoney } from "@/lib/money/types"
++
+ import { CheckoutForm } from "./checkout-form"
+ 
++const cart: Cart = {
++  id: "cart-1",
++  items: [
++    {
++      id: "item-1",
++      variantId: "variant-1",
++      sku: "SKU-1",
++      productName: "Klawiatura Alfa",
++      productSlug: "klawiatura-alfa",
++      image: null,
++      attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "czarny" },
++      quantity: 2,
++      unitPrice: toMoney("149.00"),
++      stock: 10,
++      productActive: true,
++      available: true,
++      lineTotal: toMoney("298.00"),
++    },
++  ],
++  itemCount: 2,
++  total: toMoney("298.00"),
++}
++
+ describe("CheckoutForm: krok Kontakt", () => {
+   it("pokazuje krok „Kontakt” z polem „E-mail” z podpowiedzią autouzupełniania email", () => {
+-    render(<CheckoutForm defaultEmail="" />)
++    render(<CheckoutForm defaultEmail="" cart={cart} />)
+ 
+     expect(screen.getByRole("heading", { name: "Kontakt" })).toBeInTheDocument()
+     expect(screen.getByLabelText("E-mail")).toHaveAttribute("autocomplete", "email")
+   })
+ 
+   it("zaczyna od pustego e-maila dla gościa", () => {
+-    render(<CheckoutForm defaultEmail="" />)
++    render(<CheckoutForm defaultEmail="" cart={cart} />)
+ 
+     expect(screen.getByLabelText("E-mail")).toHaveValue("")
+   })
+ 
+   it("zaczyna od e-maila konta dla zalogowanego i pozwala go zmienić", async () => {
+     const user = userEvent.setup()
+-    render(<CheckoutForm defaultEmail="jan@example.com" />)
++    render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
+ 
+     const email = screen.getByLabelText("E-mail")
+     expect(email).toHaveValue("jan@example.com")
+@@ -40,7 +66,7 @@ describe("CheckoutForm: przejście z Kontaktu do Adresu", () => {
+     ["niepoprawny", "nie-email"],
+   ])("zostaje na Kontakcie z komunikatem pola, gdy e-mail jest %s", async (_name, value) => {
+     const user = userEvent.setup()
+-    render(<CheckoutForm defaultEmail="" />)
++    render(<CheckoutForm defaultEmail="" cart={cart} />)
+ 
+     if (value) await user.type(screen.getByLabelText("E-mail"), value)
+     await user.click(screen.getByRole("button", { name: "Dalej" }))
+@@ -52,7 +78,7 @@ describe("CheckoutForm: przejście z Kontaktu do Adresu", () => {
+ 
+   it("pokazuje krok „Adres” z polami, podpowiedziami i krajem po poprawnym e-mailu", async () => {
+     const user = userEvent.setup()
+-    render(<CheckoutForm defaultEmail="jan@example.com" />)
++    render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
+ 
+     await user.click(screen.getByRole("button", { name: "Dalej" }))
+ 
+@@ -81,7 +107,7 @@ describe("CheckoutForm: przejście z Kontaktu do Adresu", () => {
+ })
+ 
+ async function goToAddress(user: ReturnType<typeof userEvent.setup>) {
+-  render(<CheckoutForm defaultEmail="jan@example.com" />)
++  render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
+   await user.click(screen.getByRole("button", { name: "Dalej" }))
+ }
+ 
+@@ -129,7 +155,7 @@ describe("CheckoutForm: przejście z Adresu do Podsumowania", () => {
+ 
+   it("daje na kroku Adres przyciski „Wstecz” i „Dalej”, a na Kontakcie tylko „Dalej”", async () => {
+     const user = userEvent.setup()
+-    render(<CheckoutForm defaultEmail="jan@example.com" />)
++    render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
+     expect(screen.getByRole("button", { name: "Dalej" })).toBeInTheDocument()
+     expect(screen.queryByRole("button", { name: "Wstecz" })).not.toBeInTheDocument()
+ 
+@@ -221,3 +247,47 @@ describe("CheckoutForm: pasek kroków", () => {
+     expect(within(stepBar).queryByRole("button", { name: "Podsumowanie" })).not.toBeInTheDocument()
+   })
+ })
++
++describe("CheckoutForm: pozycje i kwoty tylko na Podsumowaniu", () => {
++  it("pokazuje koszyk i kwoty z wpisanymi danymi na Podsumowaniu, a nie na Kontakcie i Adresie", async () => {
++    const user = userEvent.setup()
++    render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
++    expect(screen.queryByText("Klawiatura Alfa")).not.toBeInTheDocument()
++    await user.click(screen.getByRole("button", { name: "Dalej" }))
++    expect(screen.queryByText("Klawiatura Alfa")).not.toBeInTheDocument()
++    expect(screen.queryByText("Razem")).not.toBeInTheDocument()
++    await fillAddress(user)
++
++    await user.click(screen.getByRole("button", { name: "Dalej" }))
++
++    expect(screen.getByText("Klawiatura Alfa")).toBeInTheDocument()
++    expect(screen.getByText("2 × 149,00 zł")).toBeInTheDocument()
++    expect(screen.getByText("Kurier: 0,00 zł")).toBeInTheDocument()
++    expect(screen.getByText("Razem").nextElementSibling).toHaveTextContent("298,00 zł")
++    expect(screen.getByText("jan@example.com")).toBeInTheDocument()
++    expect(screen.getByText("Jan Kowalski")).toBeInTheDocument()
++    expect(screen.getByText("00-950 Warszawa")).toBeInTheDocument()
++    expect(screen.getByText("Polska")).toBeInTheDocument()
++  })
++
++  it("„Zmień” przy e-mailu pokazuje Kontakt, a przy adresie Adres, z zachowanymi danymi", async () => {
++    const user = userEvent.setup()
++    await goToAddress(user)
++    await fillAddress(user)
++    await user.click(screen.getByRole("button", { name: "Dalej" }))
++
++    const [editContact, editAddress] = screen.getAllByRole("button", { name: "Zmień" })
++    await user.click(editAddress!)
++
++    expect(screen.getByRole("heading", { name: "Adres" })).toHaveFocus()
++    expect(screen.getByLabelText("Imię i nazwisko")).toHaveValue("Jan Kowalski")
++    expect(screen.getByLabelText("Kod pocztowy")).toHaveValue("00-950")
++
++    await user.click(screen.getByRole("button", { name: "Dalej" }))
++    await user.click(screen.getAllByRole("button", { name: "Zmień" })[0]!)
++
++    expect(editContact).not.toBeInTheDocument()
++    expect(screen.getByRole("heading", { name: "Kontakt" })).toHaveFocus()
++    expect(screen.getByLabelText("E-mail")).toHaveValue("jan@example.com")
++  })
++})
+diff --git a/features/checkout/components/checkout-form.tsx b/features/checkout/components/checkout-form.tsx
+index e8035e2..462eda1 100644
+--- a/features/checkout/components/checkout-form.tsx
++++ b/features/checkout/components/checkout-form.tsx
+@@ -6,10 +6,12 @@ import { FormProvider, useForm } from "react-hook-form"
+ 
+ import { FormTextInput } from "@/components/form/form-text-input"
+ import { Button } from "@/components/ui/button"
++import type { Cart } from "@/features/cart/types"
+ import { placeOrderSchema, type PlaceOrderInput } from "@/features/orders/schemas"
+ import { t } from "@/i18n/translate"
+ 
+ import { CheckoutStepBar, type CheckoutStep } from "./checkout-step-bar"
++import { CheckoutSummary } from "./checkout-summary"
+ 
+ type Step = CheckoutStep
+ 
+@@ -33,7 +35,8 @@ const STEP_FIELDS = {
+ 
+ // Jeden formularz kasy (D1) ze wspólnym schematem zamówienia; kroki to warunkowo renderowane sekcje.
+ // `defaultEmail`: e-mail konta zalogowanego (R10) albo pusty ciąg dla gościa.
+-export function CheckoutForm({ defaultEmail }: { defaultEmail: string }) {
++// `cart`: koszyk odczytany przez stronę; pozycje i kwoty widać tylko na Podsumowaniu (R9, D5).
++export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; cart: Cart }) {
+   const [step, setStep] = useState<Step>(1)
+   const headingRef = useRef<HTMLHeadingElement>(null)
+   const previousStep = useRef<Step>(step)
+@@ -112,6 +115,15 @@ export function CheckoutForm({ defaultEmail }: { defaultEmail: string }) {
+             <p className="text-sm text-muted-foreground">{t("checkout.fields.country")}</p>
+           </>
+         )}
++        {step === 3 && (
++          <CheckoutSummary
++            cart={cart}
++            email={form.getValues("email")}
++            address={form.getValues("shippingAddress")}
++            onEditContact={() => setStep(1)}
++            onEditAddress={() => setStep(2)}
++          />
++        )}
+         <div className="flex gap-3">
+           {step > 1 && (
+             <Button type="button" size="lg" variant="outline" onClick={goBack}>
+diff --git a/features/checkout/components/checkout-summary.test.tsx b/features/checkout/components/checkout-summary.test.tsx
+new file mode 100644
+index 0000000..a215113
+--- /dev/null
++++ b/features/checkout/components/checkout-summary.test.tsx
+@@ -0,0 +1,132 @@
++import { render, screen, within } from "@testing-library/react"
++import userEvent from "@testing-library/user-event"
++import { describe, expect, it, vi } from "vitest"
++
++import type { Cart, CartItemView } from "@/features/cart/types"
++import { toMoney } from "@/lib/money/types"
++
++import { CheckoutSummary } from "./checkout-summary"
++
++function makeItem(overrides: Partial<CartItemView>): CartItemView {
++  return {
++    id: "item-1",
++    variantId: "variant-1",
++    sku: "SKU-1",
++    productName: "Klawiatura Alfa",
++    productSlug: "klawiatura-alfa",
++    image: null,
++    attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "czarny" },
++    quantity: 2,
++    unitPrice: toMoney("149.00"),
++    stock: 10,
++    productActive: true,
++    available: true,
++    lineTotal: toMoney("298.00"),
++    ...overrides,
++  }
++}
++
++const cart: Cart = {
++  id: "cart-1",
++  items: [
++    makeItem({}),
++    makeItem({
++      id: "item-2",
++      productName: "Mysz Beta",
++      attributes: { categoryType: "mouse", connectivity: "wired", dpi: "800", color: "czarny" },
++      quantity: 1,
++      unitPrice: toMoney("99.50"),
++      lineTotal: toMoney("99.50"),
++    }),
++  ],
++  itemCount: 3,
++  total: toMoney("397.50"),
++}
++
++const address = {
++  fullName: "Jan Kowalski",
++  line1: "Prosta 1",
++  line2: "m. 4",
++  city: "Warszawa",
++  postalCode: "00-950",
++}
++
++function renderSummary(handlers: { onEditContact?: () => void; onEditAddress?: () => void } = {}) {
++  return render(
++    <CheckoutSummary
++      cart={cart}
++      email="jan@example.com"
++      address={address}
++      onEditContact={handlers.onEditContact ?? vi.fn()}
++      onEditAddress={handlers.onEditAddress ?? vi.fn()}
++    />,
++  )
++}
++
++describe("CheckoutSummary: pozycje koszyka", () => {
++  it("pokazuje nazwę, atrybuty, ilość z ceną jednostkową i wartość pozycji", () => {
++    renderSummary()
++
++    const [first, second] = screen.getAllByRole("listitem") as [HTMLElement, HTMLElement]
++    expect(within(first).getByText("Klawiatura Alfa")).toBeInTheDocument()
++    expect(
++      within(first).getByText("Układ: TKL · Przełącznik: Brown · Kolor: czarny"),
++    ).toBeInTheDocument()
++    expect(within(first).getByText("2 × 149,00 zł")).toBeInTheDocument()
++    expect(within(first).getByText("298,00 zł")).toBeInTheDocument()
++    expect(within(second).getByText("Mysz Beta")).toBeInTheDocument()
++    expect(within(second).getByText("1 × 99,50 zł")).toBeInTheDocument()
++    expect(within(second).getByText("99,50 zł")).toBeInTheDocument()
++  })
++})
++
++describe("CheckoutSummary: kwoty", () => {
++  it("pokazuje wartość produktów, „Kurier: 0,00 zł” i razem", () => {
++    renderSummary()
++
++    expect(screen.getByText("Wartość produktów").nextElementSibling).toHaveTextContent("397,50 zł")
++    expect(screen.getByText("Kurier: 0,00 zł")).toBeInTheDocument()
++    expect(screen.getByText("Razem").nextElementSibling).toHaveTextContent("397,50 zł")
++  })
++})
++
++describe("CheckoutSummary: wpisane dane", () => {
++  it("pokazuje e-mail i adres z krajem „Polska”, każdy blok z przyciskiem „Zmień”", async () => {
++    const user = userEvent.setup()
++    const onEditContact = vi.fn()
++    const onEditAddress = vi.fn()
++    renderSummary({ onEditContact, onEditAddress })
++
++    expect(screen.getByText("jan@example.com")).toBeInTheDocument()
++    const addressBlock = screen.getByText("Jan Kowalski").closest("address")!
++    expect(within(addressBlock).getByText("Prosta 1")).toBeInTheDocument()
++    expect(within(addressBlock).getByText("m. 4")).toBeInTheDocument()
++    expect(within(addressBlock).getByText("00-950 Warszawa")).toBeInTheDocument()
++    expect(within(addressBlock).getByText("Polska")).toBeInTheDocument()
++
++    const [editContact, editAddress] = screen.getAllByRole("button", { name: "Zmień" }) as [
++      HTMLElement,
++      HTMLElement,
++    ]
++    await user.click(editContact)
++    expect(onEditContact).toHaveBeenCalledTimes(1)
++    expect(onEditAddress).not.toHaveBeenCalled()
++    await user.click(editAddress)
++    expect(onEditAddress).toHaveBeenCalledTimes(1)
++  })
++
++  it("pomija drugą linię adresu, gdy jest pusta", () => {
++    render(
++      <CheckoutSummary
++        cart={cart}
++        email="jan@example.com"
++        address={{ ...address, line2: undefined }}
++        onEditContact={vi.fn()}
++        onEditAddress={vi.fn()}
++      />,
++    )
++
++    const addressBlock = screen.getByText("Jan Kowalski").closest("address")!
++    expect(within(addressBlock).getAllByText(/./)).toHaveLength(4)
++  })
++})
+diff --git a/features/checkout/components/checkout-summary.tsx b/features/checkout/components/checkout-summary.tsx
+new file mode 100644
+index 0000000..c6a2e32
+--- /dev/null
++++ b/features/checkout/components/checkout-summary.tsx
+@@ -0,0 +1,113 @@
++import { useId } from "react"
++
++import { Button } from "@/components/ui/button"
++import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
++import type { Cart } from "@/features/cart/types"
++import type { PlaceOrderInput } from "@/features/orders/schemas"
++import { t } from "@/i18n/translate"
++import { formatMoney } from "@/lib/money/format"
++import { toMoney } from "@/lib/money/types"
++
++// Kurier jest jedyną metodą dostawy i kosztuje 0 zł (R13).
++const SHIPPING_COST = toMoney("0.00")
++
++// Blok wpisanych danych z przyciskiem „Zmień”; nagłówek bloku opisuje przycisk, więc nazwa przycisku zostaje „Zmień” (R13, D8).
++function SummaryBlock({
++  title,
++  onEdit,
++  children,
++}: {
++  title: string
++  onEdit: () => void
++  children: React.ReactNode
++}) {
++  const titleId = useId()
++  return (
++    <section aria-labelledby={titleId} className="flex items-start justify-between gap-4">
++      <div className="flex min-w-0 flex-col gap-1">
++        <h3 id={titleId} className="text-sm font-medium leading-5 text-muted-foreground">
++          {title}
++        </h3>
++        {children}
++      </div>
++      <Button type="button" variant="outline" size="sm" aria-describedby={titleId} onClick={onEdit}>
++        {t("checkout.summary.edit")}
++      </Button>
++    </section>
++  )
++}
++
++// Krok Podsumowanie (R13, D5, D8, D13): pozycje koszyka, kwoty oraz wpisane dane z „Zmień” do ich kroków.
++export function CheckoutSummary({
++  cart,
++  email,
++  address,
++  onEditContact,
++  onEditAddress,
++}: {
++  cart: Cart
++  email: string
++  address: PlaceOrderInput["shippingAddress"]
++  onEditContact: () => void
++  onEditAddress: () => void
++}) {
++  return (
++    <div className="flex flex-col gap-8">
++      <section className="flex flex-col gap-2">
++        <h3 className="text-base font-medium leading-6">{t("checkout.summary.items")}</h3>
++        <ul className="divide-y border-y">
++          {cart.items.map((item) => {
++            const attributes = formatVariantAttributes(item.attributes)
++            return (
++              <li key={item.id} className="flex items-start justify-between gap-4 py-4">
++                <div className="flex min-w-0 flex-col gap-1">
++                  <p className="text-base font-medium leading-6">{item.productName}</p>
++                  {attributes && (
++                    <p className="text-sm leading-5 text-muted-foreground">{attributes}</p>
++                  )}
++                  <p className="text-sm leading-5 text-muted-foreground">
++                    {t("checkout.summary.quantityPrice", {
++                      quantity: item.quantity,
++                      price: formatMoney(item.unitPrice),
++                    })}
++                  </p>
++                </div>
++                <p className="shrink-0 text-base font-semibold leading-6 tabular-nums">
++                  {formatMoney(item.lineTotal)}
++                </p>
++              </li>
++            )
++          })}
++        </ul>
++      </section>
++
++      <div className="flex flex-col gap-2">
++        <p className="flex justify-between gap-4 text-base leading-6">
++          <span>{t("checkout.summary.subtotal")}</span>
++          <span className="tabular-nums">{formatMoney(cart.total)}</span>
++        </p>
++        <p className="text-right text-base leading-6 tabular-nums">
++          {t("checkout.summary.shipping", { price: formatMoney(SHIPPING_COST) })}
++        </p>
++        <p className="flex justify-between gap-4 pt-2 text-xl font-semibold leading-7">
++          <span>{t("checkout.summary.total")}</span>
++          <span className="tabular-nums">{formatMoney(cart.total)}</span>
++        </p>
++      </div>
++
++      <SummaryBlock title={t("checkout.summary.email")} onEdit={onEditContact}>
++        <p className="break-all text-base leading-6">{email}</p>
++      </SummaryBlock>
++
++      <SummaryBlock title={t("checkout.summary.address")} onEdit={onEditAddress}>
++        <address className="flex flex-col text-base leading-6 not-italic">
++          <p>{address.fullName}</p>
++          <p>{address.line1}</p>
++          {address.line2 && <p>{address.line2}</p>}
++          <p>{`${address.postalCode} ${address.city}`}</p>
++          <p>{t("checkout.summary.country")}</p>
++        </address>
++      </SummaryBlock>
++    </div>
++  )
++}
+diff --git a/i18n/pl/checkout/checkout.json b/i18n/pl/checkout/checkout.json
+index 3643438..8673f52 100644
+--- a/i18n/pl/checkout/checkout.json
++++ b/i18n/pl/checkout/checkout.json
+@@ -24,6 +24,17 @@
+     "next": "Dalej",
+     "back": "Wstecz"
+   },
++  "summary": {
++    "items": "Produkty",
++    "quantityPrice": "{quantity} × {price}",
++    "subtotal": "Wartość produktów",
++    "shipping": "Kurier: {price}",
++    "total": "Razem",
++    "email": "E-mail",
++    "address": "Adres dostawy",
++    "country": "Polska",
++    "edit": "Zmień"
++  },
+   "thankYou": {
+     "metaTitle": "Dziękujemy za zamówienie",
+     "title": "Dziękujemy za zamówienie",

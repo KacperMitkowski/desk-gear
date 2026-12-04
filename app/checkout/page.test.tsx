@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 // Kontekst i serwis koszyka oraz sesja to granica z cookies i bazą; formularz działa naprawdę.
@@ -91,5 +92,24 @@ describe("CheckoutPage", () => {
     mockAuth.mockResolvedValue(null)
     render(await CheckoutPage())
     expect(screen.getByLabelText("E-mail")).toHaveValue("")
+  })
+
+  it("przekazuje odczytany koszyk do formularza: pozycje i kwoty widać dopiero na Podsumowaniu", async () => {
+    const user = userEvent.setup()
+    setCart([makeItem("a", true)])
+    mockAuth.mockResolvedValue({ user: { id: "u1", email: "jan@example.com" } })
+    render(await CheckoutPage())
+    expect(screen.queryByText("Produkt a")).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+    expect(screen.queryByText("Produkt a")).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText("Imię i nazwisko"), "Jan Kowalski")
+    await user.type(screen.getByLabelText("Ulica i numer domu"), "Prosta 1")
+    await user.type(screen.getByLabelText("Miasto"), "Warszawa")
+    await user.type(screen.getByLabelText("Kod pocztowy"), "00-950")
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+
+    expect(screen.getByText("Produkt a")).toBeInTheDocument()
+    expect(screen.getByText("Razem").nextElementSibling).toHaveTextContent("100,00 zł")
   })
 })

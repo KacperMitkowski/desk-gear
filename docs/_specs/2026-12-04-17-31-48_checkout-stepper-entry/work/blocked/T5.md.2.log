@@ -1,0 +1,18 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/checkout/components/checkout-summary.test.tsx (4 tests) 419ms
+   ✓ CheckoutSummary: pozycje koszyka (1)
+     ✓ pokazuje nazwę, atrybuty, ilość z ceną jednostkową i wartość pozycji 239ms
+   ✓ CheckoutSummary: kwoty (1)
+     ✓ pokazuje wartość produktów, „Kurier: 0,00 zł” i razem 15ms
+   ✓ CheckoutSummary: wpisane dane (2)
+     ✓ pokazuje e-mail i adres z krajem „Polska”, każdy blok z przyciskiem „Zmień” 145ms
+     ✓ pomija drugą linię adresu, gdy jest pusta 16ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  18:13:03
+   Duration  5.12s (transform 364ms, setup 832ms, import 930ms, tests 419ms, environment 2.60s)
+
+exit=0
