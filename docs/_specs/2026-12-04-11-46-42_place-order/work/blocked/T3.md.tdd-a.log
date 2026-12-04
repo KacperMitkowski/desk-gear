@@ -1,0 +1,80 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| lib/errors/app-error.test.ts (15 tests | 2 failed) 11ms
+   ✓ AppError (2)
+     ✓ ustawia code, domyślne params i brak field 2ms
+     ✓ przyjmuje params i field 0ms
+   ❯ AppErrors (7)
+     ✓ emailExists ustawia code, params i field 0ms
+     ✓ insufficientStock ustawia code i params 0ms
+     ✓ productUnavailable ustawia code PRODUCT_UNAVAILABLE bez params i field 0ms
+     ✓ quantityExceedsStock niesie stan w params i nie ma field 0ms
+     ✓ cartItemNotFound ustawia code CART_ITEM_NOT_FOUND bez params i field 0ms
+     × cartEmpty ustawia code CART_EMPTY bez params i field 3ms
+     ✓ orderInvalidStatusTransition niesie from i to w params i nie ma field 0ms
+   ❯ teksty błędów koszyka (6)
+     ✓ INSUFFICIENT_STOCK z params fabryki daje polski komunikat ze stanem i ilością w koszyku 0ms
+     ✓ PRODUCT_UNAVAILABLE daje polski komunikat 0ms
+     ✓ CART_QUANTITY_EXCEEDS_STOCK daje polski komunikat ze stanem 0ms
+     ✓ CART_ITEM_NOT_FOUND daje polski komunikat 0ms
+     × CART_EMPTY daje polski komunikat 0ms
+     ✓ ORDER_INVALID_STATUS_TRANSITION daje polski komunikat bez nazw statusów 0ms
+stdout | tests/integration/order-place.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ❯ |integration| tests/integration/order-place.integration.test.ts (5 tests | 3 failed) 5156ms
+   ❯ placeOrder (5)
+     ✓ z koszyka zalogowanego tworzy opłacone zamówienie z numerem, snapshotami i sumami, zmniejsza stan i usuwa koszyk  1459ms
+     ✓ z koszyka gościa tworzy zamówienie bez użytkownika, nadaje kolejny numer i nie rusza numeru ORD-  2163ms
+     × brak koszyka zalogowanego: rzuca CART_EMPTY i nic nie zapisuje 168ms
+     × gość bez tokena: rzuca CART_EMPTY i nic nie zapisuje 136ms
+     × pusty koszyk: rzuca CART_EMPTY i nic nie zapisuje 299ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| tests/integration/order-place.integration.test.ts > placeOrder > brak koszyka zalogowanego: rzuca CART_EMPTY i nic nie zapisuje
+ FAIL  |integration| tests/integration/order-place.integration.test.ts > placeOrder > gość bez tokena: rzuca CART_EMPTY i nic nie zapisuje
+ FAIL  |integration| tests/integration/order-place.integration.test.ts > placeOrder > pusty koszyk: rzuca CART_EMPTY i nic nie zapisuje
+AssertionError: expected Error: Cannot place an order from an empt… to be an instance of AppError
+ ❯ tests/integration/order-place.integration.test.ts:224:19
+    222|     const error = await placeOrder(ctx, input(EMPTY_EMAIL)).catch((e: …
+    223|
+    224|     expect(error).toBeInstanceOf(AppError)
+       |                   ^
+    225|     expect(error).toMatchObject({ code: "CART_EMPTY", params: {} })
+    226|     expect(await prisma.order.count({ where: { email: EMPTY_EMAIL } })…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |unit| lib/errors/app-error.test.ts > AppErrors > cartEmpty ustawia code CART_EMPTY bez params i field
+TypeError: AppErrors.cartEmpty is not a function
+ ❯ lib/errors/app-error.test.ts:66:27
+     64|
+     65|   it("cartEmpty ustawia code CART_EMPTY bez params i field", () => {
+     66|     const err = AppErrors.cartEmpty()
+       |                           ^
+     67|     expect(err).toBeInstanceOf(AppError)
+     68|     expect(err.code).toBe("CART_EMPTY")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |unit| lib/errors/app-error.test.ts > teksty błędów koszyka > CART_EMPTY daje polski komunikat
+TypeError: AppErrors.cartEmpty is not a function
+ ❯ lib/errors/app-error.test.ts:106:27
+    104|
+    105|   it("CART_EMPTY daje polski komunikat", () => {
+    106|     const err = AppErrors.cartEmpty()
+       |                           ^
+    107|     expect(t(`errors.${err.code}`, err.params)).toBe("Twój koszyk jest…
+    108|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  5 failed | 15 passed (20)
+   Start at  12:08:02
+   Duration  9.50s (transform 334ms, setup 1.17s, import 714ms, tests 5.17s, environment 1.93s)
+
+exit=1

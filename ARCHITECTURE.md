@@ -1173,6 +1173,7 @@ export const AppErrors = {
   emailExists: (email: string) => new AppError("EMAIL_ALREADY_EXISTS", { email }, "email"),
   insufficientStock: (available: number, requested: number) =>
     new AppError("INSUFFICIENT_STOCK", { available, requested }),
+  cartEmpty: () => new AppError("CART_EMPTY"),
 }
 ```
 

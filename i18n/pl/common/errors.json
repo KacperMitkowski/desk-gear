@@ -39,6 +39,7 @@
   "PRODUCT_UNAVAILABLE": "Produkt jest niedostępny",
   "CART_QUANTITY_EXCEEDS_STOCK": "Dostępnych jest tylko {available} szt.",
   "CART_ITEM_NOT_FOUND": "Pozycja nie istnieje w koszyku",
+  "CART_EMPTY": "Twój koszyk jest pusty",
   "ORDER_INVALID_STATUS_TRANSITION": "Ta zmiana statusu zamówienia jest niedozwolona",
   "unexpected": "Coś poszło nie tak. Spróbuj ponownie.",
   "validation": {

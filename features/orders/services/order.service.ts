@@ -81,7 +81,7 @@ export async function placeOrder(
           : null
     const cartId = target ? await lockCart(tx, target) : null
     const lines = cartId ? await findCartLines(tx, cartId) : []
-    if (!cartId || lines.length === 0) throw new Error("Cannot place an order from an empty cart")
+    if (!cartId || lines.length === 0) throw AppErrors.cartEmpty()
 
     const locked = await lockVariants(
       tx,

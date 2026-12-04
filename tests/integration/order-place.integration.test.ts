@@ -4,11 +4,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { placeOrder } from "@/features/orders/services/order.service"
 import type { PlaceOrderInput } from "@/features/orders/types"
 import { prisma } from "@/lib/db/prisma"
+import { AppError } from "@/lib/errors/app-error"
 import { toMoney } from "@/lib/money/types"
 
 // Realna baza (Prisma → DATABASE_URL), koszyki i produkty tworzone wprost przez Prismę.
 const USER_EMAIL = "order-place-user@desk-gear.test"
 const GUEST_EMAIL = "order-place-guest@desk-gear.test"
+const EMPTY_EMAIL = "order-place-empty@desk-gear.test"
 const PRODUCT_SLUG = "order-place-product"
 const SEED_ORDER_NUMBER = "ORD-T2-0001"
 const ATTRS_A = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
@@ -48,7 +50,10 @@ const variantIds = { a: "", b: "" }
 async function purgeTestData() {
   await prisma.order.deleteMany({
     where: {
-      OR: [{ email: { in: [USER_EMAIL, GUEST_EMAIL] } }, { orderNumber: SEED_ORDER_NUMBER }],
+      OR: [
+        { email: { in: [USER_EMAIL, GUEST_EMAIL, EMPTY_EMAIL] } },
+        { orderNumber: SEED_ORDER_NUMBER },
+      ],
     },
   })
   await prisma.cart.deleteMany({
@@ -201,5 +206,28 @@ describe("placeOrder", () => {
       where: { orderNumber: SEED_ORDER_NUMBER },
     })
     expect(seeded.orderNumber).toBe("ORD-T2-0001")
+  })
+
+  it.each([
+    ["brak koszyka zalogowanego", async () => ({ kind: "user" as const, userId })],
+    ["gość bez tokena", async () => ({ kind: "guest" as const, guestToken: null })],
+    [
+      "pusty koszyk",
+      async () => {
+        await prisma.cart.create({ data: { userId } })
+        return { kind: "user" as const, userId }
+      },
+    ],
+  ])("%s: rzuca CART_EMPTY i nic nie zapisuje", async (_name, makeCtx) => {
+    const ctx = await makeCtx()
+    const stockBefore = await stock()
+
+    const error = await placeOrder(ctx, input(EMPTY_EMAIL)).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(AppError)
+    expect(error).toMatchObject({ code: "CART_EMPTY", params: {} })
+    expect(await prisma.order.count({ where: { email: EMPTY_EMAIL } })).toBe(0)
+    expect(await stock()).toEqual(stockBefore)
+    await prisma.cart.deleteMany({ where: { userId } })
   })
 })

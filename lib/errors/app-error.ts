@@ -38,6 +38,8 @@ export const AppErrors = {
     new AppError("CART_QUANTITY_EXCEEDS_STOCK", { available }),
   // Pozycja nieistniejąca albo spoza koszyka bieżącego kontekstu (R22): jeden błąd, bez zdradzania różnicy.
   cartItemNotFound: () => new AppError("CART_ITEM_NOT_FOUND"),
+  // Brak koszyka dla ctx, gość bez tokena albo koszyk bez pozycji przy składaniu zamówienia (R8, D9).
+  cartEmpty: () => new AppError("CART_EMPTY"),
   // Każde niedozwolone przejście z tabeli przejść zamówienia (D4): jeden kod, from/to niesie params dla logów.
   orderInvalidStatusTransition: (from: OrderStatus, to: OrderStatus) =>
     new AppError("ORDER_INVALID_STATUS_TRANSITION", { from, to }),

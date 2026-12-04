@@ -1,0 +1,136 @@
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index 22fff5a..27afeb9 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -1173,6 +1173,7 @@ export const AppErrors = {
+   emailExists: (email: string) => new AppError("EMAIL_ALREADY_EXISTS", { email }, "email"),
+   insufficientStock: (available: number, requested: number) =>
+     new AppError("INSUFFICIENT_STOCK", { available, requested }),
++  cartEmpty: () => new AppError("CART_EMPTY"),
+ }
+ ```
+ 
+diff --git a/features/orders/services/order.service.ts b/features/orders/services/order.service.ts
+index bb58ea7..ea25cc6 100644
+--- a/features/orders/services/order.service.ts
++++ b/features/orders/services/order.service.ts
+@@ -81,7 +81,7 @@ export async function placeOrder(
+           : null
+     const cartId = target ? await lockCart(tx, target) : null
+     const lines = cartId ? await findCartLines(tx, cartId) : []
+-    if (!cartId || lines.length === 0) throw new Error("Cannot place an order from an empty cart")
++    if (!cartId || lines.length === 0) throw AppErrors.cartEmpty()
+ 
+     const locked = await lockVariants(
+       tx,
+diff --git a/i18n/pl/common/errors.json b/i18n/pl/common/errors.json
+index e5d7787..eb7ab12 100644
+--- a/i18n/pl/common/errors.json
++++ b/i18n/pl/common/errors.json
+@@ -39,6 +39,7 @@
+   "PRODUCT_UNAVAILABLE": "Produkt jest niedostępny",
+   "CART_QUANTITY_EXCEEDS_STOCK": "Dostępnych jest tylko {available} szt.",
+   "CART_ITEM_NOT_FOUND": "Pozycja nie istnieje w koszyku",
++  "CART_EMPTY": "Twój koszyk jest pusty",
+   "ORDER_INVALID_STATUS_TRANSITION": "Ta zmiana statusu zamówienia jest niedozwolona",
+   "unexpected": "Coś poszło nie tak. Spróbuj ponownie.",
+   "validation": {
+diff --git a/lib/errors/app-error.test.ts b/lib/errors/app-error.test.ts
+index 1a077c2..23bc470 100644
+--- a/lib/errors/app-error.test.ts
++++ b/lib/errors/app-error.test.ts
+@@ -62,6 +62,14 @@ describe("AppErrors", () => {
+     expect(err.field).toBeUndefined()
+   })
+ 
++  it("cartEmpty ustawia code CART_EMPTY bez params i field", () => {
++    const err = AppErrors.cartEmpty()
++    expect(err).toBeInstanceOf(AppError)
++    expect(err.code).toBe("CART_EMPTY")
++    expect(err.params).toEqual({})
++    expect(err.field).toBeUndefined()
++  })
++
+   it("orderInvalidStatusTransition niesie from i to w params i nie ma field", () => {
+     const err = AppErrors.orderInvalidStatusTransition("SHIPPED", "CANCELLED")
+     expect(err).toBeInstanceOf(AppError)
+@@ -94,6 +102,11 @@ describe("teksty błędów koszyka", () => {
+     expect(t(`errors.${err.code}`, err.params)).toBe("Pozycja nie istnieje w koszyku")
+   })
+ 
++  it("CART_EMPTY daje polski komunikat", () => {
++    const err = AppErrors.cartEmpty()
++    expect(t(`errors.${err.code}`, err.params)).toBe("Twój koszyk jest pusty")
++  })
++
+   it("ORDER_INVALID_STATUS_TRANSITION daje polski komunikat bez nazw statusów", () => {
+     const err = AppErrors.orderInvalidStatusTransition("PENDING", "DELIVERED")
+     expect(t(`errors.${err.code}`, err.params)).toBe(
+diff --git a/lib/errors/app-error.ts b/lib/errors/app-error.ts
+index 4abbe59..e29c65c 100644
+--- a/lib/errors/app-error.ts
++++ b/lib/errors/app-error.ts
+@@ -38,6 +38,8 @@ export const AppErrors = {
+     new AppError("CART_QUANTITY_EXCEEDS_STOCK", { available }),
+   // Pozycja nieistniejąca albo spoza koszyka bieżącego kontekstu (R22): jeden błąd, bez zdradzania różnicy.
+   cartItemNotFound: () => new AppError("CART_ITEM_NOT_FOUND"),
++  // Brak koszyka dla ctx, gość bez tokena albo koszyk bez pozycji przy składaniu zamówienia (R8, D9).
++  cartEmpty: () => new AppError("CART_EMPTY"),
+   // Każde niedozwolone przejście z tabeli przejść zamówienia (D4): jeden kod, from/to niesie params dla logów.
+   orderInvalidStatusTransition: (from: OrderStatus, to: OrderStatus) =>
+     new AppError("ORDER_INVALID_STATUS_TRANSITION", { from, to }),
+diff --git a/tests/integration/order-place.integration.test.ts b/tests/integration/order-place.integration.test.ts
+index 19d9870..04cb217 100644
+--- a/tests/integration/order-place.integration.test.ts
++++ b/tests/integration/order-place.integration.test.ts
+@@ -4,11 +4,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
+ import { placeOrder } from "@/features/orders/services/order.service"
+ import type { PlaceOrderInput } from "@/features/orders/types"
+ import { prisma } from "@/lib/db/prisma"
++import { AppError } from "@/lib/errors/app-error"
+ import { toMoney } from "@/lib/money/types"
+ 
+ // Realna baza (Prisma → DATABASE_URL), koszyki i produkty tworzone wprost przez Prismę.
+ const USER_EMAIL = "order-place-user@desk-gear.test"
+ const GUEST_EMAIL = "order-place-guest@desk-gear.test"
++const EMPTY_EMAIL = "order-place-empty@desk-gear.test"
+ const PRODUCT_SLUG = "order-place-product"
+ const SEED_ORDER_NUMBER = "ORD-T2-0001"
+ const ATTRS_A = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
+@@ -48,7 +50,7 @@ const variantIds = { a: "", b: "" }
+ async function purgeTestData() {
+   await prisma.order.deleteMany({
+     where: {
+-      OR: [{ email: { in: [USER_EMAIL, GUEST_EMAIL] } }, { orderNumber: SEED_ORDER_NUMBER }],
++      OR: [{ email: { in: [USER_EMAIL, GUEST_EMAIL, EMPTY_EMAIL] } }, { orderNumber: SEED_ORDER_NUMBER }],
+     },
+   })
+   await prisma.cart.deleteMany({
+@@ -202,4 +204,27 @@ describe("placeOrder", () => {
+     })
+     expect(seeded.orderNumber).toBe("ORD-T2-0001")
+   })
++
++  it.each([
++    ["brak koszyka zalogowanego", async () => ({ kind: "user" as const, userId })],
++    ["gość bez tokena", async () => ({ kind: "guest" as const, guestToken: null })],
++    [
++      "pusty koszyk",
++      async () => {
++        await prisma.cart.create({ data: { userId } })
++        return { kind: "user" as const, userId }
++      },
++    ],
++  ])("%s: rzuca CART_EMPTY i nic nie zapisuje", async (_name, makeCtx) => {
++    const ctx = await makeCtx()
++    const stockBefore = await stock()
++
++    const error = await placeOrder(ctx, input(EMPTY_EMAIL)).catch((e: unknown) => e)
++
++    expect(error).toBeInstanceOf(AppError)
++    expect(error).toMatchObject({ code: "CART_EMPTY", params: {} })
++    expect(await prisma.order.count({ where: { email: EMPTY_EMAIL } })).toBe(0)
++    expect(await stock()).toEqual(stockBefore)
++    await prisma.cart.deleteMany({ where: { userId } })
++  })
+ })
