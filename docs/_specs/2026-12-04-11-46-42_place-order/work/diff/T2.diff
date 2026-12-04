@@ -1,0 +1,531 @@
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index a830cfe..22fff5a 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -1764,13 +1764,14 @@ Flow:
+ 2. **Jeden duży formularz RHF** z conditional render krokami (jeden submit, jedna walidacja)
+ 3. Submit → Server Action `placeOrderAction`:
+    - Walidacja całego payloadu (Zod)
+-   - Transakcja:
+-     - Stworzenie `Order` ze statusem `PAID` (fake)
+-     - Stworzenie `OrderItem[]` ze snapshotami cen, nazw i atrybutów wariantu
+-     - Dekrement `ProductVariant.stockQuantity` (z `SELECT FOR UPDATE`)
+-     - Zapis `OrderStatusChange { status: PAID, at: now }`
+-     - Wyczyszczenie cartu
+-   - Generacja `orderNumber`: `DG-YYYY-NNNN`
++   - `placeOrder(ctx, input)` z `features/orders/services/order.service.ts` (zwraca `{ orderId, orderNumber }`), jedna transakcja:
++     - Blokada wiersza cartu, potem `SELECT ... FOR UPDATE` wariantów z cartu w rosnącej kolejności id
++     - Stworzenie `Order` ze statusem `PENDING` i wiersza historii `null → PENDING`
++     - Stworzenie `OrderItem[]` ze snapshotami ceny (`priceGross` wariantu), nazwy produktu i atrybutów wariantu
++     - Przejście do `PAID` (fake) przez `changeStatus` z tą samą transakcją: wiersz historii `PENDING → PAID`, powód "fake payment"
++     - Dekrement `ProductVariant.stockQuantity`
++     - Usunięcie cartu wraz z pozycjami
++   - Numer zamówienia: `DG-<rok>-<n>`, gdzie `<rok>` to rok chwili utworzenia w strefie Europe/Warsaw, a `<n>` to następna wartość sekwencji Postgresa `order_number_seq`, dopełniona zerami do co najmniej 4 cyfr (powyżej 9999 cyfr przybywa); sekwencja nie jest zerowana co roku (np. `DG-2026-0001`, `DG-2027-0002`). Zamówienia z seedu zachowują numery `ORD-…`
+ 4. Redirect na `/checkout/{orderNumber}/thank-you`
+ 
+ ### 9.2. Faza 2 — Stripe
+@@ -1796,7 +1797,7 @@ DELIVERED i CANCELLED są stanami terminalnymi. Po wysyłce (SHIPPED) anulowanie
+ Anulowanie oddaje ilości z `OrderItem` na stan wariantów (w tej samej transakcji).
+ ```
+ 
+-Każda zmiana statusu = `OrderStatusChange` row (audit trail). Tylko przez `changeStatus(orderId, toStatus, { changedById?, reason? })` z `features/orders/services/order.service.ts` (zwraca `{ status }`, bez sprawdzania ról: te należą do akcji). Opcjonalne `tx` w opcjach to transakcja z zewnątrz, np. z tworzenia zamówienia; bez niego `changeStatus` otwiera własną.
++Każda zmiana statusu = `OrderStatusChange` row (audit trail). Tylko przez `changeStatus(orderId, toStatus, { changedById?, reason? })` z `features/orders/services/order.service.ts` (zwraca `{ status }`, bez sprawdzania ról: te należą do akcji). Opcjonalne `tx` w opcjach to transakcja z zewnątrz, np. z tworzenia zamówienia; bez niego `changeStatus` otwiera własną. `placeOrder` przekazuje swoją transakcję do `changeStatus`, więc zamówienie, historia, stany i usunięcie cartu zatwierdzają się razem albo wcale.
+ 
+ ---
+ 
+diff --git a/features/orders/CLAUDE.md b/features/orders/CLAUDE.md
+index 18d9ff0..f377157 100644
+--- a/features/orders/CLAUDE.md
++++ b/features/orders/CLAUDE.md
+@@ -3,3 +3,5 @@
+ - `changeStatus` takes the caller's transaction as `options.tx` and opens its own without it; pass `tx` when the status change must commit with other writes.
+ - The status update is guarded by `status = from`, so a concurrent change ends in `ORDER_INVALID_STATUS_TRANSITION` too, not a silent overwrite.
+ - A change to CANCELLED returns the items' quantities to stock in the same transaction.
++- `placeOrder` writes the order, items, history rows, stock decrement and cart deletion in one transaction and passes that transaction to `changeStatus` for the PENDING -> PAID step.
++- The order number is built by the pure `buildOrderNumber` (Europe/Warsaw year) from the next `order_number_seq` value; `ORD-` seed numbers are never touched.
+diff --git a/features/orders/repositories/order.repository.ts b/features/orders/repositories/order.repository.ts
+index c863875..64f93a6 100644
+--- a/features/orders/repositories/order.repository.ts
++++ b/features/orders/repositories/order.repository.ts
+@@ -1,4 +1,4 @@
+-import type { OrderStatus, Prisma } from "@/lib/generated/prisma"
++import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
+ 
+ export type OrderTx = Prisma.TransactionClient
+ 
+@@ -51,3 +51,124 @@ export async function returnItemsToStock(tx: OrderTx, orderId: string): Promise<
+     })
+   }
+ }
++
++// --- Składanie zamówienia z koszyka (placeOrder): wszystko w transakcji serwisu. ---
++
++export type CartTarget = { kind: "user"; userId: string } | { kind: "guest"; guestToken: string }
++
++// Blokuje wiersz koszyka właściciela do końca transakcji (R12) i zwraca jego id; brak koszyka -> null.
++// Zapis `updatedAt` to blokada jak w touch koszyka: równoległe złożenie z tego samego koszyka czeka,
++// a po zdjęciu blokady nie znajdzie już koszyka.
++export async function lockCart(tx: OrderTx, target: CartTarget): Promise<string | null> {
++  const [cart] = await tx.cart.updateManyAndReturn({
++    where: target.kind === "user" ? { userId: target.userId } : { guestToken: target.guestToken },
++    data: { updatedAt: new Date() },
++    select: { id: true },
++  })
++  return cart?.id ?? null
++}
++
++export type CartLine = {
++  variantId: string
++  quantity: number
++  productName: string
++  attributes: Prisma.JsonValue
++}
++
++// Pozycje koszyka rosnąco po id wariantu, razem z nazwą produktu i atrybutami do snapshotów (R5).
++export async function findCartLines(tx: OrderTx, cartId: string): Promise<CartLine[]> {
++  const items = await tx.cartItem.findMany({
++    where: { cartId },
++    orderBy: { variantId: "asc" },
++    select: {
++      variantId: true,
++      quantity: true,
++      variant: { select: { attributes: true, product: { select: { name: true } } } },
++    },
++  })
++  return items.map((item) => ({
++    variantId: item.variantId,
++    quantity: item.quantity,
++    productName: item.variant.product.name,
++    attributes: item.variant.attributes,
++  }))
++}
++
++export type LockedVariant = { id: string; stockQuantity: number; priceGross: Prisma.Decimal }
++
++// `SELECT ... FOR UPDATE` wariantów w rosnącej kolejności id, żeby dwie transakcje o tych samych
++// wariantach nie zakleszczyły się (R13). Cena wraca jako tekst i staje się Decimal bez straty.
++export async function lockVariants(tx: OrderTx, variantIds: string[]): Promise<LockedVariant[]> {
++  const rows = await tx.$queryRaw<Array<{ id: string; stock: number; price: string }>>`
++    SELECT id::text AS id, stock_quantity AS stock, price_gross::text AS price
++    FROM product_variant
++    WHERE id = ANY(${variantIds}::uuid[])
++    ORDER BY id ASC
++    FOR UPDATE`
++  return rows.map((row) => ({
++    id: row.id,
++    stockQuantity: row.stock,
++    priceGross: new Prisma.Decimal(row.price),
++  }))
++}
++
++// Następna wartość sekwencji numerów zamówień (R7).
++export async function nextOrderSequenceValue(tx: OrderTx): Promise<number> {
++  const [row] = await tx.$queryRaw<Array<{ value: string }>>`
++    SELECT nextval('order_number_seq')::text AS value`
++  return Number(row!.value)
++}
++
++export type NewOrder = {
++  orderNumber: string
++  userId: string | null
++  email: string
++  subtotal: Prisma.Decimal
++  shipping: Prisma.Decimal
++  total: Prisma.Decimal
++  shippingMethod: string
++  shippingAddress: Prisma.InputJsonValue
++  billingAddress?: Prisma.InputJsonValue
++  invoiceRequired: boolean
++  vatId?: string
++  createdAt: Date
++  items: Array<{
++    variantId: string
++    quantity: number
++    unitPrice: Prisma.Decimal
++    productNameSnapshot: string
++    variantAttributesSnapshot: Prisma.InputJsonValue
++  }>
++}
++
++// Zamówienie PENDING z pozycjami i wierszem historii `null -> PENDING` (R4); zwraca id.
++export async function createPendingOrder(tx: OrderTx, order: NewOrder): Promise<string> {
++  const { items, ...fields } = order
++  const created = await tx.order.create({
++    data: {
++      ...fields,
++      status: "PENDING",
++      items: { create: items },
++      statusChanges: { create: { fromStatus: null, toStatus: "PENDING" } },
++    },
++    select: { id: true },
++  })
++  return created.id
++}
++
++// Zmniejsza stan wariantu o ilość z koszyka (R11); `decrement` liczy baza, CHECK >= 0 pilnuje dołu.
++export async function decrementStock(
++  tx: OrderTx,
++  variantId: string,
++  quantity: number,
++): Promise<void> {
++  await tx.productVariant.update({
++    where: { id: variantId },
++    data: { stockQuantity: { decrement: quantity } },
++  })
++}
++
++// Usuwa koszyk razem z pozycjami (kaskada cart_item) (R11).
++export async function deleteCart(tx: OrderTx, cartId: string): Promise<void> {
++  await tx.cart.delete({ where: { id: cartId } })
++}
+diff --git a/features/orders/services/order-number.test.ts b/features/orders/services/order-number.test.ts
+new file mode 100644
+index 0000000..691d361
+--- /dev/null
++++ b/features/orders/services/order-number.test.ts
+@@ -0,0 +1,14 @@
++import { describe, expect, it } from "vitest"
++
++import { buildOrderNumber } from "./order-number"
++
++describe("buildOrderNumber", () => {
++  it.each([
++    // 31 grudnia 23:30 UTC to już 1 stycznia w Europe/Warsaw (D4).
++    ["2026-12-31T23:30:00Z", 1, "DG-2027-0001"],
++    ["2026-06-01T10:00:00Z", 42, "DG-2026-0042"],
++    ["2026-06-01T10:00:00Z", 12345, "DG-2026-12345"],
++  ])("z chwili %s i wartości sekwencji %i buduje numer %s", (createdAt, value, expected) => {
++    expect(buildOrderNumber(new Date(createdAt), value)).toBe(expected)
++  })
++})
+diff --git a/features/orders/services/order-number.ts b/features/orders/services/order-number.ts
+new file mode 100644
+index 0000000..561143c
+--- /dev/null
++++ b/features/orders/services/order-number.ts
+@@ -0,0 +1,8 @@
++const YEAR_FORMAT = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw", year: "numeric" })
++
++// Numer zamówienia `DG-<rok>-<n>` (R7): rok chwili utworzenia w Europe/Warsaw (D4), `n` z sekwencji
++// `order_number_seq` dopełnione zerami do 4 cyfr; powyżej 9999 cyfr przybywa (D5).
++export function buildOrderNumber(createdAt: Date, sequenceValue: number): string {
++  const year = YEAR_FORMAT.format(createdAt)
++  return `DG-${year}-${String(sequenceValue).padStart(4, "0")}`
++}
+diff --git a/features/orders/services/order.service.ts b/features/orders/services/order.service.ts
+index 57924be..bb58ea7 100644
+--- a/features/orders/services/order.service.ts
++++ b/features/orders/services/order.service.ts
+@@ -1,18 +1,32 @@
+ import { notFound } from "next/navigation"
+ 
+ import { prisma } from "@/lib/db/prisma"
+-import type { OrderStatus } from "@/lib/generated/prisma"
++import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
+ import { AppErrors } from "@/lib/errors/app-error"
+ 
+ import {
++  createPendingOrder,
+   createStatusChange,
++  decrementStock,
++  deleteCart,
++  findCartLines,
+   findOrderStatus,
++  lockCart,
++  lockVariants,
++  nextOrderSequenceValue,
+   returnItemsToStock,
+   updateOrderStatus,
+   type OrderTx,
+ } from "../repositories/order.repository"
+ import { isTransitionAllowed } from "../transitions"
+-import type { ChangeStatusOptions, ChangeStatusOutcome } from "../types"
++import { buildOrderNumber } from "./order-number"
++import type { CartContext } from "@/features/cart/types"
++import type {
++  ChangeStatusOptions,
++  ChangeStatusOutcome,
++  PlaceOrderInput,
++  PlaceOrderResult,
++} from "../types"
+ 
+ // Jedyna droga zmiany statusu zamówienia (R3). Bez roli: sprawdzają ją akcje (R6, D3).
+ // Przejście spoza tabeli R1 -> ORDER_INVALID_STATUS_TRANSITION (D4); brak zamówienia -> notFound() (D6).
+@@ -49,3 +63,66 @@ async function applyStatusChange(
+   if (toStatus === "CANCELLED") await returnItemsToStock(tx, orderId)
+   return { status: toStatus }
+ }
++
++// Składa zamówienie z koszyka ctx w jednej transakcji (R1): blokada koszyka (R12), blokada wariantów
++// w rosnącej kolejności id (R13), zamówienie PENDING z historią (R4), `changeStatus` do PAID w tej samej
++// transakcji (D3), zmniejszenie stanów i usunięcie koszyka (R11). Każdy błąd wycofuje całość.
++// Bez roli i bez walidacji danych wejściowych: to robią akcje checkoutu (D1).
++export async function placeOrder(
++  ctx: CartContext,
++  input: PlaceOrderInput,
++): Promise<PlaceOrderResult> {
++  return prisma.$transaction(async (tx) => {
++    const target =
++      ctx.kind === "user"
++        ? ctx
++        : ctx.guestToken
++          ? { kind: "guest" as const, guestToken: ctx.guestToken }
++          : null
++    const cartId = target ? await lockCart(tx, target) : null
++    const lines = cartId ? await findCartLines(tx, cartId) : []
++    if (!cartId || lines.length === 0) throw new Error("Cannot place an order from an empty cart")
++
++    const locked = await lockVariants(
++      tx,
++      lines.map((line) => line.variantId),
++    )
++    const priceOf = new Map(locked.map((variant) => [variant.id, variant.priceGross]))
++    const items = lines.map((line) => ({
++      variantId: line.variantId,
++      quantity: line.quantity,
++      unitPrice: priceOf.get(line.variantId)!,
++      productNameSnapshot: line.productName,
++      variantAttributesSnapshot: line.attributes as Prisma.InputJsonValue,
++    }))
++
++    // Kwoty na Decimal (R6): suma pozycji, dostawa i razem bez udziału floatów.
++    const subtotal = items.reduce(
++      (sum, item) => sum.plus(item.unitPrice.times(item.quantity)),
++      new Prisma.Decimal(0),
++    )
++    const shipping = new Prisma.Decimal(input.shippingCost)
++    const createdAt = new Date()
++    const orderNumber = buildOrderNumber(createdAt, await nextOrderSequenceValue(tx))
++
++    const orderId = await createPendingOrder(tx, {
++      orderNumber,
++      userId: ctx.kind === "user" ? ctx.userId : null,
++      email: input.email,
++      subtotal,
++      shipping,
++      total: subtotal.plus(shipping),
++      shippingMethod: input.shippingMethod,
++      shippingAddress: input.shippingAddress,
++      billingAddress: input.billingAddress,
++      invoiceRequired: input.invoiceRequired,
++      vatId: input.vatId,
++      createdAt,
++      items,
++    })
++    await changeStatus(orderId, "PAID", { tx, reason: "fake payment" })
++    for (const item of items) await decrementStock(tx, item.variantId, item.quantity)
++    await deleteCart(tx, cartId)
++    return { orderId, orderNumber }
++  })
++}
+diff --git a/tests/integration/order-place.integration.test.ts b/tests/integration/order-place.integration.test.ts
+new file mode 100644
+index 0000000..19d9870
+--- /dev/null
++++ b/tests/integration/order-place.integration.test.ts
+@@ -0,0 +1,205 @@
++import { randomUUID } from "node:crypto"
++import { afterAll, beforeAll, describe, expect, it } from "vitest"
++
++import { placeOrder } from "@/features/orders/services/order.service"
++import type { PlaceOrderInput } from "@/features/orders/types"
++import { prisma } from "@/lib/db/prisma"
++import { toMoney } from "@/lib/money/types"
++
++// Realna baza (Prisma → DATABASE_URL), koszyki i produkty tworzone wprost przez Prismę.
++const USER_EMAIL = "order-place-user@desk-gear.test"
++const GUEST_EMAIL = "order-place-guest@desk-gear.test"
++const PRODUCT_SLUG = "order-place-product"
++const SEED_ORDER_NUMBER = "ORD-T2-0001"
++const ATTRS_A = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
++const ATTRS_B = { categoryType: "keyboard", layout: "60%", switch: "Red", color: "Biały" }
++
++const ADDRESS = {
++  fullName: "Jan Kowalski",
++  line1: "ul. Testowa 1",
++  line2: "m. 2",
++  city: "Warszawa",
++  postalCode: "00-001",
++  country: "PL",
++}
++const BILLING = {
++  fullName: "Firma Sp. z o.o.",
++  line1: "ul. Firmowa 5",
++  city: "Kraków",
++  postalCode: "30-001",
++  country: "PL",
++}
++
++function input(email: string): PlaceOrderInput {
++  return {
++    email,
++    shippingMethod: "courier",
++    shippingCost: toMoney("12.34"),
++    shippingAddress: ADDRESS,
++    billingAddress: BILLING,
++    invoiceRequired: true,
++    vatId: "1234567890",
++  }
++}
++
++let userId: string
++const variantIds = { a: "", b: "" }
++
++async function purgeTestData() {
++  await prisma.order.deleteMany({
++    where: {
++      OR: [{ email: { in: [USER_EMAIL, GUEST_EMAIL] } }, { orderNumber: SEED_ORDER_NUMBER }],
++    },
++  })
++  await prisma.cart.deleteMany({
++    where: { items: { some: { variant: { product: { slug: PRODUCT_SLUG } } } } },
++  })
++  await prisma.user.deleteMany({ where: { email: USER_EMAIL } })
++  await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
++}
++
++async function stock() {
++  const a = await prisma.productVariant.findUniqueOrThrow({ where: { id: variantIds.a } })
++  const b = await prisma.productVariant.findUniqueOrThrow({ where: { id: variantIds.b } })
++  return { a: a.stockQuantity, b: b.stockQuantity }
++}
++
++// Liczba z końca numeru `DG-<rok>-<n>`.
++function sequenceOf(orderNumber: string): number {
++  return Number(orderNumber.split("-")[2])
++}
++
++beforeAll(async () => {
++  await purgeTestData()
++  const user = await prisma.user.create({
++    data: { email: USER_EMAIL, passwordHash: "test-not-a-real-hash" },
++  })
++  userId = user.id
++  const category = await prisma.category.findFirstOrThrow()
++  // Ceny ułamkowe: 3 x 19.99 + 3 x 0.10 = 60.27 (na floatach 59.97 + 0.3 to 60.269999...).
++  const product = await prisma.product.create({
++    data: {
++      slug: PRODUCT_SLUG,
++      name: "Klawiatura testowa",
++      description: "Opis.",
++      categoryId: category.id,
++      variants: {
++        create: [
++          { sku: "OP-A", attributes: ATTRS_A, priceGross: "19.99", stockQuantity: 10 },
++          { sku: "OP-B", attributes: ATTRS_B, priceGross: "0.10", stockQuantity: 10 },
++        ],
++      },
++    },
++    include: { variants: true },
++  })
++  variantIds.a = product.variants.find((v) => v.sku === "OP-A")!.id
++  variantIds.b = product.variants.find((v) => v.sku === "OP-B")!.id
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.$disconnect()
++})
++
++describe("placeOrder", () => {
++  it("z koszyka zalogowanego tworzy opłacone zamówienie z numerem, snapshotami i sumami, zmniejsza stan i usuwa koszyk", async () => {
++    const cart = await prisma.cart.create({
++      data: {
++        userId,
++        items: {
++          create: [
++            { variantId: variantIds.a, quantity: 3 },
++            { variantId: variantIds.b, quantity: 3 },
++          ],
++        },
++      },
++    })
++
++    const result = await placeOrder({ kind: "user", userId }, input(USER_EMAIL))
++
++    expect(result.orderNumber).toMatch(/^DG-\d{4}-\d{4,}$/)
++    const order = await prisma.order.findUniqueOrThrow({
++      where: { id: result.orderId },
++      include: { items: true, statusChanges: true },
++    })
++    expect(order.orderNumber).toBe(result.orderNumber)
++    expect(order).toMatchObject({
++      userId,
++      email: USER_EMAIL,
++      status: "PAID",
++      shippingMethod: "courier",
++      shippingAddress: ADDRESS,
++      billingAddress: BILLING,
++      invoiceRequired: true,
++      vatId: "1234567890",
++    })
++    expect(order.subtotal.toFixed(2)).toBe("60.27")
++    expect(order.shipping.toFixed(2)).toBe("12.34")
++    expect(order.total.toFixed(2)).toBe("72.61")
++
++    expect(order.items).toHaveLength(2)
++    const itemA = order.items.find((i) => i.variantId === variantIds.a)!
++    const itemB = order.items.find((i) => i.variantId === variantIds.b)!
++    expect(itemA).toMatchObject({
++      quantity: 3,
++      productNameSnapshot: "Klawiatura testowa",
++      variantAttributesSnapshot: ATTRS_A,
++    })
++    expect(itemA.unitPrice.toFixed(2)).toBe("19.99")
++    expect(itemB).toMatchObject({
++      quantity: 3,
++      productNameSnapshot: "Klawiatura testowa",
++      variantAttributesSnapshot: ATTRS_B,
++    })
++    expect(itemB.unitPrice.toFixed(2)).toBe("0.10")
++
++    expect(order.statusChanges).toHaveLength(2)
++    expect(order.statusChanges.find((c) => c.toStatus === "PENDING")).toMatchObject({
++      fromStatus: null,
++      changedById: null,
++    })
++    expect(order.statusChanges.find((c) => c.toStatus === "PAID")).toMatchObject({
++      fromStatus: "PENDING",
++      reason: "fake payment",
++      changedById: null,
++    })
++
++    expect(await stock()).toEqual({ a: 7, b: 7 })
++    expect(await prisma.cart.findUnique({ where: { id: cart.id } })).toBeNull()
++    expect(await prisma.cartItem.count({ where: { cartId: cart.id } })).toBe(0)
++  })
++
++  it("z koszyka gościa tworzy zamówienie bez użytkownika, nadaje kolejny numer i nie rusza numeru ORD-", async () => {
++    await prisma.order.create({
++      data: {
++        orderNumber: SEED_ORDER_NUMBER,
++        email: GUEST_EMAIL,
++        status: "DELIVERED",
++        subtotal: "10.00",
++        shipping: "0.00",
++        total: "10.00",
++        shippingMethod: "courier",
++        shippingAddress: {},
++      },
++    })
++    const placeAsGuest = async () => {
++      const guestToken = randomUUID()
++      await prisma.cart.create({
++        data: { guestToken, items: { create: [{ variantId: variantIds.a, quantity: 1 }] } },
++      })
++      return placeOrder({ kind: "guest", guestToken }, input(GUEST_EMAIL))
++    }
++
++    const first = await placeAsGuest()
++    const second = await placeAsGuest()
++
++    expect(sequenceOf(second.orderNumber)).toBe(sequenceOf(first.orderNumber) + 1)
++    const order = await prisma.order.findUniqueOrThrow({ where: { id: first.orderId } })
++    expect(order.userId).toBeNull()
++    expect(order.status).toBe("PAID")
++    const seeded = await prisma.order.findUniqueOrThrow({
++      where: { orderNumber: SEED_ORDER_NUMBER },
++    })
++    expect(seeded.orderNumber).toBe("ORD-T2-0001")
++  })
++})

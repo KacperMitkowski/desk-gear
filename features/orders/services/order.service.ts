@@ -1,18 +1,32 @@
 import { notFound } from "next/navigation"
 
 import { prisma } from "@/lib/db/prisma"
-import type { OrderStatus } from "@/lib/generated/prisma"
+import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
 import { AppErrors } from "@/lib/errors/app-error"
 
 import {
+  createPendingOrder,
   createStatusChange,
+  decrementStock,
+  deleteCart,
+  findCartLines,
   findOrderStatus,
+  lockCart,
+  lockVariants,
+  nextOrderSequenceValue,
   returnItemsToStock,
   updateOrderStatus,
   type OrderTx,
 } from "../repositories/order.repository"
 import { isTransitionAllowed } from "../transitions"
-import type { ChangeStatusOptions, ChangeStatusOutcome } from "../types"
+import { buildOrderNumber } from "./order-number"
+import type { CartContext } from "@/features/cart/types"
+import type {
+  ChangeStatusOptions,
+  ChangeStatusOutcome,
+  PlaceOrderInput,
+  PlaceOrderResult,
+} from "../types"
 
 // Jedyna droga zmiany statusu zamówienia (R3). Bez roli: sprawdzają ją akcje (R6, D3).
 // Przejście spoza tabeli R1 -> ORDER_INVALID_STATUS_TRANSITION (D4); brak zamówienia -> notFound() (D6).
@@ -48,4 +62,67 @@ async function applyStatusChange(
   await createStatusChange(tx, { orderId, fromStatus, toStatus, changedById, reason })
   if (toStatus === "CANCELLED") await returnItemsToStock(tx, orderId)
   return { status: toStatus }
+}
+
+// Składa zamówienie z koszyka ctx w jednej transakcji (R1): blokada koszyka (R12), blokada wariantów
+// w rosnącej kolejności id (R13), zamówienie PENDING z historią (R4), `changeStatus` do PAID w tej samej
+// transakcji (D3), zmniejszenie stanów i usunięcie koszyka (R11). Każdy błąd wycofuje całość.
+// Bez roli i bez walidacji danych wejściowych: to robią akcje checkoutu (D1).
+export async function placeOrder(
+  ctx: CartContext,
+  input: PlaceOrderInput,
+): Promise<PlaceOrderResult> {
+  return prisma.$transaction(async (tx) => {
+    const target =
+      ctx.kind === "user"
+        ? ctx
+        : ctx.guestToken
+          ? { kind: "guest" as const, guestToken: ctx.guestToken }
+          : null
+    const cartId = target ? await lockCart(tx, target) : null
+    const lines = cartId ? await findCartLines(tx, cartId) : []
+    if (!cartId || lines.length === 0) throw new Error("Cannot place an order from an empty cart")
+
+    const locked = await lockVariants(
+      tx,
+      lines.map((line) => line.variantId),
+    )
+    const priceOf = new Map(locked.map((variant) => [variant.id, variant.priceGross]))
+    const items = lines.map((line) => ({
+      variantId: line.variantId,
+      quantity: line.quantity,
+      unitPrice: priceOf.get(line.variantId)!,
+      productNameSnapshot: line.productName,
+      variantAttributesSnapshot: line.attributes as Prisma.InputJsonValue,
+    }))
+
+    // Kwoty na Decimal (R6): suma pozycji, dostawa i razem bez udziału floatów.
+    const subtotal = items.reduce(
+      (sum, item) => sum.plus(item.unitPrice.times(item.quantity)),
+      new Prisma.Decimal(0),
+    )
+    const shipping = new Prisma.Decimal(input.shippingCost)
+    const createdAt = new Date()
+    const orderNumber = buildOrderNumber(createdAt, await nextOrderSequenceValue(tx))
+
+    const orderId = await createPendingOrder(tx, {
+      orderNumber,
+      userId: ctx.kind === "user" ? ctx.userId : null,
+      email: input.email,
+      subtotal,
+      shipping,
+      total: subtotal.plus(shipping),
+      shippingMethod: input.shippingMethod,
+      shippingAddress: input.shippingAddress,
+      billingAddress: input.billingAddress,
+      invoiceRequired: input.invoiceRequired,
+      vatId: input.vatId,
+      createdAt,
+      items,
+    })
+    await changeStatus(orderId, "PAID", { tx, reason: "fake payment" })
+    for (const item of items) await decrementStock(tx, item.variantId, item.quantity)
+    await deleteCart(tx, cartId)
+    return { orderId, orderNumber }
+  })
 }

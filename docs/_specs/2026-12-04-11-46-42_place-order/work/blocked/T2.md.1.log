@@ -1,0 +1,22 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/services/order-number.test.ts (3 tests) 4ms
+   ✓ buildOrderNumber (3)
+     ✓ z chwili 2026-12-31T23:30:00Z i wartości sekwencji 1 buduje numer DG-2027-0001 1ms
+     ✓ z chwili 2026-06-01T10:00:00Z i wartości sekwencji 42 buduje numer DG-2026-0042 0ms
+     ✓ z chwili 2026-06-01T10:00:00Z i wartości sekwencji 12345 buduje numer DG-2026-12345 0ms
+stdout | tests/integration/order-place.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+ ✓ |integration| tests/integration/order-place.integration.test.ts (2 tests) 4543ms
+   ✓ placeOrder (2)
+     ✓ z koszyka zalogowanego tworzy opłacone zamówienie z numerem, snapshotami i sumami, zmniejsza stan i usuwa koszyk  1529ms
+     ✓ z koszyka gościa tworzy zamówienie bez użytkownika, nadaje kolejny numer i nie rusza numeru ORD-  2044ms
+
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Start at  12:05:30
+   Duration  8.58s (transform 228ms, setup 1.07s, import 532ms, tests 4.55s, environment 1.94s)
+
+exit=0

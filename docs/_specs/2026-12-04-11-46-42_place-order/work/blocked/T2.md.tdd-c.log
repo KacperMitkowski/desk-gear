@@ -1,0 +1,15 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/services/order-number.test.ts (3 tests) 4ms
+   ✓ buildOrderNumber (3)
+     ✓ z chwili 2026-12-31T23:30:00Z i wartości sekwencji 1 buduje numer DG-2027-0001 1ms
+     ✓ z chwili 2026-06-01T10:00:00Z i wartości sekwencji 42 buduje numer DG-2026-0042 0ms
+     ✓ z chwili 2026-06-01T10:00:00Z i wartości sekwencji 12345 buduje numer DG-2026-12345 0ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  12:03:54
+   Duration  2.89s (transform 51ms, setup 622ms, import 44ms, tests 4ms, environment 1.98s)
+
+exit=0

@@ -1764,13 +1764,14 @@ Flow:
 2. **Jeden duży formularz RHF** z conditional render krokami (jeden submit, jedna walidacja)
 3. Submit → Server Action `placeOrderAction`:
    - Walidacja całego payloadu (Zod)
-   - Transakcja:
-     - Stworzenie `Order` ze statusem `PAID` (fake)
-     - Stworzenie `OrderItem[]` ze snapshotami cen, nazw i atrybutów wariantu
-     - Dekrement `ProductVariant.stockQuantity` (z `SELECT FOR UPDATE`)
-     - Zapis `OrderStatusChange { status: PAID, at: now }`
-     - Wyczyszczenie cartu
-   - Generacja `orderNumber`: `DG-YYYY-NNNN`
+   - `placeOrder(ctx, input)` z `features/orders/services/order.service.ts` (zwraca `{ orderId, orderNumber }`), jedna transakcja:
+     - Blokada wiersza cartu, potem `SELECT ... FOR UPDATE` wariantów z cartu w rosnącej kolejności id
+     - Stworzenie `Order` ze statusem `PENDING` i wiersza historii `null → PENDING`
+     - Stworzenie `OrderItem[]` ze snapshotami ceny (`priceGross` wariantu), nazwy produktu i atrybutów wariantu
+     - Przejście do `PAID` (fake) przez `changeStatus` z tą samą transakcją: wiersz historii `PENDING → PAID`, powód "fake payment"
+     - Dekrement `ProductVariant.stockQuantity`
+     - Usunięcie cartu wraz z pozycjami
+   - Numer zamówienia: `DG-<rok>-<n>`, gdzie `<rok>` to rok chwili utworzenia w strefie Europe/Warsaw, a `<n>` to następna wartość sekwencji Postgresa `order_number_seq`, dopełniona zerami do co najmniej 4 cyfr (powyżej 9999 cyfr przybywa); sekwencja nie jest zerowana co roku (np. `DG-2026-0001`, `DG-2027-0002`). Zamówienia z seedu zachowują numery `ORD-…`
 4. Redirect na `/checkout/{orderNumber}/thank-you`
 
 ### 9.2. Faza 2 — Stripe
@@ -1796,7 +1797,7 @@ DELIVERED i CANCELLED są stanami terminalnymi. Po wysyłce (SHIPPED) anulowanie
 Anulowanie oddaje ilości z `OrderItem` na stan wariantów (w tej samej transakcji).
 ```
 
-Każda zmiana statusu = `OrderStatusChange` row (audit trail). Tylko przez `changeStatus(orderId, toStatus, { changedById?, reason? })` z `features/orders/services/order.service.ts` (zwraca `{ status }`, bez sprawdzania ról: te należą do akcji). Opcjonalne `tx` w opcjach to transakcja z zewnątrz, np. z tworzenia zamówienia; bez niego `changeStatus` otwiera własną.
+Każda zmiana statusu = `OrderStatusChange` row (audit trail). Tylko przez `changeStatus(orderId, toStatus, { changedById?, reason? })` z `features/orders/services/order.service.ts` (zwraca `{ status }`, bez sprawdzania ról: te należą do akcji). Opcjonalne `tx` w opcjach to transakcja z zewnątrz, np. z tworzenia zamówienia; bez niego `changeStatus` otwiera własną. `placeOrder` przekazuje swoją transakcję do `changeStatus`, więc zamówienie, historia, stany i usunięcie cartu zatwierdzają się razem albo wcale.
 
 ---
 

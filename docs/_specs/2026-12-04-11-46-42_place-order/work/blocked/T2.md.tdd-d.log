@@ -1,0 +1,77 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/order-place.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+ ❯ |integration| tests/integration/order-place.integration.test.ts (2 tests | 2 failed) 1408ms
+   ❯ placeOrder (2)
+     × z koszyka zalogowanego tworzy opłacone zamówienie z numerem, snapshotami i sumami, zmniejsza stan i usuwa koszyk 192ms
+     × z koszyka gościa tworzy zamówienie bez użytkownika, nadaje kolejny numer i nie rusza numeru ORD- 200ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| tests/integration/order-place.integration.test.ts [ tests/integration/order-place.integration.test.ts ]
+PrismaClientKnownRequestError: 
+Invalid `prisma.product.deleteMany()` invocation in
+C:/Users/Dell/Desktop/Projekty/desk-gear/tests/integration/order-place.integration.test.ts:52:24
+
+  49   },
+  50 })
+  51 await prisma.user.deleteMany({ where: { email: USER_EMAIL } })
+→ 52 await prisma.product.deleteMany(
+Foreign key constraint violated on the constraint: `cart_item_variant_id_fkey`
+ ❯ zr.handleRequestError lib/generated/prisma/runtime/client.js:69:8286
+ ❯ zr.handleAndLogRequestError lib/generated/prisma/runtime/client.js:69:7581
+ ❯ zr.request lib/generated/prisma/runtime/client.js:69:7288
+ ❯ a lib/generated/prisma/runtime/client.js:79:6862
+ ❯ purgeTestData tests/integration/order-place.integration.test.ts:52:3
+     50|   })
+     51|   await prisma.user.deleteMany({ where: { email: USER_EMAIL } })
+     52|   await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
+       |   ^
+     53| }
+     54|
+ ❯ tests/integration/order-place.integration.test.ts:94:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 'P2003', meta: { modelName: 'Product', driverAdapterError: { stack: 'DriverAdapterError: ForeignKeyConstraintViolation\n    at PrismaPgAdapter.onError (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/@prisma/adapter-pg/dist/index.mjs:642:11)\n    at PrismaPgAdapter.performIO (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/@prisma/adapter-pg/dist/index.mjs:637:12)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at PrismaPgAdapter.executeRaw (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/@prisma/adapter-pg/dist/index.mjs:607:13)\n    at e.interpretNode (C:\Users\Dell\Desktop\Projekty\desk-gear\lib\generated\prisma\runtime\client.js:15:44389)\n    at e.interpretNode (C:\Users\Dell\Desktop\Projekty\desk-gear\lib\generated\prisma\runtime\client.js:15:46285)\n    at e.run (C:\Users\Dell\Desktop\Projekty\desk-gear\lib\generated\prisma\runtime\client.js:15:43335)\n    at execute (C:\Users\Dell\Desktop\Projekty\desk-gear\lib\generated\prisma\runtime\client.js:61:815)\n    at jt.request (C:\Users\Dell\Desktop\Projekty\desk-gear\lib\generated\prisma\runtime\client.js:62:2401)\n    at Object.singleLoader (C:\Users\Dell\Desktop\Projekty\desk-gear\lib\generated\prisma\runtime\client.js:69:6569)', message: 'ForeignKeyConstraintViolation', name: 'DriverAdapterError', cause: { originalCode: '23503', originalMessage: 'update or delete on table "product_variant" violates foreign key constraint "cart_item_variant_id_fkey" on table "cart_item"', kind: 'ForeignKeyConstraintViolation', constraint: { index: 'cart_item_variant_id_fkey' } }, constructor: 'Function<DriverAdapterError>', toString: 'Function<toString>' } }, clientVersion: '7.8.0', batchRequestIdx: undefined }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| tests/integration/order-place.integration.test.ts > placeOrder > z koszyka zalogowanego tworzy opłacone zamówienie z numerem, snapshotami i sumami, zmniejsza stan i usuwa koszyk
+Error: not implemented
+ ❯ placeOrder features/orders/services/order.service.ts:58:9
+     56|   input: PlaceOrderInput,
+     57| ): Promise<PlaceOrderResult> {
+     58|   throw new Error("not implemented")
+       |         ^
+     59| }
+     60|
+ ❯ tests/integration/order-place.integration.test.ts:112:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |integration| tests/integration/order-place.integration.test.ts > placeOrder > z koszyka gościa tworzy zamówienie bez użytkownika, nadaje kolejny numer i nie rusza numeru ORD-
+Error: not implemented
+ ❯ placeOrder features/orders/services/order.service.ts:58:9
+     56|   input: PlaceOrderInput,
+     57| ): Promise<PlaceOrderResult> {
+     58|   throw new Error("not implemented")
+       |         ^
+     59| }
+     60|
+ ❯ placeAsGuest tests/integration/order-place.integration.test.ts:184:14
+ ❯ tests/integration/order-place.integration.test.ts:187:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  12:04:27
+   Duration  2.53s (transform 141ms, setup 468ms, import 407ms, tests 1.41s, environment 0ms)
+
+exit=1

@@ -1,0 +1,33 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/orders/services/order-number.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/orders/services/order-number.test.ts [ features/orders/services/order-number.test.ts ]
+Error: Failed to resolve import "./order-number" from "features/orders/services/order-number.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: C:/Users/Dell/Desktop/Projekty/desk-gear/features/orders/services/order-number.test.ts:3:33
+  1  |  import { describe, expect, it } from "vitest";
+  2  |  import { buildOrderNumber } from "./order-number";
+     |                                    ^
+  3  |  describe("buildOrderNumber", () => {
+  4  |  	it.each([
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:30488:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:30485:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:27728:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:27791:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:27759:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:30273:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:24532:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  12:03:32
+   Duration  2.98s (transform 40ms, setup 658ms, import 0ms, tests 0ms, environment 2.01s)
+
+exit=1

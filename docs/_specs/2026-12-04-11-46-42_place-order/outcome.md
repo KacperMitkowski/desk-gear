@@ -4,8 +4,8 @@ Issue: #46
 
 ## Tasks
 
-- T1 - Add the order_number_seq migration and placeOrder types: done
-- T2 - Place a paid order from a cart with a DG order number: todo
+- T1 - Add the order_number_seq migration and placeOrder types: done afc52af
+- T2 - Place a paid order from a cart with a DG order number: done
 - T3 - Refuse a missing or empty cart with CART_EMPTY: todo
 - T4 - Refuse unavailable items with ORDER_ITEM_UNAVAILABLE: todo
 - T5 - Lock the cart so a double submit creates one order: todo

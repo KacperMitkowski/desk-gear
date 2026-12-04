@@ -1,0 +1,205 @@
+import { randomUUID } from "node:crypto"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
+
+import { placeOrder } from "@/features/orders/services/order.service"
+import type { PlaceOrderInput } from "@/features/orders/types"
+import { prisma } from "@/lib/db/prisma"
+import { toMoney } from "@/lib/money/types"
+
+// Realna baza (Prisma → DATABASE_URL), koszyki i produkty tworzone wprost przez Prismę.
+const USER_EMAIL = "order-place-user@desk-gear.test"
+const GUEST_EMAIL = "order-place-guest@desk-gear.test"
+const PRODUCT_SLUG = "order-place-product"
+const SEED_ORDER_NUMBER = "ORD-T2-0001"
+const ATTRS_A = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
+const ATTRS_B = { categoryType: "keyboard", layout: "60%", switch: "Red", color: "Biały" }
+
+const ADDRESS = {
+  fullName: "Jan Kowalski",
+  line1: "ul. Testowa 1",
+  line2: "m. 2",
+  city: "Warszawa",
+  postalCode: "00-001",
+  country: "PL",
+}
+const BILLING = {
+  fullName: "Firma Sp. z o.o.",
+  line1: "ul. Firmowa 5",
+  city: "Kraków",
+  postalCode: "30-001",
+  country: "PL",
+}
+
+function input(email: string): PlaceOrderInput {
+  return {
+    email,
+    shippingMethod: "courier",
+    shippingCost: toMoney("12.34"),
+    shippingAddress: ADDRESS,
+    billingAddress: BILLING,
+    invoiceRequired: true,
+    vatId: "1234567890",
+  }
+}
+
+let userId: string
+const variantIds = { a: "", b: "" }
+
+async function purgeTestData() {
+  await prisma.order.deleteMany({
+    where: {
+      OR: [{ email: { in: [USER_EMAIL, GUEST_EMAIL] } }, { orderNumber: SEED_ORDER_NUMBER }],
+    },
+  })
+  await prisma.cart.deleteMany({
+    where: { items: { some: { variant: { product: { slug: PRODUCT_SLUG } } } } },
+  })
+  await prisma.user.deleteMany({ where: { email: USER_EMAIL } })
+  await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
+}
+
+async function stock() {
+  const a = await prisma.productVariant.findUniqueOrThrow({ where: { id: variantIds.a } })
+  const b = await prisma.productVariant.findUniqueOrThrow({ where: { id: variantIds.b } })
+  return { a: a.stockQuantity, b: b.stockQuantity }
+}
+
+// Liczba z końca numeru `DG-<rok>-<n>`.
+function sequenceOf(orderNumber: string): number {
+  return Number(orderNumber.split("-")[2])
+}
+
+beforeAll(async () => {
+  await purgeTestData()
+  const user = await prisma.user.create({
+    data: { email: USER_EMAIL, passwordHash: "test-not-a-real-hash" },
+  })
+  userId = user.id
+  const category = await prisma.category.findFirstOrThrow()
+  // Ceny ułamkowe: 3 x 19.99 + 3 x 0.10 = 60.27 (na floatach 59.97 + 0.3 to 60.269999...).
+  const product = await prisma.product.create({
+    data: {
+      slug: PRODUCT_SLUG,
+      name: "Klawiatura testowa",
+      description: "Opis.",
+      categoryId: category.id,
+      variants: {
+        create: [
+          { sku: "OP-A", attributes: ATTRS_A, priceGross: "19.99", stockQuantity: 10 },
+          { sku: "OP-B", attributes: ATTRS_B, priceGross: "0.10", stockQuantity: 10 },
+        ],
+      },
+    },
+    include: { variants: true },
+  })
+  variantIds.a = product.variants.find((v) => v.sku === "OP-A")!.id
+  variantIds.b = product.variants.find((v) => v.sku === "OP-B")!.id
+})
+
+afterAll(async () => {
+  await purgeTestData()
+  await prisma.$disconnect()
+})
+
+describe("placeOrder", () => {
+  it("z koszyka zalogowanego tworzy opłacone zamówienie z numerem, snapshotami i sumami, zmniejsza stan i usuwa koszyk", async () => {
+    const cart = await prisma.cart.create({
+      data: {
+        userId,
+        items: {
+          create: [
+            { variantId: variantIds.a, quantity: 3 },
+            { variantId: variantIds.b, quantity: 3 },
+          ],
+        },
+      },
+    })
+
+    const result = await placeOrder({ kind: "user", userId }, input(USER_EMAIL))
+
+    expect(result.orderNumber).toMatch(/^DG-\d{4}-\d{4,}$/)
+    const order = await prisma.order.findUniqueOrThrow({
+      where: { id: result.orderId },
+      include: { items: true, statusChanges: true },
+    })
+    expect(order.orderNumber).toBe(result.orderNumber)
+    expect(order).toMatchObject({
+      userId,
+      email: USER_EMAIL,
+      status: "PAID",
+      shippingMethod: "courier",
+      shippingAddress: ADDRESS,
+      billingAddress: BILLING,
+      invoiceRequired: true,
+      vatId: "1234567890",
+    })
+    expect(order.subtotal.toFixed(2)).toBe("60.27")
+    expect(order.shipping.toFixed(2)).toBe("12.34")
+    expect(order.total.toFixed(2)).toBe("72.61")
+
+    expect(order.items).toHaveLength(2)
+    const itemA = order.items.find((i) => i.variantId === variantIds.a)!
+    const itemB = order.items.find((i) => i.variantId === variantIds.b)!
+    expect(itemA).toMatchObject({
+      quantity: 3,
+      productNameSnapshot: "Klawiatura testowa",
+      variantAttributesSnapshot: ATTRS_A,
+    })
+    expect(itemA.unitPrice.toFixed(2)).toBe("19.99")
+    expect(itemB).toMatchObject({
+      quantity: 3,
+      productNameSnapshot: "Klawiatura testowa",
+      variantAttributesSnapshot: ATTRS_B,
+    })
+    expect(itemB.unitPrice.toFixed(2)).toBe("0.10")
+
+    expect(order.statusChanges).toHaveLength(2)
+    expect(order.statusChanges.find((c) => c.toStatus === "PENDING")).toMatchObject({
+      fromStatus: null,
+      changedById: null,
+    })
+    expect(order.statusChanges.find((c) => c.toStatus === "PAID")).toMatchObject({
+      fromStatus: "PENDING",
+      reason: "fake payment",
+      changedById: null,
+    })
+
+    expect(await stock()).toEqual({ a: 7, b: 7 })
+    expect(await prisma.cart.findUnique({ where: { id: cart.id } })).toBeNull()
+    expect(await prisma.cartItem.count({ where: { cartId: cart.id } })).toBe(0)
+  })
+
+  it("z koszyka gościa tworzy zamówienie bez użytkownika, nadaje kolejny numer i nie rusza numeru ORD-", async () => {
+    await prisma.order.create({
+      data: {
+        orderNumber: SEED_ORDER_NUMBER,
+        email: GUEST_EMAIL,
+        status: "DELIVERED",
+        subtotal: "10.00",
+        shipping: "0.00",
+        total: "10.00",
+        shippingMethod: "courier",
+        shippingAddress: {},
+      },
+    })
+    const placeAsGuest = async () => {
+      const guestToken = randomUUID()
+      await prisma.cart.create({
+        data: { guestToken, items: { create: [{ variantId: variantIds.a, quantity: 1 }] } },
+      })
+      return placeOrder({ kind: "guest", guestToken }, input(GUEST_EMAIL))
+    }
+
+    const first = await placeAsGuest()
+    const second = await placeAsGuest()
+
+    expect(sequenceOf(second.orderNumber)).toBe(sequenceOf(first.orderNumber) + 1)
+    const order = await prisma.order.findUniqueOrThrow({ where: { id: first.orderId } })
+    expect(order.userId).toBeNull()
+    expect(order.status).toBe("PAID")
+    const seeded = await prisma.order.findUniqueOrThrow({
+      where: { orderNumber: SEED_ORDER_NUMBER },
+    })
+    expect(seeded.orderNumber).toBe("ORD-T2-0001")
+  })
+})
