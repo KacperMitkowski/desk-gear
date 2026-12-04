@@ -9,8 +9,8 @@ Issue: #47
 - T3 - Move through the Kontakt, Adres and Podsumowanie steps: done 078cfac
 - T4 - Show the checkout step bar with return to completed steps: done 47c19d4
 - T5 - Show cart, amounts and entered data on Podsumowanie: done 3d93a8c
-- T6 - Place the order from Podsumowanie and handle its result: done
-- T7 - Add the guest checkout e2e and end the cart e2e at Kontakt: todo
+- T6 - Place the order from Podsumowanie and handle its result: done a5ff3da
+- T7 - Add the guest checkout e2e and end the cart e2e at Kontakt: done
 
 ## Phases
 

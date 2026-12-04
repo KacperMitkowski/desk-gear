@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test"
 
 // Prereq: `npm run db:seed`. Seed bez zmian (D13): produkt do testu szukamy na liście /products.
 // Gość przechodzi PDP -> „Dodaj do koszyka” -> /cart: zmiana ilości i usunięcie pozycji (R31)
-// oraz pełen flow do placeholdera checkoutu: /cart -> „Do kasy” -> /checkout -> powrót do koszyka.
+// oraz wejście do kasy: /cart -> „Do kasy” -> /checkout na kroku Kontakt.
 
 // Otwiera po kolei karty z /products, aż trafi na PDP z aktywnym „Dodaj do koszyka” i polem ilości o max >= 2.
 async function openAddableProduct(page: Page): Promise<string> {
@@ -49,7 +49,7 @@ test("gość: PDP -> dodaj do koszyka -> /cart: zmiana ilości i usunięcie pozy
   await expect(page.getByText("Twój koszyk jest pusty")).toBeVisible()
 })
 
-test("gość: PLP -> PDP -> dodaj do koszyka -> /cart -> „Do kasy” -> placeholder checkoutu", async ({
+test("gość: PLP -> PDP -> dodaj do koszyka -> /cart -> „Do kasy” -> krok Kontakt", async ({
   page,
 }) => {
   const name = await openAddableProduct(page)
@@ -62,8 +62,5 @@ test("gość: PLP -> PDP -> dodaj do koszyka -> /cart -> „Do kasy” -> placeh
 
   await page.getByRole("link", { name: "Do kasy" }).click()
   await expect(page).toHaveURL("/checkout")
-  await expect(page.getByText("Składanie zamówień będzie dostępne wkrótce.")).toBeVisible()
-
-  await page.getByRole("link", { name: "Wróć do koszyka" }).click()
-  await expect(page).toHaveURL("/cart")
+  await expect(page.getByRole("heading", { level: 2, name: "Kontakt", exact: true })).toBeVisible()
 })
