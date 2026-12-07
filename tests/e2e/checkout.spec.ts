@@ -6,12 +6,16 @@ import { expect, test, type Page } from "@playwright/test"
 // Otwiera po kolei karty z /products, aż trafi na PDP z aktywnym „Dodaj do koszyka” i polem ilości o max >= 2.
 async function openAddableProduct(page: Page): Promise<string> {
   await page.goto("/products")
-  const hrefs = await page
-    .locator('a[href^="/products/"]')
-    .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""))
+  // Lista renderuje się strumieniowo: bez czekania na kartę evaluateAll potrafi zebrać zero linków.
+  const productLinks = page.getByRole("main").locator('a[href^="/products/"]')
+  await expect(productLinks.first()).toBeVisible()
+  const hrefs = await productLinks.evaluateAll((links) =>
+    links.map((link) => link.getAttribute("href") ?? ""),
+  )
 
   for (const href of new Set(hrefs)) {
     await page.goto(href)
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
     const addButton = page.getByRole("button", { name: "Dodaj do koszyka" })
     const quantity = page.getByLabel("Ilość", { exact: true })
     if ((await addButton.count()) === 0 || (await quantity.count()) === 0) continue
