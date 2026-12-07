@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest"
 import type { Cart, CartItemView } from "@/features/cart/types"
 import { toMoney } from "@/lib/money/types"
 
-import { CheckoutSummary } from "./checkout-summary"
+import { CheckoutSummary, type CheckoutInvoice } from "./checkout-summary"
 
 function makeItem(overrides: Partial<CartItemView>): CartItemView {
   return {
@@ -51,14 +51,32 @@ const address = {
   postalCode: "00-950",
 }
 
-function renderSummary(handlers: { onEditContact?: () => void; onEditAddress?: () => void } = {}) {
+const invoice: CheckoutInvoice = {
+  companyName: "Acme Sp. z o.o.",
+  vatId: "1234563218",
+  line1: "Firmowa 5",
+  line2: "lok. 7",
+  postalCode: "30-001",
+  city: "Kraków",
+}
+
+function renderSummary(
+  handlers: {
+    onEditContact?: () => void
+    onEditAddress?: () => void
+    onEditInvoice?: () => void
+  } = {},
+  invoiceData: CheckoutInvoice | null = null,
+) {
   return render(
     <CheckoutSummary
       cart={cart}
       email="jan@example.com"
       address={address}
+      invoice={invoiceData}
       onEditContact={handlers.onEditContact ?? vi.fn()}
       onEditAddress={handlers.onEditAddress ?? vi.fn()}
+      onEditInvoice={handlers.onEditInvoice ?? vi.fn()}
     />,
   )
 }
@@ -121,12 +139,67 @@ describe("CheckoutSummary: wpisane dane", () => {
         cart={cart}
         email="jan@example.com"
         address={{ ...address, line2: undefined }}
+        invoice={null}
         onEditContact={vi.fn()}
         onEditAddress={vi.fn()}
+        onEditInvoice={vi.fn()}
       />,
     )
 
     const addressBlock = screen.getByText("Jan Kowalski").closest("address")!
     expect(within(addressBlock).getAllByText(/./)).toHaveLength(4)
+  })
+})
+
+describe("CheckoutSummary: blok „Faktura”", () => {
+  it("pokazuje pod adresem dostawy blok „Faktura” z linijkami w kolejności i krajem „Polska” na końcu", () => {
+    renderSummary({}, invoice)
+
+    const block = screen.getByRole("region", { name: "Faktura" })
+    expect(
+      screen.getByRole("region", { name: "Adres dostawy" }).compareDocumentPosition(block) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    const lines = Array.from(block.querySelectorAll("address p")).map((line) => line.textContent)
+    expect(lines).toEqual([
+      "Acme Sp. z o.o.",
+      "NIP: 1234563218",
+      "Firmowa 5",
+      "lok. 7",
+      "30-001 Kraków",
+      "Polska",
+    ])
+  })
+
+  it("pomija drugą linię adresu faktury, gdy jej nie ma", () => {
+    renderSummary({}, { ...invoice, line2: undefined })
+
+    const block = screen.getByRole("region", { name: "Faktura" })
+    expect(within(block).queryByText("lok. 7")).not.toBeInTheDocument()
+    expect(block.querySelectorAll("address p")).toHaveLength(5)
+  })
+
+  it("wywołuje obsługę „Zmień” bloku „Faktura” bez ruszania pozostałych", async () => {
+    const user = userEvent.setup()
+    const onEditContact = vi.fn()
+    const onEditAddress = vi.fn()
+    const onEditInvoice = vi.fn()
+    renderSummary({ onEditContact, onEditAddress, onEditInvoice }, invoice)
+
+    await user.click(
+      within(screen.getByRole("region", { name: "Faktura" })).getByRole("button", {
+        name: "Zmień",
+      }),
+    )
+
+    expect(onEditInvoice).toHaveBeenCalledTimes(1)
+    expect(onEditContact).not.toHaveBeenCalled()
+    expect(onEditAddress).not.toHaveBeenCalled()
+  })
+
+  it("nie pokazuje bloku „Faktura” bez danych faktury", () => {
+    renderSummary()
+
+    expect(screen.queryByRole("region", { name: "Faktura" })).not.toBeInTheDocument()
   })
 })

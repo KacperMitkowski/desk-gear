@@ -784,3 +784,108 @@ describe("CheckoutForm: błędy serwera na polach faktury", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 })
+
+describe("CheckoutForm: blok „Faktura” na Podsumowaniu", () => {
+  const SAME_LABEL = "Adres do faktury taki sam jak adres dostawy"
+  const INVOICE_CHECKBOX = "Chcę fakturę na firmę"
+
+  async function checkInvoice(user: ReturnType<typeof userEvent.setup>, vatId: string) {
+    await user.click(screen.getByRole("checkbox", { name: INVOICE_CHECKBOX }))
+    await user.type(screen.getByLabelText("Nazwa firmy"), "Acme Sp. z o.o.")
+    await user.type(screen.getByLabelText("NIP"), vatId)
+  }
+
+  async function fillInvoiceAddress(user: ReturnType<typeof userEvent.setup>, postalCode: string) {
+    const group = within(screen.getByRole("group", { name: "Adres do faktury" }))
+    await user.type(group.getByLabelText("Ulica i numer domu"), "Firmowa 5")
+    await user.type(group.getByLabelText("Numer mieszkania (opcjonalnie)"), "lok. 9")
+    await user.type(group.getByLabelText("Kod pocztowy"), postalCode)
+    await user.type(group.getByLabelText("Miasto"), "Kraków")
+  }
+
+  function invoiceBlock() {
+    return screen.getByRole("region", { name: "Faktura" })
+  }
+
+  it("pokazuje NIP bez spacji, myślników i prefiksu PL, a po „Zmień” wraca na Adres z NIP-em tak, jak wpisano", async () => {
+    const user = userEvent.setup()
+    await goToAddress(user)
+    await fillAddress(user)
+    await checkInvoice(user, "pl 123-456-32-18")
+
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+
+    expect(await screen.findByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
+    expect(within(invoiceBlock()).getByText("Acme Sp. z o.o.")).toBeInTheDocument()
+    expect(within(invoiceBlock()).getByText("NIP: 1234563218")).toBeInTheDocument()
+
+    await user.click(within(invoiceBlock()).getByRole("button", { name: "Zmień" }))
+
+    expect(screen.getByRole("heading", { name: "Adres" })).toHaveFocus()
+    expect(screen.getByLabelText("NIP")).toHaveValue("pl 123-456-32-18")
+  })
+
+  it("pokazuje kod pocztowy faktury wpisany bez myślnika jako NN-NNN, a pole zachowuje wpisaną wartość", async () => {
+    const user = userEvent.setup()
+    await goToAddress(user)
+    await fillAddress(user, "01-100")
+    await checkInvoice(user, "123-456-32-18")
+    await user.click(screen.getByRole("checkbox", { name: SAME_LABEL }))
+    await fillInvoiceAddress(user, "00950")
+
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+
+    expect(await screen.findByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
+    expect(within(invoiceBlock()).getByText("Firmowa 5")).toBeInTheDocument()
+    expect(within(invoiceBlock()).getByText("lok. 9")).toBeInTheDocument()
+    expect(within(invoiceBlock()).getByText("00-950 Kraków")).toBeInTheDocument()
+    expect(within(invoiceBlock()).getByText("Polska")).toBeInTheDocument()
+
+    await user.click(within(invoiceBlock()).getByRole("button", { name: "Zmień" }))
+
+    expect(
+      within(screen.getByRole("group", { name: "Adres do faktury" })).getByLabelText(
+        "Kod pocztowy",
+      ),
+    ).toHaveValue("00950")
+  })
+
+  it("z zaznaczonym „taki sam” bierze adres faktury z adresu dostawy, mimo innych wartości w ukrytych polach", async () => {
+    const user = userEvent.setup()
+    await goToAddress(user)
+    await fillAddress(user, "01-100")
+    await checkInvoice(user, "123-456-32-18")
+    const same = screen.getByRole("checkbox", { name: SAME_LABEL })
+    await user.click(same)
+    await fillInvoiceAddress(user, "30001")
+    await user.click(same)
+
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+
+    expect(await screen.findByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
+    expect(within(invoiceBlock()).getByText("Prosta 1")).toBeInTheDocument()
+    expect(within(invoiceBlock()).getByText("01-100 Warszawa")).toBeInTheDocument()
+    expect(within(invoiceBlock()).queryByText("Firmowa 5")).not.toBeInTheDocument()
+    expect(within(invoiceBlock()).queryByText("lok. 9")).not.toBeInTheDocument()
+    expect(within(invoiceBlock()).queryByText(/Kraków/)).not.toBeInTheDocument()
+  })
+
+  it("bez opcji faktury nie pokazuje bloku ani wartości z ukrytych pól faktury", async () => {
+    const user = userEvent.setup()
+    await goToAddress(user)
+    await fillAddress(user)
+    await checkInvoice(user, "123-456-32-18")
+    await user.click(screen.getByRole("checkbox", { name: SAME_LABEL }))
+    await fillInvoiceAddress(user, "30001")
+    await user.click(screen.getByRole("checkbox", { name: INVOICE_CHECKBOX }))
+
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+
+    expect(await screen.findByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
+    expect(screen.queryByRole("region", { name: "Faktura" })).not.toBeInTheDocument()
+    const pageText = document.body.textContent
+    for (const hidden of ["Acme", "1234563218", "123-456-32-18", "Firmowa 5", "lok. 9", "Kraków"]) {
+      expect(pageText).not.toContain(hidden)
+    }
+  })
+})

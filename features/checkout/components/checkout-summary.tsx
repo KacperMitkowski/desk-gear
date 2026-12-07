@@ -37,19 +37,34 @@ function SummaryBlock({
   )
 }
 
+// Dane faktury do pokazania na Podsumowaniu: NIP i kod pocztowy już w postaci wyświetlanej (R3-R5).
+export type CheckoutInvoice = {
+  companyName: string
+  vatId: string
+  line1: string
+  line2?: string | undefined
+  postalCode: string
+  city: string
+}
+
 // Krok Podsumowanie (R13, D5, D8, D13): pozycje koszyka, kwoty oraz wpisane dane z „Zmień” do ich kroków.
+// `invoice`: dane faktury albo null, gdy zamówienie jest bez faktury (R1, R7).
 export function CheckoutSummary({
   cart,
   email,
   address,
+  invoice,
   onEditContact,
   onEditAddress,
+  onEditInvoice,
 }: {
   cart: Cart
   email: string
   address: PlaceOrderInput["shippingAddress"]
+  invoice: CheckoutInvoice | null
   onEditContact: () => void
   onEditAddress: () => void
+  onEditInvoice: () => void
 }) {
   return (
     <div className="flex flex-col gap-8">
@@ -108,6 +123,19 @@ export function CheckoutSummary({
           <p>{t("checkout.summary.country")}</p>
         </address>
       </SummaryBlock>
+
+      {invoice && (
+        <SummaryBlock title={t("checkout.summary.invoice")} onEdit={onEditInvoice}>
+          <address className="flex flex-col text-base leading-6 not-italic">
+            <p>{invoice.companyName}</p>
+            <p>{t("checkout.summary.vatId", { vatId: invoice.vatId })}</p>
+            <p>{invoice.line1}</p>
+            {invoice.line2 && <p>{invoice.line2}</p>}
+            <p>{`${invoice.postalCode} ${invoice.city}`}</p>
+            <p>{t("checkout.summary.country")}</p>
+          </address>
+        </SummaryBlock>
+      )}
     </div>
   )
 }

@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button"
 import type { Cart } from "@/features/cart/types"
 import { placeOrderAction } from "@/features/orders/actions/place-order.action"
 import {
+  normalizeNip,
   normalizePostalCode,
   placeOrderSchema,
   type PlaceOrderInput,
@@ -24,7 +25,7 @@ import type { ActionResult } from "@/lib/actions/action-result"
 import { ROUTES } from "@/lib/routes"
 
 import { CheckoutStepBar, type CheckoutStep } from "./checkout-step-bar"
-import { CheckoutSummary } from "./checkout-summary"
+import { CheckoutSummary, type CheckoutInvoice } from "./checkout-summary"
 
 type Step = CheckoutStep
 
@@ -75,6 +76,22 @@ function toOrderInput(values: PlaceOrderInput): PlaceOrderInput {
   if (invoiceRequired !== true) return order
   const invoice = { ...order, invoiceRequired, companyName, vatId, billingSameAsShipping }
   return billingSameAsShipping === false ? { ...invoice, billingAddress } : invoice
+}
+
+// Dane bloku „Faktura” z wartości formularza (R3-R7): bez zaznaczonej opcji null, ukryte pola faktury nie wchodzą.
+// Wartości w formularzu zostają takie, jak wpisano; NIP i kod pocztowy normalizujemy tylko do pokazania.
+function toInvoiceSummary(values: PlaceOrderInput): CheckoutInvoice | null {
+  if (values.invoiceRequired !== true) return null
+  const { shippingAddress, billingAddress } = values
+  const address = values.billingSameAsShipping === false ? billingAddress : shippingAddress
+  return {
+    companyName: (values.companyName ?? "").trim(),
+    vatId: normalizeNip(values.vatId ?? "").trim(),
+    line1: (address?.line1 ?? "").trim(),
+    line2: address?.line2?.trim() || undefined,
+    postalCode: normalizePostalCode((address?.postalCode ?? "").trim()),
+    city: (address?.city ?? "").trim(),
+  }
 }
 
 // Jeden formularz kasy (D1) ze wspólnym schematem zamówienia; kroki to warunkowo renderowane sekcje.
@@ -307,8 +324,10 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
             cart={cart}
             email={form.getValues("email")}
             address={form.getValues("shippingAddress")}
+            invoice={toInvoiceSummary(form.getValues())}
             onEditContact={() => setStep(1)}
             onEditAddress={() => setStep(2)}
+            onEditInvoice={() => setStep(2)}
           />
         )}
         {step === 3 && businessError && (

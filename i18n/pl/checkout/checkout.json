@@ -44,6 +44,8 @@
     "total": "Razem",
     "email": "E-mail",
     "address": "Adres dostawy",
+    "invoice": "Faktura",
+    "vatId": "NIP: {vatId}",
     "country": "Polska",
     "edit": "Zmień"
   },
