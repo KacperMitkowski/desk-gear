@@ -1,0 +1,80 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stderr | features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > blokuje przycisk na czas wysyłania
+An update to CheckoutForm inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > blokuje przycisk na czas wysyłania
+An update to FormSubmitButton inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |unit| features/checkout/components/checkout-form.test.tsx (36 tests) 27944ms
+   ✓ CheckoutForm: krok Kontakt (3)
+     ✓ pokazuje krok „Kontakt” z polem „E-mail” z podpowiedzią autouzupełniania email 144ms
+     ✓ zaczyna od pustego e-maila dla gościa 9ms
+     ✓ zaczyna od e-maila konta dla zalogowanego i pozwala go zmienić  327ms
+   ✓ CheckoutForm: przejście z Kontaktu do Adresu (3)
+     ✓ zostaje na Kontakcie z komunikatem pola, gdy e-mail jest pusty 72ms
+     ✓ zostaje na Kontakcie z komunikatem pola, gdy e-mail jest niepoprawny 236ms
+     ✓ pokazuje krok „Adres” z polami, podpowiedziami i krajem po poprawnym e-mailu 198ms
+   ✓ CheckoutForm: przejście z Adresu do Podsumowania (5)
+     ✓ zostaje na Adresie z komunikatami pól, gdy pola adresu są puste 93ms
+     ✓ pokazuje komunikat INVALID_POSTAL_CODE dla błędnego kodu pocztowego  787ms
+     ✓ przyjmuje kod pocztowy bez myślnika i pokazuje go na Podsumowaniu jako 00-000  868ms
+     ✓ pokazuje krok „Podsumowanie” po poprawnym adresie, z samym przyciskiem „Wstecz”  878ms
+     ✓ daje na kroku Adres przyciski „Wstecz” i „Dalej”, a na Kontakcie tylko „Dalej” 40ms
+   ✓ CheckoutForm: „Wstecz” i fokus (3)
+     ✓ wraca bez walidacji i zachowuje wpisane dane  527ms
+     ✓ wraca z Podsumowania do Adresu z zachowanymi danymi  876ms
+     ✓ przenosi fokus na nagłówek nowego kroku po każdej zmianie kroku  969ms
+   ✓ CheckoutForm: pasek kroków (2)
+     ✓ stoi nad bieżącym krokiem i oznacza go aria-current 33ms
+     ✓ po kliknięciu ukończonego kroku pokazuje go z zachowanymi danymi i fokusem na nagłówku  950ms
+   ✓ CheckoutForm: pozycje i kwoty tylko na Podsumowaniu (2)
+     ✓ pokazuje koszyk i kwoty z wpisanymi danymi na Podsumowaniu, a nie na Kontakcie i Adresie  846ms
+     ✓ „Zmień” przy e-mailu pokazuje Kontakt, a przy adresie Adres, z zachowanymi danymi  983ms
+   ✓ CheckoutForm: złożenie zamówienia (8)
+     ✓ wysyła cały formularz do akcji i podmienia wpis historii na URL podziękowania bez toastu  869ms
+     ✓ blokuje przycisk na czas wysyłania  914ms
+     ✓ przy błędzie biznesowym CART_EMPTY pokazuje komunikat i link do koszyka z zachowanymi danymi  993ms
+     ✓ przy błędzie biznesowym ORDER_ITEM_UNAVAILABLE pokazuje komunikat i link do koszyka z zachowanymi danymi  997ms
+     ✓ ustawia komunikat serwera na polu o pełnej ścieżce i wraca na jego krok  908ms
+     ✓ przy błędach w e-mailu i adresie wraca do najwcześniejszego kroku, Kontaktu  876ms
+     ✓ przy błędzie technicznym pokazuje toast z ID błędu i zachowuje dane  913ms
+     ✓ gdy akcja odrzuca obietnicę (np. zerwane połączenie), pokazuje toast błędu i odblokowuje przycisk  891ms
+   ✓ CheckoutForm: faktura na firmę na kroku Adres (6)
+     ✓ pokazuje odznaczone pole „Chcę fakturę na firmę” pod krajem, a jego zaznaczenie pokazuje i ukrywa pola firmy 170ms
+     ✓ z zaznaczoną fakturą zostaje na Adresie z komunikatami pól dla pustej nazwy firmy i NIP „123”  1056ms
+     ✓ z zaznaczoną fakturą i poprawnymi wartościami przechodzi do Podsumowania  1499ms
+     ✓ po odznaczeniu i ponownym zaznaczeniu pokazuje te same wartości  807ms
+     ✓ po odznaczeniu pomija niepoprawne wartości faktury i wysyła zamówienie bez danych faktury  1074ms
+     ✓ z zaznaczoną fakturą wysyła do akcji opcję faktury, nazwę firmy i NIP  1487ms
+   ✓ CheckoutForm: adres do faktury na kroku Adres (4)
+     ✓ pokazuje zaznaczone „taki sam” pod nazwą firmy i NIP, a po odznaczeniu pola adresu z krajem 154ms
+     ✓ zostaje na Adresie z komunikatami pól, gdy pola adresu faktury są puste lub błędne  1612ms
+     ✓ z poprawnym adresem faktury przechodzi do Podsumowania i wysyła go z kodem pięciocyfrowym jako NN-NNN  2045ms
+     ✓ z zaznaczonym „taki sam” pomija niepoprawne ukryte pola faktury i zachowuje je po ponownym odznaczeniu  1839ms
+
+ Test Files  1 passed (1)
+      Tests  36 passed (36)
+   Start at  15:08:46
+   Duration  32.04s (transform 410ms, setup 685ms, import 1.19s, tests 27.94s, environment 1.97s)
+
+exit=0

@@ -598,3 +598,110 @@ describe("CheckoutForm: faktura na firmę na kroku Adres", () => {
     )
   })
 })
+
+describe("CheckoutForm: adres do faktury na kroku Adres", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  const SAME_LABEL = "Adres do faktury taki sam jak adres dostawy"
+
+  async function openInvoice(user: ReturnType<typeof userEvent.setup>) {
+    await goToAddress(user)
+    await fillAddress(user)
+    await user.click(screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" }))
+    await user.type(screen.getByLabelText("Nazwa firmy"), "Acme Sp. z o.o.")
+    await user.type(screen.getByLabelText("NIP"), "123-456-32-18")
+  }
+
+  function invoiceGroup() {
+    return within(screen.getByRole("group", { name: "Adres do faktury" }))
+  }
+
+  it("pokazuje zaznaczone „taki sam” pod nazwą firmy i NIP, a po odznaczeniu pola adresu z krajem", async () => {
+    const user = userEvent.setup()
+    await goToAddress(user)
+    expect(screen.queryByRole("checkbox", { name: SAME_LABEL })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" }))
+
+    const same = screen.getByRole("checkbox", { name: SAME_LABEL })
+    expect(same).toBeChecked()
+    expect(
+      screen.getByLabelText("NIP").compareDocumentPosition(same) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(screen.queryByRole("group", { name: "Adres do faktury" })).not.toBeInTheDocument()
+
+    await user.click(same)
+
+    const group = invoiceGroup()
+    expect(group.getByLabelText("Ulica i numer domu")).toBeInTheDocument()
+    expect(group.getByLabelText("Numer mieszkania (opcjonalnie)")).toBeInTheDocument()
+    expect(group.getByLabelText("Kod pocztowy")).toBeInTheDocument()
+    expect(group.getByText("Format: 00-000")).toBeInTheDocument()
+    expect(group.getByLabelText("Miasto")).toBeInTheDocument()
+    expect(group.getByText("Kraj: Polska")).toBeInTheDocument()
+    expect(group.queryByRole("textbox", { name: "Kraj: Polska" })).not.toBeInTheDocument()
+  })
+
+  it("zostaje na Adresie z komunikatami pól, gdy pola adresu faktury są puste lub błędne", async () => {
+    const user = userEvent.setup()
+    await openInvoice(user)
+    await user.click(screen.getByRole("checkbox", { name: SAME_LABEL }))
+    await user.type(invoiceGroup().getByLabelText("Kod pocztowy"), "0095")
+
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+
+    expect(screen.getByRole("heading", { name: "Adres" })).toBeInTheDocument()
+    expect(invoiceGroup().getByText("Podaj kod pocztowy w formacie 00-000")).toBeInTheDocument()
+    expect(invoiceGroup().getAllByText("Wymagane co najmniej 2 znaków").length).toBeGreaterThan(0)
+    expect(screen.queryByRole("heading", { name: "Podsumowanie" })).not.toBeInTheDocument()
+  })
+
+  it("z poprawnym adresem faktury przechodzi do Podsumowania i wysyła go z kodem pięciocyfrowym jako NN-NNN", async () => {
+    mocks.placeOrderAction.mockResolvedValue({
+      status: "success",
+      data: "/checkout/ORD-2026-000001/thank-you",
+    })
+    const user = userEvent.setup()
+    await openInvoice(user)
+    await user.click(screen.getByRole("checkbox", { name: SAME_LABEL }))
+    const group = invoiceGroup()
+    await user.type(group.getByLabelText("Ulica i numer domu"), "Firmowa 5")
+    await user.type(group.getByLabelText("Kod pocztowy"), "30001")
+    await user.type(group.getByLabelText("Miasto"), "Kraków")
+
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+    await user.click(await screen.findByRole("button", { name: "Zamawiam i płacę" }))
+
+    expect(mocks.placeOrderAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        invoiceRequired: true,
+        billingAddress: expect.objectContaining({
+          fullName: "Acme Sp. z o.o.",
+          line1: "Firmowa 5",
+          city: "Kraków",
+          postalCode: "30-001",
+        }),
+      }),
+    )
+  })
+
+  it("z zaznaczonym „taki sam” pomija niepoprawne ukryte pola faktury i zachowuje je po ponownym odznaczeniu", async () => {
+    const user = userEvent.setup()
+    await openInvoice(user)
+    const same = screen.getByRole("checkbox", { name: SAME_LABEL })
+    await user.click(same)
+    await user.type(invoiceGroup().getByLabelText("Kod pocztowy"), "0095")
+    await user.click(same)
+
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+
+    expect(await screen.findByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Wstecz" }))
+    await user.click(screen.getByRole("checkbox", { name: SAME_LABEL }))
+
+    expect(invoiceGroup().getByLabelText("Kod pocztowy")).toHaveValue("0095")
+  })
+})

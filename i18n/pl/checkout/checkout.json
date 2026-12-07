@@ -22,7 +22,9 @@
     "invoiceRequired": "Chcę fakturę na firmę",
     "companyName": "Nazwa firmy",
     "vatId": "NIP",
-    "vatIdHint": "10 cyfr, np. 123-456-32-18"
+    "vatIdHint": "10 cyfr, np. 123-456-32-18",
+    "billingSameAsShipping": "Adres do faktury taki sam jak adres dostawy",
+    "invoiceAddress": "Adres do faktury"
   },
   "actions": {
     "next": "Dalej",

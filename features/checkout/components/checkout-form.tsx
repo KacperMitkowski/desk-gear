@@ -49,6 +49,14 @@ const STEP_FIELDS = {
 // Pola faktury walidowane razem z adresem tylko przy zaznaczonym „Chcę fakturę na firmę” (R10, R11).
 const INVOICE_FIELDS = ["companyName", "vatId"] as const
 
+// Pola adresu faktury walidowane dodatkowo, gdy „taki sam jak adres dostawy” jest odznaczone (R10, R11).
+const INVOICE_ADDRESS_FIELDS = [
+  "billingAddress.line1",
+  "billingAddress.line2",
+  "billingAddress.city",
+  "billingAddress.postalCode",
+] as const
+
 type OrderError = Extract<ActionResult<string>, { status: "error" }>["error"]
 
 // Krok, na którym leży pole o danej pełnej ścieżce błędu (R17); nieznana ścieżka nie ma kroku.
@@ -80,9 +88,13 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
       invoiceRequired: false,
       companyName: "",
       vatId: "",
+      billingSameAsShipping: true,
+      billingAddress: { line1: "", line2: "", city: "", postalCode: "" },
     },
   })
   const invoiceRequired = useWatch({ control: form.control, name: "invoiceRequired" }) === true
+  const billingSameAsShipping =
+    useWatch({ control: form.control, name: "billingSameAsShipping" }) !== false
 
   // Po każdej zmianie kroku fokus trafia na nagłówek nowego kroku (R8, D4); przy pierwszym renderze nie.
   useEffect(() => {
@@ -96,11 +108,12 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
   }
 
   async function goNext() {
-    // Pola faktury ukryte przy odznaczonej opcji nie są walidowane, ale zachowują wartości (R11, D8).
-    const fields: Path<PlaceOrderInput>[] =
-      step === 2 && invoiceRequired
-        ? [...STEP_FIELDS[2], ...INVOICE_FIELDS]
-        : [...STEP_FIELDS[step as 1 | 2]]
+    // Pola faktury ukryte przy odznaczonej opcji lub zaznaczonym „taki sam” nie są walidowane, ale zachowują wartości (R11, D8).
+    const fields: Path<PlaceOrderInput>[] = [...STEP_FIELDS[step as 1 | 2]]
+    if (step === 2 && invoiceRequired) {
+      fields.push(...INVOICE_FIELDS)
+      if (!billingSameAsShipping) fields.push(...INVOICE_ADDRESS_FIELDS)
+    }
     const valid = await form.trigger(fields, { shouldFocus: true })
     if (!valid) return
     // Podsumowanie pokazuje wartości formularza: kod wpisany bez myślnika pokazujemy tak, jak zapisze go serwer.
@@ -237,6 +250,42 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
                   inputMode="numeric"
                   type="text"
                 />
+                <FormCheckbox<PlaceOrderInput>
+                  name="billingSameAsShipping"
+                  label={t("checkout.fields.billingSameAsShipping")}
+                />
+                {!billingSameAsShipping && (
+                  <div
+                    role="group"
+                    aria-label={t("checkout.fields.invoiceAddress")}
+                    className="flex flex-col gap-6"
+                  >
+                    <FormTextInput<PlaceOrderInput>
+                      name="billingAddress.line1"
+                      label={t("checkout.fields.line1")}
+                      autoComplete="billing address-line1"
+                    />
+                    <FormTextInput<PlaceOrderInput>
+                      name="billingAddress.line2"
+                      label={t("checkout.fields.line2")}
+                      autoComplete="billing address-line2"
+                    />
+                    <FormTextInput<PlaceOrderInput>
+                      name="billingAddress.postalCode"
+                      label={t("checkout.fields.postalCode")}
+                      description={t("checkout.fields.postalCodeHint")}
+                      autoComplete="billing postal-code"
+                      inputMode="numeric"
+                      type="text"
+                    />
+                    <FormTextInput<PlaceOrderInput>
+                      name="billingAddress.city"
+                      label={t("checkout.fields.city")}
+                      autoComplete="billing address-level2"
+                    />
+                    <p className="text-sm text-muted-foreground">{t("checkout.fields.country")}</p>
+                  </div>
+                )}
               </>
             )}
           </>
