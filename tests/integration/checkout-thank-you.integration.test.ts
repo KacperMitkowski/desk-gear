@@ -270,9 +270,9 @@ describe("strona podziękowania /checkout/[orderNumber]/thank-you", () => {
 describe("wpis „Faktura” na stronie podziękowania", () => {
   // Terminy (dt) i opisy (dd) pierwszej listy szczegółów zamówienia, tekst bez znaczników.
   function detailsOf(markup: string) {
-    const list = markup.match(/<dl[^>]*>([\s\S]*?)<\/dl>/)![1]
+    const list = markup.match(/<dl[^>]*>([\s\S]*?)<\/dl>/)?.[1] ?? ""
     return [...list.matchAll(/<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/g)].map(
-      ([, term, description]) => ({
+      ([, term = "", description = ""]) => ({
         term: textOf(term).trim(),
         description: textOf(description).trim(),
       }),
