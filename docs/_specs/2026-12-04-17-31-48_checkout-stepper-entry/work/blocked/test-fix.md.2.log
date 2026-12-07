@@ -1,0 +1,17 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/checkout/page.test.tsx (5 tests) 1071ms
+   ✓ CheckoutPage (5)
+     ✓ przekierowuje na /cart przy pustym koszyku 3ms
+     ✓ przekierowuje na /cart, gdy którakolwiek pozycja jest niedostępna 1ms
+     ✓ przy dostępnych pozycjach pokazuje nagłówek „Zamówienie” nad formularzem z krokiem Kontakt 126ms
+     ✓ wypełnia „E-mail” e-mailem konta zalogowanego, a dla gościa zostawia puste 16ms
+     ✓ przekazuje odczytany koszyk do formularza: pozycje i kwoty widać dopiero na Podsumowaniu  923ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  12:49:08
+   Duration  5.12s (transform 343ms, setup 508ms, import 1.18s, tests 1.07s, environment 2.08s)
+
+exit=0

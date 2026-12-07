@@ -6,11 +6,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 vi.mock("@/features/cart/context", () => ({ getCartContext: vi.fn() }))
 vi.mock("@/features/cart/services/cart.service", () => ({ getCart: vi.fn() }))
 vi.mock("@/lib/auth/auth", () => ({ auth: vi.fn() }))
+// Akcja serwera ciągnie serwis zamówień i Prismę (zmienne serwerowe), których test strony nie dotyka.
+vi.mock("@/features/orders/actions/place-order.action", () => ({ placeOrderAction: vi.fn() }))
 // Prawdziwy redirect przerywa renderowanie wyjątkiem; mock robi to samo i zapamiętuje cel.
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`)
   }),
+  // Formularz kasy jest komponentem klienckim z routerem; test strony nie nawiguje.
+  useRouter: () => ({ replace: vi.fn() }),
 }))
 
 import * as cartService from "@/features/cart/services/cart.service"
