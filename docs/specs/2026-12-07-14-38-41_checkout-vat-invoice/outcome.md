@@ -2,6 +2,13 @@
 
 Issue: #48
 
+## Summary
+
+Delivered: R1-R14. A shopper can tick "Chcę fakturę na firmę" on step "Adres", enter company name and NIP (normalized, checksum checked, three messages), keep the invoice address the same as shipping or type a separate one, and the order is saved with `invoiceRequired`, `vatId` and `billingAddress`. Server errors on invoice fields return to step "Adres". The checkout without an invoice is unchanged. Architecture document and orders notes are updated. All 5 tasks are done and the tests pass.
+Not delivered: none
+Spec drift: none
+Next: the final-review fix in `features/checkout/components/checkout-form.tsx` (the form now sends raw values to the action, `toOrderInput`) was not reviewed again, so have a person check it. The T3 review returned FAIL with no finding a coder could act on. The Critical T3 finding (the action's second parse rejected invoice orders) was fixed only in the final review. The log `work/blocked/final-fix.md.1.log` is left untracked.
+
 ## Tasks
 
 - T1 - Save invoice data with the placed order: done 65937df
@@ -32,7 +39,7 @@ Shared facts:
 - Company name: trimmed, 2-200 characters, stored as `billingAddress.fullName`.
 - `billingAddress` shape: `fullName` = company name, `line1`, optional `line2`, `postalCode` (NN-NNN), `city`, `country` "Polska"; no migration.
 
-### P1 - Faktura w formularzu i zapis
+### P1 - Faktura w formularzu i zapis (built)
 
 - Checkbox "Chcę fakturę na firmę" on step Adres reveals the invoice fields; the checkout keeps 3 steps.
 - Company name field with its rules and "organization" autocomplete.
