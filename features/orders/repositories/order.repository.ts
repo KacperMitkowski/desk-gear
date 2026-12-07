@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db/prisma"
 import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
 import { toMoney } from "@/lib/money/types"
 
+import { toOrderInvoice } from "../order-invoice"
 import type { OrderAddress, OrderView } from "../types"
 
 export type OrderTx = Prisma.TransactionClient
@@ -198,6 +199,9 @@ export async function findOrderByNumber(orderNumber: string): Promise<OrderView 
       status: true,
       shippingMethod: true,
       shippingAddress: true,
+      billingAddress: true,
+      invoiceRequired: true,
+      vatId: true,
       subtotal: true,
       shipping: true,
       total: true,
@@ -222,6 +226,11 @@ export async function findOrderByNumber(orderNumber: string): Promise<OrderView 
     status: order.status,
     shippingMethod: order.shippingMethod,
     shippingAddress: order.shippingAddress as OrderAddress,
+    invoice: toOrderInvoice({
+      invoiceRequired: order.invoiceRequired,
+      vatId: order.vatId,
+      billingAddress: order.billingAddress as OrderAddress | null,
+    }),
     subtotal: toMoney(order.subtotal),
     shipping: toMoney(order.shipping),
     total: toMoney(order.total),

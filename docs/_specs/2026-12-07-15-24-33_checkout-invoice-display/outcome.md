@@ -4,8 +4,8 @@ Issue: #48
 
 ## Tasks
 
-- T1 - Show the Faktura block on the Podsumowanie step: todo
-- T2 - Return invoice data in the order view: todo
+- T1 - Show the Faktura block on the Podsumowanie step: coder
+- T2 - Return invoice data in the order view: done
 - T3 - Show the Faktura entry on the thank-you page: todo
 - T4 - Add the guest checkout with invoice e2e scenario: todo
 

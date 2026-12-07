@@ -1,0 +1,30 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/order-invoice.test.ts (4 tests) 6ms
+   ✓ toOrderInvoice (4)
+     ✓ zwraca NIP i adres do faktury z nazwą firmy jako fullName, gdy faktura jest wymagana i oba dane są zapisane 2ms
+     ✓ zwraca null, gdy faktura nie jest wymagana, także przy zapisanych NIP i adresie 0ms
+     ✓ zwraca null, gdy faktura jest wymagana, ale brakuje NIP-u 0ms
+     ✓ zwraca null, gdy faktura jest wymagana, ale brakuje adresu do faktury 0ms
+stdout | tests/integration/order-view-invoice.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ✓ |integration| tests/integration/order-view-invoice.integration.test.ts (1 test) 807ms
+   ✓ getOrderForViewer: faktura w widoku zamówienia (1)
+     ✓ zwraca w polu invoice zapisany NIP i adres do faktury z nazwą firmy jako fullName 58ms
+stdout | tests/integration/checkout-thank-you.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ✓ |integration| tests/integration/checkout-thank-you.integration.test.ts (3 tests) 1550ms
+   ✓ strona podziękowania /checkout/[orderNumber]/thank-you (3)
+     ✓ właściciel (zalogowany po userId albo gość z cookie z tym numerem) widzi pełną stronę z pozycjami ze snapshotów 130ms
+     ✓ odpowiada 404 dla nieznanego numeru, cudzego zamówienia, zamówienia gościa otwartego przez zalogowanego, gościa bez cookie, z cookie z innym numerem i z nadpisanym cookie wcześniejszego zamówienia 174ms
+     ✓ odpowiada 404 gościowi z cookie bez ważnego podpisu: sam numer zamówienia (także cudzego), wygasły termin 1ms
+
+ Test Files  3 passed (3)
+      Tests  8 passed (8)
+   Start at  15:34:35
+   Duration  8.60s (transform 437ms, setup 1.69s, import 1.70s, tests 2.36s, environment 2.09s)
+
+exit=0
