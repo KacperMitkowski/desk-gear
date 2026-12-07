@@ -1,0 +1,74 @@
+diff --git a/features/checkout/components/checkout-form.test.tsx b/features/checkout/components/checkout-form.test.tsx
+index 87e24a4..e35e2f8 100644
+--- a/features/checkout/components/checkout-form.test.tsx
++++ b/features/checkout/components/checkout-form.test.tsx
+@@ -705,3 +705,69 @@ describe("CheckoutForm: adres do faktury na kroku Adres", () => {
+     expect(invoiceGroup().getByLabelText("Kod pocztowy")).toHaveValue("0095")
+   })
+ })
++
++describe("CheckoutForm: błędy serwera na polach faktury", () => {
++  beforeEach(() => {
++    vi.clearAllMocks()
++  })
++
++  const SAME_LABEL = "Adres do faktury taki sam jak adres dostawy"
++
++  async function fillInvoice(user: ReturnType<typeof userEvent.setup>) {
++    await goToAddress(user)
++    await fillAddress(user)
++    await user.click(screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" }))
++    await user.type(screen.getByLabelText("Nazwa firmy"), "Acme Sp. z o.o.")
++    await user.type(screen.getByLabelText("NIP"), "123-456-32-18")
++  }
++
++  function validationError(path: string[], code: string) {
++    return {
++      status: "error",
++      error: {
++        type: "validation",
++        message: "errors.validation.failed",
++        fieldErrors: [{ code: "custom", message: JSON.stringify({ code }), path }],
++      },
++    }
++  }
++
++  it("wraca z Podsumowania na Adres z komunikatem przy NIP i bez błędu biznesowego", async () => {
++    mocks.placeOrderAction.mockResolvedValue(validationError(["vatId"], "INVALID_NIP"))
++    const user = userEvent.setup()
++    await fillInvoice(user)
++    await user.click(screen.getByRole("button", { name: "Dalej" }))
++
++    await user.click(await screen.findByRole("button", { name: "Zamawiam i płacę" }))
++
++    expect(await screen.findByRole("heading", { name: "Adres" })).toHaveFocus()
++    expect(screen.getByLabelText("NIP")).toHaveAttribute("aria-invalid", "true")
++    expect(screen.getByText("Nieprawidłowy NIP")).toBeInTheDocument()
++    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
++    expect(screen.queryByRole("link", { name: "Wróć do koszyka" })).not.toBeInTheDocument()
++    expect(mocks.toastError).not.toHaveBeenCalled()
++  })
++
++  it("pokazuje błąd pola adresu faktury na Adresie przy odznaczonym „taki sam”", async () => {
++    mocks.placeOrderAction.mockResolvedValue(
++      validationError(["billingAddress", "postalCode"], "INVALID_POSTAL_CODE"),
++    )
++    const user = userEvent.setup()
++    await fillInvoice(user)
++    await user.click(screen.getByRole("checkbox", { name: SAME_LABEL }))
++    const group = within(screen.getByRole("group", { name: "Adres do faktury" }))
++    await user.type(group.getByLabelText("Ulica i numer domu"), "Firmowa 5")
++    await user.type(group.getByLabelText("Kod pocztowy"), "30-001")
++    await user.type(group.getByLabelText("Miasto"), "Kraków")
++    await user.click(screen.getByRole("button", { name: "Dalej" }))
++
++    await user.click(await screen.findByRole("button", { name: "Zamawiam i płacę" }))
++
++    expect(await screen.findByRole("heading", { name: "Adres" })).toBeInTheDocument()
++    expect(screen.getByRole("checkbox", { name: SAME_LABEL })).not.toBeChecked()
++    const invoiceGroup = within(screen.getByRole("group", { name: "Adres do faktury" }))
++    expect(invoiceGroup.getByLabelText("Kod pocztowy")).toHaveAttribute("aria-invalid", "true")
++    expect(invoiceGroup.getByText("Podaj kod pocztowy w formacie 00-000")).toBeInTheDocument()
++    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
++  })
++})

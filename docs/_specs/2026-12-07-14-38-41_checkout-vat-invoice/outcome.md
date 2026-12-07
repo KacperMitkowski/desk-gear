@@ -7,8 +7,8 @@ Issue: #48
 - T1 - Save invoice data with the placed order: done 65937df
 - T2 - Validate the NIP checksum with three messages: done 1f5e56e
 - T3 - Add invoice checkbox with company name and NIP to step Adres: done ed4c1e3
-- T4 - Add same-address checkbox and invoice address fields: done
-- T5 - Show server errors on invoice fields at step Adres: todo
+- T4 - Add same-address checkbox and invoice address fields: done 98f2e58
+- T5 - Show server errors on invoice fields at step Adres: done
 
 ## Notes
 
