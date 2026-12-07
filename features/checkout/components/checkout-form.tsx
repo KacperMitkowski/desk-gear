@@ -67,6 +67,16 @@ function stepOfPath(path: (string | number)[]): Step | null {
   return null
 }
 
+// Wartości formularza dla akcji bez pól ukrytych: przy odznaczonej fakturze bez danych faktury,
+// przy zaznaczonym „taki sam” bez adresu faktury (R11, D8).
+function toOrderInput(values: PlaceOrderInput): PlaceOrderInput {
+  const { invoiceRequired, companyName, vatId, billingSameAsShipping, billingAddress, ...order } =
+    values
+  if (invoiceRequired !== true) return order
+  const invoice = { ...order, invoiceRequired, companyName, vatId, billingSameAsShipping }
+  return billingSameAsShipping === false ? { ...invoice, billingAddress } : invoice
+}
+
 // Jeden formularz kasy (D1) ze wspólnym schematem zamówienia; kroki to warunkowo renderowane sekcje.
 // `defaultEmail`: e-mail konta zalogowanego (R10) albo pusty ciąg dla gościa.
 // `cart`: koszyk odczytany przez stronę; pozycje i kwoty widać tylko na Podsumowaniu (R9, D5).
@@ -80,7 +90,9 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
   const headingRef = useRef<HTMLHeadingElement>(null)
   const previousStep = useRef<Step>(step)
   const form = useForm<PlaceOrderInput>({
-    resolver: zodResolver(placeOrderSchema),
+    // `raw`: do akcji idą wartości formularza, nie wynik parsowania; akcja parsuje je tym samym
+    // schematem (R12), a jego wynik (bez `companyName`, `billingSameAsShipping`) nie przeszedłby ponownie.
+    resolver: zodResolver(placeOrderSchema, undefined, { raw: true }),
     mode: "onSubmit",
     defaultValues: {
       email: defaultEmail,
@@ -147,7 +159,7 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
     setBusinessError(null)
     // Nieudane żądanie (zerwane połączenie, akcja nieznana po wdrożeniu) odrzuca obietnicę zamiast zwrócić
     // ActionResult: bez tego klient nie dostałby żadnej informacji. Bez ponawiania, serwer mógł już przyjąć zamówienie.
-    const result = await placeOrderAction(values).catch(() => null)
+    const result = await placeOrderAction(toOrderInput(values)).catch(() => null)
     if (!result) {
       toast.error(t("errors.unexpected"))
       return

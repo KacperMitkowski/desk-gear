@@ -1,0 +1,3 @@
+- DECISION | raw form values would send hidden invoice fields to the action, against R11 "neither validated nor sent" | `toOrderInput` in checkout-form.tsx drops the invoice fields when the option is off and `billingAddress` when "taki sam" is on, before calling `placeOrderAction`.
+- Trap: `zodResolver` from @hookform/resolvers 5 hands `handleSubmit` the schema's parsed output unless `{ raw: true }`; `placeOrderSchema` does not accept its own output (no `companyName`, no `billingSameAsShipping`), so the form must send raw values.
+- The no-invoice payload now carries the raw `shippingAddress.line2: ""` (and untrimmed values); the action's parse turns it into the same saved order as before.

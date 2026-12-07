@@ -17,6 +17,7 @@ vi.mock("@/features/orders/actions/place-order.action", () => ({
 vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }))
 
 import type { Cart } from "@/features/cart/types"
+import { placeOrderSchema } from "@/features/orders/schemas"
 import { toMoney } from "@/lib/money/types"
 
 import { CheckoutForm } from "./checkout-form"
@@ -341,6 +342,7 @@ describe("CheckoutForm: złożenie zamówienia", () => {
       shippingAddress: {
         fullName: "Jan Kowalski",
         line1: "Prosta 1",
+        line2: "",
         city: "Warszawa",
         postalCode: "00-950",
       },
@@ -589,13 +591,25 @@ describe("CheckoutForm: faktura na firmę na kroku Adres", () => {
 
     await user.click(await screen.findByRole("button", { name: "Zamawiam i płacę" }))
 
-    expect(mocks.placeOrderAction).toHaveBeenCalledWith(
-      expect.objectContaining({
-        invoiceRequired: true,
-        vatId: "1234563218",
-        billingAddress: expect.objectContaining({ fullName: "Acme Sp. z o.o." }),
-      }),
-    )
+    // Akcja parsuje wysłane dane tym samym schematem (R12): muszą przez niego przejść.
+    const sent = mocks.placeOrderAction.mock.calls[0]![0]
+    expect(placeOrderSchema.parse(sent)).toEqual({
+      email: "jan@example.com",
+      shippingAddress: {
+        fullName: "Jan Kowalski",
+        line1: "Prosta 1",
+        city: "Warszawa",
+        postalCode: "00-950",
+      },
+      invoiceRequired: true,
+      vatId: "1234563218",
+      billingAddress: {
+        fullName: "Acme Sp. z o.o.",
+        line1: "Prosta 1",
+        city: "Warszawa",
+        postalCode: "00-950",
+      },
+    })
   })
 })
 
@@ -674,17 +688,16 @@ describe("CheckoutForm: adres do faktury na kroku Adres", () => {
     await user.click(screen.getByRole("button", { name: "Dalej" }))
     await user.click(await screen.findByRole("button", { name: "Zamawiam i płacę" }))
 
-    expect(mocks.placeOrderAction).toHaveBeenCalledWith(
-      expect.objectContaining({
-        invoiceRequired: true,
-        billingAddress: expect.objectContaining({
-          fullName: "Acme Sp. z o.o.",
-          line1: "Firmowa 5",
-          city: "Kraków",
-          postalCode: "30-001",
-        }),
-      }),
-    )
+    const sent = mocks.placeOrderAction.mock.calls[0]![0]
+    expect(placeOrderSchema.parse(sent)).toMatchObject({
+      invoiceRequired: true,
+      billingAddress: {
+        fullName: "Acme Sp. z o.o.",
+        line1: "Firmowa 5",
+        city: "Kraków",
+        postalCode: "30-001",
+      },
+    })
   })
 
   it("z zaznaczonym „taki sam” pomija niepoprawne ukryte pola faktury i zachowuje je po ponownym odznaczeniu", async () => {
