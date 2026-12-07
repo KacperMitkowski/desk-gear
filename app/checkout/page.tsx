@@ -1,25 +1,32 @@
 import type { Metadata } from "next"
-import Link from "next/link"
+import { redirect } from "next/navigation"
 
-import { Button } from "@/components/ui/button"
+import { getCartContext } from "@/features/cart/context"
+import { getCart } from "@/features/cart/services/cart.service"
+import { CheckoutForm } from "@/features/checkout/components/checkout-form"
 import { t } from "@/i18n/translate"
+import { auth } from "@/lib/auth/auth"
 import { ROUTES } from "@/lib/routes"
 
 export const metadata: Metadata = {
-  title: `${t("checkout.placeholder.title")} | DeskGear`,
+  title: `${t("checkout.page.title")} | DeskGear`,
 }
 
-// Placeholder checkoutu (Gate Fazy 1); zastąpi go stepper checkoutu z Fazy 2.
-export default function CheckoutPage() {
+// Kasa (R2, R9): pusty koszyk albo niedostępna pozycja odsyła na /cart (D2); jedna kolumna o szerokości formularzy logowania.
+export default async function CheckoutPage() {
+  const cart = await getCart(await getCartContext())
+  if (cart.items.length === 0 || cart.items.some((item) => !item.available)) {
+    redirect(ROUTES.CART)
+  }
+
+  const session = await auth()
+
   return (
-    <div className="mx-auto flex w-full max-w-[1280px] flex-col items-center gap-6 px-4 py-16 text-center sm:px-6">
-      <h1 className="text-2xl font-bold leading-8 tracking-tight">
-        {t("checkout.placeholder.title")}
-      </h1>
-      <p className="text-lg text-muted-foreground">{t("checkout.placeholder.message")}</p>
-      <Button asChild size="lg" className="h-11 px-8">
-        <Link href={ROUTES.CART}>{t("checkout.placeholder.backToCart")}</Link>
-      </Button>
+    <div className="mx-auto w-full max-w-[520px] px-4 py-8 md:py-12">
+      <h1 className="text-2xl font-bold leading-8 tracking-tight">{t("checkout.page.title")}</h1>
+      <div className="mt-6">
+        <CheckoutForm defaultEmail={session?.user?.email ?? ""} cart={cart} />
+      </div>
     </div>
   )
 }

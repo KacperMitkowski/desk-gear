@@ -9,6 +9,8 @@ export const ROUTES = {
   PRODUCTS: "/products",
   CART: "/cart",
   CHECKOUT: "/checkout",
+  // Strona podziękowania po złożeniu zamówienia: `/checkout/[orderNumber]/thank-you`.
+  CHECKOUT_THANK_YOU: (orderNumber: string) => `/checkout/${orderNumber}/thank-you`,
   LOGIN: "/login",
   REGISTER: "/register",
   ADMIN: "/admin",

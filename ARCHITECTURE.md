@@ -1764,7 +1764,7 @@ Cron (faza 2, Vercel Cron) — usuwa cart guestów z `expiresAt < now()`.
 
 Flow:
 
-1. Stepper: Koszyk → Dane → Dostawa → Podsumowanie
+1. Stepper: Kontakt → Adres → Podsumowanie
 2. **Jeden duży formularz RHF** z conditional render krokami (jeden submit, jedna walidacja)
 3. Submit → Server Action `placeOrderAction`:
    - Walidacja całego payloadu (Zod)
@@ -1776,7 +1776,13 @@ Flow:
      - Dekrement `ProductVariant.stockQuantity`
      - Usunięcie cartu wraz z pozycjami
    - Numer zamówienia: `DG-<rok>-<n>`, gdzie `<rok>` to rok chwili utworzenia w strefie Europe/Warsaw, a `<n>` to następna wartość sekwencji Postgresa `order_number_seq`, dopełniona zerami do co najmniej 4 cyfr (powyżej 9999 cyfr przybywa); sekwencja nie jest zerowana co roku (np. `DG-2026-0001`, `DG-2027-0002`). Zamówienia z seedu zachowują numery `ORD-…`
-4. Redirect na `/checkout/{orderNumber}/thank-you`
+   - Po sukcesie, dla gościa: kasowane jest cookie koszyka gościa i ustawiane httpOnly cookie `__dg_order` z numerem zamówienia, ważne 24 godziny (trzyma tylko ostatni numer: kolejne zamówienie gościa nadpisuje poprzedni); zalogowany użytkownik nie dostaje cookie
+   - `revalidatePath("/", "layout")` odświeża layout, więc badge koszyka w headerze pokazuje 0
+   - Kraj ("Polska"), dostawa (`COURIER`, 0,00 zł) i brak faktury są stałe, klient ich nie wybiera; akcja zwraca `ActionResult` z URL-em `/checkout/{orderNumber}/thank-you` i sama nie przekierowuje
+4. Klient przechodzi na zwrócony URL: strona `/checkout/[orderNumber]/thank-you` (Server Component) pokazuje po polsku nagłówek "Dziękujemy za zamówienie", numer, status, e-mail, adres dostawy, pozycje ze snapshotów zamówienia (nazwa, atrybuty wariantu, ilość, cena jednostkowa), sumy (wartość produktów, dostawa "Kurier" 0,00 zł, razem) i link "Kontynuuj zakupy" do `/products`. Dostęp:
+   - zalogowany użytkownik widzi zamówienie tylko, gdy jego `userId` równa się `userId` zamówienia
+   - gość widzi je tylko, gdy cookie `__dg_order` niesie ten numer zamówienia (po nadpisaniu cookie nowszym zamówieniem wcześniejsze daje 404)
+   - w każdym innym przypadku (nieznany numer, cudze zamówienie, zalogowany przy zamówieniu gościa, brak albo obce cookie) strona odpowiada 404 przez `notFound()`, nie zdradzając, czy zamówienie istnieje
 
 ### 9.2. Faza 2 — Stripe
 
@@ -3049,7 +3055,7 @@ Zamknięty 2026-12-03 (#45).
 
 ### Faza 2 — Checkout + Admin podstawowy (3-4 tyg.)
 
-- [ ] Stepper checkout (1 form RHF, conditional steps)
+- [x] Stepper checkout (1 form RHF, conditional steps)
 - [ ] Order, OrderItem, OrderStatusChange + state machine
 - [ ] Order creation z transakcją + decrement stock (`SELECT FOR UPDATE`)
 - [ ] "Fake PAID" status po submit
@@ -3288,7 +3294,7 @@ Lista decyzji wraz z odrzuconymi alternatywami. **ADR-y są append-only** — gd
 
 11. **Weryfikacja Gate Fazy 1** (lista w sekcji 16 na końcu fazy).
 12. **Demo dla siebie**: nagrać 5-minutowy walkthrough — to dobre ćwiczenie pod rozmowy rekrutacyjne.
-13. **Decyzje pre-Faza 2**: czy Neon preview branches OD RAZU w fazie 2, czy później; jak będzie wyglądał stepper checkout (jedno page vs sub-routes).
+13. **Decyzje pre-Faza 2**: czy Neon preview branches OD RAZU w fazie 2, czy później (otwarte). Stepper checkout rozstrzygnięty: jedna strona, jeden formularz, kroki Kontakt, Adres, Podsumowanie.
 14. **Update tego dokumentu**: sekcja 16 → faza 2 z taskami w stylu E1-E8 jak teraz.
 
 ### Ciągły rytm pracy

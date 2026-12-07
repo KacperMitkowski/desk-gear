@@ -1,7 +1,78 @@
 {
-  "placeholder": {
-    "title": "Zamówienie",
-    "message": "Składanie zamówień będzie dostępne wkrótce.",
-    "backToCart": "Wróć do koszyka"
+  "page": {
+    "title": "Zamówienie"
+  },
+  "steps": {
+    "contact": "Kontakt",
+    "address": "Adres",
+    "summary": "Podsumowanie"
+  },
+  "stepBar": {
+    "label": "Kroki zamówienia"
+  },
+  "fields": {
+    "email": "E-mail",
+    "fullName": "Imię i nazwisko",
+    "line1": "Ulica i numer domu",
+    "line2": "Numer mieszkania (opcjonalnie)",
+    "postalCode": "Kod pocztowy",
+    "postalCodeHint": "Format: 00-000",
+    "city": "Miasto",
+    "country": "Kraj: Polska"
+  },
+  "actions": {
+    "next": "Dalej",
+    "back": "Wstecz",
+    "submit": "Zamawiam i płacę",
+    "submitting": "Składanie zamówienia…"
+  },
+  "errors": {
+    "backToCart": "Wróć do koszyka",
+    "traceId": "ID błędu: {traceId}"
+  },
+  "summary": {
+    "items": "Produkty",
+    "quantityPrice": "{quantity} × {price}",
+    "subtotal": "Wartość produktów",
+    "shipping": "Kurier: {price}",
+    "total": "Razem",
+    "email": "E-mail",
+    "address": "Adres dostawy",
+    "country": "Polska",
+    "edit": "Zmień"
+  },
+  "thankYou": {
+    "metaTitle": "Dziękujemy za zamówienie",
+    "title": "Dziękujemy za zamówienie",
+    "orderNumber": "Numer zamówienia",
+    "status": "Status",
+    "email": "E-mail",
+    "statuses": {
+      "PENDING": "Oczekuje na płatność",
+      "PAID": "Opłacone",
+      "PROCESSING": "W realizacji",
+      "SHIPPED": "Wysłane",
+      "DELIVERED": "Dostarczone",
+      "CANCELLED": "Anulowane"
+    },
+    "shippingAddress": "Adres dostawy",
+    "address": {
+      "postalCity": "{postalCode} {city}"
+    },
+    "items": {
+      "title": "Zamówione produkty",
+      "quantity": "Ilość: {quantity}",
+      "unitPrice": "{price} / szt."
+    },
+    "summary": {
+      "title": "Podsumowanie",
+      "subtotal": "Wartość produktów",
+      "shipping": "Dostawa: {method}",
+      "total": "Razem"
+    },
+    "shippingMethods": {
+      "COURIER": "Kurier"
+    },
+    "continueShopping": "Kontynuuj zakupy"
   }
 }

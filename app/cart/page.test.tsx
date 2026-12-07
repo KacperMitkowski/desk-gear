@@ -52,6 +52,8 @@ async function renderWith(items: CartItemView[]) {
   render(await CartPage())
 }
 
+const UNAVAILABLE_TEXT = "Usuń z koszyka niedostępne produkty, aby przejść do kasy."
+
 describe("CartPage: „Do kasy”", () => {
   beforeEach(() => mockGetCart.mockReset())
 
@@ -61,10 +63,19 @@ describe("CartPage: „Do kasy”", () => {
     expect(screen.queryByText("Do kasy")).not.toBeInTheDocument()
   })
 
-  it("przy dostępnej pozycji pokazuje link „Do kasy” na /checkout", async () => {
-    await renderWith([makeItem("a", false), makeItem("b", true)])
+  it("przy wszystkich pozycjach dostępnych pokazuje link „Do kasy” na /checkout", async () => {
+    await renderWith([makeItem("a", true), makeItem("b", true)])
 
     expect(screen.getByRole("link", { name: "Do kasy" })).toHaveAttribute("href", "/checkout")
+  })
+
+  it("przy mieszance pozycji dostępnych i niedostępnych pokazuje nieaktywny przycisk z wyjaśnieniem", async () => {
+    await renderWith([makeItem("a", false), makeItem("b", true)])
+
+    const button = screen.getByRole("button", { name: "Do kasy" })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAccessibleDescription(UNAVAILABLE_TEXT)
+    expect(screen.queryByRole("link", { name: "Do kasy" })).not.toBeInTheDocument()
   })
 
   it("przy samych niedostępnych pozycjach pokazuje nieaktywny przycisk z wyjaśnieniem", async () => {
@@ -72,9 +83,7 @@ describe("CartPage: „Do kasy”", () => {
 
     const button = screen.getByRole("button", { name: "Do kasy" })
     expect(button).toBeDisabled()
-    expect(button).toHaveAccessibleDescription(
-      "Żaden produkt w koszyku nie jest dostępny do zamówienia.",
-    )
+    expect(button).toHaveAccessibleDescription(UNAVAILABLE_TEXT)
     expect(screen.queryByRole("link", { name: "Do kasy" })).not.toBeInTheDocument()
   })
 })

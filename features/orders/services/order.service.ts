@@ -10,6 +10,7 @@ import {
   decrementStock,
   deleteCart,
   findCartLines,
+  findOrderByNumber,
   findOrderStatus,
   lockCart,
   lockVariants,
@@ -24,6 +25,8 @@ import type { CartContext } from "@/features/cart/types"
 import type {
   ChangeStatusOptions,
   ChangeStatusOutcome,
+  OrderView,
+  OrderViewer,
   PlaceOrderInput,
   PlaceOrderResult,
 } from "../types"
@@ -134,4 +137,18 @@ export async function placeOrder(
     await deleteCart(tx, cartId)
     return { orderId, orderNumber }
   })
+}
+
+// Zamówienie dla strony podziękowania (R17, D4): zalogowany widzi je tylko po `userId`, gość tylko gdy cookie
+// zamówienia niesie ten numer. Każdy inny przypadek (nieznany numer, cudze zamówienie, brak albo obce cookie,
+// zalogowany przy zamówieniu gościa) kończy się tym samym `notFound()`, więc nie zdradza, czy zamówienie istnieje.
+export async function getOrderForViewer(
+  orderNumber: string,
+  viewer: OrderViewer,
+): Promise<OrderView> {
+  if (viewer.kind === "guest" && viewer.cookieOrderNumber !== orderNumber) notFound()
+  const order = await findOrderByNumber(orderNumber)
+  if (!order) notFound()
+  if (viewer.kind === "user" && order.userId !== viewer.userId) notFound()
+  return order
 }

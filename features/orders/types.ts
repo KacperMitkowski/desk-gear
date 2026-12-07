@@ -40,3 +40,32 @@ export type PlaceOrderResult = {
   orderId: string
   orderNumber: string
 }
+
+// Pozycja zamówienia ze snapshotów (R16, D5): nazwa i atrybuty z chwili zakupu, nie z bieżącego produktu.
+export type OrderItemView = {
+  id: string
+  productName: string
+  attributes: Record<string, unknown>
+  quantity: number
+  unitPrice: Money
+}
+
+// Zamówienie z pozycjami do strony podziękowania (R16, R18); kwoty jako `Money`.
+export type OrderView = {
+  id: string
+  orderNumber: string
+  userId: string | null
+  email: string
+  status: OrderStatus
+  shippingMethod: string
+  shippingAddress: OrderAddress
+  subtotal: Money
+  shipping: Money
+  total: Money
+  items: OrderItemView[]
+}
+
+// Kto otwiera stronę podziękowania (R17): zalogowany po userId albo gość z numerem z cookie zamówienia.
+export type OrderViewer =
+  | { kind: "user"; userId: string }
+  | { kind: "guest"; cookieOrderNumber: string | null }
