@@ -171,6 +171,66 @@ describe("placeOrderSchema: faktura", () => {
     })
   })
 
+  describe("NIP", () => {
+    const nipIssue = (vatId: string) => {
+      const issues = placeOrderSchema.safeParse({ ...invoiceBase, vatId }).error?.issues ?? []
+      const paths = issues.map((issue) => issue.path.join("."))
+      const { code } = JSON.parse(issues[0]?.message ?? "{}") as { code?: string }
+      return { paths, code }
+    }
+    const message = (vatId: string) => {
+      const { code } = nipIssue(vatId)
+      return code === "invalid_type"
+        ? errors.invalid_type.string
+        : errors[code as "INVALID_NIP" | "INVALID_NIP_LENGTH"]
+    }
+
+    it.each(["1234563218", "5260250995", "PL 526-025-09-95"])(
+      "akceptuje NIP %j z poprawną sumą kontrolną",
+      (vatId) => {
+        expect(placeOrderSchema.safeParse({ ...invoiceBase, vatId }).success).toBe(true)
+      },
+    )
+
+    it.each([
+      ["1234563219", "zła suma kontrolna"],
+      ["1234567890", "suma kontrolna mod 11 równa 10"],
+    ])("odrzuca NIP %j (%s) komunikatem „Nieprawidłowy NIP” na ścieżce vatId", (vatId) => {
+      expect(nipIssue(vatId).paths).toEqual(["vatId"])
+      expect(message(vatId)).toBe("Nieprawidłowy NIP")
+    })
+
+    it.each([
+      "123456321",
+      "12345632189",
+      "12345632a8",
+      "ABC1234563218",
+      "1234563218 x",
+      "1.234563218",
+    ])(
+      "odrzuca NIP %j o złej długości lub z obcymi znakami komunikatem „NIP musi mieć 10 cyfr”",
+      (vatId) => {
+        expect(nipIssue(vatId).paths).toEqual(["vatId"])
+        expect(message(vatId)).toBe("NIP musi mieć 10 cyfr")
+      },
+    )
+
+    it.each(["", "   ", " - "])(
+      "odrzuca pusty NIP %j komunikatem „To pole jest wymagane”",
+      (vatId) => {
+        expect(nipIssue(vatId).paths).toEqual(["vatId"])
+        expect(message(vatId)).toBe("To pole jest wymagane")
+      },
+    )
+
+    it("przy wyłączonej fakturze nie waliduje NIP", () => {
+      expect(
+        placeOrderSchema.safeParse({ ...valid, invoiceRequired: false, vatId: "1234563219" })
+          .success,
+      ).toBe(true)
+    })
+  })
+
   it("przy „taki sam” kopiuje adres dostawy z nazwą firmy jako fullName, a pola adresu faktury zostawia niewalidowane", () => {
     const result = placeOrderSchema.safeParse({
       ...invoiceBase,

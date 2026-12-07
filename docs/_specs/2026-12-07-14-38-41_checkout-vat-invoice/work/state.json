@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "65937dfb28a636da21417f0808c98e14cf157a4a",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -18,18 +18,21 @@
       "notes": []
     },
     "2": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1],
-      "extra": [],
+      "extra": [
+        "docs/_specs/2026-12-07-14-38-41_checkout-vat-invoice/work/blocked/T2.md.1.log",
+        "docs/_specs/2026-12-07-14-38-41_checkout-vat-invoice/work/blocked/T2.md.2.log"
+      ],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T2-2.md",
       "why": "",
       "notes": []
     },

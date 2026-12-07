@@ -47,4 +47,11 @@ describe("resolveErrorMessage", () => {
     const msg = json({ code: "too_small", params: { minimum: 8 } })
     expect(resolveErrorMessage(msg, "string", undefined, t)).toBe("Wymagane co najmniej 8 znaków")
   })
+
+  it.each([
+    ["INVALID_NIP_LENGTH", "NIP musi mieć 10 cyfr"],
+    ["INVALID_NIP", "Nieprawidłowy NIP"],
+  ])("tłumaczy własny kod schematu %s przez errors.json", (code, expected) => {
+    expect(resolveErrorMessage(json({ code }), "string", undefined, t)).toBe(expected)
+  })
 })

@@ -4,8 +4,8 @@ Issue: #48
 
 ## Tasks
 
-- T1 - Save invoice data with the placed order: done
-- T2 - Validate the NIP checksum with three messages: todo
+- T1 - Save invoice data with the placed order: done 65937df
+- T2 - Validate the NIP checksum with three messages: done
 - T3 - Add invoice checkbox with company name and NIP to step Adres: todo
 - T4 - Add same-address checkbox and invoice address fields: todo
 - T5 - Show server errors on invoice fields at step Adres: todo

@@ -34,6 +34,35 @@ export function normalizeNip(value: string): string {
   return value.replace(/[\s-]/g, "").replace(/^pl/i, "")
 }
 
+// Własne kody błędu NIP (POZIOM 2 kaskady); teksty: errors.INVALID_NIP_LENGTH i errors.INVALID_NIP w i18n/pl/common/errors.json.
+// Pusty NIP używa kodu `invalid_type`, czyli tekstu "To pole jest wymagane" (D5).
+const NIP_REQUIRED_MESSAGE = JSON.stringify({ code: "invalid_type" })
+const INVALID_NIP_LENGTH_MESSAGE = JSON.stringify({ code: "INVALID_NIP_LENGTH" })
+const INVALID_NIP_MESSAGE = JSON.stringify({ code: "INVALID_NIP" })
+
+const NIP_WEIGHTS = [6, 5, 7, 2, 3, 4, 5, 6, 7]
+
+// Suma kontrolna NIP (R5): cyfry 1-9 z wagami, suma mod 11 równa 10. cyfrze; suma mod 11 równa 10 jest niepoprawna.
+function hasValidNipChecksum(nip: string): boolean {
+  const sum = NIP_WEIGHTS.reduce((acc, weight, index) => acc + weight * Number(nip[index]), 0)
+  return sum % 11 === Number(nip[9])
+}
+
+const nipSchema = z
+  .string()
+  .transform(normalizeNip)
+  .pipe(
+    z.string().superRefine((nip, ctx) => {
+      if (nip === "") {
+        ctx.addIssue({ code: "custom", message: NIP_REQUIRED_MESSAGE })
+      } else if (!/^\d{10}$/.test(nip)) {
+        ctx.addIssue({ code: "custom", message: INVALID_NIP_LENGTH_MESSAGE })
+      } else if (!hasValidNipChecksum(nip)) {
+        ctx.addIssue({ code: "custom", message: INVALID_NIP_MESSAGE })
+      }
+    }),
+  )
+
 // Adres faktury wpisany osobno (R8): reguły adresu dostawy, bez nazwy (tę niesie nazwa firmy) i bez kraju.
 const invoiceAddressSchema = shippingAddressSchema.omit({ fullName: true })
 
@@ -46,7 +75,7 @@ const invoiceBase = shippingBase.extend({
   invoiceRequired: z.literal(true),
   // Nazwa firmy trafia do `billingAddress.fullName` (D2); limit 2-200 (D3).
   companyName: z.string().trim().min(2).max(200),
-  vatId: z.string().transform(normalizeNip),
+  vatId: nipSchema,
 })
 
 // Wariant wybiera `mode` wyliczony przed parsowaniem: pola faktury poza wybranym wariantem
