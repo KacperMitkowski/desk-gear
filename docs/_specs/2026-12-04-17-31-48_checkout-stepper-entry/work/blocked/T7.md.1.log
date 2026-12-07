@@ -1,8 +1,0 @@
-
-Running 3 tests using 3 workers
-
-[1A[2K[1/3] [chromium] › tests\e2e\cart.spec.ts:52:5 › gość: PLP -> PDP -> dodaj do koszyka -> /cart -> „Do kasy” -> krok Kontakt
-[1A[2K[2/3] [chromium] › tests\e2e\cart.spec.ts:28:5 › gość: PDP -> dodaj do koszyka -> /cart: zmiana ilości i usunięcie pozycji
-[1A[2K[3/3] [chromium] › tests\e2e\checkout.spec.ts:27:5 › guest checkout
-[1A[2K  3 passed (16.4s)
-exit=0
