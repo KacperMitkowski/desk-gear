@@ -6,8 +6,8 @@ Issue: #48
 
 - T1 - Show the Faktura block on the Podsumowanie step: done a1c1982
 - T2 - Return invoice data in the order view: done a481d45
-- T3 - Show the Faktura entry on the thank-you page: done
-- T4 - Add the guest checkout with invoice e2e scenario: todo
+- T3 - Show the Faktura entry on the thank-you page: done 1ef7c9f
+- T4 - Add the guest checkout with invoice e2e scenario: done
 
 ## Notes
 
