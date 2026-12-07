@@ -10,12 +10,12 @@ vi.mock("@/lib/auth/auth", () => ({
   signOut: vi.fn(),
 }))
 
-const cookieJar = vi.hoisted(() => ({ orderNumber: undefined as string | undefined }))
+const cookieJar = vi.hoisted(() => ({ value: undefined as string | undefined }))
 vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => ({
     get: (name: string) =>
-      name === "__dg_order" && cookieJar.orderNumber !== undefined
-        ? { name, value: cookieJar.orderNumber }
+      name === "__dg_order" && cookieJar.value !== undefined
+        ? { name, value: cookieJar.value }
         : undefined,
   })),
 }))
@@ -24,6 +24,16 @@ import { notFound } from "next/navigation"
 
 import ThankYouPage from "@/app/checkout/[orderNumber]/thank-you/page"
 import { prisma } from "@/lib/db/prisma"
+import { signOrderCookie } from "@/lib/orders/order-cookie-signature"
+
+// Cookie wydane przez serwer przy składaniu zamówienia: podpisane i ważne jeszcze godzinę.
+function issued(orderNumber: string): string {
+  return signOrderCookie(
+    orderNumber,
+    Math.floor(Date.now() / 1000) + 3600,
+    process.env.AUTH_SECRET!,
+  )
+}
 
 const OWNER_EMAIL = "thank-you-owner@desk-gear.test"
 const OTHER_EMAIL = "thank-you-other@desk-gear.test"
@@ -127,7 +137,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   session.userId = null
-  cookieJar.orderNumber = undefined
+  cookieJar.value = undefined
 })
 
 afterAll(async () => {
@@ -189,7 +199,7 @@ describe("strona podziękowania /checkout/[orderNumber]/thank-you", () => {
     expectFullPage(await renderPage(NUMBERS.owned), NUMBERS.owned)
 
     session.userId = null
-    cookieJar.orderNumber = NUMBERS.guest
+    cookieJar.value = issued(NUMBERS.guest)
     expectFullPage(await renderPage(NUMBERS.guest), NUMBERS.guest)
   })
 
@@ -201,19 +211,37 @@ describe("strona podziękowania /checkout/[orderNumber]/thank-you", () => {
     await expect(renderPage(NUMBERS.unknown)).rejects.toMatchObject(expected)
     await expect(renderPage(NUMBERS.foreign)).rejects.toMatchObject(expected)
     // Zalogowany otwiera zamówienie gościa, nawet z pasującym cookie z wcześniejszego zamówienia gościa.
-    cookieJar.orderNumber = NUMBERS.guest
+    cookieJar.value = issued(NUMBERS.guest)
     await expect(renderPage(NUMBERS.guest)).rejects.toMatchObject(expected)
 
     session.userId = null
-    cookieJar.orderNumber = undefined
+    cookieJar.value = undefined
     await expect(renderPage(NUMBERS.guest)).rejects.toMatchObject(expected)
-    cookieJar.orderNumber = NUMBERS.foreign
+    cookieJar.value = issued(NUMBERS.foreign)
     await expect(renderPage(NUMBERS.guest)).rejects.toMatchObject(expected)
     await expect(renderPage(NUMBERS.unknown)).rejects.toMatchObject(expected)
 
     // Drugie zamówienie gościa nadpisało cookie: strona wcześniejszego zamówienia odpowiada 404, nowego działa.
-    cookieJar.orderNumber = NUMBERS.guestNewer
+    cookieJar.value = issued(NUMBERS.guestNewer)
     await expect(renderPage(NUMBERS.guest)).rejects.toMatchObject(expected)
     expect(textOf(await renderPage(NUMBERS.guestNewer))).toContain(NUMBERS.guestNewer)
+  })
+
+  it("odpowiada 404 gościowi z cookie bez ważnego podpisu: sam numer zamówienia (także cudzego), wygasły termin", async () => {
+    const digest = await notFoundDigest()
+    const expected = { digest }
+
+    // Numery są kolejne: ręcznie wpisany numer nie może otworzyć cudzego zamówienia, gościa ani użytkownika.
+    cookieJar.value = NUMBERS.guest
+    await expect(renderPage(NUMBERS.guest)).rejects.toMatchObject(expected)
+    cookieJar.value = NUMBERS.owned
+    await expect(renderPage(NUMBERS.owned)).rejects.toMatchObject(expected)
+
+    cookieJar.value = signOrderCookie(
+      NUMBERS.guest,
+      Math.floor(Date.now() / 1000) - 1,
+      process.env.AUTH_SECRET!,
+    )
+    await expect(renderPage(NUMBERS.guest)).rejects.toMatchObject(expected)
   })
 })

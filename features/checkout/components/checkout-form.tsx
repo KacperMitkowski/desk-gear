@@ -13,7 +13,11 @@ import { FormTextInput } from "@/components/form/form-text-input"
 import { Button } from "@/components/ui/button"
 import type { Cart } from "@/features/cart/types"
 import { placeOrderAction } from "@/features/orders/actions/place-order.action"
-import { placeOrderSchema, type PlaceOrderInput } from "@/features/orders/schemas"
+import {
+  normalizePostalCode,
+  placeOrderSchema,
+  type PlaceOrderInput,
+} from "@/features/orders/schemas"
 import { t } from "@/i18n/translate"
 import type { ActionResult } from "@/lib/actions/action-result"
 import { ROUTES } from "@/lib/routes"
@@ -84,7 +88,13 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
 
   async function goNext() {
     const valid = await form.trigger(STEP_FIELDS[step as 1 | 2], { shouldFocus: true })
-    if (valid) setStep((current) => (current + 1) as Step)
+    if (!valid) return
+    // Podsumowanie pokazuje wartości formularza: kod wpisany bez myślnika pokazujemy tak, jak zapisze go serwer.
+    if (step === 2) {
+      const postalCode = form.getValues("shippingAddress.postalCode")
+      form.setValue("shippingAddress.postalCode", normalizePostalCode(postalCode.trim()))
+    }
+    setStep((current) => (current + 1) as Step)
   }
 
   function showValidationErrors(error: OrderError) {
@@ -108,7 +118,13 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
 
   async function placeOrder(values: PlaceOrderInput) {
     setBusinessError(null)
-    const result = await placeOrderAction(values)
+    // Nieudane żądanie (zerwane połączenie, akcja nieznana po wdrożeniu) odrzuca obietnicę zamiast zwrócić
+    // ActionResult: bez tego klient nie dostałby żadnej informacji. Bez ponawiania, serwer mógł już przyjąć zamówienie.
+    const result = await placeOrderAction(values).catch(() => null)
+    if (!result) {
+      toast.error(t("errors.unexpected"))
+      return
+    }
     if (result.status === "success") {
       setRedirecting(true)
       router.replace(result.data)

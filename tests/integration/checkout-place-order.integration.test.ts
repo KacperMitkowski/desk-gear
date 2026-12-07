@@ -28,6 +28,12 @@ vi.mock("next/cache", () => ({ revalidatePath }))
 
 import { placeOrderAction } from "@/features/orders/actions/place-order.action"
 import { prisma } from "@/lib/db/prisma"
+import { verifyOrderCookie } from "@/lib/orders/order-cookie-signature"
+
+// Cookie zamówienia jest podpisane: numer odczytujemy tak jak strona podziękowania.
+function orderNumberInCookie(value: string): string | null {
+  return verifyOrderCookie(value, Math.floor(Date.now() / 1000), process.env.AUTH_SECRET!)
+}
 
 const CUSTOMER_EMAIL = "checkout-customer@desk-gear.test"
 const ADMIN_EMAIL = "checkout-admin@desk-gear.test"
@@ -162,9 +168,10 @@ describe("placeOrderAction", () => {
     expect(cookieSet).toHaveBeenCalledTimes(1)
     expect(cookieSet).toHaveBeenLastCalledWith(
       expect.any(String),
-      order!.orderNumber,
+      expect.any(String),
       expect.objectContaining({ httpOnly: true, maxAge: DAY_SECONDS }),
     )
+    expect(orderNumberInCookie(cookieSet.mock.calls[0]![1] as string)).toBe(order!.orderNumber)
     const orderCookieName = cookieSet.mock.calls[0]![0] as string
     expect(revalidatePath).toHaveBeenCalledTimes(1)
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
@@ -184,9 +191,10 @@ describe("placeOrderAction", () => {
     expect(cookieSet).toHaveBeenCalledTimes(1)
     expect(cookieSet).toHaveBeenCalledWith(
       orderCookieName,
-      secondNumber,
+      expect.any(String),
       expect.objectContaining({ httpOnly: true, maxAge: DAY_SECONDS }),
     )
+    expect(orderNumberInCookie(cookieSet.mock.calls[0]![1] as string)).toBe(secondNumber)
   })
 
   it("zalogowany klient i admin: zamówienie z koszyka użytkownika zapisane z jego userId, bez sprawdzania roli i bez cookie zamówienia", async () => {
@@ -216,7 +224,7 @@ describe("placeOrderAction", () => {
 
     const result = await placeOrderAction({
       ...VALID_INPUT,
-      shippingAddress: { ...VALID_INPUT.shippingAddress, postalCode: "00001" },
+      shippingAddress: { ...VALID_INPUT.shippingAddress, postalCode: "0001" },
     })
 
     expect(result).toMatchObject({ status: "error", error: { type: "validation" } })

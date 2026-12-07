@@ -145,12 +145,23 @@ describe("CheckoutForm: przejście z Adresu do Podsumowania", () => {
   it("pokazuje komunikat INVALID_POSTAL_CODE dla błędnego kodu pocztowego", async () => {
     const user = userEvent.setup()
     await goToAddress(user)
-    await fillAddress(user, "00950")
+    await fillAddress(user, "0095")
 
     await user.click(screen.getByRole("button", { name: "Dalej" }))
 
     expect(screen.getByText("Podaj kod pocztowy w formacie 00-000")).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Adres" })).toBeInTheDocument()
+  })
+
+  it("przyjmuje kod pocztowy bez myślnika i pokazuje go na Podsumowaniu jako 00-000", async () => {
+    const user = userEvent.setup()
+    await goToAddress(user)
+    await fillAddress(user, "00950")
+
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+
+    expect(await screen.findByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
+    expect(screen.getByText(/00-950/)).toBeInTheDocument()
   })
 
   it("pokazuje krok „Podsumowanie” po poprawnym adresie, z samym przyciskiem „Wstecz”", async () => {
@@ -449,5 +460,20 @@ describe("CheckoutForm: złożenie zamówienia", () => {
     expect(screen.getByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Zamawiam i płacę" })).toBeEnabled()
     expect(screen.queryByRole("link", { name: "Wróć do koszyka" })).not.toBeInTheDocument()
+  })
+
+  it("gdy akcja odrzuca obietnicę (np. zerwane połączenie), pokazuje toast błędu i odblokowuje przycisk", async () => {
+    mocks.placeOrderAction.mockRejectedValue(new Error("Failed to fetch"))
+    const user = userEvent.setup()
+    await goToSummary(user)
+
+    await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
+
+    await vi.waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith("Coś poszło nie tak. Spróbuj ponownie."),
+    )
+    expect(mocks.replace).not.toHaveBeenCalled()
+    expect(screen.getByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Zamawiam i płacę" })).toBeEnabled()
   })
 })

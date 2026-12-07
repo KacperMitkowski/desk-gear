@@ -89,7 +89,12 @@ describe("placeOrderSchema", () => {
     expect(placeOrderSchema.safeParse(withAddress({ postalCode: "00-950" })).success).toBe(true)
   })
 
-  it.each(["00950", "0-950", "00-95a", " 00-9500"])(
+  it("akceptuje kod pocztowy 00950 bez myślnika i zapisuje go jako 00-950", () => {
+    const result = placeOrderSchema.safeParse(withAddress({ postalCode: " 00950 " }))
+    expect(result.data?.shippingAddress.postalCode).toBe("00-950")
+  })
+
+  it.each(["0950", "009500", "0-950", "00-95a", " 00-9500"])(
     "odrzuca kod pocztowy %j z komunikatem o formacie na ścieżce postalCode",
     (postalCode) => {
       const result = placeOrderSchema.safeParse(withAddress({ postalCode }))

@@ -19,7 +19,7 @@ A shopper, guest or logged-in, cannot place an order from the UI: `/checkout` is
 - R9: Layout: one column of the width of the login/register forms; on top the page heading "Zamówienie", then the step bar, then the current step; the same on mobile and desktop. Cart items and amounts appear only on the Podsumowanie step. See D5.
 - R10: A logged-in user starts with their account email prefilled in the email field, still editable; a guest starts with an empty email.
 - R11: Field labels: step 1 "E-mail"; step 2 "Imię i nazwisko" (fullName), "Ulica i numer domu" (line1), "Numer mieszkania (opcjonalnie)" (line2), "Kod pocztowy" (postalCode) with the hint "Format: 00-000", "Miasto" (city). Below the address fields a non-editable text "Kraj: Polska". See D6.
-- R12: The postal code is a plain text input with no mask (the user types the hyphen) and numeric input mode. Autocomplete hints: email "email", fullName "name", line1 "address-line1", line2 "address-line2", city "address-level2", postalCode "postal-code". See D7.
+- R12: The postal code is a plain text input with no mask and numeric input mode; five digits without the hyphen are accepted and saved as `NN-NNN` (the iPhone numeric keypad has no hyphen). Autocomplete hints: email "email", fullName "name", line1 "address-line1", line2 "address-line2", city "address-level2", postalCode "postal-code". See D7.
 - R13: The Podsumowanie step shows the cart items (product name, variant attributes, the quantity with the unit price, e.g. "2 × 149,00 zł", and the line total, e.g. "298,00 zł"), the subtotal, the shipping line "Kurier: 0,00 zł" and the total, money formatted with the shop's money formatter; plus the entered email and the shipping address with country "Polska", each block with a "Zmień" control going to step Kontakt or Adres respectively. See D8, D13.
 - R14: "Zamawiam i płacę" submits the whole form to the order-placing action and is disabled while submitting.
 - R15: On success the client replaces the current history entry with the thank-you URL returned by the action, with no toast, so browser back does not return to the form. See D9.
@@ -54,7 +54,7 @@ A shopper, guest or logged-in, cannot place an order from the UI: `/checkout` is
 - D4: Focus moves to the new step's heading on every step change. Rejected: no focus move.
 - D5: One column, cart shown only on Podsumowanie. Rejected: two columns with a sticky cart summary on every step.
 - D6: Label "Numer mieszkania (opcjonalnie)" and the country shown as fixed text. Rejected: label "Adres, linia 2 (opcjonalnie)" and no country shown.
-- D7: Plain postal code input, the user types the hyphen. Rejected: an input mask adding the hyphen.
+- D7: Plain postal code input; the hyphen may be typed or left out, five digits are normalized to `NN-NNN` by the shared schema. Rejected: an input mask adding the hyphen; a text keypad (slower digit entry). [CHANGED in PR review - was: the user types the hyphen]
 - D8: Entered email and address shown on the summary with "Zmień". Rejected: no entered data on the summary.
 - D9: Replace navigation with no toast on success. Rejected: push navigation plus a "Zamówienie złożone" toast.
 - D10: Server validation errors go onto their fields and move the form to the earliest step with an error. Rejected: showing every error only on the summary step. The existing auth forms map only the first path segment, which is not enough for nested fields.
@@ -75,9 +75,9 @@ Unit layer (vitest, jsdom, testing-library): the cart page (R24), the `/checkout
 
 Shared facts:
 
-- Validation: email valid format; fullName 2-100 chars; line1 3-200; line2 optional up to 200; city 2-100; postalCode `NN-NNN`; country fixed "Polska"; spaces trimmed. Same schema on server and in the form.
+- Validation: email valid format; fullName 2-100 chars; line1 3-200; line2 optional up to 200; city 2-100; postalCode `NN-NNN` (five digits without the hyphen are normalized to it); country fixed "Polska"; spaces trimmed. Same schema on server and in the form.
 - Shipping: one method "Kurier", 0,00 zł, no choice; no invoice and no billing address.
-- Thank-you page `/checkout/{orderNumber}/thank-you`: logged-in user sees only an order with their userId; guest only with an httpOnly cookie holding that order number, valid 24 h, set when placing; everything else 404.
+- Thank-you page `/checkout/{orderNumber}/thank-you`: logged-in user sees only an order with their userId; guest only with an httpOnly cookie holding that order number with an expiry, signed with HMAC (`AUTH_SECRET`) so a typed-in sequential number grants nothing, valid 24 h, set when placing; everything else 404.
 - Out of scope: Stripe, VAT invoice, confirmation email, phone, saved addresses, shipping choice, a second e2e for a logged-in user.
 
 ### P1 - Akcja składania i strona thank-you (built)

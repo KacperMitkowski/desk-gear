@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import { cookies } from "next/headers"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
@@ -9,20 +8,19 @@ import type { OrderViewer } from "@/features/orders/types"
 import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
 import { formatMoney } from "@/lib/money/format"
-import { ORDER_COOKIE } from "@/lib/orders/order-cookie"
+import { readOrderCookie } from "@/lib/orders/order-cookie"
 import { ROUTES } from "@/lib/routes"
 
 export const metadata: Metadata = {
   title: `${t("checkout.thankYou.metaTitle")} | DeskGear`,
 }
 
-// Kto pyta (R17): zalogowany po userId z sesji, gość po numerze z cookie zamówienia (R13).
+// Kto pyta (R17): zalogowany po userId z sesji, gość po numerze z podpisanego cookie zamówienia (R13).
 async function getViewer(): Promise<OrderViewer> {
   const session = await auth()
   const userId = session?.user?.id
   if (userId) return { kind: "user", userId }
-  const cookieStore = await cookies()
-  return { kind: "guest", cookieOrderNumber: cookieStore.get(ORDER_COOKIE)?.value ?? null }
+  return { kind: "guest", cookieOrderNumber: await readOrderCookie() }
 }
 
 // Podziękowanie po złożeniu zamówienia (R16, D5): czytane po stronie serwera z serwisu; dostęp ma właściciel,
