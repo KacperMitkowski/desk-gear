@@ -2,6 +2,13 @@
 
 Issue: #47
 
+## Summary
+
+Delivered: R1, R24 (Do kasy only when every item is available, disabled with the new text otherwise); R2 and R21 (/checkout redirects to /cart for an empty or unavailable cart, placeholder removed); R3-R8, R10-R12 (three-step form Kontakt, Adres, Podsumowanie with step bar, Wstecz/Dalej, per-step validation, focus on heading, prefilled email); R9, R13 (Podsumowanie with items, amounts, "Kurier: 0,00 zł", entered data and "Zmień"); R14-R19 (placing the order, redirect to thank-you, business and server errors); R20; R22 and R23 (guest checkout e2e, cart e2e ends at Kontakt); R25 (ARCHITECTURE.md updated). Tests: PASS.
+Not delivered: none
+Spec drift: none
+Next: nothing
+
 ## Tasks
 
 - T1 - Allow "Do kasy" only when every cart item is available: done cfae489
@@ -30,7 +37,7 @@ Shared facts:
 - Thank-you access as in the shared facts, else 404.
 - Integration tests of the action and of thank-you access; unit tests of the schema.
 
-### P2 - Stepper i wejście do kasy
+### P2 - Stepper i wejście do kasy (built)
 
 - "Do kasy" active only when all cart items are available; otherwise disabled with text "Usuń z koszyka niedostępne produkty, aby przejść do kasy." (cart page unit test changes).
 - `/checkout` redirects to `/cart` when the cart is empty or has an unavailable item.
