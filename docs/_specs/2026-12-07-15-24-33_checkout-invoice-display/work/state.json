@@ -1,0 +1,87 @@
+{
+  "base": "7132a65f29950087283b7da13ba3704db35ffcb6",
+  "tasks": {
+    "1": {
+      "state": "todo",
+      "attempt": 0,
+      "round": 0,
+      "lost": 0,
+      "seq": 0,
+      "open": null,
+      "after": [],
+      "extra": [],
+      "sha": null,
+      "fix": null,
+      "previous": null,
+      "report": null,
+      "why": "",
+      "notes": []
+    },
+    "2": {
+      "state": "todo",
+      "attempt": 0,
+      "round": 0,
+      "lost": 0,
+      "seq": 0,
+      "open": null,
+      "after": [],
+      "extra": [],
+      "sha": null,
+      "fix": null,
+      "previous": null,
+      "report": null,
+      "why": "",
+      "notes": []
+    },
+    "3": {
+      "state": "todo",
+      "attempt": 0,
+      "round": 0,
+      "lost": 0,
+      "seq": 0,
+      "open": null,
+      "after": [1, 2],
+      "extra": [],
+      "sha": null,
+      "fix": null,
+      "previous": null,
+      "report": null,
+      "why": "",
+      "notes": []
+    },
+    "4": {
+      "state": "todo",
+      "attempt": 0,
+      "round": 0,
+      "lost": 0,
+      "seq": 0,
+      "open": null,
+      "after": [1, 3],
+      "extra": [],
+      "sha": null,
+      "fix": null,
+      "previous": null,
+      "report": null,
+      "why": "",
+      "notes": []
+    }
+  },
+  "close": {
+    "step": "tasks",
+    "open": [],
+    "seq": 0,
+    "round": 0,
+    "overruns": {
+      "memory": 0,
+      "rules": 0
+    },
+    "ext": 0,
+    "tests": "not run",
+    "partial": false,
+    "found": [],
+    "left": [],
+    "notes": [],
+    "end": []
+  },
+  "before": ["docs/specs/2026-12-07-14-38-41_checkout-vat-invoice/outcome.md"]
+}
