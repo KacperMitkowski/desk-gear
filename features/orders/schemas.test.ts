@@ -105,3 +105,129 @@ describe("placeOrderSchema", () => {
     },
   )
 })
+
+const invoiceBase = {
+  ...valid,
+  invoiceRequired: true,
+  companyName: "Acme Sp. z o.o.",
+  vatId: "1234563218",
+  billingSameAsShipping: true,
+}
+
+const ownAddress = {
+  line1: "Długa 7",
+  line2: "lok. 3",
+  city: "Gdańsk",
+  postalCode: "80-001",
+}
+
+describe("placeOrderSchema: faktura", () => {
+  it("bez pól faktury i z wyłączoną fakturą zwraca tylko email i adres dostawy, także gdy pola faktury są niepoprawne", () => {
+    expect(placeOrderSchema.safeParse(valid).data).toEqual(valid)
+    const off = placeOrderSchema.safeParse({
+      ...valid,
+      invoiceRequired: false,
+      companyName: "A",
+      vatId: "nie-nip",
+      billingSameAsShipping: false,
+      billingAddress: { line1: "", city: "", postalCode: "x" },
+    })
+    expect(off.success).toBe(true)
+    expect(off.data).toEqual(valid)
+  })
+
+  it("obcina nazwę firmy i sprawdza długość 2-200 znaków", () => {
+    expect(
+      placeOrderSchema.safeParse({ ...invoiceBase, companyName: "  Acme  " }).data,
+    ).toMatchObject({
+      billingAddress: { fullName: "Acme" },
+    })
+    expect(placeOrderSchema.safeParse({ ...invoiceBase, companyName: "Ab" }).success).toBe(true)
+    expect(
+      placeOrderSchema.safeParse({ ...invoiceBase, companyName: "A".repeat(200) }).success,
+    ).toBe(true)
+    for (const companyName of ["A", "   ", "A".repeat(201)]) {
+      const result = placeOrderSchema.safeParse({ ...invoiceBase, companyName })
+      expect(result.error?.issues.map((issue) => issue.path.join("."))).toEqual(["companyName"])
+    }
+    const codes = (companyName: string) =>
+      placeOrderSchema
+        .safeParse({ ...invoiceBase, companyName })
+        .error?.issues.map((issue) => issue.code)
+    expect(codes("A")).toEqual(["too_small"])
+    expect(codes("A".repeat(201))).toEqual(["too_big"])
+  })
+
+  it.each([
+    [" pl 123-456-32-18 ", "1234563218"],
+    ["PL1234563218", "1234563218"],
+    ["Pl 123 456 32 18", "1234563218"],
+    ["123-456-32-18", "1234563218"],
+    ["1234563218", "1234563218"],
+  ])("normalizuje NIP %j do %j", (vatId, expected) => {
+    expect(placeOrderSchema.safeParse({ ...invoiceBase, vatId }).data).toMatchObject({
+      invoiceRequired: true,
+      vatId: expected,
+    })
+  })
+
+  it("przy „taki sam” kopiuje adres dostawy z nazwą firmy jako fullName, a pola adresu faktury zostawia niewalidowane", () => {
+    const result = placeOrderSchema.safeParse({
+      ...invoiceBase,
+      billingAddress: { line1: "", city: "", postalCode: "x" },
+    })
+    expect(result.data).toEqual({
+      ...valid,
+      invoiceRequired: true,
+      vatId: "1234563218",
+      billingAddress: {
+        fullName: "Acme Sp. z o.o.",
+        line1: "Marszałkowska 10/5",
+        line2: "klatka B",
+        city: "Warszawa",
+        postalCode: "00-950",
+      },
+    })
+  })
+
+  it("przy „taki sam” bez line2 w adresie dostawy kopia nie ma line2", () => {
+    const shippingWithoutLine2 = { ...valid.shippingAddress, line2: undefined }
+    const result = placeOrderSchema.safeParse({
+      ...invoiceBase,
+      shippingAddress: shippingWithoutLine2,
+    })
+    expect(result.data).toMatchObject({
+      billingAddress: {
+        fullName: "Acme Sp. z o.o.",
+        line1: "Marszałkowska 10/5",
+        city: "Warszawa",
+        postalCode: "00-950",
+      },
+    })
+    expect(result.data).not.toHaveProperty("billingAddress.line2")
+  })
+
+  it("bez „taki sam” bierze osobny adres faktury z nazwą firmy jako fullName", () => {
+    const result = placeOrderSchema.safeParse({
+      ...invoiceBase,
+      billingSameAsShipping: false,
+      billingAddress: { ...ownAddress, postalCode: " 80001 " },
+    })
+    expect(result.data).toEqual({
+      ...valid,
+      invoiceRequired: true,
+      vatId: "1234563218",
+      billingAddress: { fullName: "Acme Sp. z o.o.", ...ownAddress, postalCode: "80-001" },
+    })
+  })
+
+  it("bez „taki sam” waliduje pola adresu faktury regułami adresu dostawy na ścieżkach billingAddress.*", () => {
+    const paths = (billingAddress: Record<string, unknown>) =>
+      issuePaths({ ...invoiceBase, billingSameAsShipping: false, billingAddress })
+    expect(paths({ ...ownAddress, line1: "ul" })).toEqual(["billingAddress.line1"])
+    expect(paths({ ...ownAddress, line2: "a".repeat(201) })).toEqual(["billingAddress.line2"])
+    expect(paths({ ...ownAddress, city: "W" })).toEqual(["billingAddress.city"])
+    expect(paths({ ...ownAddress, postalCode: "8001" })).toEqual(["billingAddress.postalCode"])
+    expect(paths({ ...ownAddress, line2: "" })).toEqual([])
+  })
+})

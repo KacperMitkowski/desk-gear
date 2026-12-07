@@ -29,9 +29,105 @@ export const shippingAddressSchema = z.object({
     .pipe(z.string().regex(POSTAL_CODE_PATTERN, INVALID_POSTAL_CODE_MESSAGE)),
 })
 
-export const placeOrderSchema = z.object({
+// NIP wpisany lub wklejony ze spacjami, myślnikami i prefiksem "PL" zapisujemy jako same cyfry (R4, D4).
+export function normalizeNip(value: string): string {
+  return value.replace(/[\s-]/g, "").replace(/^pl/i, "")
+}
+
+// Adres faktury wpisany osobno (R8): reguły adresu dostawy, bez nazwy (tę niesie nazwa firmy) i bez kraju.
+const invoiceAddressSchema = shippingAddressSchema.omit({ fullName: true })
+
+const shippingBase = z.object({
   email: z.string().trim().pipe(z.email()),
   shippingAddress: shippingAddressSchema,
 })
 
-export type PlaceOrderInput = z.infer<typeof placeOrderSchema>
+const invoiceBase = shippingBase.extend({
+  invoiceRequired: z.literal(true),
+  // Nazwa firmy trafia do `billingAddress.fullName` (D2); limit 2-200 (D3).
+  companyName: z.string().trim().min(2).max(200),
+  vatId: z.string().transform(normalizeNip),
+})
+
+// Wariant wybiera `mode` wyliczony przed parsowaniem: pola faktury poza wybranym wariantem
+// nie są ani walidowane, ani zwracane (R11, D8).
+const placeOrderVariants = z.discriminatedUnion("mode", [
+  shippingBase.extend({ mode: z.literal("none") }),
+  invoiceBase.extend({ mode: z.literal("sameAddress") }),
+  invoiceBase.extend({ mode: z.literal("ownAddress"), billingAddress: invoiceAddressSchema }),
+])
+
+export type ParsedShippingAddress = z.output<typeof shippingAddressSchema>
+
+// Wynik parsowania: bez faktury tylko `email` i `shippingAddress`, z fakturą także pola zamówienia (R12).
+export type ParsedPlaceOrder =
+  | { email: string; shippingAddress: ParsedShippingAddress; invoiceRequired?: undefined }
+  | {
+      email: string
+      shippingAddress: ParsedShippingAddress
+      invoiceRequired: true
+      vatId: string
+      billingAddress: ParsedShippingAddress
+    }
+
+// Wejście formularza i akcji: pola faktury są opcjonalne, bez nich zamówienie jest bez faktury.
+export type PlaceOrderInput = {
+  email: string
+  shippingAddress: {
+    fullName: string
+    line1: string
+    line2?: string
+    city: string
+    postalCode: string
+  }
+  invoiceRequired?: boolean
+  companyName?: string
+  vatId?: string
+  billingSameAsShipping?: boolean
+  billingAddress?: {
+    line1: string
+    line2?: string
+    city: string
+    postalCode: string
+  }
+}
+
+function withMode(input: unknown): unknown {
+  if (typeof input !== "object" || input === null) return input
+  const values = input as Record<string, unknown>
+  if (values.invoiceRequired !== true) return { ...values, mode: "none" }
+  return { ...values, mode: values.billingSameAsShipping === false ? "ownAddress" : "sameAddress" }
+}
+
+// Wspólny schemat formularza i akcji (R12): bez faktury zwraca tylko `email` i `shippingAddress`,
+// z fakturą dodaje `invoiceRequired: true`, 10-cyfrowy `vatId` i `billingAddress` (R7, R8).
+export const placeOrderSchema = z.preprocess(
+  withMode,
+  placeOrderVariants.transform((data): ParsedPlaceOrder => {
+    if (data.mode === "none") {
+      return { email: data.email, shippingAddress: data.shippingAddress }
+    }
+    const { email, shippingAddress, vatId } = data
+    const address =
+      data.mode === "ownAddress"
+        ? data.billingAddress
+        : {
+            line1: shippingAddress.line1,
+            line2: shippingAddress.line2,
+            city: shippingAddress.city,
+            postalCode: shippingAddress.postalCode,
+          }
+    const { line2, ...rest } = address
+    return {
+      email,
+      shippingAddress,
+      invoiceRequired: true,
+      vatId,
+      billingAddress: {
+        fullName: data.companyName,
+        ...rest,
+        ...(line2 === undefined ? {} : { line2 }),
+      },
+    }
+  }),
+) as unknown as z.ZodType<ParsedPlaceOrder, PlaceOrderInput>

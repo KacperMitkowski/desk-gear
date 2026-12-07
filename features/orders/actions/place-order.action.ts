@@ -12,7 +12,7 @@ import { setOrderCookie } from "@/lib/orders/order-cookie"
 import { ROUTES } from "@/lib/routes"
 import { toMoney } from "@/lib/money/types"
 
-// Kraj i dostawa są stałe (D1, D3, D7): klient ich nie wybiera; nazwa "Kurier" żyje tylko w i18n.
+// Kraj (także faktury) i dostawa są stałe (D1, D3, D7): klient ich nie wybiera; nazwa "Kurier" żyje tylko w i18n.
 const SHIPPING_COUNTRY = "Polska"
 const SHIPPING_METHOD = "COURIER"
 const SHIPPING_COST = toMoney("0.00")
@@ -30,7 +30,13 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
       shippingMethod: SHIPPING_METHOD,
       shippingCost: SHIPPING_COST,
       shippingAddress: { ...data.shippingAddress, country: SHIPPING_COUNTRY },
-      invoiceRequired: false,
+      ...(data.invoiceRequired
+        ? {
+            invoiceRequired: true,
+            vatId: data.vatId,
+            billingAddress: { ...data.billingAddress, country: SHIPPING_COUNTRY },
+          }
+        : { invoiceRequired: false }),
     })
 
     if (ctx.kind === "guest") {
