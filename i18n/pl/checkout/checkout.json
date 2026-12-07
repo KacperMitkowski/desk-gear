@@ -18,7 +18,11 @@
     "postalCode": "Kod pocztowy",
     "postalCodeHint": "Format: 00-000",
     "city": "Miasto",
-    "country": "Kraj: Polska"
+    "country": "Kraj: Polska",
+    "invoiceRequired": "Chcę fakturę na firmę",
+    "companyName": "Nazwa firmy",
+    "vatId": "NIP",
+    "vatIdHint": "10 cyfr, np. 123-456-32-18"
   },
   "actions": {
     "next": "Dalej",

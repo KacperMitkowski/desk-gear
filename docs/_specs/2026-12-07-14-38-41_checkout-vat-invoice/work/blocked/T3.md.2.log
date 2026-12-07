@@ -1,0 +1,106 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/checkout/components/checkout-form.test.tsx (32 tests | 32 failed) 68ms
+   ❯ CheckoutForm: krok Kontakt (3)
+     × pokazuje krok „Kontakt” z polem „E-mail” z podpowiedzią autouzupełniania email 18ms
+     × zaczyna od pustego e-maila dla gościa 2ms
+     × zaczyna od e-maila konta dla zalogowanego i pozwala go zmienić 3ms
+   ❯ CheckoutForm: przejście z Kontaktu do Adresu (3)
+     × zostaje na Kontakcie z komunikatem pola, gdy e-mail jest pusty 2ms
+     × zostaje na Kontakcie z komunikatem pola, gdy e-mail jest niepoprawny 2ms
+     × pokazuje krok „Adres” z polami, podpowiedziami i krajem po poprawnym e-mailu 4ms
+   ❯ CheckoutForm: przejście z Adresu do Podsumowania (5)
+     × zostaje na Adresie z komunikatami pól, gdy pola adresu są puste 2ms
+     × pokazuje komunikat INVALID_POSTAL_CODE dla błędnego kodu pocztowego 1ms
+     × przyjmuje kod pocztowy bez myślnika i pokazuje go na Podsumowaniu jako 00-000 2ms
+     × pokazuje krok „Podsumowanie” po poprawnym adresie, z samym przyciskiem „Wstecz” 2ms
+     × daje na kroku Adres przyciski „Wstecz” i „Dalej”, a na Kontakcie tylko „Dalej” 1ms
+   ❯ CheckoutForm: „Wstecz” i fokus (3)
+     × wraca bez walidacji i zachowuje wpisane dane 1ms
+     × wraca z Podsumowania do Adresu z zachowanymi danymi 1ms
+     × przenosi fokus na nagłówek nowego kroku po każdej zmianie kroku 1ms
+   ❯ CheckoutForm: pasek kroków (2)
+     × stoi nad bieżącym krokiem i oznacza go aria-current 1ms
+     × po kliknięciu ukończonego kroku pokazuje go z zachowanymi danymi i fokusem na nagłówku 1ms
+   ❯ CheckoutForm: pozycje i kwoty tylko na Podsumowaniu (2)
+     × pokazuje koszyk i kwoty z wpisanymi danymi na Podsumowaniu, a nie na Kontakcie i Adresie 1ms
+     × „Zmień” przy e-mailu pokazuje Kontakt, a przy adresie Adres, z zachowanymi danymi 2ms
+   ❯ CheckoutForm: złożenie zamówienia (8)
+     × wysyła cały formularz do akcji i podmienia wpis historii na URL podziękowania bez toastu 1ms
+     × blokuje przycisk na czas wysyłania 1ms
+     × przy błędzie biznesowym CART_EMPTY pokazuje komunikat i link do koszyka z zachowanymi danymi 1ms
+     × przy błędzie biznesowym ORDER_ITEM_UNAVAILABLE pokazuje komunikat i link do koszyka z zachowanymi danymi 1ms
+     × ustawia komunikat serwera na polu o pełnej ścieżce i wraca na jego krok 1ms
+     × przy błędach w e-mailu i adresie wraca do najwcześniejszego kroku, Kontaktu 1ms
+     × przy błędzie technicznym pokazuje toast z ID błędu i zachowuje dane 1ms
+     × gdy akcja odrzuca obietnicę (np. zerwane połączenie), pokazuje toast błędu i odblokowuje przycisk 1ms
+   ❯ CheckoutForm: faktura na firmę na kroku Adres (6)
+     × pokazuje odznaczone pole „Chcę fakturę na firmę” pod krajem, a jego zaznaczenie pokazuje i ukrywa pola firmy 1ms
+     × z zaznaczoną fakturą zostaje na Adresie z komunikatami pól dla pustej nazwy firmy i NIP „123” 1ms
+     × z zaznaczoną fakturą i poprawnymi wartościami przechodzi do Podsumowania 1ms
+     × po odznaczeniu i ponownym zaznaczeniu pokazuje te same wartości 1ms
+     × po odznaczeniu pomija niepoprawne wartości faktury i wysyła zamówienie bez danych faktury 1ms
+     × z zaznaczoną fakturą wysyła do akcji opcję faktury, nazwę firmy i NIP 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 32 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: krok Kontakt > pokazuje krok „Kontakt” z polem „E-mail” z podpowiedzią autouzupełniania email
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: krok Kontakt > zaczyna od pustego e-maila dla gościa
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: krok Kontakt > zaczyna od e-maila konta dla zalogowanego i pozwala go zmienić
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: przejście z Kontaktu do Adresu > zostaje na Kontakcie z komunikatem pola, gdy e-mail jest pusty
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: przejście z Kontaktu do Adresu > zostaje na Kontakcie z komunikatem pola, gdy e-mail jest niepoprawny
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: przejście z Kontaktu do Adresu > pokazuje krok „Adres” z polami, podpowiedziami i krajem po poprawnym e-mailu
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: przejście z Adresu do Podsumowania > zostaje na Adresie z komunikatami pól, gdy pola adresu są puste
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: przejście z Adresu do Podsumowania > pokazuje komunikat INVALID_POSTAL_CODE dla błędnego kodu pocztowego
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: przejście z Adresu do Podsumowania > przyjmuje kod pocztowy bez myślnika i pokazuje go na Podsumowaniu jako 00-000
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: przejście z Adresu do Podsumowania > pokazuje krok „Podsumowanie” po poprawnym adresie, z samym przyciskiem „Wstecz”
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: przejście z Adresu do Podsumowania > daje na kroku Adres przyciski „Wstecz” i „Dalej”, a na Kontakcie tylko „Dalej”
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: „Wstecz” i fokus > wraca bez walidacji i zachowuje wpisane dane
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: „Wstecz” i fokus > wraca z Podsumowania do Adresu z zachowanymi danymi
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: „Wstecz” i fokus > przenosi fokus na nagłówek nowego kroku po każdej zmianie kroku
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: pasek kroków > stoi nad bieżącym krokiem i oznacza go aria-current
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: pasek kroków > po kliknięciu ukończonego kroku pokazuje go z zachowanymi danymi i fokusem na nagłówku
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: pozycje i kwoty tylko na Podsumowaniu > pokazuje koszyk i kwoty z wpisanymi danymi na Podsumowaniu, a nie na Kontakcie i Adresie
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: pozycje i kwoty tylko na Podsumowaniu > „Zmień” przy e-mailu pokazuje Kontakt, a przy adresie Adres, z zachowanymi danymi
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > wysyła cały formularz do akcji i podmienia wpis historii na URL podziękowania bez toastu
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > blokuje przycisk na czas wysyłania
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > przy błędzie biznesowym CART_EMPTY pokazuje komunikat i link do koszyka z zachowanymi danymi
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > przy błędzie biznesowym ORDER_ITEM_UNAVAILABLE pokazuje komunikat i link do koszyka z zachowanymi danymi
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > ustawia komunikat serwera na polu o pełnej ścieżce i wraca na jego krok
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > przy błędach w e-mailu i adresie wraca do najwcześniejszego kroku, Kontaktu
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > przy błędzie technicznym pokazuje toast z ID błędu i zachowuje dane
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > gdy akcja odrzuca obietnicę (np. zerwane połączenie), pokazuje toast błędu i odblokowuje przycisk
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: faktura na firmę na kroku Adres > pokazuje odznaczone pole „Chcę fakturę na firmę” pod krajem, a jego zaznaczenie pokazuje i ukrywa pola firmy
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: faktura na firmę na kroku Adres > z zaznaczoną fakturą zostaje na Adresie z komunikatami pól dla pustej nazwy firmy i NIP „123”
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: faktura na firmę na kroku Adres > z zaznaczoną fakturą i poprawnymi wartościami przechodzi do Podsumowania
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: faktura na firmę na kroku Adres > po odznaczeniu i ponownym zaznaczeniu pokazuje te same wartości
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: faktura na firmę na kroku Adres > po odznaczeniu pomija niepoprawne wartości faktury i wysyła zamówienie bez danych faktury
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: faktura na firmę na kroku Adres > z zaznaczoną fakturą wysyła do akcji opcję faktury, nazwę firmy i NIP
+ReferenceError: Cannot access 'form' before initialization
+ ❯ CheckoutForm features/checkout/components/checkout-form.tsx:74:27
+     72|   const headingRef = useRef<HTMLHeadingElement>(null)
+     73|   const previousStep = useRef<Step>(step)
+     74|   const invoiceRequired = form.watch("invoiceRequired") === true
+       |                           ^
+     75|   const form = useForm<PlaceOrderInput>({
+     76|     resolver: zodResolver(placeOrderSchema),
+ ❯ Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:25904:20
+ ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:7662:22
+ ❯ updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.development.js:10166:19
+ ❯ beginWork node_modules/react-dom/cjs/react-dom-client.development.js:11778:18
+ ❯ runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:874:13
+ ❯ performUnitOfWork node_modules/react-dom/cjs/react-dom-client.development.js:17641:22
+ ❯ workLoopSync node_modules/react-dom/cjs/react-dom-client.development.js:17469:41
+ ❯ renderRootSync node_modules/react-dom/cjs/react-dom-client.development.js:17450:11
+ ❯ performWorkOnRoot node_modules/react-dom/cjs/react-dom-client.development.js:16583:35
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/32]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  32 failed (32)
+   Start at  14:58:27
+   Duration  5.90s (transform 384ms, setup 655ms, import 1.16s, tests 68ms, environment 1.99s)
+
+exit=1

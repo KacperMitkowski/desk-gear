@@ -477,3 +477,124 @@ describe("CheckoutForm: złożenie zamówienia", () => {
     expect(screen.getByRole("button", { name: "Zamawiam i płacę" })).toBeEnabled()
   })
 })
+
+describe("CheckoutForm: faktura na firmę na kroku Adres", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("pokazuje odznaczone pole „Chcę fakturę na firmę” pod krajem, a jego zaznaczenie pokazuje i ukrywa pola firmy", async () => {
+    const user = userEvent.setup()
+    await goToAddress(user)
+
+    const checkbox = screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" })
+    expect(checkbox).not.toBeChecked()
+    expect(
+      screen.getByText("Kraj: Polska").compareDocumentPosition(checkbox) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(screen.queryByLabelText("Nazwa firmy")).not.toBeInTheDocument()
+    expect(screen.queryByLabelText("NIP")).not.toBeInTheDocument()
+
+    await user.click(checkbox)
+
+    expect(screen.getByLabelText("Nazwa firmy")).toBeInTheDocument()
+    expect(screen.getByLabelText("NIP")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Adres" })).toBeInTheDocument()
+
+    await user.click(checkbox)
+
+    expect(screen.queryByLabelText("Nazwa firmy")).not.toBeInTheDocument()
+    expect(screen.queryByLabelText("NIP")).not.toBeInTheDocument()
+  })
+
+  it("z zaznaczoną fakturą zostaje na Adresie z komunikatami pól dla pustej nazwy firmy i NIP „123”", async () => {
+    const user = userEvent.setup()
+    await goToAddress(user)
+    await fillAddress(user)
+    await user.click(screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" }))
+    await user.type(screen.getByLabelText("NIP"), "123")
+
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+
+    expect(screen.getByRole("heading", { name: "Adres" })).toBeInTheDocument()
+    expect(screen.getByText("Wymagane co najmniej 2 znaków")).toBeInTheDocument()
+    expect(screen.getByText("NIP musi mieć 10 cyfr")).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Podsumowanie" })).not.toBeInTheDocument()
+  })
+
+  it("z zaznaczoną fakturą i poprawnymi wartościami przechodzi do Podsumowania", async () => {
+    const user = userEvent.setup()
+    await goToAddress(user)
+    await fillAddress(user)
+    await user.click(screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" }))
+    await user.type(screen.getByLabelText("Nazwa firmy"), "Acme Sp. z o.o.")
+    await user.type(screen.getByLabelText("NIP"), "123-456-32-18")
+
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+
+    expect(await screen.findByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
+  })
+
+  it("po odznaczeniu i ponownym zaznaczeniu pokazuje te same wartości", async () => {
+    const user = userEvent.setup()
+    await goToAddress(user)
+    const checkbox = screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" })
+    await user.click(checkbox)
+    await user.type(screen.getByLabelText("Nazwa firmy"), "Acme Sp. z o.o.")
+    await user.type(screen.getByLabelText("NIP"), "123-456-32-18")
+
+    await user.click(checkbox)
+    await user.click(checkbox)
+
+    expect(screen.getByLabelText("Nazwa firmy")).toHaveValue("Acme Sp. z o.o.")
+    expect(screen.getByLabelText("NIP")).toHaveValue("123-456-32-18")
+  })
+
+  it("po odznaczeniu pomija niepoprawne wartości faktury i wysyła zamówienie bez danych faktury", async () => {
+    mocks.placeOrderAction.mockResolvedValue({
+      status: "success",
+      data: "/checkout/ORD-2026-000001/thank-you",
+    })
+    const user = userEvent.setup()
+    await goToAddress(user)
+    await fillAddress(user)
+    const checkbox = screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" })
+    await user.click(checkbox)
+    await user.type(screen.getByLabelText("NIP"), "123")
+    await user.click(checkbox)
+
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+    await user.click(await screen.findByRole("button", { name: "Zamawiam i płacę" }))
+
+    expect(mocks.placeOrderAction).toHaveBeenCalledTimes(1)
+    const sent = mocks.placeOrderAction.mock.calls[0]![0]
+    expect(sent).not.toHaveProperty("invoiceRequired")
+    expect(sent).not.toHaveProperty("vatId")
+    expect(sent).not.toHaveProperty("billingAddress")
+  })
+
+  it("z zaznaczoną fakturą wysyła do akcji opcję faktury, nazwę firmy i NIP", async () => {
+    mocks.placeOrderAction.mockResolvedValue({
+      status: "success",
+      data: "/checkout/ORD-2026-000001/thank-you",
+    })
+    const user = userEvent.setup()
+    await goToAddress(user)
+    await fillAddress(user)
+    await user.click(screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" }))
+    await user.type(screen.getByLabelText("Nazwa firmy"), "Acme Sp. z o.o.")
+    await user.type(screen.getByLabelText("NIP"), "123-456-32-18")
+    await user.click(screen.getByRole("button", { name: "Dalej" }))
+
+    await user.click(await screen.findByRole("button", { name: "Zamawiam i płacę" }))
+
+    expect(mocks.placeOrderAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        invoiceRequired: true,
+        vatId: "1234563218",
+        billingAddress: expect.objectContaining({ fullName: "Acme Sp. z o.o." }),
+      }),
+    )
+  })
+})

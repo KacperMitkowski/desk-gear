@@ -29,7 +29,7 @@
         "docs/_specs/2026-12-07-14-38-41_checkout-vat-invoice/work/blocked/T2.md.1.log",
         "docs/_specs/2026-12-07-14-38-41_checkout-vat-invoice/work/blocked/T2.md.2.log"
       ],
-      "sha": null,
+      "sha": "1f5e56e0151d70a0e030df5404d21711fa30e205",
       "fix": null,
       "previous": null,
       "report": "review/T2-2.md",
@@ -37,20 +37,23 @@
       "notes": []
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 0,
+      "seq": 5,
       "open": null,
       "after": [1, 2],
       "extra": [],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T3-1.md",
+      "previous": "fix/T3-1.md",
+      "report": "review/T3-5.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- malformed | Critical | features/checkout/components/checkout-form.tsx:137 | Bug | With \"Chcę fakturę na firmę\" checked, the real action rejects the order the form sends. `form.handleSubmit(placeOrder)` passes the zodResolver's parsed output (no `raw: true`), so `placeOrderAction(values)` gets `{..., invoiceRequired: true, vatId: \"1234563218\", billingAddress: { fullName: \"Acme Sp. z o.o.\", ... } }` with no `companyName`. The action runs `placeOrderSchema.parse(input)` again, where `withMode` picks \"sameAddress\" and `invoiceBase` requires `companyName: z.string().trim().min(2).max(200)`. I re-parsed that output with tsx and got:\n    action parse success: false [{\"expected\":\"string\",\"code\":\"invalid_type\",\"path\":[\"companyName\"],...}]\n  As a result, every invoice order fails with a validation error on \"Nazwa firmy\", and `stepOfPath` sends the shopper back to step Adres with the field already filled. The DoD.5 test passes only because the action is mocked. | Make the values sent to the action parse again under `placeOrderSchema`. For example, when the invoice option is on, send `companyName` (the raw trimmed value from `form.getValues(\"companyName\")`) with the parsed values. Leave the no-invoice payload as it is so \"wysyła cały formularz do akcji\" stays unchanged. Extend the DoD.5 test to assert that `placeOrderSchema.safeParse` succeeds on the payload sent to the action, or that `companyName` is in it.",
+        "- review | returned FAIL with no finding a coder can act on"
+      ]
     },
     "4": {
       "state": "todo",

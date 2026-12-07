@@ -5,10 +5,19 @@ Issue: #48
 ## Tasks
 
 - T1 - Save invoice data with the placed order: done 65937df
-- T2 - Validate the NIP checksum with three messages: done
-- T3 - Add invoice checkbox with company name and NIP to step Adres: todo
+- T2 - Validate the NIP checksum with three messages: done 1f5e56e
+- T3 - Add invoice checkbox with company name and NIP to step Adres: done
 - T4 - Add same-address checkbox and invoice address fields: todo
 - T5 - Show server errors on invoice fields at step Adres: todo
+
+## Notes
+
+### T3
+
+- malformed | Critical | features/checkout/components/checkout-form.tsx:137 | Bug | With "Chcę fakturę na firmę" checked, the real action rejects the order the form sends. `form.handleSubmit(placeOrder)` passes the zodResolver's parsed output (no `raw: true`), so `placeOrderAction(values)` gets `{..., invoiceRequired: true, vatId: "1234563218", billingAddress: { fullName: "Acme Sp. z o.o.", ... } }` with no `companyName`. The action runs `placeOrderSchema.parse(input)` again, where `withMode` picks "sameAddress" and `invoiceBase` requires `companyName: z.string().trim().min(2).max(200)`. I re-parsed that output with tsx and got:
+  action parse success: false [{"expected":"string","code":"invalid_type","path":["companyName"],...}]
+  As a result, every invoice order fails with a validation error on "Nazwa firmy", and `stepOfPath` sends the shopper back to step Adres with the field already filled. The DoD.5 test passes only because the action is mocked. | Make the values sent to the action parse again under `placeOrderSchema`. For example, when the invoice option is on, send `companyName` (the raw trimmed value from `form.getValues("companyName")`) with the parsed values. Leave the no-invoice payload as it is so "wysyła cały formularz do akcji" stays unchanged. Extend the DoD.5 test to assert that `placeOrderSchema.safeParse` succeeds on the payload sent to the action, or that `companyName` is in it.
+- review | returned FAIL with no finding a coder can act on
 
 ## Phases
 

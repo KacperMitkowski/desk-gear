@@ -5,9 +5,10 @@ import { AlertCircle } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type FormEvent } from "react"
-import { FormProvider, useForm, type Path } from "react-hook-form"
+import { FormProvider, useForm, useWatch, type Path } from "react-hook-form"
 import { toast } from "sonner"
 
+import { FormCheckbox } from "@/components/form/form-checkbox"
 import { FormSubmitButton } from "@/components/form/form-submit-button"
 import { FormTextInput } from "@/components/form/form-text-input"
 import { Button } from "@/components/ui/button"
@@ -45,12 +46,16 @@ const STEP_FIELDS = {
   ],
 } as const
 
+// Pola faktury walidowane razem z adresem tylko przy zaznaczonym „Chcę fakturę na firmę” (R10, R11).
+const INVOICE_FIELDS = ["companyName", "vatId"] as const
+
 type OrderError = Extract<ActionResult<string>, { status: "error" }>["error"]
 
 // Krok, na którym leży pole o danej pełnej ścieżce błędu (R17); nieznana ścieżka nie ma kroku.
 function stepOfPath(path: (string | number)[]): Step | null {
   if (path[0] === "email") return 1
   if (path[0] === "shippingAddress") return 2
+  if (path[0] === "companyName" || path[0] === "vatId" || path[0] === "billingAddress") return 2
   return null
 }
 
@@ -72,8 +77,12 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
     defaultValues: {
       email: defaultEmail,
       shippingAddress: { fullName: "", line1: "", line2: "", city: "", postalCode: "" },
+      invoiceRequired: false,
+      companyName: "",
+      vatId: "",
     },
   })
+  const invoiceRequired = useWatch({ control: form.control, name: "invoiceRequired" }) === true
 
   // Po każdej zmianie kroku fokus trafia na nagłówek nowego kroku (R8, D4); przy pierwszym renderze nie.
   useEffect(() => {
@@ -87,7 +96,12 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
   }
 
   async function goNext() {
-    const valid = await form.trigger(STEP_FIELDS[step as 1 | 2], { shouldFocus: true })
+    // Pola faktury ukryte przy odznaczonej opcji nie są walidowane, ale zachowują wartości (R11, D8).
+    const fields: Path<PlaceOrderInput>[] =
+      step === 2 && invoiceRequired
+        ? [...STEP_FIELDS[2], ...INVOICE_FIELDS]
+        : [...STEP_FIELDS[step as 1 | 2]]
+    const valid = await form.trigger(fields, { shouldFocus: true })
     if (!valid) return
     // Podsumowanie pokazuje wartości formularza: kod wpisany bez myślnika pokazujemy tak, jak zapisze go serwer.
     if (step === 2) {
@@ -205,6 +219,26 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
               autoComplete="address-level2"
             />
             <p className="text-sm text-muted-foreground">{t("checkout.fields.country")}</p>
+            <FormCheckbox<PlaceOrderInput>
+              name="invoiceRequired"
+              label={t("checkout.fields.invoiceRequired")}
+            />
+            {invoiceRequired && (
+              <>
+                <FormTextInput<PlaceOrderInput>
+                  name="companyName"
+                  label={t("checkout.fields.companyName")}
+                  autoComplete="organization"
+                />
+                <FormTextInput<PlaceOrderInput>
+                  name="vatId"
+                  label={t("checkout.fields.vatId")}
+                  description={t("checkout.fields.vatIdHint")}
+                  inputMode="numeric"
+                  type="text"
+                />
+              </>
+            )}
           </>
         )}
         {step === 3 && (

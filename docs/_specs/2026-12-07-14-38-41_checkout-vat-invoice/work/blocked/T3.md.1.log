@@ -1,0 +1,1800 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stderr | features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > blokuje przycisk na czas wysyłania
+An update to CheckoutForm inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > blokuje przycisk na czas wysyłania
+An update to FormSubmitButton inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ❯ |unit| features/checkout/components/checkout-form.test.tsx (32 tests | 6 failed) 18778ms
+   ✓ CheckoutForm: krok Kontakt (3)
+     ✓ pokazuje krok „Kontakt” z polem „E-mail” z podpowiedzią autouzupełniania email 151ms
+     ✓ zaczyna od pustego e-maila dla gościa 8ms
+     ✓ zaczyna od e-maila konta dla zalogowanego i pozwala go zmienić  348ms
+   ✓ CheckoutForm: przejście z Kontaktu do Adresu (3)
+     ✓ zostaje na Kontakcie z komunikatem pola, gdy e-mail jest pusty 54ms
+     ✓ zostaje na Kontakcie z komunikatem pola, gdy e-mail jest niepoprawny 249ms
+     ✓ pokazuje krok „Adres” z polami, podpowiedziami i krajem po poprawnym e-mailu 182ms
+   ✓ CheckoutForm: przejście z Adresu do Podsumowania (5)
+     ✓ zostaje na Adresie z komunikatami pól, gdy pola adresu są puste 100ms
+     ✓ pokazuje komunikat INVALID_POSTAL_CODE dla błędnego kodu pocztowego  800ms
+     ✓ przyjmuje kod pocztowy bez myślnika i pokazuje go na Podsumowaniu jako 00-000  764ms
+     ✓ pokazuje krok „Podsumowanie” po poprawnym adresie, z samym przyciskiem „Wstecz”  777ms
+     ✓ daje na kroku Adres przyciski „Wstecz” i „Dalej”, a na Kontakcie tylko „Dalej” 54ms
+   ✓ CheckoutForm: „Wstecz” i fokus (3)
+     ✓ wraca bez walidacji i zachowuje wpisane dane  484ms
+     ✓ wraca z Podsumowania do Adresu z zachowanymi danymi  869ms
+     ✓ przenosi fokus na nagłówek nowego kroku po każdej zmianie kroku  914ms
+   ✓ CheckoutForm: pasek kroków (2)
+     ✓ stoi nad bieżącym krokiem i oznacza go aria-current 51ms
+     ✓ po kliknięciu ukończonego kroku pokazuje go z zachowanymi danymi i fokusem na nagłówku  883ms
+   ✓ CheckoutForm: pozycje i kwoty tylko na Podsumowaniu (2)
+     ✓ pokazuje koszyk i kwoty z wpisanymi danymi na Podsumowaniu, a nie na Kontakcie i Adresie  792ms
+     ✓ „Zmień” przy e-mailu pokazuje Kontakt, a przy adresie Adres, z zachowanymi danymi  939ms
+   ✓ CheckoutForm: złożenie zamówienia (8)
+     ✓ wysyła cały formularz do akcji i podmienia wpis historii na URL podziękowania bez toastu  766ms
+     ✓ blokuje przycisk na czas wysyłania  873ms
+     ✓ przy błędzie biznesowym CART_EMPTY pokazuje komunikat i link do koszyka z zachowanymi danymi  959ms
+     ✓ przy błędzie biznesowym ORDER_ITEM_UNAVAILABLE pokazuje komunikat i link do koszyka z zachowanymi danymi  956ms
+     ✓ ustawia komunikat serwera na polu o pełnej ścieżce i wraca na jego krok  935ms
+     ✓ przy błędach w e-mailu i adresie wraca do najwcześniejszego kroku, Kontaktu  888ms
+     ✓ przy błędzie technicznym pokazuje toast z ID błędu i zachowuje dane  937ms
+     ✓ gdy akcja odrzuca obietnicę (np. zerwane połączenie), pokazuje toast błędu i odblokowuje przycisk  842ms
+   ❯ CheckoutForm: faktura na firmę na kroku Adres (6)
+     × pokazuje odznaczone pole „Chcę fakturę na firmę” pod krajem, a jego zaznaczenie pokazuje i ukrywa pola firmy 81ms
+     × z zaznaczoną fakturą zostaje na Adresie z komunikatami pól dla pustej nazwy firmy i NIP „123” 733ms
+     × z zaznaczoną fakturą i poprawnymi wartościami przechodzi do Podsumowania 735ms
+     × po odznaczeniu i ponownym zaznaczeniu pokazuje te same wartości 45ms
+     × po odznaczeniu pomija niepoprawne wartości faktury i wysyła zamówienie bez danych faktury 811ms
+     × z zaznaczoną fakturą wysyła do akcji opcję faktury, nazwę firmy i NIP 793ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: faktura na firmę na kroku Adres > pokazuje odznaczone pole „Chcę fakturę na firmę” pod krajem, a jego zaznaczenie pokazuje i ukrywa pola firmy
+TestingLibraryElementError: Unable to find an accessible element with the role "checkbox" and name "Chcę fakturę na firmę"
+
+Here are the accessible roles:
+
+  navigation:
+
+  Name "Kroki zamówienia":
+  [36m<nav[39m
+    [33maria-label[39m=[32m"Kroki zamówienia"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ol[39m
+    [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33maria-current[39m=[32m"step"[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Kontakt":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"ghost"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Wstecz":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Dalej":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"default"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Adres":
+  [36m<h2[39m
+    [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "Imię i nazwisko":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"name"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.fullName"[39m
+    [33mname[39m=[32m"shippingAddress.fullName"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  Name "Ulica i numer domu":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-line1"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.line1"[39m
+    [33mname[39m=[32m"shippingAddress.line1"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  Name "Numer mieszkania (opcjonalnie)":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-line2"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.line2"[39m
+    [33mname[39m=[32m"shippingAddress.line2"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  Name "Kod pocztowy":
+  [36m<input[39m
+    [33maria-describedby[39m=[32m"shippingAddress.postalCode-description"[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"postal-code"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.postalCode"[39m
+    [33minputmode[39m=[32m"numeric"[39m
+    [33mname[39m=[32m"shippingAddress.postalCode"[39m
+    [33mtype[39m=[32m"text"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  Name "Miasto":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-level2"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.city"[39m
+    [33mname[39m=[32m"shippingAddress.city"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+    [33mid[39m=[32m"shippingAddress.postalCode-description"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<form[39m
+      [33mclass[39m=[32m"flex flex-col gap-6"[39m
+      [33mnovalidate[39m=[32m""[39m
+    [36m>[39m
+      [36m<nav[39m
+        [33maria-label[39m=[32m"Kroki zamówienia"[39m
+      [36m>[39m
+        [36m<ol[39m
+          [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+              [33mdata-size[39m=[32m"sm"[39m
+              [33mdata-slot[39m=[32m"button"[39m
+              [33mdata-variant[39m=[32m"ghost"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary text-foreground"[39m
+              [36m>[39m
+                [0m1[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0mKontakt[0m
+              [36m</span>[39m
+            [36m</button>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33maria-current[39m=[32m"step"[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary bg-primary text-primary-foreground"[39m
+            [36m>[39m
+              [0m2[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0mAdres[0m
+            [36m</span>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-border text-muted-foreground"[39m
+            [36m>[39m
+              [0m3[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0mPodsumowanie[0m
+            [36m</span>[39m
+          [36m</li>[39m
+        [36m</ol>[39m
+      [36m</nav>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [0mAdres[0m
+      [36m</h2>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"space-y-1.5"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex h-[14px] items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"shippingAddress.fullName"[39m
+          [36m>[39m
+            [0mImię i nazwisko[0m
+          [36m</label>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<input[39m
+            [33maria-invalid[39m=[32m"false"[39m
+            [33mautocomplete[39m=[32m"name"[39m
+            [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+            [33mdata-slot[39m=[32m"input"[39m
+            [33mid[39m=[32m"shippingAddress.fullName"[39m
+            [33mname[39m=[32m"shippingAddress.fullName"[39m
+            [33mvalue[39m=[32m""[39m
+          [36m/>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"space-y-1.5"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex h-[14px] items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"shippingAddress.line1"[39m
+          [36m>[39m
+            [0mUlica i numer domu[0m
+          [36m</label>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<input[39m
+            [33maria-invalid[39m=[32m"false"[39m
+            [33mautocomplete[39m=[32m"address-line1"[39m
+            [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 di...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/checkout/components/checkout-form.test.tsx:490:29
+    488|     await goToAddress(user)
+    489|
+    490|     const checkbox = screen.getByRole("checkbox", { name: "Chcę faktur…
+       |                             ^
+    491|     expect(checkbox).not.toBeChecked()
+    492|     expect(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: faktura na firmę na kroku Adres > z zaznaczoną fakturą zostaje na Adresie z komunikatami pól dla pustej nazwy firmy i NIP „123”
+TestingLibraryElementError: Unable to find an accessible element with the role "checkbox" and name "Chcę fakturę na firmę"
+
+Here are the accessible roles:
+
+  navigation:
+
+  Name "Kroki zamówienia":
+  [36m<nav[39m
+    [33maria-label[39m=[32m"Kroki zamówienia"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ol[39m
+    [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33maria-current[39m=[32m"step"[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Kontakt":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"ghost"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Wstecz":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Dalej":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"default"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Adres":
+  [36m<h2[39m
+    [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "Imię i nazwisko":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"name"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.fullName"[39m
+    [33mname[39m=[32m"shippingAddress.fullName"[39m
+    [33mvalue[39m=[32m"Jan Kowalski"[39m
+  [36m/>[39m
+
+  Name "Ulica i numer domu":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-line1"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.line1"[39m
+    [33mname[39m=[32m"shippingAddress.line1"[39m
+    [33mvalue[39m=[32m"Prosta 1"[39m
+  [36m/>[39m
+
+  Name "Numer mieszkania (opcjonalnie)":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-line2"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.line2"[39m
+    [33mname[39m=[32m"shippingAddress.line2"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  Name "Kod pocztowy":
+  [36m<input[39m
+    [33maria-describedby[39m=[32m"shippingAddress.postalCode-description"[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"postal-code"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.postalCode"[39m
+    [33minputmode[39m=[32m"numeric"[39m
+    [33mname[39m=[32m"shippingAddress.postalCode"[39m
+    [33mtype[39m=[32m"text"[39m
+    [33mvalue[39m=[32m"00-950"[39m
+  [36m/>[39m
+
+  Name "Miasto":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-level2"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.city"[39m
+    [33mname[39m=[32m"shippingAddress.city"[39m
+    [33mvalue[39m=[32m"Warszawa"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+    [33mid[39m=[32m"shippingAddress.postalCode-description"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<form[39m
+      [33mclass[39m=[32m"flex flex-col gap-6"[39m
+      [33mnovalidate[39m=[32m""[39m
+    [36m>[39m
+      [36m<nav[39m
+        [33maria-label[39m=[32m"Kroki zamówienia"[39m
+      [36m>[39m
+        [36m<ol[39m
+          [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+              [33mdata-size[39m=[32m"sm"[39m
+              [33mdata-slot[39m=[32m"button"[39m
+              [33mdata-variant[39m=[32m"ghost"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary text-foreground"[39m
+              [36m>[39m
+                [0m1[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0mKontakt[0m
+              [36m</span>[39m
+            [36m</button>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33maria-current[39m=[32m"step"[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary bg-primary text-primary-foreground"[39m
+            [36m>[39m
+              [0m2[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0mAdres[0m
+            [36m</span>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-border text-muted-foreground"[39m
+            [36m>[39m
+              [0m3[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0mPodsumowanie[0m
+            [36m</span>[39m
+          [36m</li>[39m
+        [36m</ol>[39m
+      [36m</nav>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [0mAdres[0m
+      [36m</h2>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"space-y-1.5"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex h-[14px] items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"shippingAddress.fullName"[39m
+          [36m>[39m
+            [0mImię i nazwisko[0m
+          [36m</label>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<input[39m
+            [33maria-invalid[39m=[32m"false"[39m
+            [33mautocomplete[39m=[32m"name"[39m
+            [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+            [33mdata-slot[39m=[32m"input"[39m
+            [33mid[39m=[32m"shippingAddress.fullName"[39m
+            [33mname[39m=[32m"shippingAddress.fullName"[39m
+            [33mvalue[39m=[32m"Jan Kowalski"[39m
+          [36m/>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"space-y-1.5"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex h-[14px] items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"shippingAddress.line1"[39m
+          [36m>[39m
+            [0mUlica i numer domu[0m
+          [36m</label>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<input[39m
+            [33maria-invalid[39m=[32m"false"[39m
+            [33mautocomplete[39m=[32m"address-line1"[39m
+            [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/checkout/components/checkout-form.test.tsx:515:29
+    513|     await goToAddress(user)
+    514|     await fillAddress(user)
+    515|     await user.click(screen.getByRole("checkbox", { name: "Chcę faktur…
+       |                             ^
+    516|     await user.type(screen.getByLabelText("NIP"), "123")
+    517|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: faktura na firmę na kroku Adres > z zaznaczoną fakturą i poprawnymi wartościami przechodzi do Podsumowania
+TestingLibraryElementError: Unable to find an accessible element with the role "checkbox" and name "Chcę fakturę na firmę"
+
+Here are the accessible roles:
+
+  navigation:
+
+  Name "Kroki zamówienia":
+  [36m<nav[39m
+    [33maria-label[39m=[32m"Kroki zamówienia"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ol[39m
+    [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33maria-current[39m=[32m"step"[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Kontakt":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"ghost"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Wstecz":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Dalej":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"default"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Adres":
+  [36m<h2[39m
+    [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "Imię i nazwisko":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"name"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.fullName"[39m
+    [33mname[39m=[32m"shippingAddress.fullName"[39m
+    [33mvalue[39m=[32m"Jan Kowalski"[39m
+  [36m/>[39m
+
+  Name "Ulica i numer domu":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-line1"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.line1"[39m
+    [33mname[39m=[32m"shippingAddress.line1"[39m
+    [33mvalue[39m=[32m"Prosta 1"[39m
+  [36m/>[39m
+
+  Name "Numer mieszkania (opcjonalnie)":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-line2"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.line2"[39m
+    [33mname[39m=[32m"shippingAddress.line2"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  Name "Kod pocztowy":
+  [36m<input[39m
+    [33maria-describedby[39m=[32m"shippingAddress.postalCode-description"[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"postal-code"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.postalCode"[39m
+    [33minputmode[39m=[32m"numeric"[39m
+    [33mname[39m=[32m"shippingAddress.postalCode"[39m
+    [33mtype[39m=[32m"text"[39m
+    [33mvalue[39m=[32m"00-950"[39m
+  [36m/>[39m
+
+  Name "Miasto":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-level2"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.city"[39m
+    [33mname[39m=[32m"shippingAddress.city"[39m
+    [33mvalue[39m=[32m"Warszawa"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+    [33mid[39m=[32m"shippingAddress.postalCode-description"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<form[39m
+      [33mclass[39m=[32m"flex flex-col gap-6"[39m
+      [33mnovalidate[39m=[32m""[39m
+    [36m>[39m
+      [36m<nav[39m
+        [33maria-label[39m=[32m"Kroki zamówienia"[39m
+      [36m>[39m
+        [36m<ol[39m
+          [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+              [33mdata-size[39m=[32m"sm"[39m
+              [33mdata-slot[39m=[32m"button"[39m
+              [33mdata-variant[39m=[32m"ghost"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary text-foreground"[39m
+              [36m>[39m
+                [0m1[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0mKontakt[0m
+              [36m</span>[39m
+            [36m</button>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33maria-current[39m=[32m"step"[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary bg-primary text-primary-foreground"[39m
+            [36m>[39m
+              [0m2[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0mAdres[0m
+            [36m</span>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-border text-muted-foreground"[39m
+            [36m>[39m
+              [0m3[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0mPodsumowanie[0m
+            [36m</span>[39m
+          [36m</li>[39m
+        [36m</ol>[39m
+      [36m</nav>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [0mAdres[0m
+      [36m</h2>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"space-y-1.5"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex h-[14px] items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"shippingAddress.fullName"[39m
+          [36m>[39m
+            [0mImię i nazwisko[0m
+          [36m</label>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<input[39m
+            [33maria-invalid[39m=[32m"false"[39m
+            [33mautocomplete[39m=[32m"name"[39m
+            [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+            [33mdata-slot[39m=[32m"input"[39m
+            [33mid[39m=[32m"shippingAddress.fullName"[39m
+            [33mname[39m=[32m"shippingAddress.fullName"[39m
+            [33mvalue[39m=[32m"Jan Kowalski"[39m
+          [36m/>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"space-y-1.5"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex h-[14px] items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"shippingAddress.line1"[39m
+          [36m>[39m
+            [0mUlica i numer domu[0m
+          [36m</label>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<input[39m
+            [33maria-invalid[39m=[32m"false"[39m
+            [33mautocomplete[39m=[32m"address-line1"[39m
+            [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/checkout/components/checkout-form.test.tsx:530:29
+    528|     await goToAddress(user)
+    529|     await fillAddress(user)
+    530|     await user.click(screen.getByRole("checkbox", { name: "Chcę faktur…
+       |                             ^
+    531|     await user.type(screen.getByLabelText("Nazwa firmy"), "Acme Sp. z …
+    532|     await user.type(screen.getByLabelText("NIP"), "123-456-32-18")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: faktura na firmę na kroku Adres > po odznaczeniu i ponownym zaznaczeniu pokazuje te same wartości
+TestingLibraryElementError: Unable to find an accessible element with the role "checkbox" and name "Chcę fakturę na firmę"
+
+Here are the accessible roles:
+
+  navigation:
+
+  Name "Kroki zamówienia":
+  [36m<nav[39m
+    [33maria-label[39m=[32m"Kroki zamówienia"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ol[39m
+    [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33maria-current[39m=[32m"step"[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Kontakt":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"ghost"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Wstecz":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Dalej":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"default"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Adres":
+  [36m<h2[39m
+    [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "Imię i nazwisko":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"name"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.fullName"[39m
+    [33mname[39m=[32m"shippingAddress.fullName"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  Name "Ulica i numer domu":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-line1"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.line1"[39m
+    [33mname[39m=[32m"shippingAddress.line1"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  Name "Numer mieszkania (opcjonalnie)":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-line2"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.line2"[39m
+    [33mname[39m=[32m"shippingAddress.line2"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  Name "Kod pocztowy":
+  [36m<input[39m
+    [33maria-describedby[39m=[32m"shippingAddress.postalCode-description"[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"postal-code"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.postalCode"[39m
+    [33minputmode[39m=[32m"numeric"[39m
+    [33mname[39m=[32m"shippingAddress.postalCode"[39m
+    [33mtype[39m=[32m"text"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  Name "Miasto":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-level2"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.city"[39m
+    [33mname[39m=[32m"shippingAddress.city"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+    [33mid[39m=[32m"shippingAddress.postalCode-description"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<form[39m
+      [33mclass[39m=[32m"flex flex-col gap-6"[39m
+      [33mnovalidate[39m=[32m""[39m
+    [36m>[39m
+      [36m<nav[39m
+        [33maria-label[39m=[32m"Kroki zamówienia"[39m
+      [36m>[39m
+        [36m<ol[39m
+          [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+              [33mdata-size[39m=[32m"sm"[39m
+              [33mdata-slot[39m=[32m"button"[39m
+              [33mdata-variant[39m=[32m"ghost"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary text-foreground"[39m
+              [36m>[39m
+                [0m1[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0mKontakt[0m
+              [36m</span>[39m
+            [36m</button>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33maria-current[39m=[32m"step"[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary bg-primary text-primary-foreground"[39m
+            [36m>[39m
+              [0m2[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0mAdres[0m
+            [36m</span>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-border text-muted-foreground"[39m
+            [36m>[39m
+              [0m3[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0mPodsumowanie[0m
+            [36m</span>[39m
+          [36m</li>[39m
+        [36m</ol>[39m
+      [36m</nav>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [0mAdres[0m
+      [36m</h2>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"space-y-1.5"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex h-[14px] items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"shippingAddress.fullName"[39m
+          [36m>[39m
+            [0mImię i nazwisko[0m
+          [36m</label>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<input[39m
+            [33maria-invalid[39m=[32m"false"[39m
+            [33mautocomplete[39m=[32m"name"[39m
+            [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+            [33mdata-slot[39m=[32m"input"[39m
+            [33mid[39m=[32m"shippingAddress.fullName"[39m
+            [33mname[39m=[32m"shippingAddress.fullName"[39m
+            [33mvalue[39m=[32m""[39m
+          [36m/>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"space-y-1.5"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex h-[14px] items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"shippingAddress.line1"[39m
+          [36m>[39m
+            [0mUlica i numer domu[0m
+          [36m</label>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<input[39m
+            [33maria-invalid[39m=[32m"false"[39m
+            [33mautocomplete[39m=[32m"address-line1"[39m
+            [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 di...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/checkout/components/checkout-form.test.tsx:542:29
+    540|     const user = userEvent.setup()
+    541|     await goToAddress(user)
+    542|     const checkbox = screen.getByRole("checkbox", { name: "Chcę faktur…
+       |                             ^
+    543|     await user.click(checkbox)
+    544|     await user.type(screen.getByLabelText("Nazwa firmy"), "Acme Sp. z …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: faktura na firmę na kroku Adres > po odznaczeniu pomija niepoprawne wartości faktury i wysyła zamówienie bez danych faktury
+TestingLibraryElementError: Unable to find an accessible element with the role "checkbox" and name "Chcę fakturę na firmę"
+
+Here are the accessible roles:
+
+  navigation:
+
+  Name "Kroki zamówienia":
+  [36m<nav[39m
+    [33maria-label[39m=[32m"Kroki zamówienia"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ol[39m
+    [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33maria-current[39m=[32m"step"[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Kontakt":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"ghost"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Wstecz":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Dalej":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"default"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Adres":
+  [36m<h2[39m
+    [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "Imię i nazwisko":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"name"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.fullName"[39m
+    [33mname[39m=[32m"shippingAddress.fullName"[39m
+    [33mvalue[39m=[32m"Jan Kowalski"[39m
+  [36m/>[39m
+
+  Name "Ulica i numer domu":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-line1"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.line1"[39m
+    [33mname[39m=[32m"shippingAddress.line1"[39m
+    [33mvalue[39m=[32m"Prosta 1"[39m
+  [36m/>[39m
+
+  Name "Numer mieszkania (opcjonalnie)":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-line2"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.line2"[39m
+    [33mname[39m=[32m"shippingAddress.line2"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  Name "Kod pocztowy":
+  [36m<input[39m
+    [33maria-describedby[39m=[32m"shippingAddress.postalCode-description"[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"postal-code"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.postalCode"[39m
+    [33minputmode[39m=[32m"numeric"[39m
+    [33mname[39m=[32m"shippingAddress.postalCode"[39m
+    [33mtype[39m=[32m"text"[39m
+    [33mvalue[39m=[32m"00-950"[39m
+  [36m/>[39m
+
+  Name "Miasto":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-level2"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.city"[39m
+    [33mname[39m=[32m"shippingAddress.city"[39m
+    [33mvalue[39m=[32m"Warszawa"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+    [33mid[39m=[32m"shippingAddress.postalCode-description"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<form[39m
+      [33mclass[39m=[32m"flex flex-col gap-6"[39m
+      [33mnovalidate[39m=[32m""[39m
+    [36m>[39m
+      [36m<nav[39m
+        [33maria-label[39m=[32m"Kroki zamówienia"[39m
+      [36m>[39m
+        [36m<ol[39m
+          [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+              [33mdata-size[39m=[32m"sm"[39m
+              [33mdata-slot[39m=[32m"button"[39m
+              [33mdata-variant[39m=[32m"ghost"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary text-foreground"[39m
+              [36m>[39m
+                [0m1[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0mKontakt[0m
+              [36m</span>[39m
+            [36m</button>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33maria-current[39m=[32m"step"[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary bg-primary text-primary-foreground"[39m
+            [36m>[39m
+              [0m2[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0mAdres[0m
+            [36m</span>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-border text-muted-foreground"[39m
+            [36m>[39m
+              [0m3[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0mPodsumowanie[0m
+            [36m</span>[39m
+          [36m</li>[39m
+        [36m</ol>[39m
+      [36m</nav>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [0mAdres[0m
+      [36m</h2>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"space-y-1.5"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex h-[14px] items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"shippingAddress.fullName"[39m
+          [36m>[39m
+            [0mImię i nazwisko[0m
+          [36m</label>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<input[39m
+            [33maria-invalid[39m=[32m"false"[39m
+            [33mautocomplete[39m=[32m"name"[39m
+            [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+            [33mdata-slot[39m=[32m"input"[39m
+            [33mid[39m=[32m"shippingAddress.fullName"[39m
+            [33mname[39m=[32m"shippingAddress.fullName"[39m
+            [33mvalue[39m=[32m"Jan Kowalski"[39m
+          [36m/>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"space-y-1.5"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex h-[14px] items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"shippingAddress.line1"[39m
+          [36m>[39m
+            [0mUlica i numer domu[0m
+          [36m</label>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<input[39m
+            [33maria-invalid[39m=[32m"false"[39m
+            [33mautocomplete[39m=[32m"address-line1"[39m
+            [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/checkout/components/checkout-form.test.tsx:562:29
+    560|     await goToAddress(user)
+    561|     await fillAddress(user)
+    562|     const checkbox = screen.getByRole("checkbox", { name: "Chcę faktur…
+       |                             ^
+    563|     await user.click(checkbox)
+    564|     await user.type(screen.getByLabelText("NIP"), "123")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  |unit| features/checkout/components/checkout-form.test.tsx > CheckoutForm: faktura na firmę na kroku Adres > z zaznaczoną fakturą wysyła do akcji opcję faktury, nazwę firmy i NIP
+TestingLibraryElementError: Unable to find an accessible element with the role "checkbox" and name "Chcę fakturę na firmę"
+
+Here are the accessible roles:
+
+  navigation:
+
+  Name "Kroki zamówienia":
+  [36m<nav[39m
+    [33maria-label[39m=[32m"Kroki zamówienia"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ol[39m
+    [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33maria-current[39m=[32m"step"[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Kontakt":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"ghost"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Wstecz":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Dalej":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+    [33mdata-size[39m=[32m"lg"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"default"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Adres":
+  [36m<h2[39m
+    [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "Imię i nazwisko":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"name"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.fullName"[39m
+    [33mname[39m=[32m"shippingAddress.fullName"[39m
+    [33mvalue[39m=[32m"Jan Kowalski"[39m
+  [36m/>[39m
+
+  Name "Ulica i numer domu":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-line1"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.line1"[39m
+    [33mname[39m=[32m"shippingAddress.line1"[39m
+    [33mvalue[39m=[32m"Prosta 1"[39m
+  [36m/>[39m
+
+  Name "Numer mieszkania (opcjonalnie)":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-line2"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.line2"[39m
+    [33mname[39m=[32m"shippingAddress.line2"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  Name "Kod pocztowy":
+  [36m<input[39m
+    [33maria-describedby[39m=[32m"shippingAddress.postalCode-description"[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"postal-code"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.postalCode"[39m
+    [33minputmode[39m=[32m"numeric"[39m
+    [33mname[39m=[32m"shippingAddress.postalCode"[39m
+    [33mtype[39m=[32m"text"[39m
+    [33mvalue[39m=[32m"00-950"[39m
+  [36m/>[39m
+
+  Name "Miasto":
+  [36m<input[39m
+    [33maria-invalid[39m=[32m"false"[39m
+    [33mautocomplete[39m=[32m"address-level2"[39m
+    [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"shippingAddress.city"[39m
+    [33mname[39m=[32m"shippingAddress.city"[39m
+    [33mvalue[39m=[32m"Warszawa"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+    [33mid[39m=[32m"shippingAddress.postalCode-description"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<form[39m
+      [33mclass[39m=[32m"flex flex-col gap-6"[39m
+      [33mnovalidate[39m=[32m""[39m
+    [36m>[39m
+      [36m<nav[39m
+        [33maria-label[39m=[32m"Kroki zamówienia"[39m
+      [36m>[39m
+        [36m<ol[39m
+          [33mclass[39m=[32m"flex items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 rounded-[min(var(--radius-md),12px)] text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 gap-2 px-1"[39m
+              [33mdata-size[39m=[32m"sm"[39m
+              [33mdata-slot[39m=[32m"button"[39m
+              [33mdata-variant[39m=[32m"ghost"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary text-foreground"[39m
+              [36m>[39m
+                [0m1[0m
+              [36m</span>[39m
+              [36m<span>[39m
+                [0mKontakt[0m
+              [36m</span>[39m
+            [36m</button>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33maria-current[39m=[32m"step"[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-primary bg-primary text-primary-foreground"[39m
+            [36m>[39m
+              [0m2[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0mAdres[0m
+            [36m</span>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold border-border text-muted-foreground"[39m
+            [36m>[39m
+              [0m3[0m
+            [36m</span>[39m
+            [36m<span>[39m
+              [0mPodsumowanie[0m
+            [36m</span>[39m
+          [36m</li>[39m
+        [36m</ol>[39m
+      [36m</nav>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-xl font-semibold leading-7 outline-none"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [0mAdres[0m
+      [36m</h2>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"space-y-1.5"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex h-[14px] items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"shippingAddress.fullName"[39m
+          [36m>[39m
+            [0mImię i nazwisko[0m
+          [36m</label>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<input[39m
+            [33maria-invalid[39m=[32m"false"[39m
+            [33mautocomplete[39m=[32m"name"[39m
+            [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 border-foreground/10 bg-input dark:bg-input"[39m
+            [33mdata-slot[39m=[32m"input"[39m
+            [33mid[39m=[32m"shippingAddress.fullName"[39m
+            [33mname[39m=[32m"shippingAddress.fullName"[39m
+            [33mvalue[39m=[32m"Jan Kowalski"[39m
+          [36m/>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"space-y-1.5"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex h-[14px] items-center justify-between gap-2"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"shippingAddress.line1"[39m
+          [36m>[39m
+            [0mUlica i numer domu[0m
+          [36m</label>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative"[39m
+        [36m>[39m
+          [36m<input[39m
+            [33maria-invalid[39m=[32m"false"[39m
+            [33mautocomplete[39m=[32m"address-line1"[39m
+            [33mclass[39m=[32m"w-full min-w-0 rounded-lg border px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/checkout/components/checkout-form.test.tsx:585:29
+    583|     await goToAddress(user)
+    584|     await fillAddress(user)
+    585|     await user.click(screen.getByRole("checkbox", { name: "Chcę faktur…
+       |                             ^
+    586|     await user.type(screen.getByLabelText("Nazwa firmy"), "Acme Sp. z …
+    587|     await user.type(screen.getByLabelText("NIP"), "123-456-32-18")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 26 passed (32)
+   Start at  14:57:48
+   Duration  22.98s (transform 367ms, setup 700ms, import 1.17s, tests 18.78s, environment 2.07s)
+
+exit=1

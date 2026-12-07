@@ -1,0 +1,233 @@
+diff --git a/features/checkout/components/checkout-form.test.tsx b/features/checkout/components/checkout-form.test.tsx
+index f31e5e5..a8dd617 100644
+--- a/features/checkout/components/checkout-form.test.tsx
++++ b/features/checkout/components/checkout-form.test.tsx
+@@ -477,3 +477,124 @@ describe("CheckoutForm: złożenie zamówienia", () => {
+     expect(screen.getByRole("button", { name: "Zamawiam i płacę" })).toBeEnabled()
+   })
+ })
++
++describe("CheckoutForm: faktura na firmę na kroku Adres", () => {
++  beforeEach(() => {
++    vi.clearAllMocks()
++  })
++
++  it("pokazuje odznaczone pole „Chcę fakturę na firmę” pod krajem, a jego zaznaczenie pokazuje i ukrywa pola firmy", async () => {
++    const user = userEvent.setup()
++    await goToAddress(user)
++
++    const checkbox = screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" })
++    expect(checkbox).not.toBeChecked()
++    expect(
++      screen.getByText("Kraj: Polska").compareDocumentPosition(checkbox) &
++        Node.DOCUMENT_POSITION_FOLLOWING,
++    ).toBeTruthy()
++    expect(screen.queryByLabelText("Nazwa firmy")).not.toBeInTheDocument()
++    expect(screen.queryByLabelText("NIP")).not.toBeInTheDocument()
++
++    await user.click(checkbox)
++
++    expect(screen.getByLabelText("Nazwa firmy")).toBeInTheDocument()
++    expect(screen.getByLabelText("NIP")).toBeInTheDocument()
++    expect(screen.getByRole("heading", { name: "Adres" })).toBeInTheDocument()
++
++    await user.click(checkbox)
++
++    expect(screen.queryByLabelText("Nazwa firmy")).not.toBeInTheDocument()
++    expect(screen.queryByLabelText("NIP")).not.toBeInTheDocument()
++  })
++
++  it("z zaznaczoną fakturą zostaje na Adresie z komunikatami pól dla pustej nazwy firmy i NIP „123”", async () => {
++    const user = userEvent.setup()
++    await goToAddress(user)
++    await fillAddress(user)
++    await user.click(screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" }))
++    await user.type(screen.getByLabelText("NIP"), "123")
++
++    await user.click(screen.getByRole("button", { name: "Dalej" }))
++
++    expect(screen.getByRole("heading", { name: "Adres" })).toBeInTheDocument()
++    expect(screen.getByText("Wymagane co najmniej 2 znaków")).toBeInTheDocument()
++    expect(screen.getByText("NIP musi mieć 10 cyfr")).toBeInTheDocument()
++    expect(screen.queryByRole("heading", { name: "Podsumowanie" })).not.toBeInTheDocument()
++  })
++
++  it("z zaznaczoną fakturą i poprawnymi wartościami przechodzi do Podsumowania", async () => {
++    const user = userEvent.setup()
++    await goToAddress(user)
++    await fillAddress(user)
++    await user.click(screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" }))
++    await user.type(screen.getByLabelText("Nazwa firmy"), "Acme Sp. z o.o.")
++    await user.type(screen.getByLabelText("NIP"), "123-456-32-18")
++
++    await user.click(screen.getByRole("button", { name: "Dalej" }))
++
++    expect(await screen.findByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
++  })
++
++  it("po odznaczeniu i ponownym zaznaczeniu pokazuje te same wartości", async () => {
++    const user = userEvent.setup()
++    await goToAddress(user)
++    const checkbox = screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" })
++    await user.click(checkbox)
++    await user.type(screen.getByLabelText("Nazwa firmy"), "Acme Sp. z o.o.")
++    await user.type(screen.getByLabelText("NIP"), "123-456-32-18")
++
++    await user.click(checkbox)
++    await user.click(checkbox)
++
++    expect(screen.getByLabelText("Nazwa firmy")).toHaveValue("Acme Sp. z o.o.")
++    expect(screen.getByLabelText("NIP")).toHaveValue("123-456-32-18")
++  })
++
++  it("po odznaczeniu pomija niepoprawne wartości faktury i wysyła zamówienie bez danych faktury", async () => {
++    mocks.placeOrderAction.mockResolvedValue({
++      status: "success",
++      data: "/checkout/ORD-2026-000001/thank-you",
++    })
++    const user = userEvent.setup()
++    await goToAddress(user)
++    await fillAddress(user)
++    const checkbox = screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" })
++    await user.click(checkbox)
++    await user.type(screen.getByLabelText("NIP"), "123")
++    await user.click(checkbox)
++
++    await user.click(screen.getByRole("button", { name: "Dalej" }))
++    await user.click(await screen.findByRole("button", { name: "Zamawiam i płacę" }))
++
++    expect(mocks.placeOrderAction).toHaveBeenCalledTimes(1)
++    const sent = mocks.placeOrderAction.mock.calls[0]![0]
++    expect(sent).not.toHaveProperty("invoiceRequired")
++    expect(sent).not.toHaveProperty("vatId")
++    expect(sent).not.toHaveProperty("billingAddress")
++  })
++
++  it("z zaznaczoną fakturą wysyła do akcji opcję faktury, nazwę firmy i NIP", async () => {
++    mocks.placeOrderAction.mockResolvedValue({
++      status: "success",
++      data: "/checkout/ORD-2026-000001/thank-you",
++    })
++    const user = userEvent.setup()
++    await goToAddress(user)
++    await fillAddress(user)
++    await user.click(screen.getByRole("checkbox", { name: "Chcę fakturę na firmę" }))
++    await user.type(screen.getByLabelText("Nazwa firmy"), "Acme Sp. z o.o.")
++    await user.type(screen.getByLabelText("NIP"), "123-456-32-18")
++    await user.click(screen.getByRole("button", { name: "Dalej" }))
++
++    await user.click(await screen.findByRole("button", { name: "Zamawiam i płacę" }))
++
++    expect(mocks.placeOrderAction).toHaveBeenCalledWith(
++      expect.objectContaining({
++        invoiceRequired: true,
++        vatId: "1234563218",
++        billingAddress: expect.objectContaining({ fullName: "Acme Sp. z o.o." }),
++      }),
++    )
++  })
++})
+diff --git a/features/checkout/components/checkout-form.tsx b/features/checkout/components/checkout-form.tsx
+index f0787cb..5447a33 100644
+--- a/features/checkout/components/checkout-form.tsx
++++ b/features/checkout/components/checkout-form.tsx
+@@ -5,9 +5,10 @@ import { AlertCircle } from "lucide-react"
+ import Link from "next/link"
+ import { useRouter } from "next/navigation"
+ import { useEffect, useRef, useState, type FormEvent } from "react"
+-import { FormProvider, useForm, type Path } from "react-hook-form"
++import { FormProvider, useForm, useWatch, type Path } from "react-hook-form"
+ import { toast } from "sonner"
+ 
++import { FormCheckbox } from "@/components/form/form-checkbox"
+ import { FormSubmitButton } from "@/components/form/form-submit-button"
+ import { FormTextInput } from "@/components/form/form-text-input"
+ import { Button } from "@/components/ui/button"
+@@ -45,12 +46,16 @@ const STEP_FIELDS = {
+   ],
+ } as const
+ 
++// Pola faktury walidowane razem z adresem tylko przy zaznaczonym „Chcę fakturę na firmę” (R10, R11).
++const INVOICE_FIELDS = ["companyName", "vatId"] as const
++
+ type OrderError = Extract<ActionResult<string>, { status: "error" }>["error"]
+ 
+ // Krok, na którym leży pole o danej pełnej ścieżce błędu (R17); nieznana ścieżka nie ma kroku.
+ function stepOfPath(path: (string | number)[]): Step | null {
+   if (path[0] === "email") return 1
+   if (path[0] === "shippingAddress") return 2
++  if (path[0] === "companyName" || path[0] === "vatId" || path[0] === "billingAddress") return 2
+   return null
+ }
+ 
+@@ -72,8 +77,12 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
+     defaultValues: {
+       email: defaultEmail,
+       shippingAddress: { fullName: "", line1: "", line2: "", city: "", postalCode: "" },
++      invoiceRequired: false,
++      companyName: "",
++      vatId: "",
+     },
+   })
++  const invoiceRequired = useWatch({ control: form.control, name: "invoiceRequired" }) === true
+ 
+   // Po każdej zmianie kroku fokus trafia na nagłówek nowego kroku (R8, D4); przy pierwszym renderze nie.
+   useEffect(() => {
+@@ -87,7 +96,12 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
+   }
+ 
+   async function goNext() {
+-    const valid = await form.trigger(STEP_FIELDS[step as 1 | 2], { shouldFocus: true })
++    // Pola faktury ukryte przy odznaczonej opcji nie są walidowane, ale zachowują wartości (R11, D8).
++    const fields: Path<PlaceOrderInput>[] =
++      step === 2 && invoiceRequired
++        ? [...STEP_FIELDS[2], ...INVOICE_FIELDS]
++        : [...STEP_FIELDS[step as 1 | 2]]
++    const valid = await form.trigger(fields, { shouldFocus: true })
+     if (!valid) return
+     // Podsumowanie pokazuje wartości formularza: kod wpisany bez myślnika pokazujemy tak, jak zapisze go serwer.
+     if (step === 2) {
+@@ -205,6 +219,26 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
+               autoComplete="address-level2"
+             />
+             <p className="text-sm text-muted-foreground">{t("checkout.fields.country")}</p>
++            <FormCheckbox<PlaceOrderInput>
++              name="invoiceRequired"
++              label={t("checkout.fields.invoiceRequired")}
++            />
++            {invoiceRequired && (
++              <>
++                <FormTextInput<PlaceOrderInput>
++                  name="companyName"
++                  label={t("checkout.fields.companyName")}
++                  autoComplete="organization"
++                />
++                <FormTextInput<PlaceOrderInput>
++                  name="vatId"
++                  label={t("checkout.fields.vatId")}
++                  description={t("checkout.fields.vatIdHint")}
++                  inputMode="numeric"
++                  type="text"
++                />
++              </>
++            )}
+           </>
+         )}
+         {step === 3 && (
+diff --git a/i18n/pl/checkout/checkout.json b/i18n/pl/checkout/checkout.json
+index a488617..89575eb 100644
+--- a/i18n/pl/checkout/checkout.json
++++ b/i18n/pl/checkout/checkout.json
+@@ -18,7 +18,11 @@
+     "postalCode": "Kod pocztowy",
+     "postalCodeHint": "Format: 00-000",
+     "city": "Miasto",
+-    "country": "Kraj: Polska"
++    "country": "Kraj: Polska",
++    "invoiceRequired": "Chcę fakturę na firmę",
++    "companyName": "Nazwa firmy",
++    "vatId": "NIP",
++    "vatIdHint": "10 cyfr, np. 123-456-32-18"
+   },
+   "actions": {
+     "next": "Dalej",
