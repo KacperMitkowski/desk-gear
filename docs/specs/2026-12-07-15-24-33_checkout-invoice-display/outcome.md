@@ -2,6 +2,13 @@
 
 Issue: #48
 
+## Summary
+
+Delivered: A shopper sees a "Faktura" block with a "Zmień" button (to step Adres) on "Podsumowanie" when the invoice option is checked, with the company name, normalized NIP, address from the shipping or invoice fields, and no block otherwise (R1-R7). The order view carries `invoice` as one nullable field, null for an order without an invoice or a half-filled one (R8). The thank-you page shows a "Faktura" entry under the shipping address, and none for an order without an invoice (R9, R10). A second guest checkout e2e scenario with a separate invoice address covers the flow end to end (D2). All 4 tasks are done and tests pass.
+Not delivered: none
+Spec drift: none
+Next: Minor finding left standing from T3: the integration test "zamówienie bez faktury nie ma wpisu „Faktura”" in tests/integration/checkout-thank-you.integration.test.ts:289 repeats what the unit test already proves. Nothing else is left.
+
 ## Tasks
 
 - T1 - Show the Faktura block on the Podsumowanie step: done a1c1982
@@ -36,7 +43,7 @@ Shared facts:
 - A server error on an invoice field returns to step Adres at that field.
 - Unit and integration tests of this phase; docs updated.
 
-### P2 - Wyświetlanie faktury
+### P2 - Wyświetlanie faktury (built)
 
 - Podsumowanie shows a "Faktura" block under the address block with a "Zmień" button going to step Adres: company name, "NIP: 1234563218" (stored 10 digits), line1, line2 if any, "postalCode city", "Polska"; the address shows also when it equals the shipping address; no block without an invoice.
 - `OrderView` returns the invoice data; the thank-you page shows a "Faktura" entry under the shipping address with the same lines; none without an invoice.
