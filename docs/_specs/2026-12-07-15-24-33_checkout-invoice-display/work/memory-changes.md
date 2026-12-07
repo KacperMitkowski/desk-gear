@@ -1,0 +1,17 @@
+M ARCHITECTURE.md
+M app/checkout/[orderNumber]/thank-you/page.tsx
+M features/checkout/components/checkout-form.test.tsx
+M features/checkout/components/checkout-form.tsx
+M features/checkout/components/checkout-summary.test.tsx
+M features/checkout/components/checkout-summary.tsx
+A features/checkout/components/thank-you-invoice-entry.test.tsx
+A features/checkout/components/thank-you-invoice-entry.tsx
+M features/orders/CLAUDE.md
+A features/orders/order-invoice.test.ts
+A features/orders/order-invoice.ts
+M features/orders/repositories/order.repository.ts
+M features/orders/types.ts
+M i18n/pl/checkout/checkout.json
+M tests/e2e/checkout.spec.ts
+M tests/integration/checkout-thank-you.integration.test.ts
+A tests/integration/order-view-invoice.integration.test.ts
