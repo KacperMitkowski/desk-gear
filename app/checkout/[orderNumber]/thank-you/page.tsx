@@ -3,6 +3,7 @@ import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
+import { ThankYouInvoiceEntry } from "@/features/checkout/components/thank-you-invoice-entry"
 import { getOrderForViewer } from "@/features/orders/services/order.service"
 import type { OrderViewer } from "@/features/orders/types"
 import { t } from "@/i18n/translate"
@@ -70,6 +71,7 @@ export default async function ThankYouPage({
             <p>{address.country}</p>
           </address>
         </dd>
+        <ThankYouInvoiceEntry invoice={order.invoice} />
       </dl>
 
       <h2 className="mt-12 text-xl font-semibold leading-7">

@@ -44,6 +44,7 @@ const NUMBERS = {
   foreign: "DG-9001-0002",
   guest: "DG-9001-0003",
   guestNewer: "DG-9001-0004",
+  invoiced: "DG-9001-0005",
   unknown: "DG-9001-9999",
 }
 const ATTRS_A = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
@@ -57,6 +58,15 @@ const ADDRESS = {
   country: "Polska",
 }
 
+const INVOICE_ADDRESS = {
+  fullName: "Acme Sp. z o.o.",
+  line1: "ul. Firmowa 5",
+  line2: "lok. 7",
+  city: "Kraków",
+  postalCode: "30-001",
+  country: "Polska",
+}
+
 const userIds = { owner: "", other: "" }
 const variantIds = { a: "", b: "" }
 
@@ -67,7 +77,11 @@ async function purgeTestData() {
   await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
 }
 
-async function createOrder(orderNumber: string, userId: string | null) {
+async function createOrder(
+  orderNumber: string,
+  userId: string | null,
+  invoice?: { vatId: string; billingAddress: typeof ADDRESS },
+) {
   await prisma.order.create({
     data: {
       orderNumber,
@@ -79,6 +93,9 @@ async function createOrder(orderNumber: string, userId: string | null) {
       total: "44.98",
       shippingMethod: "COURIER",
       shippingAddress: ADDRESS,
+      ...(invoice
+        ? { invoiceRequired: true, vatId: invoice.vatId, billingAddress: invoice.billingAddress }
+        : {}),
       items: {
         create: [
           {
@@ -133,6 +150,10 @@ beforeAll(async () => {
   await createOrder(NUMBERS.foreign, userIds.other)
   await createOrder(NUMBERS.guest, null)
   await createOrder(NUMBERS.guestNewer, null)
+  await createOrder(NUMBERS.invoiced, null, {
+    vatId: "1234563218",
+    billingAddress: INVOICE_ADDRESS,
+  })
 })
 
 beforeEach(() => {
@@ -243,5 +264,36 @@ describe("strona podziękowania /checkout/[orderNumber]/thank-you", () => {
       process.env.AUTH_SECRET!,
     )
     await expect(renderPage(NUMBERS.guest)).rejects.toMatchObject(expected)
+  })
+})
+
+describe("wpis „Faktura” na stronie podziękowania", () => {
+  // Terminy (dt) i opisy (dd) pierwszej listy szczegółów zamówienia, tekst bez znaczników.
+  function detailsOf(markup: string) {
+    const list = markup.match(/<dl[^>]*>([\s\S]*?)<\/dl>/)![1]
+    return [...list.matchAll(/<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/g)].map(
+      ([, term, description]) => ({
+        term: textOf(term).trim(),
+        description: textOf(description).trim(),
+      }),
+    )
+  }
+
+  it("zamówienie z fakturą ma wpis „Faktura” zaraz po adresie dostawy, z liniami z zapisanego zamówienia", async () => {
+    cookieJar.value = issued(NUMBERS.invoiced)
+    const details = detailsOf(await renderPage(NUMBERS.invoiced))
+
+    const terms = details.map((entry) => entry.term)
+    expect(terms[terms.indexOf("Adres dostawy") + 1]).toBe("Faktura")
+    expect(details.find((entry) => entry.term === "Faktura")!.description).toBe(
+      "Acme Sp. z o.o. NIP: 1234563218 ul. Firmowa 5 lok. 7 30-001 Kraków Polska",
+    )
+  })
+
+  it("zamówienie bez faktury nie ma wpisu „Faktura”", async () => {
+    session.userId = userIds.owner
+    const details = detailsOf(await renderPage(NUMBERS.owned))
+
+    expect(details.map((entry) => entry.term)).not.toContain("Faktura")
   })
 })

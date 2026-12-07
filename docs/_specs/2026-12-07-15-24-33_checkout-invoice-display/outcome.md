@@ -4,10 +4,16 @@ Issue: #48
 
 ## Tasks
 
-- T1 - Show the Faktura block on the Podsumowanie step: done
+- T1 - Show the Faktura block on the Podsumowanie step: done a1c1982
 - T2 - Return invoice data in the order view: done a481d45
-- T3 - Show the Faktura entry on the thank-you page: todo
+- T3 - Show the Faktura entry on the thank-you page: done
 - T4 - Add the guest checkout with invoice e2e scenario: todo
+
+## Notes
+
+### T3
+
+- Minor | tests/integration/checkout-thank-you.integration.test.ts:289 | Test proves no DoD clause: "zamówienie bez faktury nie ma wpisu „Faktura”" repeats at integration level what the unit test "renders nothing without an invoice" (DoD.3) already proves; DoD.5 is carried by the existing unchanged full-page and access tests.
 
 ## Phases
 

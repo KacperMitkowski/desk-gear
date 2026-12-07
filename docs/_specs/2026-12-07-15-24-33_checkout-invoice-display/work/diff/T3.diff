@@ -1,0 +1,265 @@
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index 3e8c92f..0cfebf5 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -1779,7 +1779,7 @@ Flow:
+    - Po sukcesie, dla gościa: kasowane jest cookie koszyka gościa i ustawiane httpOnly cookie `__dg_order` z numerem zamówienia, ważne 24 godziny (trzyma tylko ostatni numer: kolejne zamówienie gościa nadpisuje poprzedni); zalogowany użytkownik nie dostaje cookie
+    - `revalidatePath("/", "layout")` odświeża layout, więc badge koszyka w headerze pokazuje 0
+    - Kraj ("Polska") i dostawa (`COURIER`, 0,00 zł) są stałe, klient ich nie wybiera. Faktura jest opcjonalna: na kroku "Adres" klient zaznacza "Chcę fakturę na firmę" i podaje nazwę firmy oraz NIP (10 cyfr, z sumą kontrolną), a pole "Adres do faktury taki sam jak adres dostawy" (domyślnie zaznaczone) kopiuje adres dostawy, odznaczone pokazuje osobny adres faktury (ulica, numer mieszkania, kod pocztowy, miasto, kraj "Polska"). Pola faktury ukryte lub niezaznaczone zachowują wartości, ale nie są walidowane ani wysyłane (zamówienie bez faktury ma `invoiceRequired: false`); nazwa firmy trafia do `billingAddress.fullName`; akcja zwraca `ActionResult` z URL-em `/checkout/{orderNumber}/thank-you` i sama nie przekierowuje
+-4. Klient przechodzi na zwrócony URL: strona `/checkout/[orderNumber]/thank-you` (Server Component) pokazuje po polsku nagłówek "Dziękujemy za zamówienie", numer, status, e-mail, adres dostawy, pozycje ze snapshotów zamówienia (nazwa, atrybuty wariantu, ilość, cena jednostkowa), sumy (wartość produktów, dostawa "Kurier" 0,00 zł, razem) i link "Kontynuuj zakupy" do `/products`. Dostęp:
++4. Klient przechodzi na zwrócony URL: strona `/checkout/[orderNumber]/thank-you` (Server Component) pokazuje po polsku nagłówek "Dziękujemy za zamówienie", numer, status, e-mail, adres dostawy, pod nim wpis "Faktura" (nazwa firmy, "NIP: " i 10 cyfr NIP-u, adres do faktury; brak wpisu, gdy zamówienie jest bez faktury), pozycje ze snapshotów zamówienia (nazwa, atrybuty wariantu, ilość, cena jednostkowa), sumy (wartość produktów, dostawa "Kurier" 0,00 zł, razem) i link "Kontynuuj zakupy" do `/products`. Dostęp:
+    - zalogowany użytkownik widzi zamówienie tylko, gdy jego `userId` równa się `userId` zamówienia
+    - gość widzi je tylko, gdy cookie `__dg_order` niesie ten numer zamówienia (po nadpisaniu cookie nowszym zamówieniem wcześniejsze daje 404)
+    - w każdym innym przypadku (nieznany numer, cudze zamówienie, zalogowany przy zamówieniu gościa, brak albo obce cookie) strona odpowiada 404 przez `notFound()`, nie zdradzając, czy zamówienie istnieje
+diff --git a/app/checkout/[orderNumber]/thank-you/page.tsx b/app/checkout/[orderNumber]/thank-you/page.tsx
+index d54ba8d..227a90d 100644
+--- a/app/checkout/[orderNumber]/thank-you/page.tsx
++++ b/app/checkout/[orderNumber]/thank-you/page.tsx
+@@ -3,6 +3,7 @@ import Link from "next/link"
+ 
+ import { Button } from "@/components/ui/button"
+ import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
++import { ThankYouInvoiceEntry } from "@/features/checkout/components/thank-you-invoice-entry"
+ import { getOrderForViewer } from "@/features/orders/services/order.service"
+ import type { OrderViewer } from "@/features/orders/types"
+ import { t } from "@/i18n/translate"
+@@ -70,6 +71,7 @@ export default async function ThankYouPage({
+             <p>{address.country}</p>
+           </address>
+         </dd>
++        <ThankYouInvoiceEntry invoice={order.invoice} />
+       </dl>
+ 
+       <h2 className="mt-12 text-xl font-semibold leading-7">
+diff --git a/features/checkout/components/thank-you-invoice-entry.test.tsx b/features/checkout/components/thank-you-invoice-entry.test.tsx
+new file mode 100644
+index 0000000..8edf71d
+--- /dev/null
++++ b/features/checkout/components/thank-you-invoice-entry.test.tsx
+@@ -0,0 +1,69 @@
++import { render, screen } from "@testing-library/react"
++import { describe, expect, it } from "vitest"
++
++import type { OrderInvoice } from "@/features/orders/types"
++
++import { ThankYouInvoiceEntry } from "./thank-you-invoice-entry"
++
++const invoice: OrderInvoice = {
++  vatId: "1234563218",
++  billingAddress: {
++    fullName: "Acme Sp. z o.o.",
++    line1: "Firmowa 5",
++    line2: "lok. 7",
++    city: "Kraków",
++    postalCode: "30-001",
++    country: "Polska",
++  },
++}
++
++function renderInList(value: OrderInvoice | null) {
++  return render(
++    <dl data-testid="list">
++      <ThankYouInvoiceEntry invoice={value} />
++    </dl>,
++  )
++}
++
++function lines() {
++  const lines = screen.getAllByRole("paragraph").map((p) => p.textContent)
++  return lines
++}
++
++describe("ThankYouInvoiceEntry", () => {
++  it("shows the Faktura term with company, NIP, street, flat, postal code with city and country in order", () => {
++    renderInList(invoice)
++
++    expect(screen.getByText("Faktura").tagName).toBe("DT")
++    expect(lines()).toEqual([
++      "Acme Sp. z o.o.",
++      "NIP: 1234563218",
++      "Firmowa 5",
++      "lok. 7",
++      "30-001 Kraków",
++      "Polska",
++    ])
++  })
++
++  it("leaves out the flat line without an empty line in its place", () => {
++    const { fullName, line1, city, postalCode, country } = invoice.billingAddress
++    renderInList({
++      ...invoice,
++      billingAddress: { fullName, line1, city, postalCode, country },
++    })
++
++    expect(lines()).toEqual([
++      "Acme Sp. z o.o.",
++      "NIP: 1234563218",
++      "Firmowa 5",
++      "30-001 Kraków",
++      "Polska",
++    ])
++  })
++
++  it("renders nothing without an invoice", () => {
++    renderInList(null)
++
++    expect(screen.getByTestId("list")).toBeEmptyDOMElement()
++  })
++})
+diff --git a/features/checkout/components/thank-you-invoice-entry.tsx b/features/checkout/components/thank-you-invoice-entry.tsx
+new file mode 100644
+index 0000000..fe0e934
+--- /dev/null
++++ b/features/checkout/components/thank-you-invoice-entry.tsx
+@@ -0,0 +1,30 @@
++import type { OrderInvoice } from "@/features/orders/types"
++import { t } from "@/i18n/translate"
++
++// Wpis „Faktura” na liście danych zamówienia (R9, R10): firma, NIP i adres do faktury z zapisanego zamówienia.
++// Bez faktury nie renderuje nic. Zwraca parę dt/dd, więc stoi wewnątrz listy `dl` strony podziękowania.
++export function ThankYouInvoiceEntry({ invoice }: { invoice: OrderInvoice | null }) {
++  if (!invoice) return null
++  const address = invoice.billingAddress
++
++  return (
++    <>
++      <dt className="text-sm leading-5 text-muted-foreground">{t("checkout.thankYou.invoice")}</dt>
++      <dd className="text-base leading-6">
++        <address className="not-italic">
++          <p>{address.fullName}</p>
++          <p>{t("checkout.thankYou.vatId", { vatId: invoice.vatId })}</p>
++          <p>{address.line1}</p>
++          {address.line2 && <p>{address.line2}</p>}
++          <p>
++            {t("checkout.thankYou.address.postalCity", {
++              postalCode: address.postalCode,
++              city: address.city,
++            })}
++          </p>
++          <p>{address.country}</p>
++        </address>
++      </dd>
++    </>
++  )
++}
+diff --git a/features/orders/CLAUDE.md b/features/orders/CLAUDE.md
+index a3bb353..83d6fda 100644
+--- a/features/orders/CLAUDE.md
++++ b/features/orders/CLAUDE.md
+@@ -8,5 +8,5 @@
+ - The order number is built by the pure `buildOrderNumber` (Europe/Warsaw year) from the next `order_number_seq` value; `ORD-` seed numbers are never touched.
+ - `placeOrderAction` validates the input (`placeOrderSchema`) and, for a guest, clears the guest cart cookie and sets the order cookie; it fixes country "Polska" (also on the invoice address) and shipping `COURIER` at 0.00. With the invoice option on (`invoiceRequired: true`) it saves the normalized 10-digit NIP as `vatId` and the invoice address as `billingAddress`, `fullName` = company name, copied from the shipping address when `billingSameAsShipping` is not `false`; without the option the invoice fields are neither validated nor saved (`invoiceRequired: false`).
+ - The order cookie (`lib/orders/order-cookie.ts`) holds only the latest order number for 24 hours: a second guest order overwrites it, so the earlier order's thank-you page is no longer authorized. Its value is `{number}.{expiry}.{HMAC}` signed with `AUTH_SECRET` (`order-cookie-signature.ts`); read it only through `readOrderCookie`, never the raw cookie, because order numbers are sequential and guessable.
+-- Thank-you access (`getOrderForViewer`, used by `app/checkout/[orderNumber]/thank-you/page.tsx`): a logged-in user sees an order only when its `userId` equals theirs; a guest only when the order cookie holds this order number; everything else (unknown number, someone else's order, a logged-in user on a guest order, no or other cookie) is the same `notFound()` 404. The page lists items from the order snapshots.
++- Thank-you access (`getOrderForViewer`, used by `app/checkout/[orderNumber]/thank-you/page.tsx`): a logged-in user sees an order only when its `userId` equals theirs; a guest only when the order cookie holds this order number; everything else (unknown number, someone else's order, a logged-in user on a guest order, no or other cookie) is the same `notFound()` 404. The page lists items from the order snapshots and, under the shipping address, a "Faktura" entry (`ThankYouInvoiceEntry`: company name, "NIP: " + NIP, invoice address) built from `OrderView.invoice`; the entry is absent when `invoice` is `null`.
+ - `OrderView.invoice` holds the NIP and the invoice address (`{ vatId, billingAddress }`, `billingAddress.fullName` = company name), built by `toOrderInvoice` from the stored `invoiceRequired`, `vatId` and `billingAddress`; it is `null` for an order without an invoice and also for a half-filled one (invoice required but NIP or invoice address missing).
+diff --git a/i18n/pl/checkout/checkout.json b/i18n/pl/checkout/checkout.json
+index 5e3cb6d..7318c3a 100644
+--- a/i18n/pl/checkout/checkout.json
++++ b/i18n/pl/checkout/checkout.json
+@@ -64,6 +64,8 @@
+       "CANCELLED": "Anulowane"
+     },
+     "shippingAddress": "Adres dostawy",
++    "invoice": "Faktura",
++    "vatId": "NIP: {vatId}",
+     "address": {
+       "postalCity": "{postalCode} {city}"
+     },
+diff --git a/tests/integration/checkout-thank-you.integration.test.ts b/tests/integration/checkout-thank-you.integration.test.ts
+index 9178c6b..5af106e 100644
+--- a/tests/integration/checkout-thank-you.integration.test.ts
++++ b/tests/integration/checkout-thank-you.integration.test.ts
+@@ -44,6 +44,7 @@ const NUMBERS = {
+   foreign: "DG-9001-0002",
+   guest: "DG-9001-0003",
+   guestNewer: "DG-9001-0004",
++  invoiced: "DG-9001-0005",
+   unknown: "DG-9001-9999",
+ }
+ const ATTRS_A = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
+@@ -57,6 +58,15 @@ const ADDRESS = {
+   country: "Polska",
+ }
+ 
++const INVOICE_ADDRESS = {
++  fullName: "Acme Sp. z o.o.",
++  line1: "ul. Firmowa 5",
++  line2: "lok. 7",
++  city: "Kraków",
++  postalCode: "30-001",
++  country: "Polska",
++}
++
+ const userIds = { owner: "", other: "" }
+ const variantIds = { a: "", b: "" }
+ 
+@@ -67,7 +77,11 @@ async function purgeTestData() {
+   await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
+ }
+ 
+-async function createOrder(orderNumber: string, userId: string | null) {
++async function createOrder(
++  orderNumber: string,
++  userId: string | null,
++  invoice?: { vatId: string; billingAddress: typeof ADDRESS },
++) {
+   await prisma.order.create({
+     data: {
+       orderNumber,
+@@ -79,6 +93,9 @@ async function createOrder(orderNumber: string, userId: string | null) {
+       total: "44.98",
+       shippingMethod: "COURIER",
+       shippingAddress: ADDRESS,
++      ...(invoice
++        ? { invoiceRequired: true, vatId: invoice.vatId, billingAddress: invoice.billingAddress }
++        : {}),
+       items: {
+         create: [
+           {
+@@ -133,6 +150,10 @@ beforeAll(async () => {
+   await createOrder(NUMBERS.foreign, userIds.other)
+   await createOrder(NUMBERS.guest, null)
+   await createOrder(NUMBERS.guestNewer, null)
++  await createOrder(NUMBERS.invoiced, null, {
++    vatId: "1234563218",
++    billingAddress: INVOICE_ADDRESS,
++  })
+ })
+ 
+ beforeEach(() => {
+@@ -245,3 +266,34 @@ describe("strona podziękowania /checkout/[orderNumber]/thank-you", () => {
+     await expect(renderPage(NUMBERS.guest)).rejects.toMatchObject(expected)
+   })
+ })
++
++describe("wpis „Faktura” na stronie podziękowania", () => {
++  // Terminy (dt) i opisy (dd) pierwszej listy szczegółów zamówienia, tekst bez znaczników.
++  function detailsOf(markup: string) {
++    const list = markup.match(/<dl[^>]*>([\s\S]*?)<\/dl>/)![1]
++    return [...list.matchAll(/<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/g)].map(
++      ([, term, description]) => ({
++        term: textOf(term).trim(),
++        description: textOf(description).trim(),
++      }),
++    )
++  }
++
++  it("zamówienie z fakturą ma wpis „Faktura” zaraz po adresie dostawy, z liniami z zapisanego zamówienia", async () => {
++    cookieJar.value = issued(NUMBERS.invoiced)
++    const details = detailsOf(await renderPage(NUMBERS.invoiced))
++
++    const terms = details.map((entry) => entry.term)
++    expect(terms[terms.indexOf("Adres dostawy") + 1]).toBe("Faktura")
++    expect(details.find((entry) => entry.term === "Faktura")!.description).toBe(
++      "Acme Sp. z o.o. NIP: 1234563218 ul. Firmowa 5 lok. 7 30-001 Kraków Polska",
++    )
++  })
++
++  it("zamówienie bez faktury nie ma wpisu „Faktura”", async () => {
++    session.userId = userIds.owner
++    const details = detailsOf(await renderPage(NUMBERS.owned))
++
++    expect(details.map((entry) => entry.term)).not.toContain("Faktura")
++  })
++})

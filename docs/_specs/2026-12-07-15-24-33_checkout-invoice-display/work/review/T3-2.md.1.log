@@ -1,0 +1,26 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/checkout/components/thank-you-invoice-entry.test.tsx (3 tests) 246ms
+   ✓ ThankYouInvoiceEntry (3)
+     ✓ shows the Faktura term with company, NIP, street, flat, postal code with city and country in order 225ms
+     ✓ leaves out the flat line without an empty line in its place 15ms
+     ✓ renders nothing without an invoice 3ms
+stdout | tests/integration/checkout-thank-you.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ✓ |integration| tests/integration/checkout-thank-you.integration.test.ts (5 tests) 1973ms
+   ✓ strona podziękowania /checkout/[orderNumber]/thank-you (3)
+     ✓ właściciel (zalogowany po userId albo gość z cookie z tym numerem) widzi pełną stronę z pozycjami ze snapshotów 154ms
+     ✓ odpowiada 404 dla nieznanego numeru, cudzego zamówienia, zamówienia gościa otwartego przez zalogowanego, gościa bez cookie, z cookie z innym numerem i z nadpisanym cookie wcześniejszego zamówienia 201ms
+     ✓ odpowiada 404 gościowi z cookie bez ważnego podpisu: sam numer zamówienia (także cudzego), wygasły termin 2ms
+   ✓ wpis „Faktura” na stronie podziękowania (2)
+     ✓ zamówienie z fakturą ma wpis „Faktura” zaraz po adresie dostawy, z liniami z zapisanego zamówienia 102ms
+     ✓ zamówienie bez faktury nie ma wpisu „Faktura” 65ms
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  15:40:46
+   Duration  7.68s (transform 581ms, setup 1.26s, import 1.50s, tests 2.22s, environment 2.18s)
+
+exit=0

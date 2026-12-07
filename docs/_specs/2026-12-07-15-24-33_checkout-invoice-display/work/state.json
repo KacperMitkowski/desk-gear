@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "a1c198209e0a897baccecdedb4ae7035da9bd2fd",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -34,20 +34,22 @@
       "notes": []
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 0,
+      "seq": 4,
       "open": null,
       "after": [1, 2],
       "extra": [],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T3-1.md",
+      "previous": "fix/T3-1.md",
+      "report": "review/T3-4.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- Minor | tests/integration/checkout-thank-you.integration.test.ts:289 | Test proves no DoD clause: \"zamówienie bez faktury nie ma wpisu „Faktura”\" repeats at integration level what the unit test \"renders nothing without an invoice\" (DoD.3) already proves; DoD.5 is carried by the existing unchanged full-page and access tests."
+      ]
     },
     "4": {
       "state": "todo",

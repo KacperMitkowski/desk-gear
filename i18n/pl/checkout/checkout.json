@@ -64,6 +64,8 @@
       "CANCELLED": "Anulowane"
     },
     "shippingAddress": "Adres dostawy",
+    "invoice": "Faktura",
+    "vatId": "NIP: {vatId}",
     "address": {
       "postalCity": "{postalCode} {city}"
     },
