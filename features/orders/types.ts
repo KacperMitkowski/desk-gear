@@ -56,13 +56,22 @@ export type OrderInvoice = {
   billingAddress: OrderAddress
 }
 
-// Zamówienie z pozycjami do strony podziękowania (R16, R18); kwoty jako `Money`.
+// Wpis historii statusów zamówienia (D1): nowy status i moment zmiany.
+export type OrderStatusEntry = {
+  status: OrderStatus
+  changedAt: Date
+}
+
+// Zamówienie z pozycjami do strony podziękowania (R16, R18) i szczegółów w koncie (D1); kwoty jako `Money`.
+// `statusHistory` od najstarszej zmiany; strona podziękowania go nie pokazuje.
 export type OrderView = {
   id: string
   orderNumber: string
   userId: string | null
   email: string
   status: OrderStatus
+  createdAt: Date
+  statusHistory: OrderStatusEntry[]
   shippingMethod: string
   shippingAddress: OrderAddress
   // `null` dla zamówienia bez faktury, także gdy brakuje NIP-u lub adresu do faktury (R8, D3).

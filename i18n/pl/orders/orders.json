@@ -27,7 +27,10 @@
     "retry": "Spróbuj ponownie"
   },
   "details": {
+    "back": "Wróć do zamówień",
+    "title": "Zamówienie {orderNumber}",
     "orderNumber": "Numer zamówienia",
+    "createdAt": "Data złożenia",
     "status": "Status",
     "email": "E-mail",
     "shippingAddress": "Adres dostawy",

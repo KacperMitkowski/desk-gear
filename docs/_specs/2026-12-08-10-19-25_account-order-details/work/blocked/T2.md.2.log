@@ -1,0 +1,122 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/account-order-details.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ enable debugging { debug: true }
+
+ ❯ |integration| tests/integration/account-order-details.integration.test.ts (5 tests | 5 failed) 1343ms
+   ❯ strona szczegółów zamówienia /account/orders/[orderNumber] (5)
+     × właściciel widzi od góry: link powrotu, nagłówek, listę danych z datą złożenia, pozycje ze snapshotu i podsumowanie 11ms
+     × zamówienie z fakturą ma wpis „Faktura” z NIP-em i adresem do faktury, a bez faktury go nie ma 4ms
+     × odpowiada 404 dla cudzego zamówienia, zamówienia gościa i nieznanego numeru, także z cookie gościa pasującym do numeru 2ms
+     × przekierowuje na logowanie sesję bez id użytkownika, także z cookie gościa pasującym do zamówienia 1ms
+     × pokazuje zamówienie bez imienia w adresie i z dostawą „courier” tak jak strona podziękowania 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| tests/integration/account-order-details.integration.test.ts > strona szczegółów zamówienia /account/orders/[orderNumber] > właściciel widzi od góry: link powrotu, nagłówek, listę danych z datą złożenia, pozycje ze snapshotu i podsumowanie
+AssertionError: expected '<div></div>' to match /<a[^>]*href="\/account\/order…/account\
+
+- Expected:
+/<a[^>]*href="\/account\/orders\?page=1"[^>]*>Wróć do zamówień<\/a>/
+
++ Received:
+"<div></div>"
+
+ ❯ tests/integration/account-order-details.integration.test.ts:192:20
+    190|     const markup = await renderPage(NUMBERS.owned)
+    191|
+    192|     expect(markup).toMatch(/<a[^>]*href="\/account\/orders\?page=1"[^>…
+       |                    ^
+    193|     expect(markup).toMatch(new RegExp(`<h1[^>]*>Zamówienie ${NUMBERS.o…
+    194|     const at = (needle: string) => markup.indexOf(needle)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |integration| tests/integration/account-order-details.integration.test.ts > strona szczegółów zamówienia /account/orders/[orderNumber] > zamówienie z fakturą ma wpis „Faktura” z NIP-em i adresem do faktury, a bez faktury go nie ma
+AssertionError: expected [] to deeply equal [ 'Numer zamówienia', …(5) ]
+
+- Expected
++ Received
+
+- [
+-   "Numer zamówienia",
+-   "Data złożenia",
+-   "Status",
+-   "E-mail",
+-   "Adres dostawy",
+-   "Faktura",
+- ]
++ []
+
+ ❯ tests/integration/account-order-details.integration.test.ts:227:49
+    225|
+    226|     const invoiced = detailsOf(await renderPage(NUMBERS.invoiced))
+    227|     expect(invoiced.map((entry) => entry.term)).toEqual([
+       |                                                 ^
+    228|       "Numer zamówienia",
+    229|       "Data złożenia",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |integration| tests/integration/account-order-details.integration.test.ts > strona szczegółów zamówienia /account/orders/[orderNumber] > odpowiada 404 dla cudzego zamówienia, zamówienia gościa i nieznanego numeru, także z cookie gościa pasującym do numeru
+AssertionError: promise resolved "'<div></div>'" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+"<div></div>"
+
+ ❯ tests/integration/account-order-details.integration.test.ts:247:45
+    245|
+    246|     session.userId = userIds.owner
+    247|     await expect(renderPage(NUMBERS.unknown)).rejects.toMatchObject(ex…
+       |                                             ^
+    248|     await expect(renderPage(NUMBERS.foreign)).rejects.toMatchObject(ex…
+    249|     await expect(renderPage(NUMBERS.guest)).rejects.toMatchObject(expe…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |integration| tests/integration/account-order-details.integration.test.ts > strona szczegółów zamówienia /account/orders/[orderNumber] > przekierowuje na logowanie sesję bez id użytkownika, także z cookie gościa pasującym do zamówienia
+AssertionError: promise resolved "'<div></div>'" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+"<div></div>"
+
+ ❯ tests/integration/account-order-details.integration.test.ts:266:43
+    264|     )
+    265|
+    266|     await expect(renderPage(NUMBERS.guest)).rejects.toMatchObject({
+       |                                           ^
+    267|       digest: expect.stringMatching(/^NEXT_REDIRECT;[a-z]+;\/login;/),
+    268|     })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |integration| tests/integration/account-order-details.integration.test.ts > strona szczegółów zamówienia /account/orders/[orderNumber] > pokazuje zamówienie bez imienia w adresie i z dostawą „courier” tak jak strona podziękowania
+TypeError: Cannot read properties of undefined (reading 'description')
+ ❯ tests/integration/account-order-details.integration.test.ts:275:76
+    273|     const markup = await renderPage(NUMBERS.seedStyle)
+    274|
+    275|     expect(detailsOf(markup).find((entry) => entry.term === "Adres dos…
+       |                                                                            ^
+    276|       "ul. Testowa 1 m. 2 00-001 Warszawa Polska",
+    277|     )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed (5)
+   Start at  10:53:28
+   Duration  2.70s (transform 154ms, setup 504ms, import 483ms, tests 1.34s, environment 0ms)
+
+exit=1

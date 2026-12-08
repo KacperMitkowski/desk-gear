@@ -1,0 +1,37 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/account-order-details.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ❯ |integration| tests/integration/account-order-details.integration.test.ts (0 test)
+stdout | tests/integration/order-view-invoice.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/order-view-invoice.integration.test.ts (1 test) 780ms
+   ✓ getOrderForViewer: faktura w widoku zamówienia (1)
+     ✓ zwraca w polu invoice zapisany NIP i adres do faktury z nazwą firmy jako fullName 53ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| tests/integration/account-order-details.integration.test.ts [ tests/integration/account-order-details.integration.test.ts ]
+Error: Cannot find package '@/app/account/orders/[orderNumber]/page' imported from C:/Users/Dell/Desktop/Projekty/desk-gear/tests/integration/account-order-details.integration.test.ts
+ ❯ tests/integration/account-order-details.integration.test.ts:26:1
+     24| import { notFound } from "next/navigation"
+     25|
+     26| import AccountOrderDetailsPage from "@/app/account/orders/[orderNumber…
+       | ^
+     27| import { prisma } from "@/lib/db/prisma"
+     28| import { signOrderCookie } from "@/lib/orders/order-cookie-signature"
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 'ERR_MODULE_NOT_FOUND' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 passed (1)
+   Start at  10:53:16
+   Duration  3.44s (transform 277ms, setup 981ms, import 544ms, tests 780ms, environment 0ms)
+
+exit=1

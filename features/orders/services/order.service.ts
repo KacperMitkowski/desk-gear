@@ -146,6 +146,8 @@ export async function placeOrder(
 // Zamówienie dla strony podziękowania (R17, D4): zalogowany widzi je tylko po `userId`, gość tylko gdy cookie
 // zamówienia niesie ten numer. Każdy inny przypadek (nieznany numer, cudze zamówienie, brak albo obce cookie,
 // zalogowany przy zamówieniu gościa) kończy się tym samym `notFound()`, więc nie zdradza, czy zamówienie istnieje.
+// Strona szczegółów w koncie (/account/orders/[orderNumber]) woła to tylko z widzem `user`: cookie gościa
+// nigdy nie daje tam dostępu (R2).
 export async function getOrderForViewer(
   orderNumber: string,
   viewer: OrderViewer,

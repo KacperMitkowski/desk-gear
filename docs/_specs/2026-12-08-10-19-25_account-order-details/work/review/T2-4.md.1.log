@@ -1,0 +1,25 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/account-order-details.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ enable debugging { debug: true }
+
+ ✓ |integration| tests/integration/account-order-details.integration.test.ts (4 tests) 1703ms
+   ✓ strona szczegółów zamówienia /account/orders/[orderNumber] (4)
+     ✓ właściciel widzi od góry: link powrotu, nagłówek, listę danych z datą złożenia, pozycje ze snapshotu i podsumowanie 221ms
+     ✓ zamówienie z fakturą ma wpis „Faktura” z NIP-em i adresem do faktury, a bez faktury go nie ma 103ms
+     ✓ odpowiada 404 dla cudzego zamówienia, zamówienia gościa i nieznanego numeru, także z cookie gościa pasującym do numeru 174ms
+     ✓ przekierowuje na logowanie sesję bez id użytkownika, także z cookie gościa pasującym do zamówienia 1ms
+stdout | tests/integration/order-view-invoice.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+ ✓ |integration| tests/integration/order-view-invoice.integration.test.ts (1 test) 934ms
+   ✓ getOrderForViewer: faktura w widoku zamówienia (1)
+     ✓ zwraca w polu invoice zapisany NIP i adres do faktury z nazwą firmy jako fullName 208ms
+
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Start at  10:56:11
+   Duration  5.33s (transform 459ms, setup 897ms, import 1.31s, tests 2.64s, environment 0ms)
+
+exit=0
