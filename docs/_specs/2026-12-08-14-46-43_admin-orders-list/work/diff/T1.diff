@@ -1,0 +1,533 @@
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index 000f22b..d6809f9 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -360,7 +360,7 @@ it("throws NEXT_NOT_FOUND when product does not exist", async () => {
+ 
+ ### 3.4. Wyjątek: filtrowanie w listach admina
+ 
+-Listy admina (`/admin/products`, `/admin/orders`) używają TanStack Table z filtrami w URL search params. To nadal **RSC z bezpośrednim wywołaniem service'u** — search params zmieniają URL, Next.js re-renderuje page. Bez Server Action.
++Listy admina (`/admin/products`, `/admin/orders`) to semantyczne tabele renderowane na serwerze, z filtrami i stronicowaniem w URL search params, bez TanStack Table (filtrowanie liczy serwer, więc po stronie klienta nie miałby nic do zrobienia). To nadal **RSC z bezpośrednim wywołaniem service'u** — search params zmieniają URL, Next.js re-renderuje page. Bez Server Action.
+ 
+ ### 3.5. Route Handlers — kiedy?
+ 
+@@ -1917,15 +1917,15 @@ export function FormTextField<T extends FieldValues>({
+ 
+ ### 10.4. Komponenty strukturalne
+ 
+-| Komponent                    | Pierwsze użycie | Faza |
+-| ---------------------------- | --------------- | ---- |
+-| `PageHeader`                 | Admin pages     | 1    |
+-| `EmptyState`                 | Pusty koszyk    | 1    |
+-| `ConfirmationModal`          | Delete product  | 1    |
+-| `ActionDrawer`               | Admin edit      | 1    |
+-| `DataTable` (TanStack Table) | Admin lista     | 1    |
+-| `Stepper`                    | Checkout        | 2    |
+-| `Timeline`                   | Order status    | 2    |
++| Komponent                                                        | Pierwsze użycie | Faza |
++| ---------------------------------------------------------------- | --------------- | ---- |
++| `PageHeader`                                                     | Admin pages     | 1    |
++| `EmptyState`                                                     | Pusty koszyk    | 1    |
++| `ConfirmationModal`                                              | Delete product  | 1    |
++| `ActionDrawer`                                                   | Admin edit      | 1    |
++| `DataTable` (tabela serwerowa, filtry w URL, bez TanStack Table) | Admin lista     | 1    |
++| `Stepper`                                                        | Checkout        | 2    |
++| `Timeline`                                                       | Order status    | 2    |
+ 
+ ---
+ 
+diff --git a/app/admin/orders/page.tsx b/app/admin/orders/page.tsx
+new file mode 100644
+index 0000000..a44ae7a
+--- /dev/null
++++ b/app/admin/orders/page.tsx
+@@ -0,0 +1,42 @@
++import type { Metadata } from "next"
++import { redirect } from "next/navigation"
++
++import { Pagination } from "@/components/shared/pagination"
++import { AdminOrdersEmptyState } from "@/features/admin/components/admin-orders-empty-state"
++import { AdminOrdersTable } from "@/features/admin/components/admin-orders-table"
++import { parseAdminOrderFilters } from "@/features/orders/admin-order-filters"
++import { listOrdersForAdmin } from "@/features/orders/services/order.service"
++import { t } from "@/i18n/translate"
++import { ROUTES } from "@/lib/routes"
++import type { SearchParams } from "@/lib/url/search-params"
++
++// Tytuł karty to sam nagłówek strony (R1), bez dopisku „| DeskGear”, jak na dashboardzie.
++export const metadata: Metadata = {
++  title: t("admin.orders.title"),
++}
++
++const pageHref = (page: number) => `${ROUTES.ADMIN_ORDERS}?page=${page}`
++
++// Lista zamówień panelu (R1-R5, R12): async server component czytający serwis bezpośrednio, bez Server Action (D6).
++// Dostęp pilnują proxy i layout panelu. Strona za ostatnią przekierowuje na ostatnią, błędna daje stronę 1.
++export default async function AdminOrdersPage({
++  searchParams,
++}: {
++  searchParams: Promise<SearchParams>
++}) {
++  const filters = parseAdminOrderFilters(await searchParams)
++  const { items, total, page, pageCount } = await listOrdersForAdmin(filters)
++  if (page > pageCount) redirect(pageHref(pageCount))
++
++  return (
++    <div className="flex flex-col gap-6">
++      <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
++        {t("admin.orders.title")}
++      </h1>
++      <div>
++        {total === 0 ? <AdminOrdersEmptyState /> : <AdminOrdersTable orders={items} />}
++        <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />
++      </div>
++    </div>
++  )
++}
+diff --git a/features/admin/components/admin-nav.tsx b/features/admin/components/admin-nav.tsx
+index 2be1848..e45ec98 100644
+--- a/features/admin/components/admin-nav.tsx
++++ b/features/admin/components/admin-nav.tsx
+@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
+ const LINKS = [
+   { href: ROUTES.ADMIN, labelKey: "admin.nav.dashboard", exact: true },
+   { href: `${ROUTES.ADMIN}/products`, labelKey: "admin.nav.products", exact: false },
+-  { href: `${ROUTES.ADMIN}/orders`, labelKey: "admin.nav.orders", exact: false },
++  { href: ROUTES.ADMIN_ORDERS, labelKey: "admin.nav.orders", exact: false },
+ ] as const
+ 
+ function isActive(pathname: string | null, href: string, exact: boolean): boolean {
+diff --git a/features/admin/components/admin-orders-empty-state.tsx b/features/admin/components/admin-orders-empty-state.tsx
+new file mode 100644
+index 0000000..8fb6671
+--- /dev/null
++++ b/features/admin/components/admin-orders-empty-state.tsx
+@@ -0,0 +1,21 @@
++import { Package } from "lucide-react"
++
++import { t } from "@/i18n/translate"
++
++// Stan pusty listy zamówień admina (R12): bez żadnego zamówienia i bez filtra. Wzorowany na pustym stanie
++// historii zamówień klienta, ale bez przycisku: w panelu nie ma dokąd odesłać.
++export function AdminOrdersEmptyState() {
++  return (
++    <div className="flex min-h-[320px] flex-col items-center justify-center rounded-xl border border-dashed bg-muted/30 px-6 py-16 text-center">
++      <div
++        className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"
++        aria-hidden="true"
++      >
++        <Package className="size-6" />
++      </div>
++      <h2 className="mt-5 text-lg font-semibold text-foreground">
++        {t("admin.orders.empty.title")}
++      </h2>
++    </div>
++  )
++}
+diff --git a/features/admin/components/admin-orders-table.tsx b/features/admin/components/admin-orders-table.tsx
+new file mode 100644
+index 0000000..4e5cad9
+--- /dev/null
++++ b/features/admin/components/admin-orders-table.tsx
+@@ -0,0 +1,59 @@
++import Link from "next/link"
++
++import type { AdminOrderListItem } from "@/features/orders/types"
++import { t } from "@/i18n/translate"
++import { formatDateTime } from "@/lib/date/format"
++import { formatMoney } from "@/lib/money/format"
++import { ROUTES } from "@/lib/routes"
++
++const HEADER = "px-4 py-3 text-sm font-medium leading-5 text-muted-foreground"
++const CELL = "whitespace-nowrap px-4 py-4 text-base leading-6"
++
++// Lista zamówień panelu jako semantyczna tabela (R2, D1), jak lista klienta: wąski ekran przewija ją poziomo w
++// opakowaniu. Numer to link do szczegółów, które do fazy P2 odpowiadają 404; data w Europe/Warsaw.
++export function AdminOrdersTable({ orders }: { orders: AdminOrderListItem[] }) {
++  return (
++    <div className="overflow-x-auto">
++      <table className="w-full min-w-[40rem] border-collapse text-left">
++        <caption className="sr-only">{t("admin.orders.tableLabel")}</caption>
++        <thead>
++          <tr className="border-b">
++            <th scope="col" className={HEADER}>
++              {t("admin.orders.columns.number")}
++            </th>
++            <th scope="col" className={HEADER}>
++              {t("admin.orders.columns.date")}
++            </th>
++            <th scope="col" className={HEADER}>
++              {t("admin.orders.columns.email")}
++            </th>
++            <th scope="col" className={HEADER}>
++              {t("admin.orders.columns.status")}
++            </th>
++            <th scope="col" className={`${HEADER} text-right`}>
++              {t("admin.orders.columns.total")}
++            </th>
++          </tr>
++        </thead>
++        <tbody className="divide-y">
++          {orders.map((order) => (
++            <tr key={order.orderNumber}>
++              <th scope="row" className={`${CELL} font-medium`}>
++                <Link
++                  href={ROUTES.ADMIN_ORDER(order.orderNumber)}
++                  className="underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
++                >
++                  {order.orderNumber}
++                </Link>
++              </th>
++              <td className={`${CELL} tabular-nums`}>{formatDateTime(order.createdAt)}</td>
++              <td className={CELL}>{order.email}</td>
++              <td className={CELL}>{t(`orders.statuses.${order.status}`)}</td>
++              <td className={`${CELL} text-right tabular-nums`}>{formatMoney(order.total)}</td>
++            </tr>
++          ))}
++        </tbody>
++      </table>
++    </div>
++  )
++}
+diff --git a/features/orders/admin-order-filters.test.ts b/features/orders/admin-order-filters.test.ts
+new file mode 100644
+index 0000000..411f0a6
+--- /dev/null
++++ b/features/orders/admin-order-filters.test.ts
+@@ -0,0 +1,21 @@
++import { describe, expect, it } from "vitest"
++
++import { parseAdminOrderFilters } from "./admin-order-filters"
++
++describe("parseAdminOrderFilters", () => {
++  it.each([
++    ["brak parametru page", {}],
++    ["pusty page", { page: "" }],
++    ["nie-liczba", { page: "abc" }],
++    ["liczba niecałkowita", { page: "2.5" }],
++    ["zero", { page: "0" }],
++    ["liczba ujemna", { page: "-3" }],
++  ])("daje stronę 1 dla: %s", (_label, raw) => {
++    expect(parseAdminOrderFilters(raw).page).toBe(1)
++  })
++
++  it("zwraca podaną stronę i bierze pierwszą wartość powtórzonego parametru", () => {
++    expect(parseAdminOrderFilters({ page: "7" }).page).toBe(7)
++    expect(parseAdminOrderFilters({ page: ["3", "9"] }).page).toBe(3)
++  })
++})
+diff --git a/features/orders/admin-order-filters.ts b/features/orders/admin-order-filters.ts
+new file mode 100644
+index 0000000..a7ddf50
+--- /dev/null
++++ b/features/orders/admin-order-filters.ts
+@@ -0,0 +1,15 @@
++import { z } from "zod"
++
++import { firstValue, type SearchParams } from "@/lib/url/search-params"
++
++// Numer strony z adresu (R5): nie liczba całkowita >= 1 daje stronę 1, jak na liście produktów i w historii klienta.
++const pageSchema = z.coerce.number().int().min(1).catch(1)
++
++// Filtry listy zamówień admina czytane z parametrów adresu (R5). Kolejne filtry (status, daty, szukanie) dochodzą tu.
++export type AdminOrderFilters = {
++  page: number
++}
++
++export function parseAdminOrderFilters(raw: SearchParams): AdminOrderFilters {
++  return { page: pageSchema.parse(firstValue(raw.page)) }
++}
+diff --git a/features/orders/constants.ts b/features/orders/constants.ts
+index 85a5b4e..42b941b 100644
+--- a/features/orders/constants.ts
++++ b/features/orders/constants.ts
+@@ -1,2 +1,5 @@
+ // Liczba zamówień na stronie listy klienta (R10, D6).
+ export const ORDERS_PAGE_SIZE = 10
++
++// Liczba zamówień na stronie listy w panelu admina (R4, D2).
++export const ADMIN_ORDERS_PAGE_SIZE = 20
+diff --git a/features/orders/repositories/order.repository.ts b/features/orders/repositories/order.repository.ts
+index c01f326..c373f0e 100644
+--- a/features/orders/repositories/order.repository.ts
++++ b/features/orders/repositories/order.repository.ts
+@@ -3,7 +3,7 @@ import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
+ import { toMoney } from "@/lib/money/types"
+ 
+ import { toOrderInvoice } from "../order-invoice"
+-import type { OrderAddress, OrderListItem, OrderView } from "../types"
++import type { AdminOrderListItem, OrderAddress, OrderListItem, OrderView } from "../types"
+ 
+ export type OrderTx = Prisma.TransactionClient
+ 
+@@ -283,3 +283,33 @@ export async function findOrdersByUserId(
+     total,
+   }
+ }
++
++// Wycinek wszystkich zamówień dla panelu admina, od najnowszego, a przy równym `createdAt` malejąco po numerze (R3).
++// `total` to liczba wszystkich zamówień (do paginacji, R4). Decimal mapujemy na Money tutaj.
++export async function findOrdersForAdmin({
++  skip,
++  take,
++}: {
++  skip: number
++  take: number
++}): Promise<{ items: AdminOrderListItem[]; total: number }> {
++  const [orders, total] = await Promise.all([
++    prisma.order.findMany({
++      orderBy: [{ createdAt: "desc" }, { orderNumber: "desc" }],
++      skip,
++      take,
++      select: { orderNumber: true, createdAt: true, email: true, status: true, total: true },
++    }),
++    prisma.order.count(),
++  ])
++  return {
++    items: orders.map((order) => ({
++      orderNumber: order.orderNumber,
++      createdAt: order.createdAt,
++      email: order.email,
++      status: order.status,
++      total: toMoney(order.total),
++    })),
++    total,
++  }
++}
+diff --git a/features/orders/services/order.service.ts b/features/orders/services/order.service.ts
+index c391a34..72c0ba2 100644
+--- a/features/orders/services/order.service.ts
++++ b/features/orders/services/order.service.ts
+@@ -14,6 +14,7 @@ import {
+   findOrderByNumber,
+   findOrderStatus,
+   findOrdersByUserId,
++  findOrdersForAdmin,
+   lockCart,
+   lockVariants,
+   nextOrderSequenceValue,
+@@ -21,11 +22,13 @@ import {
+   updateOrderStatus,
+   type OrderTx,
+ } from "../repositories/order.repository"
+-import { ORDERS_PAGE_SIZE } from "../constants"
++import type { AdminOrderFilters } from "../admin-order-filters"
++import { ADMIN_ORDERS_PAGE_SIZE, ORDERS_PAGE_SIZE } from "../constants"
+ import { isTransitionAllowed } from "../transitions"
+ import { buildOrderNumber } from "./order-number"
+ import type { CartContext } from "@/features/cart/types"
+ import type {
++  AdminOrderListPage,
+   ChangeStatusOptions,
+   ChangeStatusOutcome,
+   OrderListPage,
+@@ -173,3 +176,19 @@ export async function listOrdersForUser(userId: string, rawPage?: string): Promi
+   })
+   return { items, total, page, pageCount: Math.max(1, Math.ceil(total / ORDERS_PAGE_SIZE)) }
+ }
++
++// Strona listy zamówień w panelu admina (R2-R5): wszystkie zamówienia, od najnowszego, po 20. `filters.page` jest już
++// zwalidowane (parseAdminOrderFilters). Strona za ostatnią zwraca `page > pageCount` i puste pozycje: przekierowanie
++// na ostatnią stronę robi wołący (R5).
++export async function listOrdersForAdmin(filters: AdminOrderFilters): Promise<AdminOrderListPage> {
++  const { items, total } = await findOrdersForAdmin({
++    skip: (filters.page - 1) * ADMIN_ORDERS_PAGE_SIZE,
++    take: ADMIN_ORDERS_PAGE_SIZE,
++  })
++  return {
++    items,
++    total,
++    page: filters.page,
++    pageCount: Math.max(1, Math.ceil(total / ADMIN_ORDERS_PAGE_SIZE)),
++  }
++}
+diff --git a/features/orders/types.ts b/features/orders/types.ts
+index 85b0fe5..8043520 100644
+--- a/features/orders/types.ts
++++ b/features/orders/types.ts
+@@ -103,3 +103,20 @@ export type OrderListPage = {
+   page: number
+   pageCount: number
+ }
++
++// Wiersz listy zamówień w panelu admina (R2): numer, czas złożenia, e-mail klienta, status i kwota.
++export type AdminOrderListItem = {
++  orderNumber: string
++  createdAt: Date
++  email: string
++  status: OrderStatus
++  total: Money
++}
++
++// Strona listy zamówień admina (R4, R5): jak `OrderListPage`; `page` większe niż `pageCount` oznacza przekierowanie.
++export type AdminOrderListPage = {
++  items: AdminOrderListItem[]
++  total: number
++  page: number
++  pageCount: number
++}
+diff --git a/i18n/pl/admin/admin.json b/i18n/pl/admin/admin.json
+index c713a5e..bba40d2 100644
+--- a/i18n/pl/admin/admin.json
++++ b/i18n/pl/admin/admin.json
+@@ -5,6 +5,20 @@
+     "products": "Produkty",
+     "orders": "Zamówienia"
+   },
++  "orders": {
++    "title": "Zamówienia",
++    "tableLabel": "Lista zamówień",
++    "columns": {
++      "number": "Numer",
++      "date": "Data złożenia",
++      "email": "E-mail",
++      "status": "Status",
++      "total": "Kwota"
++    },
++    "empty": {
++      "title": "Brak zamówień"
++    }
++  },
+   "dashboard": {
+     "title": "Panel administracyjny",
+     "ordersToday": "Zamówienia dziś",
+diff --git a/lib/routes.ts b/lib/routes.ts
+index a5a1132..c342b2c 100644
+--- a/lib/routes.ts
++++ b/lib/routes.ts
+@@ -17,6 +17,9 @@ export const ROUTES = {
+   ACCOUNT_ORDER: (orderNumber: string) => `/account/orders/${orderNumber}`,
+   REGISTER: "/register",
+   ADMIN: "/admin",
++  // Lista zamówień w panelu i szczegóły zamówienia: `/admin/orders/[orderNumber]` (do fazy P2 odpowiada 404).
++  ADMIN_ORDERS: "/admin/orders",
++  ADMIN_ORDER: (orderNumber: string) => `/admin/orders/${orderNumber}`,
+   FORGOT_PASSWORD: "/forgot-password",
+   RESET_PASSWORD: "/reset-password",
+   TERMS: "/terms",
+diff --git a/tests/integration/admin-orders-list.integration.test.ts b/tests/integration/admin-orders-list.integration.test.ts
+new file mode 100644
+index 0000000..950b8d3
+--- /dev/null
++++ b/tests/integration/admin-orders-list.integration.test.ts
+@@ -0,0 +1,120 @@
++import { renderToStaticMarkup } from "react-dom/server"
++import { afterAll, beforeAll, describe, expect, it } from "vitest"
++
++import AdminOrdersPage from "@/app/admin/orders/page"
++import { listOrdersForAdmin } from "@/features/orders/services/order.service"
++import { prisma } from "@/lib/db/prisma"
++
++// Realna baza (Prisma → DATABASE_URL) ze wspólnymi zamówieniami seeda, więc test sprawdza tylko własne zamówienia:
++// z zarezerwowanym prefiksem numeru i datami w 2099, przez które leżą na szczycie listy. Bez bezwzględnych liczb.
++const PREFIX = "DG-9003-"
++const EMAIL = "admin-orders-list@desk-gear.test"
++const ADDRESS = {
++  fullName: "Jan Kowalski",
++  line1: "ul. Testowa 1",
++  city: "Warszawa",
++  postalCode: "00-001",
++  country: "Polska",
++}
++const number = (n: number) => `${PREFIX}${String(n).padStart(4, "0")}`
++
++async function purgeTestData() {
++  await prisma.order.deleteMany({ where: { orderNumber: { startsWith: PREFIX } } })
++}
++
++async function createOrder(
++  n: number,
++  createdAt: string,
++  status: "PAID" | "SHIPPED",
++  total: string,
++) {
++  await prisma.order.create({
++    data: {
++      orderNumber: number(n),
++      userId: null,
++      email: EMAIL,
++      status,
++      subtotal: total,
++      shipping: "0.00",
++      total,
++      shippingMethod: "COURIER",
++      shippingAddress: ADDRESS,
++      createdAt: new Date(createdAt),
++    },
++  })
++}
++
++const render = async (page?: string) =>
++  renderToStaticMarkup(
++    await AdminOrdersPage({ searchParams: Promise.resolve(page ? { page } : {}) }),
++  )
++const listed = (markup: string) =>
++  [...markup.matchAll(/href="\/admin\/orders\/([^"]+)"/g)].map((m) => m[1])
++
++beforeAll(async () => {
++  await purgeTestData()
++  // Zamówienia 1-22 co dzień od 2.01.2099, wstawione od końca, żeby kolejność nie wynikała z kolejności zapisu.
++  for (let n = 22; n >= 1; n--) {
++    const day = String(n + 1).padStart(2, "0")
++    await createOrder(n, `2099-01-${day}T10:00:00Z`, "PAID", "100.00")
++  }
++  // Dwa najnowsze zamówienia o tej samej chwili: kolejność rozstrzyga numer malejąco.
++  await createOrder(23, "2099-02-01T10:00:00Z", "SHIPPED", "250.50")
++  await createOrder(24, "2099-02-01T10:00:00Z", "PAID", "75.00")
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.$disconnect()
++})
++
++describe("lista zamówień admina", () => {
++  it("zwraca zamówienia od najnowszego, przy równym czasie malejąco po numerze, po 20 na stronie, a stronę za ostatnią jako page > pageCount", async () => {
++    const first = await listOrdersForAdmin({ page: 1 })
++
++    expect(first.items).toHaveLength(20)
++    expect(first.items.map((item) => item.orderNumber)).toEqual(
++      [24, 23, ...Array.from({ length: 18 }, (_, i) => 22 - i)].map(number),
++    )
++    expect(first.total).toBeGreaterThanOrEqual(24)
++    expect(first.page).toBe(1)
++    expect(first.pageCount).toBeGreaterThanOrEqual(2)
++    expect((first.pageCount - 1) * 20).toBeLessThan(first.total)
++    expect(first.pageCount * 20).toBeGreaterThanOrEqual(first.total)
++
++    const second = await listOrdersForAdmin({ page: 2 })
++    expect(second.items.slice(0, 4).map((item) => item.orderNumber)).toEqual(
++      [4, 3, 2, 1].map(number),
++    )
++
++    const beyond = await listOrdersForAdmin({ page: first.pageCount + 5 })
++    expect(beyond.page).toBeGreaterThan(beyond.pageCount)
++    expect(beyond.items).toEqual([])
++  })
++
++  it("pokazuje stronę /admin/orders jako tabelę z numerem-linkiem, datą, e-mailem, statusem i kwotą, z paginacją, a stronę za ostatnią przekierowuje na ostatnią", async () => {
++    const { pageCount } = await listOrdersForAdmin({ page: 1 })
++
++    const markup = await render()
++
++    expect(markup).toMatch(/<h1[^>]*>Zamówienia<\/h1>/)
++    expect(listed(markup)).toHaveLength(20)
++    expect(listed(markup).slice(0, 3)).toEqual([number(24), number(23), number(22)])
++    const row = markup.split("<tr").find((r) => r.includes(number(23)))!
++    expect(row).toContain("01.02.2099, 11:00")
++    expect(row).toContain(EMAIL)
++    expect(row).toContain("Wysłane")
++    expect(row).toContain("250,50")
++    for (const column of ["Numer", "Data złożenia", "E-mail", "Status", "Kwota"]) {
++      expect(markup).toMatch(new RegExp(`<th[^>]*scope="col"[^>]*>${column}</th>`))
++    }
++    expect(markup).toContain(`Strona 1 z ${pageCount}`)
++
++    // Błędny page pokazuje stronę 1.
++    expect(await render("abc")).toContain(`Strona 1 z ${pageCount}`)
++
++    await expect(render(String(pageCount + 5))).rejects.toMatchObject({
++      digest: expect.stringContaining(`/admin/orders?page=${pageCount}`),
++    })
++  })
++})

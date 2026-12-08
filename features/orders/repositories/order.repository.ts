@@ -3,7 +3,7 @@ import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
 import { toMoney } from "@/lib/money/types"
 
 import { toOrderInvoice } from "../order-invoice"
-import type { OrderAddress, OrderListItem, OrderView } from "../types"
+import type { AdminOrderListItem, OrderAddress, OrderListItem, OrderView } from "../types"
 
 export type OrderTx = Prisma.TransactionClient
 
@@ -277,6 +277,36 @@ export async function findOrdersByUserId(
     items: orders.map((order) => ({
       orderNumber: order.orderNumber,
       createdAt: order.createdAt,
+      status: order.status,
+      total: toMoney(order.total),
+    })),
+    total,
+  }
+}
+
+// Wycinek wszystkich zamówień dla panelu admina, od najnowszego, a przy równym `createdAt` malejąco po numerze (R3).
+// `total` to liczba wszystkich zamówień (do paginacji, R4). Decimal mapujemy na Money tutaj.
+export async function findOrdersForAdmin({
+  skip,
+  take,
+}: {
+  skip: number
+  take: number
+}): Promise<{ items: AdminOrderListItem[]; total: number }> {
+  const [orders, total] = await Promise.all([
+    prisma.order.findMany({
+      orderBy: [{ createdAt: "desc" }, { orderNumber: "desc" }],
+      skip,
+      take,
+      select: { orderNumber: true, createdAt: true, email: true, status: true, total: true },
+    }),
+    prisma.order.count(),
+  ])
+  return {
+    items: orders.map((order) => ({
+      orderNumber: order.orderNumber,
+      createdAt: order.createdAt,
+      email: order.email,
       status: order.status,
       total: toMoney(order.total),
     })),

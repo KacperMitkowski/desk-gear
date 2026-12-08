@@ -5,6 +5,20 @@
     "products": "Produkty",
     "orders": "Zamówienia"
   },
+  "orders": {
+    "title": "Zamówienia",
+    "tableLabel": "Lista zamówień",
+    "columns": {
+      "number": "Numer",
+      "date": "Data złożenia",
+      "email": "E-mail",
+      "status": "Status",
+      "total": "Kwota"
+    },
+    "empty": {
+      "title": "Brak zamówień"
+    }
+  },
   "dashboard": {
     "title": "Panel administracyjny",
     "ordersToday": "Zamówienia dziś",

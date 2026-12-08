@@ -360,7 +360,7 @@ it("throws NEXT_NOT_FOUND when product does not exist", async () => {
 
 ### 3.4. Wyjątek: filtrowanie w listach admina
 
-Listy admina (`/admin/products`, `/admin/orders`) używają TanStack Table z filtrami w URL search params. To nadal **RSC z bezpośrednim wywołaniem service'u** — search params zmieniają URL, Next.js re-renderuje page. Bez Server Action.
+Listy admina (`/admin/products`, `/admin/orders`) to semantyczne tabele renderowane na serwerze, z filtrami i stronicowaniem w URL search params, bez TanStack Table (filtrowanie liczy serwer, więc po stronie klienta nie miałby nic do zrobienia). To nadal **RSC z bezpośrednim wywołaniem service'u** — search params zmieniają URL, Next.js re-renderuje page. Bez Server Action.
 
 ### 3.5. Route Handlers — kiedy?
 
@@ -1917,15 +1917,15 @@ export function FormTextField<T extends FieldValues>({
 
 ### 10.4. Komponenty strukturalne
 
-| Komponent                    | Pierwsze użycie | Faza |
-| ---------------------------- | --------------- | ---- |
-| `PageHeader`                 | Admin pages     | 1    |
-| `EmptyState`                 | Pusty koszyk    | 1    |
-| `ConfirmationModal`          | Delete product  | 1    |
-| `ActionDrawer`               | Admin edit      | 1    |
-| `DataTable` (TanStack Table) | Admin lista     | 1    |
-| `Stepper`                    | Checkout        | 2    |
-| `Timeline`                   | Order status    | 2    |
+| Komponent                                                        | Pierwsze użycie | Faza |
+| ---------------------------------------------------------------- | --------------- | ---- |
+| `PageHeader`                                                     | Admin pages     | 1    |
+| `EmptyState`                                                     | Pusty koszyk    | 1    |
+| `ConfirmationModal`                                              | Delete product  | 1    |
+| `ActionDrawer`                                                   | Admin edit      | 1    |
+| `DataTable` (tabela serwerowa, filtry w URL, bez TanStack Table) | Admin lista     | 1    |
+| `Stepper`                                                        | Checkout        | 2    |
+| `Timeline`                                                       | Order status    | 2    |
 
 ---
 

@@ -17,6 +17,9 @@ export const ROUTES = {
   ACCOUNT_ORDER: (orderNumber: string) => `/account/orders/${orderNumber}`,
   REGISTER: "/register",
   ADMIN: "/admin",
+  // Lista zamówień w panelu i szczegóły zamówienia: `/admin/orders/[orderNumber]` (do fazy P2 odpowiada 404).
+  ADMIN_ORDERS: "/admin/orders",
+  ADMIN_ORDER: (orderNumber: string) => `/admin/orders/${orderNumber}`,
   FORGOT_PASSWORD: "/forgot-password",
   RESET_PASSWORD: "/reset-password",
   TERMS: "/terms",

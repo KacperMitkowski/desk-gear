@@ -1,0 +1,42 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/admin-order-filters.test.ts (7 tests) 7ms
+   ✓ parseAdminOrderFilters (7)
+     ✓ daje stronę 1 dla: brak parametru page 2ms
+     ✓ daje stronę 1 dla: pusty page 1ms
+     ✓ daje stronę 1 dla: nie-liczba 0ms
+     ✓ daje stronę 1 dla: liczba niecałkowita 0ms
+     ✓ daje stronę 1 dla: zero 0ms
+     ✓ daje stronę 1 dla: liczba ujemna 0ms
+     ✓ zwraca podaną stronę i bierze pierwszą wartość powtórzonego parametru 0ms
+ ✓ |unit| features/admin/components/admin-nav.test.tsx (3 tests) 172ms
+   ✓ AdminNav (3)
+     ✓ pokazuje linki Dashboard, Produkty i Zamówienia z adresami panelu 142ms
+     ✓ na /admin oznacza aria-current tylko Dashboard 16ms
+     ✓ na /admin/products/... oznacza aria-current tylko Produkty 11ms
+stdout | tests/integration/admin-orders-list.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+ ✓ |integration| tests/integration/admin-orders-list.integration.test.ts (2 tests) 1634ms
+   ✓ lista zamówień admina (2)
+     ✓ zwraca zamówienia od najnowszego, przy równym czasie malejąco po numerze, po 20 na stronie, a stronę za ostatnią jako page > pageCount  517ms
+     ✓ pokazuje stronę /admin/orders jako tabelę z numerem-linkiem, datą, e-mailem, statusem i kwotą, z paginacją, a stronę za ostatnią przekierowuje na ostatnią 142ms
+stdout | tests/integration/admin-panel-access.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/admin-panel-access.integration.test.ts (5 tests) 931ms
+   ✓ panel administracyjny /admin (4)
+     ✓ pokazuje adminowi nagłówek „Panel administracyjny”  378ms
+     ✓ przekierowuje brak sesji i sesję bez id użytkownika na logowanie z callbackUrl z nagłówka x-admin-path 100ms
+     ✓ bez nagłówka x-admin-path albo z wartością spoza względnych ścieżek /admin wraca po logowaniu na /admin  343ms
+     ✓ odpowiada 404 zalogowanemu klientowi bez roli ADMIN 54ms
+   ✓ nawigacja panelu (1)
+     ✓ pokazuje adminowi linki Dashboard, Produkty i Zamówienia obok treści strony 52ms
+
+ Test Files  4 passed (4)
+      Tests  17 passed (17)
+   Start at  14:58:50
+   Duration  9.40s (transform 785ms, setup 2.28s, import 2.43s, tests 2.74s, environment 4.28s)
+
+exit=0

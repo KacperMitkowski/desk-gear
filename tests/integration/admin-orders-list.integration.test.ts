@@ -1,0 +1,120 @@
+import { renderToStaticMarkup } from "react-dom/server"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
+
+import AdminOrdersPage from "@/app/admin/orders/page"
+import { listOrdersForAdmin } from "@/features/orders/services/order.service"
+import { prisma } from "@/lib/db/prisma"
+
+// Realna baza (Prisma → DATABASE_URL) ze wspólnymi zamówieniami seeda, więc test sprawdza tylko własne zamówienia:
+// z zarezerwowanym prefiksem numeru i datami w 2099, przez które leżą na szczycie listy. Bez bezwzględnych liczb.
+const PREFIX = "DG-9003-"
+const EMAIL = "admin-orders-list@desk-gear.test"
+const ADDRESS = {
+  fullName: "Jan Kowalski",
+  line1: "ul. Testowa 1",
+  city: "Warszawa",
+  postalCode: "00-001",
+  country: "Polska",
+}
+const number = (n: number) => `${PREFIX}${String(n).padStart(4, "0")}`
+
+async function purgeTestData() {
+  await prisma.order.deleteMany({ where: { orderNumber: { startsWith: PREFIX } } })
+}
+
+async function createOrder(
+  n: number,
+  createdAt: string,
+  status: "PAID" | "SHIPPED",
+  total: string,
+) {
+  await prisma.order.create({
+    data: {
+      orderNumber: number(n),
+      userId: null,
+      email: EMAIL,
+      status,
+      subtotal: total,
+      shipping: "0.00",
+      total,
+      shippingMethod: "COURIER",
+      shippingAddress: ADDRESS,
+      createdAt: new Date(createdAt),
+    },
+  })
+}
+
+const render = async (page?: string) =>
+  renderToStaticMarkup(
+    await AdminOrdersPage({ searchParams: Promise.resolve(page ? { page } : {}) }),
+  )
+const listed = (markup: string) =>
+  [...markup.matchAll(/href="\/admin\/orders\/([^"]+)"/g)].map((m) => m[1])
+
+beforeAll(async () => {
+  await purgeTestData()
+  // Zamówienia 1-22 co dzień od 2.01.2099, wstawione od końca, żeby kolejność nie wynikała z kolejności zapisu.
+  for (let n = 22; n >= 1; n--) {
+    const day = String(n + 1).padStart(2, "0")
+    await createOrder(n, `2099-01-${day}T10:00:00Z`, "PAID", "100.00")
+  }
+  // Dwa najnowsze zamówienia o tej samej chwili: kolejność rozstrzyga numer malejąco.
+  await createOrder(23, "2099-02-01T10:00:00Z", "SHIPPED", "250.50")
+  await createOrder(24, "2099-02-01T10:00:00Z", "PAID", "75.00")
+})
+
+afterAll(async () => {
+  await purgeTestData()
+  await prisma.$disconnect()
+})
+
+describe("lista zamówień admina", () => {
+  it("zwraca zamówienia od najnowszego, przy równym czasie malejąco po numerze, po 20 na stronie, a stronę za ostatnią jako page > pageCount", async () => {
+    const first = await listOrdersForAdmin({ page: 1 })
+
+    expect(first.items).toHaveLength(20)
+    expect(first.items.map((item) => item.orderNumber)).toEqual(
+      [24, 23, ...Array.from({ length: 18 }, (_, i) => 22 - i)].map(number),
+    )
+    expect(first.total).toBeGreaterThanOrEqual(24)
+    expect(first.page).toBe(1)
+    expect(first.pageCount).toBeGreaterThanOrEqual(2)
+    expect((first.pageCount - 1) * 20).toBeLessThan(first.total)
+    expect(first.pageCount * 20).toBeGreaterThanOrEqual(first.total)
+
+    const second = await listOrdersForAdmin({ page: 2 })
+    expect(second.items.slice(0, 4).map((item) => item.orderNumber)).toEqual(
+      [4, 3, 2, 1].map(number),
+    )
+
+    const beyond = await listOrdersForAdmin({ page: first.pageCount + 5 })
+    expect(beyond.page).toBeGreaterThan(beyond.pageCount)
+    expect(beyond.items).toEqual([])
+  })
+
+  it("pokazuje stronę /admin/orders jako tabelę z numerem-linkiem, datą, e-mailem, statusem i kwotą, z paginacją, a stronę za ostatnią przekierowuje na ostatnią", async () => {
+    const { pageCount } = await listOrdersForAdmin({ page: 1 })
+
+    const markup = await render()
+
+    expect(markup).toMatch(/<h1[^>]*>Zamówienia<\/h1>/)
+    expect(listed(markup)).toHaveLength(20)
+    expect(listed(markup).slice(0, 3)).toEqual([number(24), number(23), number(22)])
+    const row = markup.split("<tr").find((r) => r.includes(number(23)))!
+    expect(row).toContain("01.02.2099, 11:00")
+    expect(row).toContain(EMAIL)
+    expect(row).toContain("Wysłane")
+    expect(row).toContain("250,50")
+    for (const column of ["Numer", "Data złożenia", "E-mail", "Status", "Kwota"]) {
+      expect(markup).toMatch(new RegExp(`<th[^>]*scope="col"[^>]*>${column}</th>`))
+    }
+    expect(markup).toContain(`Strona 1 z ${pageCount}`)
+
+    // Błędny page pokazuje stronę 1.
+    expect(await render("abc")).toContain(`Strona 1 z ${pageCount}`)
+
+    await expect(render(String(pageCount + 5))).rejects.toMatchObject({
+      digest: expect.stringContaining(`/admin/orders?page=${pageCount}`),
+    })
+  })
+})

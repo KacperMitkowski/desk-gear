@@ -103,3 +103,20 @@ export type OrderListPage = {
   page: number
   pageCount: number
 }
+
+// Wiersz listy zamówień w panelu admina (R2): numer, czas złożenia, e-mail klienta, status i kwota.
+export type AdminOrderListItem = {
+  orderNumber: string
+  createdAt: Date
+  email: string
+  status: OrderStatus
+  total: Money
+}
+
+// Strona listy zamówień admina (R4, R5): jak `OrderListPage`; `page` większe niż `pageCount` oznacza przekierowanie.
+export type AdminOrderListPage = {
+  items: AdminOrderListItem[]
+  total: number
+  page: number
+  pageCount: number
+}
