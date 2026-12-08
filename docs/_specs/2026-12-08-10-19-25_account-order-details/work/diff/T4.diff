@@ -1,0 +1,40 @@
+diff --git a/app/account/orders/[orderNumber]/error.tsx b/app/account/orders/[orderNumber]/error.tsx
+new file mode 100644
+index 0000000..d1d89f4
+--- /dev/null
++++ b/app/account/orders/[orderNumber]/error.tsx
+@@ -0,0 +1,19 @@
++"use client"
++
++import { Button } from "@/components/ui/button"
++import { t } from "@/i18n/translate"
++
++// Błąd odczytu zamówienia zostaje w sekcji szczegółów, z ponowieniem (R12, D7); nagłówek i menu działają dalej.
++export default function AccountOrderDetailsError({ reset }: { error: Error; reset: () => void }) {
++  return (
++    <div
++      role="alert"
++      className="mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center"
++    >
++      <h2 className="text-lg font-semibold">{t("orders.details.error.message")}</h2>
++      <Button onClick={reset} variant="outline">
++        {t("orders.details.error.retry")}
++      </Button>
++    </div>
++  )
++}
+diff --git a/i18n/pl/orders/orders.json b/i18n/pl/orders/orders.json
+index 189890b..b64d2b7 100644
+--- a/i18n/pl/orders/orders.json
++++ b/i18n/pl/orders/orders.json
+@@ -56,6 +56,10 @@
+     },
+     "shippingMethods": {
+       "COURIER": "Kurier"
++    },
++    "error": {
++      "message": "Nie udało się wczytać zamówienia.",
++      "retry": "Spróbuj ponownie"
+     }
+   }
+ }

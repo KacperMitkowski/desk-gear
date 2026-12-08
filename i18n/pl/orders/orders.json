@@ -56,6 +56,10 @@
     },
     "shippingMethods": {
       "COURIER": "Kurier"
+    },
+    "error": {
+      "message": "Nie udało się wczytać zamówienia.",
+      "retry": "Spróbuj ponownie"
     }
   }
 }
