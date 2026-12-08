@@ -1,0 +1,24 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/admin/components/dashboard-low-stock.test.tsx (2 tests) 147ms
+   ✓ DashboardLowStock (2)
+     ✓ pokazuje nagłówek z liczbą wariantów, a w każdej pozycji nazwę produktu, atrybuty pod nią i stan, bez linku 140ms
+     ✓ z pustą listą pokazuje komunikat o wystarczającym stanie zamiast listy 4ms
+stdout | tests/integration/admin-dashboard.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/admin-dashboard.integration.test.ts (5 tests) 5457ms
+   ✓ dane dashboardu panelu (5)
+     ✓ liczy zamówienia każdego statusu od początku dnia i tygodnia Europe/Warsaw do teraz, także w tygodniu ze zmianą czasu  421ms
+     ✓ liczy wszystkie zamówienia każdego statusu, bez okna czasu, w kolejności enuma 265ms
+     ✓ liczy warianty o stanie <= 5 aktywnych produktów i podaje atrybuty tekstem jak koszyk  844ms
+     ✓ lista niskiego stanu ma najwyżej 10 pozycji, rosnąco po stanie, a przy równym stanie po nazwie produktu  3212ms
+     ✓ bez argumentu liczy od bieżącej chwili, a strona /admin czyta dane świeżo przy każdym renderze 242ms
+
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+   Start at  13:43:38
+   Duration  10.06s (transform 503ms, setup 1.09s, import 886ms, tests 5.60s, environment 1.99s)
+
+exit=0

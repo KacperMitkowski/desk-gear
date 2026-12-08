@@ -17,8 +17,44 @@ const ADDRESS = {
   country: "Polska",
 }
 
+const PRODUCT_PREFIX = "0000 DG-9051 "
+const CATEGORY_SLUG = "dg-9051-low-stock"
+
 async function purgeTestData() {
   await prisma.order.deleteMany({ where: { orderNumber: { startsWith: NUMBER_PREFIX } } })
+  // Warianty znikają kaskadą razem z produktem.
+  await prisma.product.deleteMany({ where: { slug: { startsWith: "dg-9051-" } } })
+  await prisma.category.deleteMany({ where: { slug: CATEGORY_SLUG } })
+}
+
+async function createProduct(
+  name: string,
+  isActive: boolean,
+  variants: { stock: number; attributes?: Record<string, string> }[],
+) {
+  const category = await prisma.category.upsert({
+    where: { slug: CATEGORY_SLUG },
+    create: { slug: CATEGORY_SLUG, name: "DG-9051 low stock" },
+    update: {},
+  })
+  const slug = `dg-9051-${name.replace(PRODUCT_PREFIX, "").toLowerCase().replaceAll(" ", "-")}`
+  await prisma.product.create({
+    data: {
+      slug,
+      name,
+      description: "Produkt testowy dashboardu",
+      isActive,
+      categoryId: category.id,
+      variants: {
+        create: variants.map((variant, index) => ({
+          sku: `${slug}-${index}`,
+          attributes: { categoryType: "keyboard", ...variant.attributes },
+          priceGross: "10.00",
+          stockQuantity: variant.stock,
+        })),
+      },
+    },
+  })
 }
 
 let sequence = 0
@@ -93,6 +129,51 @@ describe("dane dashboardu panelu", () => {
     expect(added).toEqual([1, 2, 1, 0, 1, 1])
   })
 
+  it("liczy warianty o stanie <= 5 aktywnych produktów i podaje atrybuty tekstem jak koszyk", async () => {
+    const before = (await getDashboardData()).lowStockCount
+    await createProduct(`${PRODUCT_PREFIX}Low`, true, [
+      { stock: 0, attributes: { layout: "TKL", color: "Czarny" } },
+      { stock: 5 },
+    ])
+    await createProduct(`${PRODUCT_PREFIX}Enough`, true, [{ stock: 6 }])
+    await createProduct(`${PRODUCT_PREFIX}Inactive`, false, [{ stock: 0 }])
+
+    const data = await getDashboardData()
+
+    expect(data.lowStockCount).toBe(before + 2)
+    // Atrybuty w JSONB są zapisane w kolejności długość klucza, potem alfabet: color przed layout.
+    expect(data.lowStockVariants[0]).toMatchObject({
+      productName: `${PRODUCT_PREFIX}Low`,
+      attributes: "Kolor: Czarny · Układ: TKL",
+      stock: 0,
+    })
+    expect(data.lowStockVariants.map((entry) => entry.productName)).not.toContain(
+      `${PRODUCT_PREFIX}Inactive`,
+    )
+  })
+
+  it("lista niskiego stanu ma najwyżej 10 pozycji, rosnąco po stanie, a przy równym stanie po nazwie produktu", async () => {
+    await createProduct(`${PRODUCT_PREFIX}Sort Beta`, true, [{ stock: 0 }])
+    await createProduct(`${PRODUCT_PREFIX}Sort Alfa`, true, [{ stock: 0 }])
+    for (let index = 0; index < 11; index += 1) {
+      await createProduct(`${PRODUCT_PREFIX}Many ${String(index).padStart(2, "0")}`, true, [
+        { stock: 3 },
+      ])
+    }
+
+    const { lowStockVariants, lowStockCount } = await getDashboardData()
+
+    expect(lowStockVariants).toHaveLength(10)
+    expect(lowStockCount).toBeGreaterThan(10)
+    expect(lowStockVariants.slice(0, 3).map((entry) => entry.productName)).toEqual([
+      `${PRODUCT_PREFIX}Low`,
+      `${PRODUCT_PREFIX}Sort Alfa`,
+      `${PRODUCT_PREFIX}Sort Beta`,
+    ])
+    const stocks = lowStockVariants.map((entry) => entry.stock)
+    expect(stocks).toEqual([...stocks].sort((a, b) => a - b))
+  })
+
   it("bez argumentu liczy od bieżącej chwili, a strona /admin czyta dane świeżo przy każdym renderze", async () => {
     const before = await getDashboardData()
     const markupBefore = renderToStaticMarkup(await AdminPage())
@@ -106,5 +187,11 @@ describe("dane dashboardu panelu", () => {
     expect(tileNumber(markupAfter, "Zamówienia dziś")).toBe(
       tileNumber(markupBefore, "Zamówienia dziś") + 1,
     )
+    // R1: sekcja niskiego stanu leży pod sekcją statusów i pokazuje liczbę wszystkich wariantów.
+    expect(markupAfter.indexOf("Zamówienia według statusu")).toBeGreaterThan(-1)
+    expect(markupAfter.indexOf("Niski stan magazynowy")).toBeGreaterThan(
+      markupAfter.indexOf("Zamówienia według statusu"),
+    )
+    expect(markupAfter).toContain(`Liczba wariantów: ${after.lowStockCount}`)
   })
 })

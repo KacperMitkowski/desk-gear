@@ -17,4 +17,5 @@ test("gość otwierający /admin loguje się i ląduje na panelu", async ({ page
   // Po zalogowaniu wraca na /admin, nie na stronę główną.
   await expect(page).toHaveURL(/\/admin$/)
   await expect(page.getByRole("heading", { name: "Panel administracyjny" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Niski stan magazynowy" })).toBeVisible()
 })

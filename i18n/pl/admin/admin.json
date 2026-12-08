@@ -9,6 +9,10 @@
     "title": "Panel administracyjny",
     "ordersToday": "Zamówienia dziś",
     "ordersThisWeek": "Zamówienia w tym tygodniu",
-    "ordersByStatus": "Zamówienia według statusu"
+    "ordersByStatus": "Zamówienia według statusu",
+    "lowStock": "Niski stan magazynowy",
+    "lowStockCount": "Liczba wariantów: {count}",
+    "lowStockLevel": "Stan: {count}",
+    "lowStockEmpty": "Wszystkie warianty mają wystarczający stan"
   }
 }

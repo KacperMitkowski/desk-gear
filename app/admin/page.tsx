@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 
+import { DashboardLowStock } from "@/features/admin/components/dashboard-low-stock"
 import { DashboardOrderTiles } from "@/features/admin/components/dashboard-order-tiles"
 import { DashboardStatusTiles } from "@/features/admin/components/dashboard-status-tiles"
 import { getDashboardData } from "@/features/admin/dashboard.data"
@@ -10,10 +11,11 @@ export const metadata: Metadata = {
   title: t("admin.dashboard.title"),
 }
 
-// Dashboard panelu (R1): nagłówek, kafelki zamówień i kafelki statusów. Async server component bez Server Action i bez cache (R14, D7, D9):
+// Dashboard panelu (R1): nagłówek, kafelki zamówień, kafelki statusów i niski stan magazynowy. Async server component bez Server Action i bez cache (R14, D7, D9):
 // dane liczą się przy każdym żądaniu. Dostęp pilnują proxy i layout panelu.
 export default async function AdminPage() {
-  const { ordersToday, ordersThisWeek, statusCounts } = await getDashboardData()
+  const { ordersToday, ordersThisWeek, statusCounts, lowStockCount, lowStockVariants } =
+    await getDashboardData()
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
@@ -21,6 +23,7 @@ export default async function AdminPage() {
       </h1>
       <DashboardOrderTiles ordersToday={ordersToday} ordersThisWeek={ordersThisWeek} />
       <DashboardStatusTiles statusCounts={statusCounts} />
+      <DashboardLowStock count={lowStockCount} variants={lowStockVariants} />
     </div>
   )
 }

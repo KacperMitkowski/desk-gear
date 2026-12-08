@@ -1,0 +1,405 @@
+diff --git a/app/admin/page.tsx b/app/admin/page.tsx
+index e3c6540..7adf4b3 100644
+--- a/app/admin/page.tsx
++++ b/app/admin/page.tsx
+@@ -1,5 +1,6 @@
+ import type { Metadata } from "next"
+ 
++import { DashboardLowStock } from "@/features/admin/components/dashboard-low-stock"
+ import { DashboardOrderTiles } from "@/features/admin/components/dashboard-order-tiles"
+ import { DashboardStatusTiles } from "@/features/admin/components/dashboard-status-tiles"
+ import { getDashboardData } from "@/features/admin/dashboard.data"
+@@ -10,10 +11,11 @@ export const metadata: Metadata = {
+   title: t("admin.dashboard.title"),
+ }
+ 
+-// Dashboard panelu (R1): nagłówek, kafelki zamówień i kafelki statusów. Async server component bez Server Action i bez cache (R14, D7, D9):
++// Dashboard panelu (R1): nagłówek, kafelki zamówień, kafelki statusów i niski stan magazynowy. Async server component bez Server Action i bez cache (R14, D7, D9):
+ // dane liczą się przy każdym żądaniu. Dostęp pilnują proxy i layout panelu.
+ export default async function AdminPage() {
+-  const { ordersToday, ordersThisWeek, statusCounts } = await getDashboardData()
++  const { ordersToday, ordersThisWeek, statusCounts, lowStockCount, lowStockVariants } =
++    await getDashboardData()
+   return (
+     <div className="flex flex-col gap-6">
+       <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
+@@ -21,6 +23,7 @@ export default async function AdminPage() {
+       </h1>
+       <DashboardOrderTiles ordersToday={ordersToday} ordersThisWeek={ordersThisWeek} />
+       <DashboardStatusTiles statusCounts={statusCounts} />
++      <DashboardLowStock count={lowStockCount} variants={lowStockVariants} />
+     </div>
+   )
+ }
+diff --git a/features/admin/components/dashboard-low-stock.test.tsx b/features/admin/components/dashboard-low-stock.test.tsx
+new file mode 100644
+index 0000000..e572a49
+--- /dev/null
++++ b/features/admin/components/dashboard-low-stock.test.tsx
+@@ -0,0 +1,41 @@
++import { render, screen, within } from "@testing-library/react"
++import { describe, expect, it } from "vitest"
++
++import { DashboardLowStock } from "./dashboard-low-stock"
++
++describe("DashboardLowStock", () => {
++  it("pokazuje nagłówek z liczbą wariantów, a w każdej pozycji nazwę produktu, atrybuty pod nią i stan, bez linku", () => {
++    render(
++      <DashboardLowStock
++        count={12}
++        variants={[
++          {
++            id: "v1",
++            productName: "Klawiatura Alfa",
++            attributes: "Układ: TKL · Kolor: Czarny",
++            stock: 0,
++          },
++          { id: "v2", productName: "Mysz Beta", attributes: "DPI: 1600", stock: 5 },
++        ]}
++      />,
++    )
++
++    expect(screen.getByRole("heading", { name: "Niski stan magazynowy" })).toBeInTheDocument()
++    expect(screen.getByText("Liczba wariantów: 12")).toBeInTheDocument()
++    const [first, second] = screen.getAllByRole("listitem") as [HTMLElement, HTMLElement]
++    expect(screen.getAllByRole("listitem")).toHaveLength(2)
++    expect(within(first).getByText("Klawiatura Alfa")).toBeInTheDocument()
++    expect(within(first).getByText("Układ: TKL · Kolor: Czarny")).toBeInTheDocument()
++    expect(within(first).getByText("Stan: 0")).toBeInTheDocument()
++    expect(within(second).getByText("Stan: 5")).toBeInTheDocument()
++    expect(screen.queryByRole("link")).not.toBeInTheDocument()
++  })
++
++  it("z pustą listą pokazuje komunikat o wystarczającym stanie zamiast listy", () => {
++    render(<DashboardLowStock count={0} variants={[]} />)
++
++    expect(screen.getByText("Wszystkie warianty mają wystarczający stan")).toBeInTheDocument()
++    expect(screen.queryByRole("list")).not.toBeInTheDocument()
++    expect(screen.getByText("Liczba wariantów: 0")).toBeInTheDocument()
++  })
++})
+diff --git a/features/admin/components/dashboard-low-stock.tsx b/features/admin/components/dashboard-low-stock.tsx
+new file mode 100644
+index 0000000..3fbe4e6
+--- /dev/null
++++ b/features/admin/components/dashboard-low-stock.tsx
+@@ -0,0 +1,55 @@
++import { Card, CardContent } from "@/components/ui/card"
++import { t } from "@/i18n/translate"
++
++export type LowStockEntry = {
++  id: string
++  productName: string
++  attributes: string
++  stock: number
++}
++
++type DashboardLowStockProps = {
++  count: number
++  variants: LowStockEntry[]
++}
++
++// Sekcja „Niski stan magazynowy” (R8, R10, R11): nagłówek z liczbą wszystkich wariantów o niskim stanie,
++// pod nim lista (nazwa produktu, pod nią atrybuty, po prawej stan; bez linku) albo komunikat, gdy brak wariantów.
++export function DashboardLowStock({ count, variants }: DashboardLowStockProps) {
++  return (
++    <section className="flex flex-col gap-4">
++      <div className="flex flex-wrap items-baseline justify-between gap-2">
++        <h2 className="text-balance text-lg font-semibold leading-7 tracking-tight">
++          {t("admin.dashboard.lowStock")}
++        </h2>
++        <p className="text-sm text-muted-foreground tabular-nums">
++          {t("admin.dashboard.lowStockCount", { count })}
++        </p>
++      </div>
++      <Card>
++        <CardContent>
++          {variants.length === 0 ? (
++            <p className="text-sm text-muted-foreground">{t("admin.dashboard.lowStockEmpty")}</p>
++          ) : (
++            <ul className="divide-y">
++              {variants.map((variant) => (
++                <li
++                  key={variant.id}
++                  className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0"
++                >
++                  <div className="flex min-w-0 flex-col gap-1">
++                    <span className="text-sm font-medium">{variant.productName}</span>
++                    <span className="text-sm text-muted-foreground">{variant.attributes}</span>
++                  </div>
++                  <span className="shrink-0 text-sm font-semibold tabular-nums">
++                    {t("admin.dashboard.lowStockLevel", { count: variant.stock })}
++                  </span>
++                </li>
++              ))}
++            </ul>
++          )}
++        </CardContent>
++      </Card>
++    </section>
++  )
++}
+diff --git a/features/admin/constants.ts b/features/admin/constants.ts
+new file mode 100644
+index 0000000..c39c997
+--- /dev/null
++++ b/features/admin/constants.ts
+@@ -0,0 +1,5 @@
++// Wariant o stanie <= tej wartości (0 włącznie) to wariant o niskim stanie (R8, D3).
++export const LOW_STOCK_THRESHOLD = 5
++
++// Najwięcej wariantów o niskim stanie na liście dashboardu (R9).
++export const LOW_STOCK_LIST_LIMIT = 10
+diff --git a/features/admin/dashboard.data.ts b/features/admin/dashboard.data.ts
+index 6a6d6fe..e6a9904 100644
+--- a/features/admin/dashboard.data.ts
++++ b/features/admin/dashboard.data.ts
+@@ -1,22 +1,46 @@
++import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
+ import { startOfWarsawDay, startOfWarsawWeek } from "@/lib/date/warsaw-day-week-start"
+ 
+-import { countOrdersByStatus, countOrdersCreatedBetween } from "./dashboard.queries"
++import type { LowStockEntry } from "./components/dashboard-low-stock"
++import {
++  countLowStockVariants,
++  countOrdersByStatus,
++  countOrdersCreatedBetween,
++  findLowStockVariants,
++} from "./dashboard.queries"
+ import { toStatusCounts, type StatusCount } from "./status-counts"
+ 
+ export type DashboardData = {
+   ordersToday: number
+   ordersThisWeek: number
+   statusCounts: StatusCount[]
++  lowStockCount: number
++  lowStockVariants: LowStockEntry[]
+ }
+ 
+-// Dane dashboardu panelu (R2, R3, R5): zamówienia w każdym statusie od początku dnia / tygodnia Europe/Warsaw
+-// do `now` oraz liczba wszystkich zamówień per status (bez okna czasu). Bez cache (R14): każde wywołanie czyta bazę.
++// Dane dashboardu panelu (R2, R3, R5, R8-R10): zamówienia w każdym statusie od początku dnia / tygodnia Europe/Warsaw
++// do `now`, liczba wszystkich zamówień per status (bez okna czasu) oraz warianty o niskim stanie aktywnych produktów
++// (liczba i lista, atrybuty tekstem jak w koszyku). Bez cache (R14): każde wywołanie czyta bazę.
+ // `now` pozwala testom podać stałą chwilę.
+ export async function getDashboardData(now: Date = new Date()): Promise<DashboardData> {
+-  const [ordersToday, ordersThisWeek, statusGroups] = await Promise.all([
+-    countOrdersCreatedBetween(startOfWarsawDay(now), now),
+-    countOrdersCreatedBetween(startOfWarsawWeek(now), now),
+-    countOrdersByStatus(),
+-  ])
+-  return { ordersToday, ordersThisWeek, statusCounts: toStatusCounts(statusGroups) }
++  const [ordersToday, ordersThisWeek, statusGroups, lowStockCount, lowStockRows] =
++    await Promise.all([
++      countOrdersCreatedBetween(startOfWarsawDay(now), now),
++      countOrdersCreatedBetween(startOfWarsawWeek(now), now),
++      countOrdersByStatus(),
++      countLowStockVariants(),
++      findLowStockVariants(),
++    ])
++  return {
++    ordersToday,
++    ordersThisWeek,
++    statusCounts: toStatusCounts(statusGroups),
++    lowStockCount,
++    lowStockVariants: lowStockRows.map((row) => ({
++      id: row.id,
++      productName: row.productName,
++      attributes: formatVariantAttributes(row.attributes),
++      stock: row.stock,
++    })),
++  }
+ }
+diff --git a/features/admin/dashboard.queries.ts b/features/admin/dashboard.queries.ts
+index cdbcfba..7e5de24 100644
+--- a/features/admin/dashboard.queries.ts
++++ b/features/admin/dashboard.queries.ts
+@@ -1,5 +1,6 @@
+ import { prisma } from "@/lib/db/prisma"
+ 
++import { LOW_STOCK_LIST_LIMIT, LOW_STOCK_THRESHOLD } from "./constants"
+ import type { StatusCount } from "./status-counts"
+ 
+ // Liczba zamówień każdego statusu z createdAt w przedziale [from, to] (oba końce włącznie).
+@@ -12,3 +13,42 @@ export async function countOrdersByStatus(): Promise<StatusCount[]> {
+   const groups = await prisma.order.groupBy({ by: ["status"], _count: { _all: true } })
+   return groups.map((group) => ({ status: group.status, count: group._count._all }))
+ }
++
++export type LowStockVariantRow = {
++  id: string
++  productName: string
++  attributes: Record<string, unknown>
++  stock: number
++}
++
++const LOW_STOCK_WHERE = {
++  stockQuantity: { lte: LOW_STOCK_THRESHOLD },
++  product: { isActive: true },
++}
++
++// Liczba wszystkich wariantów aktywnych produktów o stanie <= LOW_STOCK_THRESHOLD (R8).
++export function countLowStockVariants(): Promise<number> {
++  return prisma.productVariant.count({ where: LOW_STOCK_WHERE })
++}
++
++// Najwyżej LOW_STOCK_LIST_LIMIT takich wariantów: rosnąco po stanie, potem po nazwie produktu (R9).
++// `id` na końcu daje stały porządek przy równym stanie i równej nazwie.
++export async function findLowStockVariants(): Promise<LowStockVariantRow[]> {
++  const rows = await prisma.productVariant.findMany({
++    where: LOW_STOCK_WHERE,
++    orderBy: [{ stockQuantity: "asc" }, { product: { name: "asc" } }, { id: "asc" }],
++    take: LOW_STOCK_LIST_LIMIT,
++    select: {
++      id: true,
++      stockQuantity: true,
++      attributes: true,
++      product: { select: { name: true } },
++    },
++  })
++  return rows.map((row) => ({
++    id: row.id,
++    productName: row.product.name,
++    attributes: row.attributes as Record<string, unknown>,
++    stock: row.stockQuantity,
++  }))
++}
+diff --git a/i18n/pl/admin/admin.json b/i18n/pl/admin/admin.json
+index 70372aa..4b2f12d 100644
+--- a/i18n/pl/admin/admin.json
++++ b/i18n/pl/admin/admin.json
+@@ -9,6 +9,10 @@
+     "title": "Panel administracyjny",
+     "ordersToday": "Zamówienia dziś",
+     "ordersThisWeek": "Zamówienia w tym tygodniu",
+-    "ordersByStatus": "Zamówienia według statusu"
++    "ordersByStatus": "Zamówienia według statusu",
++    "lowStock": "Niski stan magazynowy",
++    "lowStockCount": "Liczba wariantów: {count}",
++    "lowStockLevel": "Stan: {count}",
++    "lowStockEmpty": "Wszystkie warianty mają wystarczający stan"
+   }
+ }
+diff --git a/tests/e2e/admin-panel.spec.ts b/tests/e2e/admin-panel.spec.ts
+index 07f7381..81988fc 100644
+--- a/tests/e2e/admin-panel.spec.ts
++++ b/tests/e2e/admin-panel.spec.ts
+@@ -17,4 +17,5 @@ test("gość otwierający /admin loguje się i ląduje na panelu", async ({ page
+   // Po zalogowaniu wraca na /admin, nie na stronę główną.
+   await expect(page).toHaveURL(/\/admin$/)
+   await expect(page.getByRole("heading", { name: "Panel administracyjny" })).toBeVisible()
++  await expect(page.getByRole("heading", { name: "Niski stan magazynowy" })).toBeVisible()
+ })
+diff --git a/tests/integration/admin-dashboard.integration.test.ts b/tests/integration/admin-dashboard.integration.test.ts
+index 2bd9169..cd6b1ac 100644
+--- a/tests/integration/admin-dashboard.integration.test.ts
++++ b/tests/integration/admin-dashboard.integration.test.ts
+@@ -17,8 +17,44 @@ const ADDRESS = {
+   country: "Polska",
+ }
+ 
++const PRODUCT_PREFIX = "0000 DG-9051 "
++const CATEGORY_SLUG = "dg-9051-low-stock"
++
+ async function purgeTestData() {
+   await prisma.order.deleteMany({ where: { orderNumber: { startsWith: NUMBER_PREFIX } } })
++  // Warianty znikają kaskadą razem z produktem.
++  await prisma.product.deleteMany({ where: { slug: { startsWith: "dg-9051-" } } })
++  await prisma.category.deleteMany({ where: { slug: CATEGORY_SLUG } })
++}
++
++async function createProduct(
++  name: string,
++  isActive: boolean,
++  variants: { stock: number; attributes?: Record<string, string> }[],
++) {
++  const category = await prisma.category.upsert({
++    where: { slug: CATEGORY_SLUG },
++    create: { slug: CATEGORY_SLUG, name: "DG-9051 low stock" },
++    update: {},
++  })
++  const slug = `dg-9051-${name.replace(PRODUCT_PREFIX, "").toLowerCase().replaceAll(" ", "-")}`
++  await prisma.product.create({
++    data: {
++      slug,
++      name,
++      description: "Produkt testowy dashboardu",
++      isActive,
++      categoryId: category.id,
++      variants: {
++        create: variants.map((variant, index) => ({
++          sku: `${slug}-${index}`,
++          attributes: { categoryType: "keyboard", ...variant.attributes },
++          priceGross: "10.00",
++          stockQuantity: variant.stock,
++        })),
++      },
++    },
++  })
+ }
+ 
+ let sequence = 0
+@@ -93,6 +129,51 @@ describe("dane dashboardu panelu", () => {
+     expect(added).toEqual([1, 2, 1, 0, 1, 1])
+   })
+ 
++  it("liczy warianty o stanie <= 5 aktywnych produktów i podaje atrybuty tekstem jak koszyk", async () => {
++    const before = (await getDashboardData()).lowStockCount
++    await createProduct(`${PRODUCT_PREFIX}Low`, true, [
++      { stock: 0, attributes: { layout: "TKL", color: "Czarny" } },
++      { stock: 5 },
++    ])
++    await createProduct(`${PRODUCT_PREFIX}Enough`, true, [{ stock: 6 }])
++    await createProduct(`${PRODUCT_PREFIX}Inactive`, false, [{ stock: 0 }])
++
++    const data = await getDashboardData()
++
++    expect(data.lowStockCount).toBe(before + 2)
++    // Atrybuty w JSONB są zapisane w kolejności długość klucza, potem alfabet: color przed layout.
++    expect(data.lowStockVariants[0]).toMatchObject({
++      productName: `${PRODUCT_PREFIX}Low`,
++      attributes: "Kolor: Czarny · Układ: TKL",
++      stock: 0,
++    })
++    expect(data.lowStockVariants.map((entry) => entry.productName)).not.toContain(
++      `${PRODUCT_PREFIX}Inactive`,
++    )
++  })
++
++  it("lista niskiego stanu ma najwyżej 10 pozycji, rosnąco po stanie, a przy równym stanie po nazwie produktu", async () => {
++    await createProduct(`${PRODUCT_PREFIX}Sort Beta`, true, [{ stock: 0 }])
++    await createProduct(`${PRODUCT_PREFIX}Sort Alfa`, true, [{ stock: 0 }])
++    for (let index = 0; index < 11; index += 1) {
++      await createProduct(`${PRODUCT_PREFIX}Many ${String(index).padStart(2, "0")}`, true, [
++        { stock: 3 },
++      ])
++    }
++
++    const { lowStockVariants, lowStockCount } = await getDashboardData()
++
++    expect(lowStockVariants).toHaveLength(10)
++    expect(lowStockCount).toBeGreaterThan(10)
++    expect(lowStockVariants.slice(0, 3).map((entry) => entry.productName)).toEqual([
++      `${PRODUCT_PREFIX}Low`,
++      `${PRODUCT_PREFIX}Sort Alfa`,
++      `${PRODUCT_PREFIX}Sort Beta`,
++    ])
++    const stocks = lowStockVariants.map((entry) => entry.stock)
++    expect(stocks).toEqual([...stocks].sort((a, b) => a - b))
++  })
++
+   it("bez argumentu liczy od bieżącej chwili, a strona /admin czyta dane świeżo przy każdym renderze", async () => {
+     const before = await getDashboardData()
+     const markupBefore = renderToStaticMarkup(await AdminPage())
+@@ -106,5 +187,11 @@ describe("dane dashboardu panelu", () => {
+     expect(tileNumber(markupAfter, "Zamówienia dziś")).toBe(
+       tileNumber(markupBefore, "Zamówienia dziś") + 1,
+     )
++    // R1: sekcja niskiego stanu leży pod sekcją statusów i pokazuje liczbę wszystkich wariantów.
++    expect(markupAfter.indexOf("Zamówienia według statusu")).toBeGreaterThan(-1)
++    expect(markupAfter.indexOf("Niski stan magazynowy")).toBeGreaterThan(
++      markupAfter.indexOf("Zamówienia według statusu"),
++    )
++    expect(markupAfter).toContain(`Liczba wariantów: ${after.lowStockCount}`)
+   })
+ })
