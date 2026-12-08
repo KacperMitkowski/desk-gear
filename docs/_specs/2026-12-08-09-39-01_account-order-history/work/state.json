@@ -122,7 +122,7 @@
       "open": null,
       "after": [2, 4, 6],
       "extra": [],
-      "sha": null,
+      "sha": "92335707c7f1c16530f22e3e4c20641286545da3",
       "fix": "fix/T8-check.md",
       "previous": null,
       "report": "review/T8-3.md",

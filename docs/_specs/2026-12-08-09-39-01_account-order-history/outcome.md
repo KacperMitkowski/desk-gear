@@ -11,7 +11,7 @@ Issue: #49
 - T5 - Paginate the order list by 10 with the page parameter: done 5056b1d
 - T6 - Show an empty state for a user without orders: done 6c64c6a
 - T7 - Show a skeleton while the order list loads: done 6e49bef
-- T8 - Show a retryable error when the order list fails to load: done
+- T8 - Show a retryable error when the order list fails to load: done 9233570
 - T9 - Enable the Zamówienia link in the user menu: done 42af470
 
 ## Phases
