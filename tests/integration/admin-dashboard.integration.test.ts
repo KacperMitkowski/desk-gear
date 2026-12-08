@@ -153,8 +153,10 @@ describe("dane dashboardu panelu", () => {
   })
 
   it("lista niskiego stanu ma najwyżej 10 pozycji, rosnąco po stanie, a przy równym stanie po nazwie produktu", async () => {
-    await createProduct(`${PRODUCT_PREFIX}Sort Beta`, true, [{ stock: 0 }])
-    await createProduct(`${PRODUCT_PREFIX}Sort Alfa`, true, [{ stock: 0 }])
+    // Własne produkty ze stanem 0, których nazwy sortują się przed każdym innym produktem testowym
+    // i seeda, więc test nie zależy od danych poprzedniego testu.
+    await createProduct(`${PRODUCT_PREFIX}A Sort Beta`, true, [{ stock: 0 }])
+    await createProduct(`${PRODUCT_PREFIX}A Sort Alfa`, true, [{ stock: 0 }])
     for (let index = 0; index < 11; index += 1) {
       await createProduct(`${PRODUCT_PREFIX}Many ${String(index).padStart(2, "0")}`, true, [
         { stock: 3 },
@@ -165,10 +167,9 @@ describe("dane dashboardu panelu", () => {
 
     expect(lowStockVariants).toHaveLength(10)
     expect(lowStockCount).toBeGreaterThan(10)
-    expect(lowStockVariants.slice(0, 3).map((entry) => entry.productName)).toEqual([
-      `${PRODUCT_PREFIX}Low`,
-      `${PRODUCT_PREFIX}Sort Alfa`,
-      `${PRODUCT_PREFIX}Sort Beta`,
+    expect(lowStockVariants.slice(0, 2).map((entry) => entry.productName)).toEqual([
+      `${PRODUCT_PREFIX}A Sort Alfa`,
+      `${PRODUCT_PREFIX}A Sort Beta`,
     ])
     const stocks = lowStockVariants.map((entry) => entry.stock)
     expect(stocks).toEqual([...stocks].sort((a, b) => a - b))
