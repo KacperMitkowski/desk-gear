@@ -2,6 +2,13 @@
 
 Issue: #51
 
+## Summary
+
+Delivered: R1-R5 (a guest on /admin is sent to login with a relative callbackUrl; a non-admin gets 404; an admin passes; the panel layout re-checks on the server; id and role are in the edge-safe session). R6-R10 (admin panel under the shop header and footer, with the side navigation "Dashboard", "Produkty" and "Zamówienia", the active link marked with aria-current, and the page /admin titled "Panel administracyjny"). R11 (the "Panel" item in the user menu for ADMIN only). R12 (the rule in features/admin/CLAUDE.md). Tests are green, and the E2E covers the admin login round trip to the panel.
+Not delivered: none
+Spec drift: none
+Next: P2 (dashboard numbers, loading and error pages) is a later run. The 404 for a non-admin is served by a rewrite to /404 in the proxy, and T1 did not check it in a running app, so confirm in manual QA or E2E that a CUSTOMER on /admin gets the not-found page with status 404. The test checkout-place-order-invoice.integration.test.ts timed out once in the full suite. It passes alone, the diff does not touch it, and it was left unchanged.
+
 ## Tasks
 
 - T1 - Protect /admin by role in the request protection: done b234456
@@ -18,7 +25,7 @@ Shared by the phases:
 - ROUTES.ADMIN ("/admin", already in lib/routes.ts).
 - Panel code in features/admin.
 
-### P1 - Ochrona i szkielet panelu
+### P1 - Ochrona i szkielet panelu (built)
 
 - jwt and session callbacks moved to the edge-safe lib/auth/auth.config.ts so the proxy sees the role.
 - Proxy for /admin/\*\*: guest -> /login?callbackUrl=<path and query> (relative); logged-in non-admin -> 404 (global not-found); admin passes.
