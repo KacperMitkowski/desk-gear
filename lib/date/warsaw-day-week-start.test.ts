@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { startOfWarsawDay, startOfWarsawWeek } from "./warsaw-day-week-start"
+import { startOfWarsawDay, startOfWarsawWeek, warsawDayRange } from "./warsaw-day-week-start"
 
 const iso = (value: Date) => value.toISOString()
 
@@ -57,4 +57,37 @@ describe("startOfWarsawWeek", () => {
   ])("zwraca poniedziałek 00:00 Europe/Warsaw tygodnia %s", (_label, now, expected) => {
     expect(iso(startOfWarsawWeek(new Date(now)))).toBe(expected)
   })
+})
+
+describe("warsawDayRange", () => {
+  it.each([
+    ["zimą (UTC+1)", "2026-01-14", "2026-01-13T23:00:00.000Z", "2026-01-14T23:00:00.000Z"],
+    ["latem (UTC+2)", "2026-07-15", "2026-07-14T22:00:00.000Z", "2026-07-15T22:00:00.000Z"],
+    [
+      "w dniu zmiany na czas letni (doba trwa 23 godziny)",
+      "2026-03-29",
+      "2026-03-28T23:00:00.000Z",
+      "2026-03-29T22:00:00.000Z",
+    ],
+    [
+      "w dniu zmiany na czas zimowy (doba trwa 25 godzin)",
+      "2026-10-25",
+      "2026-10-24T22:00:00.000Z",
+      "2026-10-25T23:00:00.000Z",
+    ],
+    ["na przełomie roku", "2026-12-31", "2026-12-30T23:00:00.000Z", "2026-12-31T23:00:00.000Z"],
+    [
+      "sprzed 1915 (czas warszawski UTC+01:24)",
+      "1900-01-01",
+      "1899-12-31T22:36:00.000Z",
+      "1900-01-01T22:36:00.000Z",
+    ],
+  ])(
+    "zwraca od północy do północy następnego dnia Europe/Warsaw dla dnia %s",
+    (_l, day, start, end) => {
+      const range = warsawDayRange(day)
+      expect(iso(range.start)).toBe(start)
+      expect(iso(range.end)).toBe(end)
+    },
+  )
 })

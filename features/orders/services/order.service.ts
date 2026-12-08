@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import { prisma } from "@/lib/db/prisma"
 import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
+import { warsawDayRange } from "@/lib/date/warsaw-day-week-start"
 import { AppErrors } from "@/lib/errors/app-error"
 
 import {
@@ -14,6 +15,7 @@ import {
   findOrderByNumber,
   findOrderStatus,
   findOrdersByUserId,
+  findOrdersForAdmin,
   lockCart,
   lockVariants,
   nextOrderSequenceValue,
@@ -21,11 +23,13 @@ import {
   updateOrderStatus,
   type OrderTx,
 } from "../repositories/order.repository"
-import { ORDERS_PAGE_SIZE } from "../constants"
+import type { AdminOrderFilters } from "../admin-order-filters"
+import { ADMIN_ORDERS_PAGE_SIZE, ORDERS_PAGE_SIZE } from "../constants"
 import { isTransitionAllowed } from "../transitions"
 import { buildOrderNumber } from "./order-number"
 import type { CartContext } from "@/features/cart/types"
 import type {
+  AdminOrderListPage,
   ChangeStatusOptions,
   ChangeStatusOutcome,
   OrderListPage,
@@ -172,4 +176,24 @@ export async function listOrdersForUser(userId: string, rawPage?: string): Promi
     take: ORDERS_PAGE_SIZE,
   })
   return { items, total, page, pageCount: Math.max(1, Math.ceil(total / ORDERS_PAGE_SIZE)) }
+}
+
+// Strona listy zamówień w panelu admina (R2-R5): wszystkie zamówienia, od najnowszego, po 20. `filters.page` jest już
+// zwalidowane (parseAdminOrderFilters). Strona za ostatnią zwraca `page > pageCount` i puste pozycje: przekierowanie
+// na ostatnią stronę robi wołący (R5).
+export async function listOrdersForAdmin(filters: AdminOrderFilters): Promise<AdminOrderListPage> {
+  const { items, total } = await findOrdersForAdmin({
+    skip: (filters.page - 1) * ADMIN_ORDERS_PAGE_SIZE,
+    take: ADMIN_ORDERS_PAGE_SIZE,
+    status: filters.status,
+    placedFrom: filters.from ? warsawDayRange(filters.from).start : undefined,
+    placedBefore: filters.to ? warsawDayRange(filters.to).end : undefined,
+    search: filters.q,
+  })
+  return {
+    items,
+    total,
+    page: filters.page,
+    pageCount: Math.max(1, Math.ceil(total / ADMIN_ORDERS_PAGE_SIZE)),
+  }
 }

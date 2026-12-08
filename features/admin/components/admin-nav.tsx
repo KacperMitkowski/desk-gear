@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 const LINKS = [
   { href: ROUTES.ADMIN, labelKey: "admin.nav.dashboard", exact: true },
   { href: `${ROUTES.ADMIN}/products`, labelKey: "admin.nav.products", exact: false },
-  { href: `${ROUTES.ADMIN}/orders`, labelKey: "admin.nav.orders", exact: false },
+  { href: ROUTES.ADMIN_ORDERS, labelKey: "admin.nav.orders", exact: false },
 ] as const
 
 function isActive(pathname: string | null, href: string, exact: boolean): boolean {

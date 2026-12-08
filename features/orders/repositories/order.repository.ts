@@ -3,7 +3,7 @@ import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
 import { toMoney } from "@/lib/money/types"
 
 import { toOrderInvoice } from "../order-invoice"
-import type { OrderAddress, OrderListItem, OrderView } from "../types"
+import type { AdminOrderListItem, OrderAddress, OrderListItem, OrderView } from "../types"
 
 export type OrderTx = Prisma.TransactionClient
 
@@ -277,6 +277,72 @@ export async function findOrdersByUserId(
     items: orders.map((order) => ({
       orderNumber: order.orderNumber,
       createdAt: order.createdAt,
+      status: order.status,
+      total: toMoney(order.total),
+    })),
+    total,
+  }
+}
+
+// Prisma buduje z `contains` wzorzec ILIKE, w którym „%” i „_” są znakami wieloznacznymi, a „\” znakiem ucieczki:
+// poprzedzamy je „\”, żeby szukany tekst znaczył dokładnie siebie.
+function escapeLikePattern(text: string): string {
+  return text.replace(/[\\%_]/g, "\\$&")
+}
+
+// Wycinek wszystkich zamówień dla panelu admina, od najnowszego, a przy równym `createdAt` malejąco po numerze (R3).
+// `status` zawęża do zamówień w tym statusie (R6), `placedFrom` (włącznie) i `placedBefore` (wyłącznie) do zamówień
+// złożonych w tym przedziale czasu (R7, R18: przedział odwrócony nie pasuje do niczego), a `search` do zamówień, których numer
+// lub e-mail zawiera ten tekst, bez względu na wielkość liter (R8); wszystkie warunki łączą się przez AND (R9). `total` to liczba pasujących zamówień (do paginacji, R4). Decimal mapujemy na Money tutaj.
+export async function findOrdersForAdmin({
+  skip,
+  take,
+  status,
+  placedFrom,
+  placedBefore,
+  search,
+}: {
+  skip: number
+  take: number
+  status?: OrderStatus
+  placedFrom?: Date
+  placedBefore?: Date
+  search?: string
+}): Promise<{ items: AdminOrderListItem[]; total: number }> {
+  const where: Prisma.OrderWhereInput = {
+    ...(status ? { status } : {}),
+    ...(placedFrom || placedBefore
+      ? {
+          createdAt: {
+            ...(placedFrom ? { gte: placedFrom } : {}),
+            ...(placedBefore ? { lt: placedBefore } : {}),
+          },
+        }
+      : {}),
+    ...(search
+      ? {
+          OR: [
+            { orderNumber: { contains: escapeLikePattern(search), mode: "insensitive" } },
+            { email: { contains: escapeLikePattern(search), mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  }
+  const [orders, total] = await Promise.all([
+    prisma.order.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { orderNumber: "desc" }],
+      skip,
+      take,
+      select: { orderNumber: true, createdAt: true, email: true, status: true, total: true },
+    }),
+    prisma.order.count({ where }),
+  ])
+  return {
+    items: orders.map((order) => ({
+      orderNumber: order.orderNumber,
+      createdAt: order.createdAt,
+      email: order.email,
       status: order.status,
       total: toMoney(order.total),
     })),

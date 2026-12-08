@@ -5,6 +5,34 @@
     "products": "Produkty",
     "orders": "Zamówienia"
   },
+  "orders": {
+    "title": "Zamówienia",
+    "tableLabel": "Lista zamówień",
+    "columns": {
+      "number": "Numer",
+      "date": "Data złożenia",
+      "email": "E-mail",
+      "status": "Status",
+      "total": "Kwota"
+    },
+    "filters": {
+      "label": "Filtry zamówień",
+      "status": "Status",
+      "allStatuses": "Wszystkie statusy",
+      "from": "Od",
+      "to": "Do",
+      "search": "Szukaj po numerze lub e-mailu",
+      "clear": "Wyczyść filtry"
+    },
+    "empty": {
+      "title": "Brak zamówień",
+      "filteredTitle": "Brak zamówień pasujących do filtrów"
+    },
+    "error": {
+      "message": "Nie udało się wczytać zamówień.",
+      "retry": "Spróbuj ponownie"
+    }
+  },
   "dashboard": {
     "title": "Panel administracyjny",
     "ordersToday": "Zamówienia dziś",
