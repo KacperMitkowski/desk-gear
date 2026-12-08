@@ -98,12 +98,12 @@
       "notes": []
     },
     "7": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T7.review.2",
+      "open": null,
       "after": [4],
       "extra": [],
       "sha": null,
@@ -138,7 +138,7 @@
       "open": null,
       "after": [4],
       "extra": [],
-      "sha": null,
+      "sha": "42af470845996a084361969af0544e1e1f36029b",
       "fix": null,
       "previous": null,
       "report": "review/T9-2.md",

@@ -10,9 +10,9 @@ Issue: #49
 - T4 - Show the logged-in user's orders on /account/orders: done d64e789
 - T5 - Paginate the order list by 10 with the page parameter: coder
 - T6 - Show an empty state for a user without orders: todo
-- T7 - Show a skeleton while the order list loads: review
+- T7 - Show a skeleton while the order list loads: done
 - T8 - Show a retryable error when the order list fails to load: todo
-- T9 - Enable the Zamówienia link in the user menu: done
+- T9 - Enable the Zamówienia link in the user menu: done 42af470
 
 ## Phases
 

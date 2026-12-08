@@ -1,0 +1,17 @@
+features/orders/services/order.service.test.ts(24,34): error TS2353: Object literal may only specify known properties, and 'items' does not exist in type 'OrderListItem[]'.
+features/orders/services/order.service.test.ts(26,54): error TS2554: Expected 1 arguments, but got 2.
+features/orders/services/order.service.test.ts(28,19): error TS2339: Property 'total' does not exist on type 'OrderListItem[]'.
+features/orders/services/order.service.test.ts(29,19): error TS2339: Property 'pageCount' does not exist on type 'OrderListItem[]'.
+features/orders/services/order.service.test.ts(35,7): error TS2339: Property 'items' does not exist on type 'OrderListItem[]'.
+features/orders/services/order.service.test.ts(36,34): error TS2353: Object literal may only specify known properties, and 'items' does not exist in type 'OrderListItem[]'.
+features/orders/services/order.service.test.ts(38,54): error TS2554: Expected 1 arguments, but got 2.
+features/orders/services/order.service.test.ts(42,19): error TS2339: Property 'items' does not exist on type 'OrderListItem[]'.
+features/orders/services/order.service.test.ts(43,19): error TS2339: Property 'page' does not exist on type 'OrderListItem[]'.
+features/orders/services/order.service.test.ts(49,36): error TS2353: Object literal may only specify known properties, and 'items' does not exist in type 'OrderListItem[]'.
+features/orders/services/order.service.test.ts(51,56): error TS2554: Expected 1 arguments, but got 2.
+features/orders/services/order.service.test.ts(53,21): error TS2339: Property 'page' does not exist on type 'OrderListItem[]'.
+features/orders/services/order.service.test.ts(59,34): error TS2353: Object literal may only specify known properties, and 'items' does not exist in type 'OrderListItem[]'.
+features/orders/services/order.service.test.ts(61,54): error TS2554: Expected 1 arguments, but got 2.
+features/orders/services/order.service.test.ts(63,19): error TS2339: Property 'page' does not exist on type 'OrderListItem[]'.
+features/orders/services/order.service.test.ts(64,19): error TS2339: Property 'pageCount' does not exist on type 'OrderListItem[]'.
+exit=2
