@@ -1,0 +1,20 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| lib/auth/auth.config.test.ts (8 tests) 10ms
+   ✓ authConfig.callbacks.authorized (8)
+     ✓ odrzuca gościa na /account 2ms
+     ✓ odrzuca gościa na /account/orders 0ms
+     ✓ przepuszcza zalogowanego na /account 0ms
+     ✓ przepuszcza zalogowanego na /account/orders 0ms
+     ✓ chroni /admin: gość odrzucony, zalogowany przepuszczony 0ms
+     ✓ przepuszcza gościa na ścieżce publicznej 0ms
+     ✓ callbackUrl /account przechodzi sprawdzenie bezpiecznego redirectu 0ms
+     ✓ callbackUrl /account/orders przechodzi sprawdzenie bezpiecznego redirectu 0ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  09:52:38
+   Duration  3.59s (transform 101ms, setup 754ms, import 67ms, tests 10ms, environment 2.45s)
+
+exit=0

@@ -4,8 +4,8 @@ Issue: #49
 
 ## Tasks
 
-- T1 - Protect /account pages with the login redirect: review
-- T2 - Move order status labels to the shared orders namespace: done
+- T1 - Protect /account pages with the login redirect: done
+- T2 - Move order status labels to the shared orders namespace: done 9309462
 - T3 - Add the pl-PL Europe/Warsaw date formatting helper: review
 - T4 - Show the logged-in user's orders on /account/orders: todo
 - T5 - Paginate the order list by 10 with the page parameter: todo

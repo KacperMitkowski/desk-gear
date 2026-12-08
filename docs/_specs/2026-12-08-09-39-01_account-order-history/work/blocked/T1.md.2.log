@@ -1,0 +1,43 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| lib/auth/auth.config.test.ts (8 tests | 2 failed) 27ms
+   ❯ authConfig.callbacks.authorized (8)
+     × odrzuca gościa na /account 14ms
+     × odrzuca gościa na /account/orders 2ms
+     ✓ przepuszcza zalogowanego na /account 1ms
+     ✓ przepuszcza zalogowanego na /account/orders 1ms
+     ✓ chroni /admin: gość odrzucony, zalogowany przepuszczony 1ms
+     ✓ przepuszcza gościa na ścieżce publicznej 0ms
+     ✓ callbackUrl /account przechodzi sprawdzenie bezpiecznego redirectu 1ms
+     ✓ callbackUrl /account/orders przechodzi sprawdzenie bezpiecznego redirectu 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| lib/auth/auth.config.test.ts > authConfig.callbacks.authorized > odrzuca gościa na /account
+ FAIL  |unit| lib/auth/auth.config.test.ts > authConfig.callbacks.authorized > odrzuca gościa na /account/orders
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ lib/auth/auth.config.test.ts:17:36
+     15| describe("authConfig.callbacks.authorized", () => {
+     16|   it.each(["/account", "/account/orders"])("odrzuca gościa na %s", (pa…
+     17|     expect(authorize(path, false)).toBe(false)
+       |                                    ^
+     18|   })
+     19|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 6 passed (8)
+   Start at  09:52:25
+   Duration  3.79s (transform 133ms, setup 680ms, import 117ms, tests 27ms, environment 2.61s)
+
+exit=1

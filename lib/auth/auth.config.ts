@@ -9,6 +9,7 @@ export const authConfig = {
       const isLoggedIn = !!auth?.user
       const path = request.nextUrl.pathname
       if (path.startsWith("/admin")) return isLoggedIn
+      if (path === "/account" || path.startsWith("/account/")) return isLoggedIn
       return true
     },
   },
