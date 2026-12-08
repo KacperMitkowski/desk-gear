@@ -1,0 +1,37 @@
+import { headers } from "next/headers"
+import { notFound, redirect } from "next/navigation"
+
+import { AdminNav } from "@/features/admin/components/admin-nav"
+import { isSafeRedirectPath } from "@/features/auth/utils"
+import { auth } from "@/lib/auth/auth"
+import { ROUTES } from "@/lib/routes"
+
+// Nagłówek x-admin-path ustawia proxy (lib/auth/auth.config.ts), ale layout nie ufa mu ślepo: przyjmuje tylko
+// względną ścieżkę panelu (/admin, /admin/..., /admin?...), która przechodzi isSafeRedirectPath; inaczej /admin.
+function adminCallbackPath(requested: string | null): string {
+  if (!requested) return ROUTES.ADMIN
+  const isAdminPath =
+    requested === ROUTES.ADMIN ||
+    requested.startsWith(`${ROUTES.ADMIN}/`) ||
+    requested.startsWith(`${ROUTES.ADMIN}?`)
+  return isAdminPath && isSafeRedirectPath(requested) ? requested : ROUTES.ADMIN
+}
+
+// Drugie sprawdzenie dostępu na serwerze (R4, D1), niezależne od proxy: sesja bez id użytkownika idzie na
+// logowanie, rola inna niż ADMIN dostaje 404, admin widzi panel pod nagłówkiem i stopką sklepu.
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const session = await auth()
+  if (!session?.user?.id) {
+    const requested = (await headers()).get("x-admin-path")
+    redirect(`${ROUTES.LOGIN}?callbackUrl=${encodeURIComponent(adminCallbackPath(requested))}`)
+  }
+  // Nie-admin dostaje globalne 404 (nie 403), jak w proxy: nie zdradzamy istnienia panelu.
+  if (session.user.role !== "ADMIN") notFound()
+
+  return (
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:gap-8 md:py-12">
+      <AdminNav />
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  )
+}

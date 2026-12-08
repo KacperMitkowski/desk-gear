@@ -6,14 +6,15 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { UserMenu } from "@/components/layout/user-menu"
 import { Button } from "@/components/ui/button"
 import { t } from "@/i18n/translate"
+import type { UserRole } from "@/lib/generated/prisma"
 import { ROUTES } from "@/lib/routes"
 
-export function HeaderAuth({ email }: { email: string | null }) {
+export function HeaderAuth({ email, role }: { email: string | null; role?: UserRole | null }) {
   const pathname = usePathname()
   const query = useSearchParams().toString()
 
   if (email) {
-    return <UserMenu email={email} />
+    return <UserMenu email={email} role={role} />
   }
 
   const onAuthPage = pathname === ROUTES.LOGIN || pathname === ROUTES.REGISTER

@@ -1,4 +1,9 @@
+import { loadEnvConfig } from "@next/env"
 import { defineConfig, devices } from "@playwright/test"
+
+// Te same pliki .env co seed (prisma/seed.ts), zanim załaduje się jakikolwiek spec: dane admina z seeda
+// (ADMIN_SEED_EMAIL/PASSWORD) muszą być widoczne w testach. Wartości wyeksportowane w shellu mają pierwszeństwo.
+loadEnvConfig(process.cwd())
 
 export default defineConfig({
   testDir: "./tests/e2e",

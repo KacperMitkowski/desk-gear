@@ -1,0 +1,22 @@
+{
+  "nav": {
+    "label": "Nawigacja panelu",
+    "dashboard": "Dashboard",
+    "products": "Produkty",
+    "orders": "Zamówienia"
+  },
+  "dashboard": {
+    "title": "Panel administracyjny",
+    "ordersToday": "Zamówienia dziś",
+    "ordersThisWeek": "Zamówienia w tym tygodniu",
+    "ordersByStatus": "Zamówienia według statusu",
+    "lowStock": "Niski stan magazynowy",
+    "lowStockCount": "Liczba wariantów: {count}",
+    "lowStockLevel": "Stan: {count}",
+    "lowStockEmpty": "Wszystkie warianty mają wystarczający stan",
+    "error": {
+      "message": "Nie udało się wczytać danych panelu.",
+      "retry": "Spróbuj ponownie"
+    }
+  }
+}

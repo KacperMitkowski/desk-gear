@@ -6,8 +6,10 @@ vi.mock("next/navigation", () => ({
   usePathname: () => location.pathname,
   useSearchParams: () => new URLSearchParams(location.query),
 }))
-// UserMenu ciągnie Server Action (Auth.js + Prisma); tu sprawdzamy tylko link logowania.
-vi.mock("@/components/layout/user-menu", () => ({ UserMenu: () => null }))
+// UserMenu ciągnie Server Action (Auth.js + Prisma); tu sprawdzamy link logowania i przekazanie roli.
+vi.mock("@/components/layout/user-menu", () => ({
+  UserMenu: ({ role }: { role?: string | null }) => <div data-testid="user-menu">{role}</div>,
+}))
 
 import { HeaderAuth } from "./header-auth"
 
@@ -31,5 +33,10 @@ describe("HeaderAuth", () => {
     location.pathname = "/login"
     render(<HeaderAuth email={null} />)
     expect(screen.queryByRole("link")).toBeNull()
+  })
+
+  it("przekazuje rolę zalogowanego do menu użytkownika", () => {
+    render(<HeaderAuth email="anna@example.com" role="ADMIN" />)
+    expect(screen.getByTestId("user-menu").textContent).toBe("ADMIN")
   })
 })

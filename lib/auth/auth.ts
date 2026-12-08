@@ -5,7 +5,6 @@ import Credentials from "next-auth/providers/credentials"
 
 import { loginSchema } from "@/features/auth/schemas"
 import { prisma } from "@/lib/db/prisma"
-import type { UserRole } from "@/lib/generated/prisma"
 
 import { authConfig } from "./auth.config"
 
@@ -27,18 +26,5 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
-  callbacks: {
-    async jwt({ token, user }) {
-      if (user) {
-        token.id = user.id as string
-        token.role = user.role
-      }
-      return token
-    },
-    async session({ session, token }) {
-      if (token.id) session.user.id = token.id as string
-      if (token.role) session.user.role = token.role as UserRole
-      return session
-    },
-  },
+  // Callbacki jwt/session (id + rola) przychodzą z authConfig przez spread — wspólne z proxy (edge).
 })
