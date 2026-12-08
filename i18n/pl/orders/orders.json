@@ -25,5 +25,30 @@
   "error": {
     "message": "Nie udało się wczytać zamówień.",
     "retry": "Spróbuj ponownie"
+  },
+  "details": {
+    "orderNumber": "Numer zamówienia",
+    "status": "Status",
+    "email": "E-mail",
+    "shippingAddress": "Adres dostawy",
+    "invoice": "Faktura",
+    "vatId": "NIP: {vatId}",
+    "address": {
+      "postalCity": "{postalCode} {city}"
+    },
+    "items": {
+      "title": "Zamówione produkty",
+      "quantity": "Ilość: {quantity}",
+      "unitPrice": "{price} / szt."
+    },
+    "summary": {
+      "title": "Podsumowanie",
+      "subtotal": "Wartość produktów",
+      "shipping": "Dostawa: {method}",
+      "total": "Razem"
+    },
+    "shippingMethods": {
+      "COURIER": "Kurier"
+    }
   }
 }

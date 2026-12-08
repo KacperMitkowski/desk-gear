@@ -2,12 +2,12 @@
   "base": "ca84bce7a37d73c414401b371c1255f905c9d2ef",
   "tasks": {
     "1": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T1.review.2",
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
@@ -74,7 +74,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "fb81d5a5ff2bb13058c4396f754d4178473f4f0e",
       "fix": null,
       "previous": null,
       "report": "review/T5-2.md",

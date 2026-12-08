@@ -52,29 +52,6 @@
   "thankYou": {
     "metaTitle": "Dziękujemy za zamówienie",
     "title": "Dziękujemy za zamówienie",
-    "orderNumber": "Numer zamówienia",
-    "status": "Status",
-    "email": "E-mail",
-    "shippingAddress": "Adres dostawy",
-    "invoice": "Faktura",
-    "vatId": "NIP: {vatId}",
-    "address": {
-      "postalCity": "{postalCode} {city}"
-    },
-    "items": {
-      "title": "Zamówione produkty",
-      "quantity": "Ilość: {quantity}",
-      "unitPrice": "{price} / szt."
-    },
-    "summary": {
-      "title": "Podsumowanie",
-      "subtotal": "Wartość produktów",
-      "shipping": "Dostawa: {method}",
-      "total": "Razem"
-    },
-    "shippingMethods": {
-      "COURIER": "Kurier"
-    },
     "continueShopping": "Kontynuuj zakupy"
   }
 }
