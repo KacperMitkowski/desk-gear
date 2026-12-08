@@ -4,9 +4,9 @@ Issue: #49
 
 ## Tasks
 
-- T1 - Protect /account pages with the login redirect: done
+- T1 - Protect /account pages with the login redirect: done 313bbea
 - T2 - Move order status labels to the shared orders namespace: done 9309462
-- T3 - Add the pl-PL Europe/Warsaw date formatting helper: review
+- T3 - Add the pl-PL Europe/Warsaw date formatting helper: done
 - T4 - Show the logged-in user's orders on /account/orders: todo
 - T5 - Paginate the order list by 10 with the page parameter: todo
 - T6 - Show an empty state for a user without orders: todo

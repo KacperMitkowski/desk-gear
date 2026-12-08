@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "313bbeafe0a1bbc7a74048175ecf0c6e87ffb19b",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -34,12 +34,12 @@
       "notes": []
     },
     "3": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T3.review.2",
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
