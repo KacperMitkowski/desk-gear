@@ -2,6 +2,13 @@
 
 Issue: #49
 
+## Summary
+
+Delivered: a logged-in customer can open /account/orders/<orderNumber> for their own order and see the details page (R1, R2, R4, R5, R7, R8). The page also shows the status history, or "Brak historii statusów" when there is none (R9, R10). A failed load shows the retryable error (R12) and a loading skeleton is shown while it loads (R13). The thank-you page and the details page share extracted order components and texts (R14, R11). Facts: 5/5 tasks done, tests PASS.
+Not delivered: none
+Spec drift: R6 "The browser tab title is the same text as the heading, "Zamówienie {orderNumber}"" is false from outside. The build sets the tab title to "Zamówienie {orderNumber} | DeskGear", with the site suffix like the other pages (T2 notes).
+Next: the final-review finding on the leftover features/checkout/components/thank-you-invoice-entry.test.tsx was fixed but not reviewed again. Its deletion was only staged in the working tree when the run ended, so it still has to be committed. Nothing else is left.
+
 ## Tasks
 
 - T1 - Extract shared order components from the thank-you page: done beb906d
@@ -39,7 +46,7 @@ Shared by the phases:
 - loading.tsx skeleton; error.tsx in app/account/orders/ with "Spróbuj ponownie"; heading and title "Moje zamówienia".
 - Tests: integration (own orders only, desc order, pagination of 10), component (list, empty state, user menu), unit (authorized for /account). No E2E.
 
-### P2 - Szczegóły zamówienia
+### P2 - Szczegóły zamówienia (built)
 
 - Presentational components (address, items, summary, invoice) extracted from the thank-you page into features/orders/components; the thank-you page renders identical output and its integration tests stay unchanged.
 - /account/orders/[orderNumber]: access through getOrderForViewer with only the user's userId (no guest cookie); a foreign or missing order gives 404.
