@@ -90,7 +90,7 @@
       "open": null,
       "after": [1, 3, 4, 5],
       "extra": [],
-      "sha": null,
+      "sha": "d77081b4dbd1aec86d094a96c9bd77f34998c0dd",
       "fix": null,
       "previous": null,
       "report": "review/T6-2.md",

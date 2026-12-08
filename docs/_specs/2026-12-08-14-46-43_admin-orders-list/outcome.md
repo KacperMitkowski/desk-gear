@@ -9,7 +9,7 @@ Issue: #53
 - T3 - Show an error state with retry when the orders list fails: done 7c50c62
 - T4 - Filter the orders list by status: done 6436a5d
 - T5 - Filter the orders list by "Od" and "Do" dates: done a21745b
-- T6 - Search orders by number or e-mail: done
+- T6 - Search orders by number or e-mail: done d77081b
 
 ## Phases
 
