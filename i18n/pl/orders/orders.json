@@ -21,5 +21,9 @@
     "title": "Nie masz jeszcze zamówień",
     "description": "Gdy złożysz zamówienie, zobaczysz je tutaj.",
     "action": "Przeglądaj produkty"
+  },
+  "error": {
+    "message": "Nie udało się wczytać zamówień.",
+    "retry": "Spróbuj ponownie"
   }
 }

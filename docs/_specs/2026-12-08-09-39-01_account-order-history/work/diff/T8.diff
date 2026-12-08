@@ -1,0 +1,39 @@
+diff --git a/app/account/orders/error.tsx b/app/account/orders/error.tsx
+new file mode 100644
+index 0000000..10f5b37
+--- /dev/null
++++ b/app/account/orders/error.tsx
+@@ -0,0 +1,19 @@
++"use client"
++
++import { Button } from "@/components/ui/button"
++import { t } from "@/i18n/translate"
++
++// Błąd odczytu listy zamówień zostaje w sekcji zamówień, z ponowieniem (R15, D8, D11); nagłówek i menu działają dalej.
++export default function AccountOrdersError({ reset }: { error: Error; reset: () => void }) {
++  return (
++    <div
++      role="alert"
++      className="mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center"
++    >
++      <h2 className="text-lg font-semibold">{t("orders.error.message")}</h2>
++      <Button onClick={reset} variant="outline">
++        {t("orders.error.retry")}
++      </Button>
++    </div>
++  )
++}
+diff --git a/i18n/pl/orders/orders.json b/i18n/pl/orders/orders.json
+index 1de12d8..f07952c 100644
+--- a/i18n/pl/orders/orders.json
++++ b/i18n/pl/orders/orders.json
+@@ -21,5 +21,9 @@
+     "title": "Nie masz jeszcze zamówień",
+     "description": "Gdy złożysz zamówienie, zobaczysz je tutaj.",
+     "action": "Przeglądaj produkty"
++  },
++  "error": {
++    "message": "Nie udało się wczytać zamówień.",
++    "retry": "Spróbuj ponownie"
+   }
+ }
