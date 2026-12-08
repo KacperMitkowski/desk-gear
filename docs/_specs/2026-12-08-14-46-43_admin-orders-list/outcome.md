@@ -4,9 +4,9 @@ Issue: #53
 
 ## Tasks
 
-- T1 - Show all orders in a paged table at /admin/orders: done
-- T2 - Show a list-shaped skeleton while the orders list loads: todo
-- T3 - Show an error state with retry when the orders list fails: todo
+- T1 - Show all orders in a paged table at /admin/orders: done d74eb6b
+- T2 - Show a list-shaped skeleton while the orders list loads: review
+- T3 - Show an error state with retry when the orders list fails: done
 - T4 - Filter the orders list by status: todo
 - T5 - Filter the orders list by "Od" and "Do" dates: todo
 - T6 - Search orders by number or e-mail: todo

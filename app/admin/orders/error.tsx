@@ -1,0 +1,24 @@
+"use client"
+
+import { Button } from "@/components/ui/button"
+import { t } from "@/i18n/translate"
+
+// Błąd odczytu listy zamówień zostaje w obszarze /admin/orders, z ponowieniem (R15); layout i menu panelu działają dalej.
+export default function AdminOrdersError({
+  unstable_retry,
+}: {
+  error: Error
+  unstable_retry: () => void
+}) {
+  return (
+    <div
+      role="alert"
+      className="mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center"
+    >
+      <h2 className="text-lg font-semibold">{t("admin.orders.error.message")}</h2>
+      <Button onClick={() => unstable_retry()} variant="outline">
+        {t("admin.orders.error.retry")}
+      </Button>
+    </div>
+  )
+}

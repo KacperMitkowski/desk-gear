@@ -17,6 +17,10 @@
     },
     "empty": {
       "title": "Brak zamówień"
+    },
+    "error": {
+      "message": "Nie udało się wczytać zamówień.",
+      "retry": "Spróbuj ponownie"
     }
   },
   "dashboard": {
