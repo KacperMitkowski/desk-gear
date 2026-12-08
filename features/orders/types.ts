@@ -50,6 +50,12 @@ export type OrderItemView = {
   unitPrice: Money
 }
 
+// Faktura zamówienia (D1): NIP i adres do faktury, w którym `fullName` to nazwa firmy.
+export type OrderInvoice = {
+  vatId: string
+  billingAddress: OrderAddress
+}
+
 // Zamówienie z pozycjami do strony podziękowania (R16, R18); kwoty jako `Money`.
 export type OrderView = {
   id: string
@@ -59,6 +65,8 @@ export type OrderView = {
   status: OrderStatus
   shippingMethod: string
   shippingAddress: OrderAddress
+  // `null` dla zamówienia bez faktury, także gdy brakuje NIP-u lub adresu do faktury (R8, D3).
+  invoice: OrderInvoice | null
   subtotal: Money
   shipping: Money
   total: Money

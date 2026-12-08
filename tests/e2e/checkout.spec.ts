@@ -77,3 +77,62 @@ test("guest checkout", async ({ page }) => {
     page.getByRole("link", { name: "Koszyk, liczba produktów: 0", exact: true }),
   ).toBeVisible()
 })
+
+test("guest checkout with invoice and a separate invoice address", async ({ page }) => {
+  const name = await openAddableProduct(page)
+
+  await page.getByRole("button", { name: "Dodaj do koszyka" }).click()
+  await expect(page.getByText("Dodano do koszyka")).toBeVisible()
+
+  await page.goto("/cart")
+  await expect(page.getByRole("link", { name, exact: true })).toBeVisible()
+  await page.getByRole("link", { name: "Do kasy" }).click()
+  await expect(page).toHaveURL("/checkout")
+
+  // Kontakt.
+  await expect(page.getByRole("heading", { level: 2, name: "Kontakt", exact: true })).toBeVisible()
+  await page.getByLabel("E-mail", { exact: true }).fill("gosc.faktura.e2e@example.com")
+  await page.getByRole("button", { name: "Dalej" }).click()
+
+  // Adres dostawy i faktura na firmę z osobnym adresem do faktury.
+  await expect(page.getByRole("heading", { level: 2, name: "Adres", exact: true })).toBeVisible()
+  await page.getByLabel("Imię i nazwisko", { exact: true }).fill("Jan Kowalski")
+  await page.getByLabel("Ulica i numer domu", { exact: true }).fill("ul. Testowa 1")
+  await page.getByLabel("Kod pocztowy", { exact: true }).fill("00-950")
+  await page.getByLabel("Miasto", { exact: true }).fill("Warszawa")
+
+  await page.getByLabel("Chcę fakturę na firmę", { exact: true }).check()
+  await page.getByLabel("Nazwa firmy", { exact: true }).fill("Firma Testowa Sp. z o.o.")
+  await page.getByLabel("NIP", { exact: true }).fill("123-456-32-18")
+  await page.getByLabel("Adres do faktury taki sam jak adres dostawy", { exact: true }).uncheck()
+
+  const invoiceAddress = page.getByRole("group", { name: "Adres do faktury", exact: true })
+  await invoiceAddress.getByLabel("Ulica i numer domu", { exact: true }).fill("ul. Fakturowa 5")
+  await invoiceAddress.getByLabel("Kod pocztowy", { exact: true }).fill("00-001")
+  await invoiceAddress.getByLabel("Miasto", { exact: true }).fill("Kraków")
+  await page.getByRole("button", { name: "Dalej" }).click()
+
+  // Podsumowanie: firma, znormalizowany NIP i adres do faktury różny od adresu dostawy.
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Podsumowanie", exact: true }),
+  ).toBeVisible()
+  await expect(page.getByRole("heading", { level: 3, name: "Faktura", exact: true })).toBeVisible()
+  await expect(page.getByText("Firma Testowa Sp. z o.o.", { exact: true })).toBeVisible()
+  await expect(page.getByText("NIP: 1234563218", { exact: true })).toBeVisible()
+  await expect(page.getByText("ul. Fakturowa 5", { exact: true })).toBeVisible()
+  await expect(page.getByText("00-001 Kraków", { exact: true })).toBeVisible()
+
+  await page.getByRole("button", { name: "Zamawiam i płacę" }).click()
+
+  // Podziękowanie: wpis „Faktura” z zapisanego zamówienia.
+  await expect(page).toHaveURL(/\/checkout\/DG-[^/]+\/thank-you$/)
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Dziękujemy za zamówienie", exact: true }),
+  ).toBeVisible()
+  await expect(page.getByText("Opłacone", { exact: true })).toBeVisible()
+  await expect(page.getByText("Faktura", { exact: true })).toBeVisible()
+  await expect(page.getByText("Firma Testowa Sp. z o.o.", { exact: true })).toBeVisible()
+  await expect(page.getByText("NIP: 1234563218", { exact: true })).toBeVisible()
+  await expect(page.getByText("ul. Fakturowa 5", { exact: true })).toBeVisible()
+  await expect(page.getByText("00-001 Kraków", { exact: true })).toBeVisible()
+})

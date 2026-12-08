@@ -18,7 +18,13 @@
     "postalCode": "Kod pocztowy",
     "postalCodeHint": "Format: 00-000",
     "city": "Miasto",
-    "country": "Kraj: Polska"
+    "country": "Kraj: Polska",
+    "invoiceRequired": "Chcę fakturę na firmę",
+    "companyName": "Nazwa firmy",
+    "vatId": "NIP",
+    "vatIdHint": "10 cyfr, np. 123-456-32-18",
+    "billingSameAsShipping": "Adres do faktury taki sam jak adres dostawy",
+    "invoiceAddress": "Adres do faktury"
   },
   "actions": {
     "next": "Dalej",
@@ -38,6 +44,8 @@
     "total": "Razem",
     "email": "E-mail",
     "address": "Adres dostawy",
+    "invoice": "Faktura",
+    "vatId": "NIP: {vatId}",
     "country": "Polska",
     "edit": "Zmień"
   },
@@ -56,6 +64,8 @@
       "CANCELLED": "Anulowane"
     },
     "shippingAddress": "Adres dostawy",
+    "invoice": "Faktura",
+    "vatId": "NIP: {vatId}",
     "address": {
       "postalCity": "{postalCode} {city}"
     },

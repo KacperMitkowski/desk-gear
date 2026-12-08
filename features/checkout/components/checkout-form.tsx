@@ -5,15 +5,17 @@ import { AlertCircle } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type FormEvent } from "react"
-import { FormProvider, useForm, type Path } from "react-hook-form"
+import { FormProvider, useForm, useWatch, type Path } from "react-hook-form"
 import { toast } from "sonner"
 
+import { FormCheckbox } from "@/components/form/form-checkbox"
 import { FormSubmitButton } from "@/components/form/form-submit-button"
 import { FormTextInput } from "@/components/form/form-text-input"
 import { Button } from "@/components/ui/button"
 import type { Cart } from "@/features/cart/types"
 import { placeOrderAction } from "@/features/orders/actions/place-order.action"
 import {
+  normalizeNip,
   normalizePostalCode,
   placeOrderSchema,
   type PlaceOrderInput,
@@ -23,7 +25,7 @@ import type { ActionResult } from "@/lib/actions/action-result"
 import { ROUTES } from "@/lib/routes"
 
 import { CheckoutStepBar, type CheckoutStep } from "./checkout-step-bar"
-import { CheckoutSummary } from "./checkout-summary"
+import { CheckoutSummary, type CheckoutInvoice } from "./checkout-summary"
 
 type Step = CheckoutStep
 
@@ -45,13 +47,51 @@ const STEP_FIELDS = {
   ],
 } as const
 
+// Pola faktury walidowane razem z adresem tylko przy zaznaczonym „Chcę fakturę na firmę” (R10, R11).
+const INVOICE_FIELDS = ["companyName", "vatId"] as const
+
+// Pola adresu faktury walidowane dodatkowo, gdy „taki sam jak adres dostawy” jest odznaczone (R10, R11).
+const INVOICE_ADDRESS_FIELDS = [
+  "billingAddress.line1",
+  "billingAddress.line2",
+  "billingAddress.city",
+  "billingAddress.postalCode",
+] as const
+
 type OrderError = Extract<ActionResult<string>, { status: "error" }>["error"]
 
 // Krok, na którym leży pole o danej pełnej ścieżce błędu (R17); nieznana ścieżka nie ma kroku.
 function stepOfPath(path: (string | number)[]): Step | null {
   if (path[0] === "email") return 1
   if (path[0] === "shippingAddress") return 2
+  if (path[0] === "companyName" || path[0] === "vatId" || path[0] === "billingAddress") return 2
   return null
+}
+
+// Wartości formularza dla akcji bez pól ukrytych: przy odznaczonej fakturze bez danych faktury,
+// przy zaznaczonym „taki sam” bez adresu faktury (R11, D8).
+function toOrderInput(values: PlaceOrderInput): PlaceOrderInput {
+  const { invoiceRequired, companyName, vatId, billingSameAsShipping, billingAddress, ...order } =
+    values
+  if (invoiceRequired !== true) return order
+  const invoice = { ...order, invoiceRequired, companyName, vatId, billingSameAsShipping }
+  return billingSameAsShipping === false ? { ...invoice, billingAddress } : invoice
+}
+
+// Dane bloku „Faktura” z wartości formularza (R3-R7): bez zaznaczonej opcji null, ukryte pola faktury nie wchodzą.
+// Wartości w formularzu zostają takie, jak wpisano; NIP i kod pocztowy normalizujemy tylko do pokazania.
+function toInvoiceSummary(values: PlaceOrderInput): CheckoutInvoice | null {
+  if (values.invoiceRequired !== true) return null
+  const { shippingAddress, billingAddress } = values
+  const address = values.billingSameAsShipping === false ? billingAddress : shippingAddress
+  return {
+    companyName: (values.companyName ?? "").trim(),
+    vatId: normalizeNip(values.vatId ?? "").trim(),
+    line1: (address?.line1 ?? "").trim(),
+    line2: address?.line2?.trim() || undefined,
+    postalCode: normalizePostalCode((address?.postalCode ?? "").trim()),
+    city: (address?.city ?? "").trim(),
+  }
 }
 
 // Jeden formularz kasy (D1) ze wspólnym schematem zamówienia; kroki to warunkowo renderowane sekcje.
@@ -67,13 +107,23 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
   const headingRef = useRef<HTMLHeadingElement>(null)
   const previousStep = useRef<Step>(step)
   const form = useForm<PlaceOrderInput>({
-    resolver: zodResolver(placeOrderSchema),
+    // `raw`: do akcji idą wartości formularza, nie wynik parsowania; akcja parsuje je tym samym
+    // schematem (R12), a jego wynik (bez `companyName`, `billingSameAsShipping`) nie przeszedłby ponownie.
+    resolver: zodResolver(placeOrderSchema, undefined, { raw: true }),
     mode: "onSubmit",
     defaultValues: {
       email: defaultEmail,
       shippingAddress: { fullName: "", line1: "", line2: "", city: "", postalCode: "" },
+      invoiceRequired: false,
+      companyName: "",
+      vatId: "",
+      billingSameAsShipping: true,
+      billingAddress: { line1: "", line2: "", city: "", postalCode: "" },
     },
   })
+  const invoiceRequired = useWatch({ control: form.control, name: "invoiceRequired" }) === true
+  const billingSameAsShipping =
+    useWatch({ control: form.control, name: "billingSameAsShipping" }) !== false
 
   // Po każdej zmianie kroku fokus trafia na nagłówek nowego kroku (R8, D4); przy pierwszym renderze nie.
   useEffect(() => {
@@ -87,7 +137,13 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
   }
 
   async function goNext() {
-    const valid = await form.trigger(STEP_FIELDS[step as 1 | 2], { shouldFocus: true })
+    // Pola faktury ukryte przy odznaczonej opcji lub zaznaczonym „taki sam” nie są walidowane, ale zachowują wartości (R11, D8).
+    const fields: Path<PlaceOrderInput>[] = [...STEP_FIELDS[step as 1 | 2]]
+    if (step === 2 && invoiceRequired) {
+      fields.push(...INVOICE_FIELDS)
+      if (!billingSameAsShipping) fields.push(...INVOICE_ADDRESS_FIELDS)
+    }
+    const valid = await form.trigger(fields, { shouldFocus: true })
     if (!valid) return
     // Podsumowanie pokazuje wartości formularza: kod wpisany bez myślnika pokazujemy tak, jak zapisze go serwer.
     if (step === 2) {
@@ -120,7 +176,7 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
     setBusinessError(null)
     // Nieudane żądanie (zerwane połączenie, akcja nieznana po wdrożeniu) odrzuca obietnicę zamiast zwrócić
     // ActionResult: bez tego klient nie dostałby żadnej informacji. Bez ponawiania, serwer mógł już przyjąć zamówienie.
-    const result = await placeOrderAction(values).catch(() => null)
+    const result = await placeOrderAction(toOrderInput(values)).catch(() => null)
     if (!result) {
       toast.error(t("errors.unexpected"))
       return
@@ -205,6 +261,62 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
               autoComplete="address-level2"
             />
             <p className="text-sm text-muted-foreground">{t("checkout.fields.country")}</p>
+            <FormCheckbox<PlaceOrderInput>
+              name="invoiceRequired"
+              label={t("checkout.fields.invoiceRequired")}
+            />
+            {invoiceRequired && (
+              <>
+                <FormTextInput<PlaceOrderInput>
+                  name="companyName"
+                  label={t("checkout.fields.companyName")}
+                  autoComplete="organization"
+                />
+                <FormTextInput<PlaceOrderInput>
+                  name="vatId"
+                  label={t("checkout.fields.vatId")}
+                  description={t("checkout.fields.vatIdHint")}
+                  inputMode="numeric"
+                  type="text"
+                />
+                <FormCheckbox<PlaceOrderInput>
+                  name="billingSameAsShipping"
+                  label={t("checkout.fields.billingSameAsShipping")}
+                />
+                {!billingSameAsShipping && (
+                  <div
+                    role="group"
+                    aria-label={t("checkout.fields.invoiceAddress")}
+                    className="flex flex-col gap-6"
+                  >
+                    <FormTextInput<PlaceOrderInput>
+                      name="billingAddress.line1"
+                      label={t("checkout.fields.line1")}
+                      autoComplete="billing address-line1"
+                    />
+                    <FormTextInput<PlaceOrderInput>
+                      name="billingAddress.line2"
+                      label={t("checkout.fields.line2")}
+                      autoComplete="billing address-line2"
+                    />
+                    <FormTextInput<PlaceOrderInput>
+                      name="billingAddress.postalCode"
+                      label={t("checkout.fields.postalCode")}
+                      description={t("checkout.fields.postalCodeHint")}
+                      autoComplete="billing postal-code"
+                      inputMode="numeric"
+                      type="text"
+                    />
+                    <FormTextInput<PlaceOrderInput>
+                      name="billingAddress.city"
+                      label={t("checkout.fields.city")}
+                      autoComplete="billing address-level2"
+                    />
+                    <p className="text-sm text-muted-foreground">{t("checkout.fields.country")}</p>
+                  </div>
+                )}
+              </>
+            )}
           </>
         )}
         {step === 3 && (
@@ -212,8 +324,10 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
             cart={cart}
             email={form.getValues("email")}
             address={form.getValues("shippingAddress")}
+            invoice={toInvoiceSummary(form.getValues())}
             onEditContact={() => setStep(1)}
             onEditAddress={() => setStep(2)}
+            onEditInvoice={() => setStep(2)}
           />
         )}
         {step === 3 && businessError && (
