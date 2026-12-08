@@ -2,6 +2,13 @@
 
 Issue: #49
 
+## Summary
+
+Delivered: a logged-in customer can open /account/orders and see their own orders (R5, R6, R17) in a table with Numer, Data, Status and Kwota (R7, R8), paginated by 10 with the page parameter (R10-R12), with an empty state (R13), a loading skeleton (R14) and a retryable error (R15). Order numbers link to /account/orders/<orderNumber>, which is a 404 until P2 (R9). Any page under /account sends a guest to /login?callbackUrl=<original path> and returns them there after login (R1, R2). The status labels are shared in orders.statuses (R3), the pl-PL Europe/Warsaw date helper exists (R4), and "Zamówienia" in the user menu is an enabled link (R16). All 9 tasks are done and the tests pass.
+Not delivered: none
+Spec drift: none
+Next: nothing for P1; the order details page /account/orders/<orderNumber> is phase P2, a later run.
+
 ## Tasks
 
 - T1 - Protect /account pages with the login redirect: done 313bbea
@@ -22,7 +29,7 @@ Shared by the phases:
 - orders.statuses i18n namespace (I8).
 - pl-PL Europe/Warsaw date helper with date-only and date-time formats (I10).
 
-### P1 - Lista zamówień
+### P1 - Lista zamówień (built)
 
 - authorized callback and proxy.ts matcher cover /account/:path\*; a guest goes to /login?callbackUrl=<original path>.
 - Status labels moved from checkout.thankYou.statuses._ to orders.statuses._; the thank-you page renders identical text.
