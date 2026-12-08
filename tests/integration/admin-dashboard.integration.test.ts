@@ -125,7 +125,7 @@ describe("dane dashboardu panelu", () => {
       "DELIVERED",
       "CANCELLED",
     ])
-    const added = after.map((entry, index) => entry.count - before[index].count)
+    const added = after.map((entry, index) => entry.count - before[index]!.count)
     expect(added).toEqual([1, 2, 1, 0, 1, 1])
   })
 
