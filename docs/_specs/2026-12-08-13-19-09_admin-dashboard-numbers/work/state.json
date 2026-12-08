@@ -74,7 +74,7 @@
       "open": null,
       "after": [1, 2, 3],
       "extra": [],
-      "sha": null,
+      "sha": "c70dde0cbf37e1118515cbcf725095e07652ddbd",
       "fix": "fix/T5-1.md",
       "previous": "fix/T5-1.md",
       "report": "review/T5-4.md",
@@ -83,16 +83,16 @@
     }
   },
   "close": {
-    "step": "tasks",
+    "step": "writers",
     "open": [],
-    "seq": 0,
+    "seq": 3,
     "round": 0,
     "overruns": {
       "memory": 0,
       "rules": 0
     },
     "ext": 0,
-    "tests": "not run",
+    "tests": "PASS",
     "partial": false,
     "found": [],
     "left": [],
