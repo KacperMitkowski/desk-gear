@@ -22,7 +22,10 @@ async function purgeTestData() {
 }
 
 let sequence = 0
-async function createOrder(status: "PENDING" | "PAID" | "CANCELLED", createdAt?: string) {
+async function createOrder(
+  status: "PENDING" | "PAID" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED",
+  createdAt?: string,
+) {
   sequence += 1
   await prisma.order.create({
     data: {
@@ -64,7 +67,30 @@ describe("dane dashboardu panelu", () => {
 
     const data = await getDashboardData(now)
 
-    expect(data).toEqual({ ordersToday: 2, ordersThisWeek: 5 })
+    expect(data).toMatchObject({ ordersToday: 2, ordersThisWeek: 5 })
+  })
+
+  it("liczy wszystkie zamówienia każdego statusu, bez okna czasu, w kolejności enuma", async () => {
+    const before = (await getDashboardData()).statusCounts
+    await createOrder("PENDING", "2020-01-15T10:00:00Z") // dawno temu: też się liczy
+    await createOrder("PAID")
+    await createOrder("PAID", "2020-01-16T10:00:00Z")
+    await createOrder("PROCESSING")
+    await createOrder("DELIVERED", "2020-01-17T10:00:00Z")
+    await createOrder("CANCELLED")
+
+    const after = (await getDashboardData()).statusCounts
+
+    expect(after.map((entry) => entry.status)).toEqual([
+      "PENDING",
+      "PAID",
+      "PROCESSING",
+      "SHIPPED",
+      "DELIVERED",
+      "CANCELLED",
+    ])
+    const added = after.map((entry, index) => entry.count - before[index].count)
+    expect(added).toEqual([1, 2, 1, 0, 1, 1])
   })
 
   it("bez argumentu liczy od bieżącej chwili, a strona /admin czyta dane świeżo przy każdym renderze", async () => {
