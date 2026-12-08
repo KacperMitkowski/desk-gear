@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-entry"
 import { OrderItems } from "@/features/orders/components/order-items"
 import { OrderShippingAddress } from "@/features/orders/components/order-shipping-address"
+import { OrderStatusHistory } from "@/features/orders/components/order-status-history"
 import { OrderSummary } from "@/features/orders/components/order-summary"
 import { getOrderForViewer } from "@/features/orders/services/order.service"
 import { t } from "@/i18n/translate"
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: `${t("orders.details.title", { orderNumber })} | DeskGear` }
 }
 
-// Szczegóły zamówienia klienta (R1-R8): czytane po stronie serwera z serwisu, wyłącznie z widzem `user` (R2, D5):
+// Szczegóły zamówienia klienta (R1-R10): czytane po stronie serwera z serwisu, wyłącznie z widzem `user` (R2, D5):
 // cookie zamówienia gościa nie daje tu dostępu, a cudze, gościa i nieistniejące zamówienie to to samo globalne 404.
 // Dostęp zalogowanym pilnuje proxy; brak id użytkownika w sesji tu to przekierowanie na logowanie (R3, D9).
 export default async function AccountOrderDetailsPage({ params }: PageProps) {
@@ -65,6 +66,8 @@ export default async function AccountOrderDetailsPage({ params }: PageProps) {
         total={order.total}
         shippingMethod={order.shippingMethod}
       />
+
+      <OrderStatusHistory history={order.statusHistory} />
     </div>
   )
 }

@@ -1,0 +1,24 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/components/order-status-history.test.tsx (2 tests) 142ms
+   ✓ OrderStatusHistory (2)
+     ✓ lists each change in the given order with the Polish status label and the Warsaw time, nothing else 130ms
+     ✓ shows the empty text and no list when the order has no status changes 9ms
+stdout | tests/integration/account-order-details.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/account-order-details.integration.test.ts (5 tests) 1856ms
+   ✓ strona szczegółów zamówienia /account/orders/[orderNumber] (5)
+     ✓ właściciel widzi od góry: link powrotu, nagłówek, listę danych z datą złożenia, pozycje ze snapshotu i podsumowanie 214ms
+     ✓ kończy się sekcją „Historia statusów” po „Podsumowaniu”, z wpisami od najstarszego, a zamówienie bez zmian statusu pokazuje „Brak historii statusów” 109ms
+     ✓ zamówienie z fakturą ma wpis „Faktura” z NIP-em i adresem do faktury, a bez faktury go nie ma 103ms
+     ✓ odpowiada 404 dla cudzego zamówienia, zamówienia gościa i nieznanego numeru, także z cookie gościa pasującym do numeru 168ms
+     ✓ przekierowuje na logowanie sesję bez id użytkownika, także z cookie gościa pasującym do zamówienia 1ms
+
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+   Start at  10:58:04
+   Duration  6.74s (transform 603ms, setup 1.14s, import 1.16s, tests 2.00s, environment 1.95s)
+
+exit=0

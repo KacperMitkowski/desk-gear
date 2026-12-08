@@ -124,7 +124,15 @@ beforeAll(async () => {
     include: { variants: true },
   })
   variantId = product.variants[0]!.id
-  await createOrder(NUMBERS.owned, userIds.owner)
+  // Wpisy historii zapisane od najnowszego, żeby kolejność na stronie nie była kolejnością zapisu.
+  await createOrder(NUMBERS.owned, userIds.owner, {
+    statusChanges: {
+      create: [
+        { fromStatus: "PENDING", toStatus: "PAID", changedAt: new Date("2026-07-02T08:30:00Z") },
+        { fromStatus: null, toStatus: "PENDING", changedAt: new Date("2026-07-01T10:05:00Z") },
+      ],
+    },
+  })
   await createOrder(NUMBERS.invoiced, userIds.owner, {
     invoiceRequired: true,
     vatId: "1234563218",
@@ -211,6 +219,23 @@ describe("strona szczegółów zamówienia /account/orders/[orderNumber]", () =>
     expect(text).toContain("Wartość produktów 39,98 zł")
     expect(text).toContain("Dostawa: Kurier 0,00 zł")
     expect(text).toContain("Razem 39,98 zł")
+  })
+
+  it("kończy się sekcją „Historia statusów” po „Podsumowaniu”, z wpisami od najstarszego, a zamówienie bez zmian statusu pokazuje „Brak historii statusów”", async () => {
+    session.userId = userIds.owner
+    const markup = await renderPage(NUMBERS.owned)
+
+    expect(markup.indexOf("Podsumowanie")).toBeLessThan(markup.indexOf("Historia statusów"))
+    expect(textOf(markup.slice(markup.indexOf("Historia statusów")))).toBe(
+      "Historia statusów Oczekuje na płatność 01.07.2026, 12:05 Opłacone 02.07.2026, 10:30",
+    )
+    expect(markup).toMatch(/<ol[^>]*>[\s\S]*Oczekuje na płatność[\s\S]*Opłacone[\s\S]*<\/ol>/)
+
+    const none = await renderPage(NUMBERS.invoiced)
+    expect(textOf(none.slice(none.indexOf("Historia statusów")))).toBe(
+      "Historia statusów Brak historii statusów",
+    )
+    expect(none).not.toContain("<ol")
   })
 
   it("zamówienie z fakturą ma wpis „Faktura” z NIP-em i adresem do faktury, a bez faktury go nie ma", async () => {

@@ -50,6 +50,10 @@
       "shipping": "Dostawa: {method}",
       "total": "Razem"
     },
+    "statusHistory": {
+      "title": "Historia statusów",
+      "empty": "Brak historii statusów"
+    },
     "shippingMethods": {
       "COURIER": "Kurier"
     }

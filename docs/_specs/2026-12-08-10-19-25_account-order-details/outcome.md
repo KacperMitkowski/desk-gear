@@ -5,8 +5,8 @@ Issue: #49
 ## Tasks
 
 - T1 - Extract shared order components from the thank-you page: done beb906d
-- T2 - Show a customer the details page of their own order: done
-- T3 - Show the status history on the order details page: todo
+- T2 - Show a customer the details page of their own order: done a2e8c88
+- T3 - Show the status history on the order details page: done
 - T4 - Show a retryable error when the order details fail to load: todo
 - T5 - Show a loading skeleton for the order details page: done fb81d5a
 

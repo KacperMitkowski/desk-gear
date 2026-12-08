@@ -1,0 +1,172 @@
+diff --git a/app/account/orders/[orderNumber]/page.tsx b/app/account/orders/[orderNumber]/page.tsx
+index 82a57b0..308b37b 100644
+--- a/app/account/orders/[orderNumber]/page.tsx
++++ b/app/account/orders/[orderNumber]/page.tsx
+@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
+ import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-entry"
+ import { OrderItems } from "@/features/orders/components/order-items"
+ import { OrderShippingAddress } from "@/features/orders/components/order-shipping-address"
++import { OrderStatusHistory } from "@/features/orders/components/order-status-history"
+ import { OrderSummary } from "@/features/orders/components/order-summary"
+ import { getOrderForViewer } from "@/features/orders/services/order.service"
+ import { t } from "@/i18n/translate"
+@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
+   return { title: `${t("orders.details.title", { orderNumber })} | DeskGear` }
+ }
+ 
+-// Szczegóły zamówienia klienta (R1-R8): czytane po stronie serwera z serwisu, wyłącznie z widzem `user` (R2, D5):
++// Szczegóły zamówienia klienta (R1-R10): czytane po stronie serwera z serwisu, wyłącznie z widzem `user` (R2, D5):
+ // cookie zamówienia gościa nie daje tu dostępu, a cudze, gościa i nieistniejące zamówienie to to samo globalne 404.
+ // Dostęp zalogowanym pilnuje proxy; brak id użytkownika w sesji tu to przekierowanie na logowanie (R3, D9).
+ export default async function AccountOrderDetailsPage({ params }: PageProps) {
+@@ -65,6 +66,8 @@ export default async function AccountOrderDetailsPage({ params }: PageProps) {
+         total={order.total}
+         shippingMethod={order.shippingMethod}
+       />
++
++      <OrderStatusHistory history={order.statusHistory} />
+     </div>
+   )
+ }
+diff --git a/features/orders/components/order-status-history.test.tsx b/features/orders/components/order-status-history.test.tsx
+new file mode 100644
+index 0000000..8c3600f
+--- /dev/null
++++ b/features/orders/components/order-status-history.test.tsx
+@@ -0,0 +1,33 @@
++import { render, screen, within } from "@testing-library/react"
++import { describe, expect, it } from "vitest"
++
++import type { OrderStatusEntry } from "@/features/orders/types"
++
++import { OrderStatusHistory } from "./order-status-history"
++
++describe("OrderStatusHistory", () => {
++  it("lists each change in the given order with the Polish status label and the Warsaw time, nothing else", () => {
++    const history: OrderStatusEntry[] = [
++      { status: "PENDING", changedAt: new Date("2026-07-01T10:05:00Z") },
++      { status: "PAID", changedAt: new Date("2026-12-08T09:30:00Z") },
++    ]
++    render(<OrderStatusHistory history={history} />)
++
++    expect(screen.getByRole("heading", { name: "Historia statusów" })).toBeInTheDocument()
++    const entries = within(screen.getByRole("list")).getAllByRole("listitem")
++    expect(screen.getByRole("list").tagName).toBe("OL")
++    expect(entries.map((entry) => entry.textContent)).toEqual([
++      "Oczekuje na płatność01.07.2026, 12:05",
++      "Opłacone08.12.2026, 10:30",
++    ])
++    expect(screen.queryByText("Brak historii statusów")).not.toBeInTheDocument()
++  })
++
++  it("shows the empty text and no list when the order has no status changes", () => {
++    render(<OrderStatusHistory history={[]} />)
++
++    expect(screen.getByRole("heading", { name: "Historia statusów" })).toBeInTheDocument()
++    expect(screen.getByText("Brak historii statusów")).toBeInTheDocument()
++    expect(screen.queryByRole("list")).not.toBeInTheDocument()
++  })
++})
+diff --git a/features/orders/components/order-status-history.tsx b/features/orders/components/order-status-history.tsx
+new file mode 100644
+index 0000000..d04271c
+--- /dev/null
++++ b/features/orders/components/order-status-history.tsx
+@@ -0,0 +1,37 @@
++import { t } from "@/i18n/translate"
++import { formatDateTime } from "@/lib/date/format"
++
++import type { OrderStatusEntry } from "../types"
++
++// Historia statusów zamówienia (R9, R10): lista uporządkowana w kolejności z odczytu (od najstarszej zmiany),
++// każdy wpis to polska nazwa nowego statusu i czas zmiany; bez powodu i autora. Bez zmian: sam tekst.
++export function OrderStatusHistory({ history }: { history: OrderStatusEntry[] }) {
++  return (
++    <>
++      <h2 className="mt-12 text-xl font-semibold leading-7">
++        {t("orders.details.statusHistory.title")}
++      </h2>
++      {history.length === 0 ? (
++        <p className="mt-4 text-base leading-6 text-muted-foreground">
++          {t("orders.details.statusHistory.empty")}
++        </p>
++      ) : (
++        <ol className="mt-4 divide-y border-y">
++          {history.map((entry, index) => (
++            <li
++              key={index}
++              className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
++            >
++              <span className="text-base font-medium leading-6">
++                {t(`orders.statuses.${entry.status}`)}
++              </span>
++              <span className="text-sm leading-5 tabular-nums text-muted-foreground">
++                {formatDateTime(entry.changedAt)}
++              </span>
++            </li>
++          ))}
++        </ol>
++      )}
++    </>
++  )
++}
+diff --git a/i18n/pl/orders/orders.json b/i18n/pl/orders/orders.json
+index 87e2f1a..189890b 100644
+--- a/i18n/pl/orders/orders.json
++++ b/i18n/pl/orders/orders.json
+@@ -50,6 +50,10 @@
+       "shipping": "Dostawa: {method}",
+       "total": "Razem"
+     },
++    "statusHistory": {
++      "title": "Historia statusów",
++      "empty": "Brak historii statusów"
++    },
+     "shippingMethods": {
+       "COURIER": "Kurier"
+     }
+diff --git a/tests/integration/account-order-details.integration.test.ts b/tests/integration/account-order-details.integration.test.ts
+index 1b58227..09955fb 100644
+--- a/tests/integration/account-order-details.integration.test.ts
++++ b/tests/integration/account-order-details.integration.test.ts
+@@ -124,7 +124,15 @@ beforeAll(async () => {
+     include: { variants: true },
+   })
+   variantId = product.variants[0]!.id
+-  await createOrder(NUMBERS.owned, userIds.owner)
++  // Wpisy historii zapisane od najnowszego, żeby kolejność na stronie nie była kolejnością zapisu.
++  await createOrder(NUMBERS.owned, userIds.owner, {
++    statusChanges: {
++      create: [
++        { fromStatus: "PENDING", toStatus: "PAID", changedAt: new Date("2026-07-02T08:30:00Z") },
++        { fromStatus: null, toStatus: "PENDING", changedAt: new Date("2026-07-01T10:05:00Z") },
++      ],
++    },
++  })
+   await createOrder(NUMBERS.invoiced, userIds.owner, {
+     invoiceRequired: true,
+     vatId: "1234563218",
+@@ -213,6 +221,23 @@ describe("strona szczegółów zamówienia /account/orders/[orderNumber]", () =>
+     expect(text).toContain("Razem 39,98 zł")
+   })
+ 
++  it("kończy się sekcją „Historia statusów” po „Podsumowaniu”, z wpisami od najstarszego, a zamówienie bez zmian statusu pokazuje „Brak historii statusów”", async () => {
++    session.userId = userIds.owner
++    const markup = await renderPage(NUMBERS.owned)
++
++    expect(markup.indexOf("Podsumowanie")).toBeLessThan(markup.indexOf("Historia statusów"))
++    expect(textOf(markup.slice(markup.indexOf("Historia statusów")))).toBe(
++      "Historia statusów Oczekuje na płatność 01.07.2026, 12:05 Opłacone 02.07.2026, 10:30",
++    )
++    expect(markup).toMatch(/<ol[^>]*>[\s\S]*Oczekuje na płatność[\s\S]*Opłacone[\s\S]*<\/ol>/)
++
++    const none = await renderPage(NUMBERS.invoiced)
++    expect(textOf(none.slice(none.indexOf("Historia statusów")))).toBe(
++      "Historia statusów Brak historii statusów",
++    )
++    expect(none).not.toContain("<ol")
++  })
++
+   it("zamówienie z fakturą ma wpis „Faktura” z NIP-em i adresem do faktury, a bez faktury go nie ma", async () => {
+     session.userId = userIds.owner
+ 

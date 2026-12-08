@@ -1,0 +1,35 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/account-order-details.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ enable debugging { debug: true }
+
+ ❯ |integration| tests/integration/account-order-details.integration.test.ts (5 tests | 1 failed) 1792ms
+   ❯ strona szczegółów zamówienia /account/orders/[orderNumber] (5)
+     ✓ właściciel widzi od góry: link powrotu, nagłówek, listę danych z datą złożenia, pozycje ze snapshotu i podsumowanie 221ms
+     × kończy się sekcją „Historia statusów” po „Podsumowaniu”, z wpisami od najstarszego, a zamówienie bez zmian statusu pokazuje „Brak historii statusów” 49ms
+     ✓ zamówienie z fakturą ma wpis „Faktura” z NIP-em i adresem do faktury, a bez faktury go nie ma 106ms
+     ✓ odpowiada 404 dla cudzego zamówienia, zamówienia gościa i nieznanego numeru, także z cookie gościa pasującym do numeru 174ms
+     ✓ przekierowuje na logowanie sesję bez id użytkownika, także z cookie gościa pasującym do zamówienia 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| tests/integration/account-order-details.integration.test.ts > strona szczegółów zamówienia /account/orders/[orderNumber] > kończy się sekcją „Historia statusów” po „Podsumowaniu”, z wpisami od najstarszego, a zamówienie bez zmian statusu pokazuje „Brak historii statusów”
+AssertionError: expected 1783 to be less than -1
+ ❯ tests/integration/account-order-details.integration.test.ts:228:44
+    226|     const markup = await renderPage(NUMBERS.owned)
+    227|
+    228|     expect(markup.indexOf("Podsumowanie")).toBeLessThan(markup.indexOf…
+       |                                            ^
+    229|     expect(textOf(markup.slice(markup.indexOf("Historia statusów")))).…
+    230|       "Historia statusów Oczekuje na płatność 01.07.2026, 12:05 Opłaco…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  10:57:53
+   Duration  3.42s (transform 442ms, setup 481ms, import 911ms, tests 1.79s, environment 0ms)
+
+exit=1
