@@ -93,3 +93,22 @@ function digestOf(call: () => unknown) {
     return (caught as { digest: string }).digest
   }
 }
+
+describe("nawigacja panelu", () => {
+  it("pokazuje adminowi linki Dashboard, Produkty i Zamówienia obok treści strony", async () => {
+    session.value = { user: { id: "admin-id", role: "ADMIN" } }
+
+    const markup = await renderPanel()
+
+    const links = [...markup.matchAll(/<a [^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((m) => [
+      m[1],
+      m[2],
+    ])
+    expect(links).toEqual([
+      ["/admin", "Dashboard"],
+      ["/admin/products", "Produkty"],
+      ["/admin/orders", "Zamówienia"],
+    ])
+    expect(markup.indexOf("Dashboard")).toBeLessThan(markup.indexOf("<h1"))
+  })
+})

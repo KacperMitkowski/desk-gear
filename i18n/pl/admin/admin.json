@@ -1,4 +1,10 @@
 {
+  "nav": {
+    "label": "Nawigacja panelu",
+    "dashboard": "Dashboard",
+    "products": "Produkty",
+    "orders": "Zamówienia"
+  },
   "dashboard": {
     "title": "Panel administracyjny"
   }

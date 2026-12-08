@@ -1,0 +1,15 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/admin/components/admin-nav.test.tsx (3 tests) 207ms
+   ✓ AdminNav (3)
+     ✓ pokazuje linki Dashboard, Produkty i Zamówienia z adresami panelu 170ms
+     ✓ na /admin oznacza aria-current tylko Dashboard 20ms
+     ✓ na /admin/products/... oznacza aria-current tylko Produkty 15ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  12:58:34
+   Duration  3.86s (transform 209ms, setup 728ms, import 339ms, tests 207ms, environment 2.29s)
+
+exit=0
