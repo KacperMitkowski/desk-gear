@@ -7,12 +7,12 @@ Issue: #49
 - T1 - Protect /account pages with the login redirect: done 313bbea
 - T2 - Move order status labels to the shared orders namespace: done 9309462
 - T3 - Add the pl-PL Europe/Warsaw date formatting helper: done 47407b6
-- T4 - Show the logged-in user's orders on /account/orders: done
-- T5 - Paginate the order list by 10 with the page parameter: todo
+- T4 - Show the logged-in user's orders on /account/orders: done d64e789
+- T5 - Paginate the order list by 10 with the page parameter: coder
 - T6 - Show an empty state for a user without orders: todo
-- T7 - Show a skeleton while the order list loads: todo
+- T7 - Show a skeleton while the order list loads: review
 - T8 - Show a retryable error when the order list fails to load: todo
-- T9 - Enable the Zamówienia link in the user menu: todo
+- T9 - Enable the Zamówienia link in the user menu: done
 
 ## Phases
 

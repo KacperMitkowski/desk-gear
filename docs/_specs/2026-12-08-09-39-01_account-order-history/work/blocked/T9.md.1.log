@@ -1,0 +1,13 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| components/layout/user-menu.test.tsx (1 test) 282ms
+   ✓ UserMenu (1)
+     ✓ Zamówienia jest aktywnym linkiem do listy zamówień, a Profil pozostaje wyłączony 279ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  10:00:38
+   Duration  4.04s (transform 233ms, setup 522ms, import 824ms, tests 282ms, environment 2.12s)
+
+exit=0
