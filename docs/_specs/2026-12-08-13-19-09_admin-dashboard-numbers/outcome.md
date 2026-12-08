@@ -4,10 +4,10 @@ Issue: #51
 
 ## Tasks
 
-- T1 - Show orders today and this week on the admin dashboard: coder
+- T1 - Show orders today and this week on the admin dashboard: done
 - T2 - Show the order count of every status on the admin dashboard: todo
 - T3 - Show low-stock variants of active products on the dashboard: todo
-- T4 - Show a dashboard-shaped skeleton while /admin loads: done
+- T4 - Show a dashboard-shaped skeleton while /admin loads: done d729f3d
 - T5 - Show an error view with retry when the dashboard fails: todo
 
 ## Phases

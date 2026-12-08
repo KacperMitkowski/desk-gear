@@ -6,6 +6,8 @@
     "orders": "Zamówienia"
   },
   "dashboard": {
-    "title": "Panel administracyjny"
+    "title": "Panel administracyjny",
+    "ordersToday": "Zamówienia dziś",
+    "ordersThisWeek": "Zamówienia w tym tygodniu"
   }
 }

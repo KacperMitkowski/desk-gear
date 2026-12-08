@@ -1,0 +1,84 @@
+import { renderToStaticMarkup } from "react-dom/server"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
+
+// Realna baza (Prisma → DATABASE_URL), bez mockowania. Strona /admin nie czyta sesji (pilnuje jej layout),
+// więc render samej strony nie wymaga mocka auth.
+import AdminPage from "@/app/admin/page"
+import { getDashboardData } from "@/features/admin/dashboard.data"
+import { prisma } from "@/lib/db/prisma"
+
+const NUMBER_PREFIX = "DG-9051-"
+const EMAIL = "admin-dashboard@desk-gear.test"
+const ADDRESS = {
+  fullName: "Jan Kowalski",
+  line1: "ul. Testowa 1",
+  city: "Warszawa",
+  postalCode: "00-001",
+  country: "Polska",
+}
+
+async function purgeTestData() {
+  await prisma.order.deleteMany({ where: { orderNumber: { startsWith: NUMBER_PREFIX } } })
+}
+
+let sequence = 0
+async function createOrder(status: "PENDING" | "PAID" | "CANCELLED", createdAt?: string) {
+  sequence += 1
+  await prisma.order.create({
+    data: {
+      orderNumber: `${NUMBER_PREFIX}${String(sequence).padStart(4, "0")}`,
+      email: EMAIL,
+      status,
+      subtotal: "10.00",
+      shipping: "0.00",
+      total: "10.00",
+      shippingMethod: "COURIER",
+      shippingAddress: ADDRESS,
+      ...(createdAt ? { createdAt: new Date(createdAt) } : {}),
+    },
+  })
+}
+
+function tileNumber(markup: string, label: string): number {
+  const text = markup.replace(/<[^>]*>/g, " ")
+  const match = new RegExp(String.raw`${label}\s+(\d+)`).exec(text)
+  if (!match) throw new Error(`Brak kafelka „${label}” z liczbą na stronie`)
+  return Number(match[1])
+}
+
+beforeAll(purgeTestData)
+afterAll(purgeTestData)
+
+describe("dane dashboardu panelu", () => {
+  it("liczy zamówienia każdego statusu od początku dnia i tygodnia Europe/Warsaw do teraz, także w tygodniu ze zmianą czasu", async () => {
+    // Niedziela 25.10.2020 21:00 w Warszawie (UTC+1, po zmianie na czas zimowy o 03:00 → 02:00).
+    // Początek dnia: 00:00 UTC+2 = 24.10 22:00Z. Początek tygodnia: poniedziałek 19.10 00:00 UTC+2 = 18.10 22:00Z.
+    const now = new Date("2020-10-25T20:00:00Z")
+    await createOrder("PENDING", "2020-10-25T10:00:00Z") // dziś
+    await createOrder("CANCELLED", "2020-10-24T22:00:00Z") // dokładnie początek dnia: wlicza się
+    await createOrder("PAID", "2020-10-24T21:59:59Z") // tuż przed początkiem dnia: tylko tydzień
+    await createOrder("PAID", "2020-10-20T10:00:00Z") // wcześniej w tygodniu
+    await createOrder("PAID", "2020-10-18T22:00:00Z") // dokładnie początek tygodnia: wlicza się
+    await createOrder("PAID", "2020-10-18T21:59:59Z") // tuż przed początkiem tygodnia: poza oboma
+    await createOrder("PAID", "2020-10-25T20:00:01Z") // po „teraz”: poza oboma
+
+    const data = await getDashboardData(now)
+
+    expect(data).toEqual({ ordersToday: 2, ordersThisWeek: 5 })
+  })
+
+  it("bez argumentu liczy od bieżącej chwili, a strona /admin czyta dane świeżo przy każdym renderze", async () => {
+    const before = await getDashboardData()
+    const markupBefore = renderToStaticMarkup(await AdminPage())
+
+    await createOrder("PENDING")
+
+    const after = await getDashboardData()
+    const markupAfter = renderToStaticMarkup(await AdminPage())
+    expect(after.ordersToday).toBe(before.ordersToday + 1)
+    expect(after.ordersThisWeek).toBe(before.ordersThisWeek + 1)
+    expect(tileNumber(markupAfter, "Zamówienia dziś")).toBe(
+      tileNumber(markupBefore, "Zamówienia dziś") + 1,
+    )
+  })
+})

@@ -1,4 +1,3 @@
-import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -28,7 +27,7 @@ import AdminLayout from "@/app/admin/layout"
 import AdminPage from "@/app/admin/page"
 
 async function renderPanel() {
-  return renderToStaticMarkup(await AdminLayout({ children: createElement(AdminPage) }))
+  return renderToStaticMarkup(await AdminLayout({ children: await AdminPage() }))
 }
 
 beforeEach(() => {
@@ -37,14 +36,12 @@ beforeEach(() => {
 })
 
 describe("panel administracyjny /admin", () => {
-  it("pokazuje adminowi nagłówek „Panel administracyjny” i żadnych liczb", async () => {
+  it("pokazuje adminowi nagłówek „Panel administracyjny”", async () => {
     session.value = { user: { id: "admin-id", role: "ADMIN" } }
 
     const markup = await renderPanel()
 
     expect(markup).toMatch(/<h1[^>]*>Panel administracyjny<\/h1>/)
-    const text = markup.replace(/<[^>]*>/g, " ")
-    expect(text).not.toMatch(/\d/)
   })
 
   it("przekierowuje brak sesji i sesję bez id użytkownika na logowanie z callbackUrl z nagłówka x-admin-path", async () => {

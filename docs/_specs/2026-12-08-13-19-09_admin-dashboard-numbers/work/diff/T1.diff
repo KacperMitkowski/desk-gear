@@ -1,0 +1,380 @@
+diff --git a/app/admin/page.tsx b/app/admin/page.tsx
+index 4a5f33e..0757699 100644
+--- a/app/admin/page.tsx
++++ b/app/admin/page.tsx
+@@ -1,5 +1,7 @@
+ import type { Metadata } from "next"
+ 
++import { DashboardOrderTiles } from "@/features/admin/components/dashboard-order-tiles"
++import { getDashboardData } from "@/features/admin/dashboard.data"
+ import { t } from "@/i18n/translate"
+ 
+ // Tytuł karty to sam nagłówek strony (R10), bez dopisku „| DeskGear”.
+@@ -7,11 +9,16 @@ export const metadata: Metadata = {
+   title: t("admin.dashboard.title"),
+ }
+ 
+-// Dashboard panelu (R10): na razie tylko nagłówek, bez liczb. Dostęp pilnują proxy i layout panelu.
+-export default function AdminPage() {
++// Dashboard panelu (R1): nagłówek i kafelki zamówień. Async server component bez Server Action i bez cache (R14, D7, D9):
++// dane liczą się przy każdym żądaniu. Dostęp pilnują proxy i layout panelu.
++export default async function AdminPage() {
++  const { ordersToday, ordersThisWeek } = await getDashboardData()
+   return (
+-    <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
+-      {t("admin.dashboard.title")}
+-    </h1>
++    <div className="flex flex-col gap-6">
++      <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
++        {t("admin.dashboard.title")}
++      </h1>
++      <DashboardOrderTiles ordersToday={ordersToday} ordersThisWeek={ordersThisWeek} />
++    </div>
+   )
+ }
+diff --git a/features/admin/components/dashboard-order-tiles.tsx b/features/admin/components/dashboard-order-tiles.tsx
+new file mode 100644
+index 0000000..72b97a4
+--- /dev/null
++++ b/features/admin/components/dashboard-order-tiles.tsx
+@@ -0,0 +1,27 @@
++import { Card, CardContent, CardDescription } from "@/components/ui/card"
++import { t } from "@/i18n/translate"
++
++type DashboardOrderTilesProps = {
++  ordersToday: number
++  ordersThisWeek: number
++}
++
++// Dwa kafelki KPI obok siebie (R1): etykieta mała i wyciszona, liczba ok. 2x większa i pogrubiona.
++export function DashboardOrderTiles({ ordersToday, ordersThisWeek }: DashboardOrderTilesProps) {
++  const tiles = [
++    { label: t("admin.dashboard.ordersToday"), value: ordersToday },
++    { label: t("admin.dashboard.ordersThisWeek"), value: ordersThisWeek },
++  ]
++  return (
++    <div className="grid grid-cols-2 gap-4">
++      {tiles.map((tile) => (
++        <Card key={tile.label} className="gap-2">
++          <CardContent className="flex flex-col gap-2">
++            <CardDescription>{tile.label}</CardDescription>
++            <p className="text-3xl font-bold leading-9 tabular-nums">{tile.value}</p>
++          </CardContent>
++        </Card>
++      ))}
++    </div>
++  )
++}
+diff --git a/features/admin/dashboard.data.ts b/features/admin/dashboard.data.ts
+new file mode 100644
+index 0000000..9188c76
+--- /dev/null
++++ b/features/admin/dashboard.data.ts
+@@ -0,0 +1,18 @@
++import { startOfWarsawDay, startOfWarsawWeek } from "@/lib/date/warsaw-day-week-start"
++
++import { countOrdersCreatedBetween } from "./dashboard.queries"
++
++export type DashboardData = {
++  ordersToday: number
++  ordersThisWeek: number
++}
++
++// Dane dashboardu panelu (R2, R3): zamówienia w każdym statusie od początku dnia / tygodnia Europe/Warsaw
++// do `now`. Bez cache (R14): każde wywołanie czyta bazę. `now` pozwala testom podać stałą chwilę.
++export async function getDashboardData(now: Date = new Date()): Promise<DashboardData> {
++  const [ordersToday, ordersThisWeek] = await Promise.all([
++    countOrdersCreatedBetween(startOfWarsawDay(now), now),
++    countOrdersCreatedBetween(startOfWarsawWeek(now), now),
++  ])
++  return { ordersToday, ordersThisWeek }
++}
+diff --git a/features/admin/dashboard.queries.ts b/features/admin/dashboard.queries.ts
+new file mode 100644
+index 0000000..60d9808
+--- /dev/null
++++ b/features/admin/dashboard.queries.ts
+@@ -0,0 +1,6 @@
++import { prisma } from "@/lib/db/prisma"
++
++// Liczba zamówień każdego statusu z createdAt w przedziale [from, to] (oba końce włącznie).
++export function countOrdersCreatedBetween(from: Date, to: Date): Promise<number> {
++  return prisma.order.count({ where: { createdAt: { gte: from, lte: to } } })
++}
+diff --git a/i18n/pl/admin/admin.json b/i18n/pl/admin/admin.json
+index 35b0d49..9ee0981 100644
+--- a/i18n/pl/admin/admin.json
++++ b/i18n/pl/admin/admin.json
+@@ -6,6 +6,8 @@
+     "orders": "Zamówienia"
+   },
+   "dashboard": {
+-    "title": "Panel administracyjny"
++    "title": "Panel administracyjny",
++    "ordersToday": "Zamówienia dziś",
++    "ordersThisWeek": "Zamówienia w tym tygodniu"
+   }
+ }
+diff --git a/lib/date/warsaw-day-week-start.test.ts b/lib/date/warsaw-day-week-start.test.ts
+new file mode 100644
+index 0000000..a376860
+--- /dev/null
++++ b/lib/date/warsaw-day-week-start.test.ts
+@@ -0,0 +1,60 @@
++import { describe, expect, it } from "vitest"
++
++import { startOfWarsawDay, startOfWarsawWeek } from "./warsaw-day-week-start"
++
++const iso = (value: Date) => value.toISOString()
++
++describe("startOfWarsawDay", () => {
++  it.each([
++    ["zimą (UTC+1)", "2026-01-14T10:00:00Z", "2026-01-13T23:00:00.000Z"],
++    ["latem (UTC+2)", "2026-07-15T10:00:00Z", "2026-07-14T22:00:00.000Z"],
++    ["tuż po północy czasu warszawskiego", "2026-07-14T22:00:00Z", "2026-07-14T22:00:00.000Z"],
++    [
++      "minutę przed północą czasu warszawskiego",
++      "2026-07-14T21:59:00Z",
++      "2026-07-13T22:00:00.000Z",
++    ],
++    [
++      "w dniu zmiany na czas letni, po przestawieniu zegara",
++      "2026-03-29T12:00:00Z",
++      "2026-03-28T23:00:00.000Z",
++    ],
++    [
++      "w dniu zmiany na czas zimowy, po przestawieniu zegara",
++      "2026-10-25T12:00:00Z",
++      "2026-10-24T22:00:00.000Z",
++    ],
++    ["w dniu po zmianie na czas letni", "2026-03-30T10:00:00Z", "2026-03-29T22:00:00.000Z"],
++    ["w dniu po zmianie na czas zimowy", "2026-10-26T10:00:00Z", "2026-10-25T23:00:00.000Z"],
++  ])("zwraca północ Europe/Warsaw dnia %s", (_label, now, expected) => {
++    expect(iso(startOfWarsawDay(new Date(now)))).toBe(expected)
++  })
++})
++
++describe("startOfWarsawWeek", () => {
++  it.each([
++    ["w środę zimą", "2026-01-14T10:00:00Z", "2026-01-11T23:00:00.000Z"],
++    ["w środę latem", "2026-07-15T10:00:00Z", "2026-07-12T22:00:00.000Z"],
++    [
++      "w poniedziałek (początek tygodnia to ten sam dzień)",
++      "2026-07-13T10:00:00Z",
++      "2026-07-12T22:00:00.000Z",
++    ],
++    ["w niedzielę wieczorem (koniec tygodnia)", "2026-07-19T21:30:00Z", "2026-07-12T22:00:00.000Z"],
++    ["równo o północy poniedziałku", "2026-07-19T22:00:00Z", "2026-07-19T22:00:00.000Z"],
++    [
++      "w tygodniu ze zmianą na czas letni (niedziela po zmianie)",
++      "2026-03-29T12:00:00Z",
++      "2026-03-22T23:00:00.000Z",
++    ],
++    ["w tygodniu po zmianie na czas letni", "2026-04-01T10:00:00Z", "2026-03-29T22:00:00.000Z"],
++    [
++      "w tygodniu ze zmianą na czas zimowy (niedziela po zmianie)",
++      "2026-10-25T12:00:00Z",
++      "2026-10-18T22:00:00.000Z",
++    ],
++    ["w tygodniu po zmianie na czas zimowy", "2026-10-28T10:00:00Z", "2026-10-25T23:00:00.000Z"],
++  ])("zwraca poniedziałek 00:00 Europe/Warsaw tygodnia %s", (_label, now, expected) => {
++    expect(iso(startOfWarsawWeek(new Date(now)))).toBe(expected)
++  })
++})
+diff --git a/lib/date/warsaw-day-week-start.ts b/lib/date/warsaw-day-week-start.ts
+new file mode 100644
+index 0000000..da5b1df
+--- /dev/null
++++ b/lib/date/warsaw-day-week-start.ts
+@@ -0,0 +1,67 @@
++const TIME_ZONE = "Europe/Warsaw"
++const HOUR_MS = 60 * 60 * 1000
++const DAY_MS = 24 * HOUR_MS
++const WEEKDAY_FROM_MONDAY: Record<string, number> = {
++  Mon: 0,
++  Tue: 1,
++  Wed: 2,
++  Thu: 3,
++  Fri: 4,
++  Sat: 5,
++  Sun: 6,
++}
++
++const wallClock = new Intl.DateTimeFormat("en-US", {
++  timeZone: TIME_ZONE,
++  year: "numeric",
++  month: "numeric",
++  day: "numeric",
++  hour: "numeric",
++  minute: "numeric",
++  weekday: "short",
++  hourCycle: "h23",
++})
++
++// Kalendarzowa data i godzina w Europe/Warsaw dla danej chwili (części z Intl, bez date-fns-tz).
++function warsawParts(instant: Date) {
++  const parts: Record<string, string> = {}
++  for (const { type, value } of wallClock.formatToParts(instant)) parts[type] = value
++  return {
++    year: Number(parts.year),
++    month: Number(parts.month),
++    day: Number(parts.day),
++    hour: Number(parts.hour),
++    minute: Number(parts.minute),
++    weekday: parts.weekday,
++  }
++}
++
++// Chwila 00:00 Europe/Warsaw podanej daty kalendarzowej. Zmiana czasu w Polsce wypada o 01:00 UTC
++// (02:00/03:00 lokalnie), więc północ nigdy nie jest nieistniejąca ani dwuznaczna: dokładnie jedno
++// z przesunięć UTC+1 / UTC+2 daje na zegarze Warszawy 00:00 tej daty.
++function warsawMidnight(year: number, month: number, day: number): Date {
++  const utcMidnight = Date.UTC(year, month - 1, day)
++  for (const offsetHours of [1, 2]) {
++    const candidate = new Date(utcMidnight - offsetHours * HOUR_MS)
++    const p = warsawParts(candidate)
++    if (p.year === year && p.month === month && p.day === day && p.hour === 0 && p.minute === 0) {
++      return candidate
++    }
++  }
++  throw new Error(`Brak północy Europe/Warsaw dla daty ${year}-${month}-${day}`)
++}
++
++// startOfWarsawDay(new Date("2026-07-15T10:00:00Z")) → 2026-07-14T22:00:00.000Z (00:00 czasu Warszawy).
++export function startOfWarsawDay(now: Date): Date {
++  const { year, month, day } = warsawParts(now)
++  return warsawMidnight(year, month, day)
++}
++
++// startOfWarsawWeek(new Date("2026-07-15T10:00:00Z")) → 2026-07-12T22:00:00.000Z (poniedziałek 13.07 00:00).
++export function startOfWarsawWeek(now: Date): Date {
++  const { year, month, day, weekday } = warsawParts(now)
++  const monday = new Date(
++    Date.UTC(year, month - 1, day) - (WEEKDAY_FROM_MONDAY[weekday ?? ""] ?? 0) * DAY_MS,
++  )
++  return warsawMidnight(monday.getUTCFullYear(), monday.getUTCMonth() + 1, monday.getUTCDate())
++}
+diff --git a/tests/integration/admin-dashboard.integration.test.ts b/tests/integration/admin-dashboard.integration.test.ts
+new file mode 100644
+index 0000000..42dbdd1
+--- /dev/null
++++ b/tests/integration/admin-dashboard.integration.test.ts
+@@ -0,0 +1,84 @@
++import { renderToStaticMarkup } from "react-dom/server"
++import { afterAll, beforeAll, describe, expect, it } from "vitest"
++
++// Realna baza (Prisma → DATABASE_URL), bez mockowania. Strona /admin nie czyta sesji (pilnuje jej layout),
++// więc render samej strony nie wymaga mocka auth.
++import AdminPage from "@/app/admin/page"
++import { getDashboardData } from "@/features/admin/dashboard.data"
++import { prisma } from "@/lib/db/prisma"
++
++const NUMBER_PREFIX = "DG-9051-"
++const EMAIL = "admin-dashboard@desk-gear.test"
++const ADDRESS = {
++  fullName: "Jan Kowalski",
++  line1: "ul. Testowa 1",
++  city: "Warszawa",
++  postalCode: "00-001",
++  country: "Polska",
++}
++
++async function purgeTestData() {
++  await prisma.order.deleteMany({ where: { orderNumber: { startsWith: NUMBER_PREFIX } } })
++}
++
++let sequence = 0
++async function createOrder(status: "PENDING" | "PAID" | "CANCELLED", createdAt?: string) {
++  sequence += 1
++  await prisma.order.create({
++    data: {
++      orderNumber: `${NUMBER_PREFIX}${String(sequence).padStart(4, "0")}`,
++      email: EMAIL,
++      status,
++      subtotal: "10.00",
++      shipping: "0.00",
++      total: "10.00",
++      shippingMethod: "COURIER",
++      shippingAddress: ADDRESS,
++      ...(createdAt ? { createdAt: new Date(createdAt) } : {}),
++    },
++  })
++}
++
++function tileNumber(markup: string, label: string): number {
++  const text = markup.replace(/<[^>]*>/g, " ")
++  const match = new RegExp(String.raw`${label}\s+(\d+)`).exec(text)
++  if (!match) throw new Error(`Brak kafelka „${label}” z liczbą na stronie`)
++  return Number(match[1])
++}
++
++beforeAll(purgeTestData)
++afterAll(purgeTestData)
++
++describe("dane dashboardu panelu", () => {
++  it("liczy zamówienia każdego statusu od początku dnia i tygodnia Europe/Warsaw do teraz, także w tygodniu ze zmianą czasu", async () => {
++    // Niedziela 25.10.2020 21:00 w Warszawie (UTC+1, po zmianie na czas zimowy o 03:00 → 02:00).
++    // Początek dnia: 00:00 UTC+2 = 24.10 22:00Z. Początek tygodnia: poniedziałek 19.10 00:00 UTC+2 = 18.10 22:00Z.
++    const now = new Date("2020-10-25T20:00:00Z")
++    await createOrder("PENDING", "2020-10-25T10:00:00Z") // dziś
++    await createOrder("CANCELLED", "2020-10-24T22:00:00Z") // dokładnie początek dnia: wlicza się
++    await createOrder("PAID", "2020-10-24T21:59:59Z") // tuż przed początkiem dnia: tylko tydzień
++    await createOrder("PAID", "2020-10-20T10:00:00Z") // wcześniej w tygodniu
++    await createOrder("PAID", "2020-10-18T22:00:00Z") // dokładnie początek tygodnia: wlicza się
++    await createOrder("PAID", "2020-10-18T21:59:59Z") // tuż przed początkiem tygodnia: poza oboma
++    await createOrder("PAID", "2020-10-25T20:00:01Z") // po „teraz”: poza oboma
++
++    const data = await getDashboardData(now)
++
++    expect(data).toEqual({ ordersToday: 2, ordersThisWeek: 5 })
++  })
++
++  it("bez argumentu liczy od bieżącej chwili, a strona /admin czyta dane świeżo przy każdym renderze", async () => {
++    const before = await getDashboardData()
++    const markupBefore = renderToStaticMarkup(await AdminPage())
++
++    await createOrder("PENDING")
++
++    const after = await getDashboardData()
++    const markupAfter = renderToStaticMarkup(await AdminPage())
++    expect(after.ordersToday).toBe(before.ordersToday + 1)
++    expect(after.ordersThisWeek).toBe(before.ordersThisWeek + 1)
++    expect(tileNumber(markupAfter, "Zamówienia dziś")).toBe(
++      tileNumber(markupBefore, "Zamówienia dziś") + 1,
++    )
++  })
++})
+diff --git a/tests/integration/admin-panel-access.integration.test.ts b/tests/integration/admin-panel-access.integration.test.ts
+index aa76cb7..7c5b9a4 100644
+--- a/tests/integration/admin-panel-access.integration.test.ts
++++ b/tests/integration/admin-panel-access.integration.test.ts
+@@ -1,4 +1,3 @@
+-import { createElement } from "react"
+ import { renderToStaticMarkup } from "react-dom/server"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
+@@ -28,7 +27,7 @@ import AdminLayout from "@/app/admin/layout"
+ import AdminPage from "@/app/admin/page"
+ 
+ async function renderPanel() {
+-  return renderToStaticMarkup(await AdminLayout({ children: createElement(AdminPage) }))
++  return renderToStaticMarkup(await AdminLayout({ children: await AdminPage() }))
+ }
+ 
+ beforeEach(() => {
+@@ -37,14 +36,12 @@ beforeEach(() => {
+ })
+ 
+ describe("panel administracyjny /admin", () => {
+-  it("pokazuje adminowi nagłówek „Panel administracyjny” i żadnych liczb", async () => {
++  it("pokazuje adminowi nagłówek „Panel administracyjny”", async () => {
+     session.value = { user: { id: "admin-id", role: "ADMIN" } }
+ 
+     const markup = await renderPanel()
+ 
+     expect(markup).toMatch(/<h1[^>]*>Panel administracyjny<\/h1>/)
+-    const text = markup.replace(/<[^>]*>/g, " ")
+-    expect(text).not.toMatch(/\d/)
+   })
+ 
+   it("przekierowuje brak sesji i sesję bez id użytkownika na logowanie z callbackUrl z nagłówka x-admin-path", async () => {
