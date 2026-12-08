@@ -6,12 +6,17 @@ const router = vi.hoisted(() => ({ replace: vi.fn() }))
 vi.mock("next/navigation", () => ({ useRouter: () => router }))
 
 import { AdminOrdersEmptyState } from "./admin-orders-empty-state"
+import { AdminOrdersFiltersProvider } from "./admin-orders-filters-state"
 
 describe("AdminOrdersEmptyState", () => {
   beforeEach(() => router.replace.mockReset())
 
   it("bez filtra pokazuje „Brak zamówień” i żadnego przycisku", () => {
-    render(<AdminOrdersEmptyState filtered={false} />)
+    render(
+      <AdminOrdersFiltersProvider filters={{}}>
+        <AdminOrdersEmptyState filtered={false} />
+      </AdminOrdersFiltersProvider>,
+    )
 
     expect(screen.getByRole("heading", { name: "Brak zamówień" })).toBeInTheDocument()
     expect(screen.queryByRole("button")).not.toBeInTheDocument()
@@ -19,7 +24,11 @@ describe("AdminOrdersEmptyState", () => {
 
   it("z filtrem pokazuje „Brak zamówień pasujących do filtrów” i „Wyczyść filtry”, które czyści adres", async () => {
     const user = userEvent.setup()
-    render(<AdminOrdersEmptyState filtered />)
+    render(
+      <AdminOrdersFiltersProvider filters={{ status: "PAID" }}>
+        <AdminOrdersEmptyState filtered />
+      </AdminOrdersFiltersProvider>,
+    )
 
     expect(
       screen.getByRole("heading", { name: "Brak zamówień pasujących do filtrów" }),

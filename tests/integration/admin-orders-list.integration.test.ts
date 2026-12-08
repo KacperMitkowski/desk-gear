@@ -98,6 +98,13 @@ beforeAll(async () => {
     orderNumber: "ORD-9003-0043",
     email: "szukam.bartek@desk-gear.test",
   })
+  // Znaki wieloznaczne LIKE w tekście szukania: „_” i „%” mają znaczyć siebie, nie dowolny znak.
+  await createOrder(51, "2098-10-10T10:00:00Z", "PAID", "10.00", {
+    email: "ola_nowak@desk-gear.test",
+  })
+  await createOrder(52, "2098-10-11T10:00:00Z", "PAID", "10.00", {
+    email: "olaxnowak@desk-gear.test",
+  })
 })
 
 afterAll(async () => {
@@ -239,6 +246,15 @@ describe("lista zamówień admina", () => {
     expect(await numbers("nie-ma-takiego-zamowienia-xyz")).toEqual([])
     const none = await listOrdersForAdmin({ page: 1, q: "nie-ma-takiego-zamowienia-xyz" })
     expect(none.total).toBe(0)
+  })
+
+  it("traktuje „_”, „%” i „\\” w tekście szukania dosłownie, a nie jako wzorzec", async () => {
+    const numbers = async (q: string) =>
+      (await listOrdersForAdmin({ page: 1, q })).items.map((item) => item.orderNumber)
+
+    expect(await numbers("ola_nowak")).toEqual([number(51)])
+    expect(await numbers("ola%nowak")).toEqual([])
+    expect(await numbers("ola\\_nowak")).toEqual([])
   })
 
   it("łączy szukanie ze statusem i datami (AND)", async () => {

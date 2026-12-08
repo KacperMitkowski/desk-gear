@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { Pagination } from "@/components/shared/pagination"
 import { AdminOrdersFilters } from "@/features/admin/components/admin-orders-filters"
 import { AdminOrdersEmptyState } from "@/features/admin/components/admin-orders-empty-state"
+import { AdminOrdersFiltersProvider } from "@/features/admin/components/admin-orders-filters-state"
 import { AdminOrdersTable } from "@/features/admin/components/admin-orders-table"
 import {
   buildAdminOrdersQuery,
@@ -44,17 +45,19 @@ export default async function AdminOrdersPage({
       <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
         {t("admin.orders.title")}
       </h1>
-      <AdminOrdersFilters
+      <AdminOrdersFiltersProvider
         filters={{ status: filters.status, from: filters.from, to: filters.to, q: filters.q }}
-      />
-      <div>
-        {total === 0 ? (
-          <AdminOrdersEmptyState filtered={hasAdminOrderFilters(filters)} />
-        ) : (
-          <AdminOrdersTable orders={items} />
-        )}
-        <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />
-      </div>
+      >
+        <AdminOrdersFilters />
+        <div>
+          {total === 0 ? (
+            <AdminOrdersEmptyState filtered={hasAdminOrderFilters(filters)} />
+          ) : (
+            <AdminOrdersTable orders={items} />
+          )}
+          <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />
+        </div>
+      </AdminOrdersFiltersProvider>
     </div>
   )
 }

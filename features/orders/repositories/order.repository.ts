@@ -284,6 +284,12 @@ export async function findOrdersByUserId(
   }
 }
 
+// Prisma buduje z `contains` wzorzec ILIKE, w którym „%” i „_” są znakami wieloznacznymi, a „\” znakiem ucieczki:
+// poprzedzamy je „\”, żeby szukany tekst znaczył dokładnie siebie.
+function escapeLikePattern(text: string): string {
+  return text.replace(/[\\%_]/g, "\\$&")
+}
+
 // Wycinek wszystkich zamówień dla panelu admina, od najnowszego, a przy równym `createdAt` malejąco po numerze (R3).
 // `status` zawęża do zamówień w tym statusie (R6), `placedFrom` (włącznie) i `placedBefore` (wyłącznie) do zamówień
 // złożonych w tym przedziale czasu (R7, R18: przedział odwrócony nie pasuje do niczego), a `search` do zamówień, których numer
@@ -316,8 +322,8 @@ export async function findOrdersForAdmin({
     ...(search
       ? {
           OR: [
-            { orderNumber: { contains: search, mode: "insensitive" } },
-            { email: { contains: search, mode: "insensitive" } },
+            { orderNumber: { contains: escapeLikePattern(search), mode: "insensitive" } },
+            { email: { contains: escapeLikePattern(search), mode: "insensitive" } },
           ],
         }
       : {}),

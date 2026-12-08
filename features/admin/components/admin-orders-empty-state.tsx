@@ -1,17 +1,18 @@
 "use client"
 
 import { Package } from "lucide-react"
-import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
-import { buildAdminOrdersQuery } from "@/features/orders/admin-order-filters"
 import { t } from "@/i18n/translate"
+
+import { useAdminOrdersFilters } from "./admin-orders-filters-state"
 
 // Stan pusty listy zamówień admina: bez żadnego zamówienia i bez filtra (R12) albo, przy ustawionym filtrze,
 // bez pasujących zamówień, z przyciskiem czyszczącym filtry (R13). Bez filtra nie ma przycisku: w panelu
 // nie ma dokąd odesłać.
 export function AdminOrdersEmptyState({ filtered }: { filtered: boolean }) {
-  const router = useRouter()
+  // To samo czyszczenie co w filtrach: odwołuje też oczekujące szukanie.
+  const { clear } = useAdminOrdersFilters()
 
   return (
     <div className="flex min-h-[320px] flex-col items-center justify-center rounded-xl border border-dashed bg-muted/30 px-6 py-16 text-center">
@@ -25,12 +26,7 @@ export function AdminOrdersEmptyState({ filtered }: { filtered: boolean }) {
         {filtered ? t("admin.orders.empty.filteredTitle") : t("admin.orders.empty.title")}
       </h2>
       {filtered && (
-        <Button
-          type="button"
-          variant="outline"
-          className="mt-6"
-          onClick={() => router.replace(buildAdminOrdersQuery({}), { scroll: false })}
-        >
+        <Button type="button" variant="outline" className="mt-6" onClick={clear}>
           {t("admin.orders.filters.clear")}
         </Button>
       )}

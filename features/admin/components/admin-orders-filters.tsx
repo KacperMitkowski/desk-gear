@@ -1,8 +1,5 @@
 "use client"
 
-import { useRouter } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
-
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,22 +10,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  ADMIN_ORDER_STATUSES,
-  buildAdminOrdersQuery,
-  hasAdminOrderFilters,
-  type AdminOrderFilters,
-} from "@/features/orders/admin-order-filters"
+import { ADMIN_ORDER_STATUSES, hasAdminOrderFilters } from "@/features/orders/admin-order-filters"
 import { t } from "@/i18n/translate"
 
-// Opóźnienie szukania (R8): do adresu trafia tekst 300 ms po ostatnim znaku.
-const SEARCH_DEBOUNCE_MS = 300
+import { useAdminOrdersFilters } from "./admin-orders-filters-state"
 
 // Radix Select nie przyjmuje pustej wartości opcji, więc „Wszystkie statusy” ma własny znacznik.
 const ALL = "all"
 
-// Natywne pole daty (R7, D3). Pokazuje to, co użytkownik wybrał, od razu, a nie dopiero po odświeżeniu adresu;
-// wartość z adresu (np. po „Wyczyść filtry”) nadpisuje stan lokalny, gdy się zmieni.
+// Natywne pole daty (R7, D3), sterowane filtrami docelowymi, więc wybór widać od razu.
 function DateFilter({
   id,
   label,
@@ -40,13 +30,6 @@ function DateFilter({
   value: string | undefined
   onChange: (value: string | undefined) => void
 }) {
-  const [shown, setShown] = useState(value ?? "")
-  const [synced, setSynced] = useState(value)
-  if (synced !== value) {
-    setSynced(value)
-    setShown(value ?? "")
-  }
-
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id} className="text-sm text-muted-foreground">
@@ -55,70 +38,18 @@ function DateFilter({
       <Input
         id={id}
         type="date"
-        value={shown}
+        value={value ?? ""}
         className="w-[170px]"
-        onChange={(event) => {
-          setShown(event.target.value)
-          onChange(event.target.value || undefined)
-        }}
+        onChange={(event) => onChange(event.target.value || undefined)}
       />
     </div>
   )
 }
 
-// Filtry nad tabelą zamówień (R6, R7, R9-R11): stan żyje w adresie, więc zmiana filtra to `router.replace` z nowym
-// adresem bez `page` (powrót na stronę 1). Szukanie (R8) pokazuje wpisany tekst od razu, a do adresu zapisuje go
-// z opóźnieniem; wartość z adresu (np. po „Wyczyść filtry”) nadpisuje pole, gdy się zmieni.
-export function AdminOrdersFilters({ filters }: { filters: Omit<AdminOrderFilters, "page"> }) {
-  const router = useRouter()
-  const [search, setSearch] = useState(filters.q ?? "")
-  const [syncedQ, setSyncedQ] = useState(filters.q)
-  if (syncedQ !== filters.q) {
-    setSyncedQ(filters.q)
-    // Adres niesie tekst przycięty: nie nadpisujemy pola, gdy różni się od niego tylko spacjami przy końcach.
-    if ((filters.q ?? "") !== search.trim()) setSearch(filters.q ?? "")
-  }
-
-  // Termin zapisu szukania odczytuje najnowsze filtry, żeby status lub data zmienione w międzyczasie nie zginęły.
-  const latestFilters = useRef(filters)
-  useEffect(() => {
-    latestFilters.current = filters
-  })
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current)
-    },
-    [],
-  )
-
-  function handleSearchChange(value: string) {
-    setSearch(value)
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
-      router.replace(
-        buildAdminOrdersQuery({ ...latestFilters.current, q: value.trim() || undefined }),
-        {
-          scroll: false,
-        },
-      )
-    }, SEARCH_DEBOUNCE_MS)
-  }
-
-  function handleStatusChange(value: string) {
-    const status = ADMIN_ORDER_STATUSES.find((s) => s === value)
-    router.replace(buildAdminOrdersQuery({ ...filters, status }), { scroll: false })
-  }
-
-  function handleDateChange(key: "from" | "to", value: string | undefined) {
-    router.replace(buildAdminOrdersQuery({ ...filters, [key]: value }), { scroll: false })
-  }
-
-  function handleClear() {
-    if (timer.current) clearTimeout(timer.current)
-    setSearch("")
-    router.replace(buildAdminOrdersQuery({}), { scroll: false })
-  }
+// Filtry nad tabelą zamówień (R6-R11): stan żyje w adresie; zmianę zapisuje AdminOrdersFiltersProvider przez
+// `router.replace` bez `page` (powrót na stronę 1), a szukanie z opóźnieniem 300 ms.
+export function AdminOrdersFilters() {
+  const { filters, search, changeSearch, changeFilters, clear } = useAdminOrdersFilters()
 
   return (
     <div
@@ -130,7 +61,12 @@ export function AdminOrdersFilters({ filters }: { filters: Omit<AdminOrderFilter
         <Label htmlFor="admin-orders-status" className="text-sm text-muted-foreground">
           {t("admin.orders.filters.status")}
         </Label>
-        <Select value={filters.status ?? ALL} onValueChange={handleStatusChange}>
+        <Select
+          value={filters.status ?? ALL}
+          onValueChange={(value) =>
+            changeFilters({ status: ADMIN_ORDER_STATUSES.find((status) => status === value) })
+          }
+        >
           <SelectTrigger id="admin-orders-status" className="w-[220px]">
             <SelectValue />
           </SelectTrigger>
@@ -153,23 +89,23 @@ export function AdminOrdersFilters({ filters }: { filters: Omit<AdminOrderFilter
           type="search"
           value={search}
           className="w-[280px]"
-          onChange={(event) => handleSearchChange(event.target.value)}
+          onChange={(event) => changeSearch(event.target.value)}
         />
       </div>
       <DateFilter
         id="admin-orders-from"
         label={t("admin.orders.filters.from")}
         value={filters.from}
-        onChange={(value) => handleDateChange("from", value)}
+        onChange={(from) => changeFilters({ from })}
       />
       <DateFilter
         id="admin-orders-to"
         label={t("admin.orders.filters.to")}
         value={filters.to}
-        onChange={(value) => handleDateChange("to", value)}
+        onChange={(to) => changeFilters({ to })}
       />
       {hasAdminOrderFilters(filters) && (
-        <Button type="button" variant="outline" onClick={handleClear}>
+        <Button type="button" variant="outline" onClick={clear}>
           {t("admin.orders.filters.clear")}
         </Button>
       )}
