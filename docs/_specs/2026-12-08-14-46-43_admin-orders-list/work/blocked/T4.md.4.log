@@ -1,0 +1,114 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/admin/components/admin-orders-filters.test.tsx (0 test)
+ ❯ |unit| features/admin/components/admin-orders-empty-state.test.tsx (2 tests | 1 failed) 144ms
+   ❯ AdminOrdersEmptyState (2)
+     ✓ bez filtra pokazuje „Brak zamówień” i żadnego przycisku 118ms
+     × z filtrem pokazuje „Brak zamówień pasujących do filtrów” i „Wyczyść filtry”, które czyści adres 23ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/admin/components/admin-orders-filters.test.tsx [ features/admin/components/admin-orders-filters.test.tsx ]
+Error: Failed to resolve import "./admin-orders-filters" from "features/admin/components/admin-orders-filters.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: C:/Users/Dell/Desktop/Projekty/desk-gear/features/admin/components/admin-orders-filters.test.tsx:8:0
+  4  |  const __vi_import_1__ = await import("@testing-library/user-event");
+  5  |  const __vi_import_2__ = await import("react/jsx-dev-runtime");
+  6  |  const __vi_import_3__ = await import("./admin-orders-filters");
+     |                                       ^
+  7  |  
+  8  |  
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:30488:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:30485:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:27728:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:27791:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:27759:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:30273:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:24532:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/admin/components/admin-orders-empty-state.test.tsx > AdminOrdersEmptyState > z filtrem pokazuje „Brak zamówień pasujących do filtrów” i „Wyczyść filtry”, które czyści adres
+TestingLibraryElementError: Unable to find an accessible element with the role "heading" and name "Brak zamówień pasujących do filtrów"
+
+Here are the accessible roles:
+
+  heading:
+
+  Name "Brak zamówień":
+  [36m<h2[39m
+    [33mclass[39m=[32m"mt-5 text-lg font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"flex min-h-[320px] flex-col items-center justify-center rounded-xl border border-dashed bg-muted/30 px-6 py-16 text-center"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33maria-hidden[39m=[32m"true"[39m
+        [33mclass[39m=[32m"flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"[39m
+      [36m>[39m
+        [36m<svg[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"lucide lucide-package size-6"[39m
+          [33mfill[39m=[32m"none"[39m
+          [33mheight[39m=[32m"24"[39m
+          [33mstroke[39m=[32m"currentColor"[39m
+          [33mstroke-linecap[39m=[32m"round"[39m
+          [33mstroke-linejoin[39m=[32m"round"[39m
+          [33mstroke-width[39m=[32m"2"[39m
+          [33mviewBox[39m=[32m"0 0 24 24"[39m
+          [33mwidth[39m=[32m"24"[39m
+          [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+        [36m>[39m
+          [36m<path[39m
+            [33md[39m=[32m"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"[39m
+          [36m/>[39m
+          [36m<path[39m
+            [33md[39m=[32m"M12 22V12"[39m
+          [36m/>[39m
+          [36m<polyline[39m
+            [33mpoints[39m=[32m"3.29 7 12 12 20.71 7"[39m
+          [36m/>[39m
+          [36m<path[39m
+            [33md[39m=[32m"m7.5 4.27 9 5.15"[39m
+          [36m/>[39m
+        [36m</svg>[39m
+      [36m</div>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"mt-5 text-lg font-semibold text-foreground"[39m
+      [36m>[39m
+        [0mBrak zamówień[0m
+      [36m</h2>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-orders-empty-state.test.tsx:25:14
+     23|
+     24|     expect(
+     25|       screen.getByRole("heading", { name: "Brak zamówień pasujących do…
+       |              ^
+     26|     ).toBeInTheDocument()
+     27|     await user.click(screen.getByRole("button", { name: "Wyczyść filtr…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  1 failed | 1 passed (2)
+   Start at  15:04:32
+   Duration  3.64s (transform 237ms, setup 1.33s, import 484ms, tests 144ms, environment 4.18s)
+
+exit=1

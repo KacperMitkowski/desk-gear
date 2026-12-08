@@ -1,0 +1,53 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/admin-orders-list.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+ ❯ |integration| tests/integration/admin-orders-list.integration.test.ts (4 tests | 2 failed) 1534ms
+   ❯ lista zamówień admina (4)
+     ✓ zwraca zamówienia od najnowszego, przy równym czasie malejąco po numerze, po 20 na stronie, a stronę za ostatnią jako page > pageCount 238ms
+     ✓ pokazuje stronę /admin/orders jako tabelę z numerem-linkiem, datą, e-mailem, statusem i kwotą, z paginacją, a stronę za ostatnią przekierowuje na ostatnią 166ms
+     × z filtrem statusu zwraca tylko zamówienia w tym statusie, a bez filtra wszystkie 31ms
+     × czyta status z adresu strony, trzyma go w linkach paginacji i czyta błędny status jako brak filtra 44ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| tests/integration/admin-orders-list.integration.test.ts > lista zamówień admina > z filtrem statusu zwraca tylko zamówienia w tym statusie, a bez filtra wszystkie
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/integration/admin-orders-list.integration.test.ts:129:70
+    127|     const shipped = await listOrdersForAdmin({ page: 1, status: "SHIPP…
+    128|     expect(shipped.items.length).toBeGreaterThanOrEqual(1)
+    129|     expect(shipped.items.every((item) => item.status === "SHIPPED")).t…
+       |                                                                      ^
+    130|     expect(shipped.items.map((item) => item.orderNumber)).toContain(nu…
+    131|     expect(shipped.items.map((item) => item.orderNumber)).not.toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |integration| tests/integration/admin-orders-list.integration.test.ts > lista zamówień admina > czyta status z adresu strony, trzyma go w linkach paginacji i czyta błędny status jako brak filtra
+AssertionError: expected [ 'DG-9003-0024', …(19) ] to not include 'DG-9003-0023'
+ ❯ tests/integration/admin-orders-list.integration.test.ts:146:32
+    144|     const markup = await render(undefined, "PAID")
+    145|     expect(listed(markup)).toContain(number(24))
+    146|     expect(listed(markup)).not.toContain(number(23))
+       |                                ^
+    147|     expect(markup).not.toContain("Wysłane</td>")
+    148|     expect(markup).toContain("/admin/orders?status=PAID&amp;page=2")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Start at  15:03:55
+   Duration  3.58s (transform 406ms, setup 536ms, import 1.23s, tests 1.53s, environment 0ms)
+
+exit=1

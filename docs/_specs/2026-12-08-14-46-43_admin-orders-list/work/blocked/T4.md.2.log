@@ -1,0 +1,30 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/admin-order-filters.test.ts (18 tests) 7ms
+   ✓ parseAdminOrderFilters (18)
+     ✓ daje stronę 1 dla: brak parametru page 2ms
+     ✓ daje stronę 1 dla: pusty page 0ms
+     ✓ daje stronę 1 dla: nie-liczba 0ms
+     ✓ daje stronę 1 dla: liczba niecałkowita 0ms
+     ✓ daje stronę 1 dla: zero 0ms
+     ✓ daje stronę 1 dla: liczba ujemna 0ms
+     ✓ zwraca podaną stronę i bierze pierwszą wartość powtórzonego parametru 0ms
+     ✓ zwraca status PENDING z adresu 0ms
+     ✓ zwraca status PAID z adresu 0ms
+     ✓ zwraca status PROCESSING z adresu 0ms
+     ✓ zwraca status SHIPPED z adresu 0ms
+     ✓ zwraca status DELIVERED z adresu 0ms
+     ✓ zwraca status CANCELLED z adresu 0ms
+     ✓ nie ustawia filtra statusu dla: brak parametru 0ms
+     ✓ nie ustawia filtra statusu dla: pusty 0ms
+     ✓ nie ustawia filtra statusu dla: nieznany status 0ms
+     ✓ nie ustawia filtra statusu dla: inna wielkość liter 0ms
+     ✓ bierze pierwszą wartość powtórzonego parametru status 0ms
+
+ Test Files  1 passed (1)
+      Tests  18 passed (18)
+   Start at  15:03:33
+   Duration  3.15s (transform 73ms, setup 660ms, import 191ms, tests 7ms, environment 2.04s)
+
+exit=0

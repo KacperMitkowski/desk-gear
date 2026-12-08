@@ -285,22 +285,26 @@ export async function findOrdersByUserId(
 }
 
 // Wycinek wszystkich zamówień dla panelu admina, od najnowszego, a przy równym `createdAt` malejąco po numerze (R3).
-// `total` to liczba wszystkich zamówień (do paginacji, R4). Decimal mapujemy na Money tutaj.
+// `status` zawęża do zamówień w tym statusie (R6). `total` to liczba pasujących zamówień (do paginacji, R4). Decimal mapujemy na Money tutaj.
 export async function findOrdersForAdmin({
   skip,
   take,
+  status,
 }: {
   skip: number
   take: number
+  status?: OrderStatus
 }): Promise<{ items: AdminOrderListItem[]; total: number }> {
+  const where = status ? { status } : {}
   const [orders, total] = await Promise.all([
     prisma.order.findMany({
+      where,
       orderBy: [{ createdAt: "desc" }, { orderNumber: "desc" }],
       skip,
       take,
       select: { orderNumber: true, createdAt: true, email: true, status: true, total: true },
     }),
-    prisma.order.count(),
+    prisma.order.count({ where }),
   ])
   return {
     items: orders.map((order) => ({

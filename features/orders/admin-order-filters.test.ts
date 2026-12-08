@@ -18,4 +18,25 @@ describe("parseAdminOrderFilters", () => {
     expect(parseAdminOrderFilters({ page: "7" }).page).toBe(7)
     expect(parseAdminOrderFilters({ page: ["3", "9"] }).page).toBe(3)
   })
+
+  it.each(["PENDING", "PAID", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"])(
+    "zwraca status %s z adresu",
+    (status) => {
+      expect(parseAdminOrderFilters({ status }).status).toBe(status)
+    },
+  )
+
+  it.each([
+    ["brak parametru", {}],
+    ["pusty", { status: "" }],
+    ["nieznany status", { status: "REFUNDED" }],
+    ["inna wielkość liter", { status: "paid" }],
+  ])("nie ustawia filtra statusu dla: %s", (_label, raw) => {
+    expect(parseAdminOrderFilters(raw).status).toBeUndefined()
+  })
+
+  it("bierze pierwszą wartość powtórzonego parametru status", () => {
+    expect(parseAdminOrderFilters({ status: ["SHIPPED", "PAID"] }).status).toBe("SHIPPED")
+    expect(parseAdminOrderFilters({ status: ["x", "PAID"] }).status).toBeUndefined()
+  })
 })

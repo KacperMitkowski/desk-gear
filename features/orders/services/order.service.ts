@@ -184,6 +184,7 @@ export async function listOrdersForAdmin(filters: AdminOrderFilters): Promise<Ad
   const { items, total } = await findOrdersForAdmin({
     skip: (filters.page - 1) * ADMIN_ORDERS_PAGE_SIZE,
     take: ADMIN_ORDERS_PAGE_SIZE,
+    status: filters.status,
   })
   return {
     items,

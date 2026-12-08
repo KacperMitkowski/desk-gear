@@ -1,5 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
+
+// Filtry i stan pusty to komponenty klienckie z useRouter; renderToStaticMarkup nie ma zamontowanego routera.
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ replace: vi.fn() }),
+}))
 
 import AdminOrdersPage from "@/app/admin/orders/page"
 import { listOrdersForAdmin } from "@/features/orders/services/order.service"
@@ -44,9 +50,14 @@ async function createOrder(
   })
 }
 
-const render = async (page?: string) =>
+const render = async (page?: string, status?: string) =>
   renderToStaticMarkup(
-    await AdminOrdersPage({ searchParams: Promise.resolve(page ? { page } : {}) }),
+    await AdminOrdersPage({
+      searchParams: Promise.resolve({
+        ...(page ? { page } : {}),
+        ...(status ? { status } : {}),
+      }),
+    }),
   )
 const listed = (markup: string) =>
   [...markup.matchAll(/href="\/admin\/orders\/([^"]+)"/g)].map((m) => m[1])
@@ -116,5 +127,33 @@ describe("lista zamówień admina", () => {
     await expect(render(String(pageCount + 5))).rejects.toMatchObject({
       digest: expect.stringContaining(`/admin/orders?page=${pageCount}`),
     })
+  })
+
+  it("z filtrem statusu zwraca tylko zamówienia w tym statusie, a bez filtra wszystkie", async () => {
+    const shipped = await listOrdersForAdmin({ page: 1, status: "SHIPPED" })
+    expect(shipped.items.length).toBeGreaterThanOrEqual(1)
+    expect(shipped.items.every((item) => item.status === "SHIPPED")).toBe(true)
+    expect(shipped.items.map((item) => item.orderNumber)).toContain(number(23))
+    expect(shipped.items.map((item) => item.orderNumber)).not.toContain(number(24))
+    expect(shipped.total).toBeLessThan((await listOrdersForAdmin({ page: 1 })).total)
+
+    const paid = await listOrdersForAdmin({ page: 1, status: "PAID" })
+    expect(paid.items.every((item) => item.status === "PAID")).toBe(true)
+    expect(paid.items.map((item) => item.orderNumber)).not.toContain(number(23))
+    expect(paid.items[0].orderNumber).toBe(number(24))
+
+    const cancelled = await listOrdersForAdmin({ page: 1, status: "CANCELLED" })
+    expect(cancelled.items.map((item) => item.orderNumber)).not.toContain(number(23))
+  })
+
+  it("czyta status z adresu strony, trzyma go w linkach paginacji i czyta błędny status jako brak filtra", async () => {
+    const markup = await render(undefined, "PAID")
+    expect(listed(markup)).toContain(number(24))
+    expect(listed(markup)).not.toContain(number(23))
+    expect(markup).not.toContain("Wysłane</td>")
+    expect(markup).toContain("/admin/orders?status=PAID&amp;page=2")
+
+    // Błędny status to brak filtra.
+    expect(listed(await render(undefined, "REFUNDED"))).toContain(number(23))
   })
 })

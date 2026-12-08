@@ -15,8 +15,15 @@
       "status": "Status",
       "total": "Kwota"
     },
+    "filters": {
+      "label": "Filtry zamówień",
+      "status": "Status",
+      "allStatuses": "Wszystkie statusy",
+      "clear": "Wyczyść filtry"
+    },
     "empty": {
-      "title": "Brak zamówień"
+      "title": "Brak zamówień",
+      "filteredTitle": "Brak zamówień pasujących do filtrów"
     },
     "error": {
       "message": "Nie udało się wczytać zamówień.",

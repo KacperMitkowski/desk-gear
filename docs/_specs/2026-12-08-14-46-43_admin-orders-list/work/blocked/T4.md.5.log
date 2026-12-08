@@ -1,0 +1,49 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/admin-order-filters.test.ts (18 tests) 15ms
+   ✓ parseAdminOrderFilters (18)
+     ✓ daje stronę 1 dla: brak parametru page 4ms
+     ✓ daje stronę 1 dla: pusty page 1ms
+     ✓ daje stronę 1 dla: nie-liczba 0ms
+     ✓ daje stronę 1 dla: liczba niecałkowita 0ms
+     ✓ daje stronę 1 dla: zero 0ms
+     ✓ daje stronę 1 dla: liczba ujemna 0ms
+     ✓ zwraca podaną stronę i bierze pierwszą wartość powtórzonego parametru 0ms
+     ✓ zwraca status PENDING z adresu 0ms
+     ✓ zwraca status PAID z adresu 0ms
+     ✓ zwraca status PROCESSING z adresu 0ms
+     ✓ zwraca status SHIPPED z adresu 0ms
+     ✓ zwraca status DELIVERED z adresu 0ms
+     ✓ zwraca status CANCELLED z adresu 0ms
+     ✓ nie ustawia filtra statusu dla: brak parametru 0ms
+     ✓ nie ustawia filtra statusu dla: pusty 0ms
+     ✓ nie ustawia filtra statusu dla: nieznany status 0ms
+     ✓ nie ustawia filtra statusu dla: inna wielkość liter 0ms
+     ✓ bierze pierwszą wartość powtórzonego parametru status 0ms
+ ✓ |unit| features/admin/components/admin-orders-empty-state.test.tsx (2 tests) 301ms
+   ✓ AdminOrdersEmptyState (2)
+     ✓ bez filtra pokazuje „Brak zamówień” i żadnego przycisku 220ms
+     ✓ z filtrem pokazuje „Brak zamówień pasujących do filtrów” i „Wyczyść filtry”, które czyści adres 78ms
+ ✓ |unit| features/admin/components/admin-orders-filters.test.tsx (4 tests) 950ms
+   ✓ AdminOrdersFilters (4)
+     ✓ oferuje „Wszystkie statusy” i 6 statusów z polskimi nazwami  442ms
+     ✓ wybór statusu zapisuje go w adresie przez router.replace 203ms
+     ✓ wybór „Wszystkie statusy” usuwa status z adresu i wraca na pierwszą stronę 206ms
+     ✓ „Wyczyść filtry” jest tylko przy ustawionym filtrze i czyści adres 96ms
+stdout | tests/integration/admin-orders-list.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ override existing { override: true }
+
+ ✓ |integration| tests/integration/admin-orders-list.integration.test.ts (4 tests) 1592ms
+   ✓ lista zamówień admina (4)
+     ✓ zwraca zamówienia od najnowszego, przy równym czasie malejąco po numerze, po 20 na stronie, a stronę za ostatnią jako page > pageCount 275ms
+     ✓ pokazuje stronę /admin/orders jako tabelę z numerem-linkiem, datą, e-mailem, statusem i kwotą, z paginacją, a stronę za ostatnią przekierowuje na ostatnią 159ms
+     ✓ z filtrem statusu zwraca tylko zamówienia w tym statusie, a bez filtra wszystkie 110ms
+     ✓ czyta status z adresu strony, trzyma go w linkach paginacji i czyta błędny status jako brak filtra 77ms
+
+ Test Files  4 passed (4)
+      Tests  28 passed (28)
+   Start at  15:05:24
+   Duration  9.21s (transform 993ms, setup 2.98s, import 4.00s, tests 2.86s, environment 6.99s)
+
+exit=0
