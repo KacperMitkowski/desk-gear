@@ -244,19 +244,31 @@ export async function findOrderByNumber(orderNumber: string): Promise<OrderView 
   }
 }
 
-// Zamówienia jednego użytkownika, od najnowszego, a przy równym `createdAt` malejąco po numerze (R6):
+// Wycinek zamówień jednego użytkownika, od najnowszego, a przy równym `createdAt` malejąco po numerze (R6):
 // kolejność jest wtedy jednoznaczna. Tylko zamówienia z tym `userId`: gości (userId null) i cudzych tu nie ma.
-// Decimal mapujemy na Money tutaj.
-export async function findOrdersByUserId(userId: string): Promise<OrderListItem[]> {
-  const orders = await prisma.order.findMany({
-    where: { userId },
-    orderBy: [{ createdAt: "desc" }, { orderNumber: "desc" }],
-    select: { orderNumber: true, createdAt: true, status: true, total: true },
-  })
-  return orders.map((order) => ({
-    orderNumber: order.orderNumber,
-    createdAt: order.createdAt,
-    status: order.status,
-    total: toMoney(order.total),
-  }))
+// `total` to liczba wszystkich zamówień użytkownika (do paginacji, R10). Decimal mapujemy na Money tutaj.
+export async function findOrdersByUserId(
+  userId: string,
+  { skip, take }: { skip: number; take: number },
+): Promise<{ items: OrderListItem[]; total: number }> {
+  const where = { userId }
+  const [orders, total] = await Promise.all([
+    prisma.order.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { orderNumber: "desc" }],
+      skip,
+      take,
+      select: { orderNumber: true, createdAt: true, status: true, total: true },
+    }),
+    prisma.order.count({ where }),
+  ])
+  return {
+    items: orders.map((order) => ({
+      orderNumber: order.orderNumber,
+      createdAt: order.createdAt,
+      status: order.status,
+      total: toMoney(order.total),
+    })),
+    total,
+  }
 }

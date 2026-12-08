@@ -85,3 +85,12 @@ export type OrderListItem = {
   status: OrderStatus
   total: Money
 }
+
+// Strona listy zamówień klienta (R10): pozycje strony i metadane paginacji; `page` to wartość z adresu
+// (po zwalidowaniu), więc może być większa niż `pageCount` - wtedy wołający przekierowuje (R12).
+export type OrderListPage = {
+  items: OrderListItem[]
+  total: number
+  page: number
+  pageCount: number
+}

@@ -15,6 +15,7 @@ import { prisma } from "@/lib/db/prisma"
 
 const OWNER_EMAIL = "account-orders-owner@desk-gear.test"
 const OTHER_EMAIL = "account-orders-other@desk-gear.test"
+const PAGED_EMAIL = "account-orders-paged@desk-gear.test"
 const ORDER_EMAIL = "account-orders-order@desk-gear.test"
 const NUMBERS = {
   oldest: "DG-9002-0001",
@@ -33,12 +34,15 @@ const ADDRESS = {
   country: "Polska",
 }
 
-const userIds = { owner: "", other: "" }
+const userIds = { owner: "", other: "", paged: "" }
 
 async function purgeTestData() {
   await prisma.order.deleteMany({ where: { orderNumber: { in: Object.values(NUMBERS) } } })
+  await prisma.order.deleteMany({ where: { orderNumber: { startsWith: "DG-9002-01" } } })
   await prisma.order.deleteMany({ where: { email: ORDER_EMAIL } })
-  await prisma.user.deleteMany({ where: { email: { in: [OWNER_EMAIL, OTHER_EMAIL] } } })
+  await prisma.user.deleteMany({
+    where: { email: { in: [OWNER_EMAIL, OTHER_EMAIL, PAGED_EMAIL] } },
+  })
 }
 
 async function createOrder(
@@ -82,6 +86,15 @@ beforeAll(async () => {
   await createOrder(NUMBERS.seedStyle, owner.id, "2026-02-01T10:00:00Z", "PAID", "10.00")
   await createOrder(NUMBERS.foreign, other.id, "2026-05-01T10:00:00Z", "PAID", "11.00")
   await createOrder(NUMBERS.guest, null, "2026-05-02T10:00:00Z", "PAID", "12.00")
+  // 11 zamówień jednego użytkownika, co dzień od 1 czerwca: najstarsze (0101) jest jedynym na stronie 2.
+  const paged = await prisma.user.create({
+    data: { email: PAGED_EMAIL, passwordHash: "test-not-a-real-hash", role: "CUSTOMER" },
+  })
+  userIds.paged = paged.id
+  for (let day = 1; day <= 11; day++) {
+    const stamp = String(day).padStart(2, "0")
+    await createOrder(`DG-9002-01${stamp}`, paged.id, `2026-06-${stamp}T10:00:00Z`, "PAID", "20.00")
+  }
 })
 
 beforeEach(() => {
@@ -97,7 +110,9 @@ describe("strona /account/orders", () => {
   it("pokazuje tylko zamówienia zalogowanego, od najnowszego, a przy równym createdAt malejąco po numerze, razem z zamówieniem w stylu seeda", async () => {
     session.userId = userIds.owner
 
-    const markup = renderToStaticMarkup(await AccountOrdersPage())
+    const markup = renderToStaticMarkup(
+      await AccountOrdersPage({ searchParams: Promise.resolve({}) }),
+    )
 
     expect(markup).toContain("Moje zamówienia")
     const listed = [...markup.matchAll(/href="\/account\/orders\/([^"]+)"/g)].map((m) => m[1])
@@ -113,5 +128,30 @@ describe("strona /account/orders", () => {
     expect(seedRow).toContain("01.02.2026")
     expect(seedRow).toContain("Opłacone")
     expect(seedRow).toContain("10,00")
+    // Nie więcej niż 10 zamówień: bez kontrolki paginacji (R10).
+    expect(markup).not.toContain("Strona")
+  })
+
+  it("dzieli zamówienia na strony po 10, przy błędnym page pokazuje stronę 1, a za ostatnią przekierowuje na ostatnią", async () => {
+    session.userId = userIds.paged
+    const render = async (page?: string) =>
+      renderToStaticMarkup(
+        await AccountOrdersPage({ searchParams: Promise.resolve(page ? { page } : {}) }),
+      )
+    const numbers = (markup: string) =>
+      [...markup.matchAll(/href="\/account\/orders\/([^"]+)"/g)].map((m) => m[1])
+
+    const second = await render("2")
+    expect(numbers(second)).toEqual(["DG-9002-0101"])
+    expect(second).toContain("Strona 2 z 2")
+
+    const invalid = await render("abc")
+    expect(numbers(invalid)).toHaveLength(10)
+    expect(numbers(invalid)).toContain("DG-9002-0111")
+    expect(invalid).toContain("Strona 1 z 2")
+
+    await expect(render("99")).rejects.toMatchObject({
+      digest: expect.stringContaining("/account/orders?page=2"),
+    })
   })
 })

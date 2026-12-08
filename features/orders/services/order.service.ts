@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation"
+import { z } from "zod"
 
 import { prisma } from "@/lib/db/prisma"
 import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
@@ -20,13 +21,14 @@ import {
   updateOrderStatus,
   type OrderTx,
 } from "../repositories/order.repository"
+import { ORDERS_PAGE_SIZE } from "../constants"
 import { isTransitionAllowed } from "../transitions"
 import { buildOrderNumber } from "./order-number"
 import type { CartContext } from "@/features/cart/types"
 import type {
   ChangeStatusOptions,
   ChangeStatusOutcome,
-  OrderListItem,
+  OrderListPage,
   OrderView,
   OrderViewer,
   PlaceOrderInput,
@@ -155,7 +157,17 @@ export async function getOrderForViewer(
   return order
 }
 
-// Historia zamówień zalogowanego klienta (R6): tylko jego zamówienia, od najnowszego.
-export async function listOrdersForUser(userId: string): Promise<OrderListItem[]> {
-  return findOrdersByUserId(userId)
+// Numer strony z adresu (R11): tak samo jak na liście produktów - nie liczba całkowita >= 1 daje stronę 1.
+const pageSchema = z.coerce.number().int().min(1).catch(1)
+
+// Strona historii zamówień zalogowanego klienta (R6, R10-R12): tylko jego zamówienia, od najnowszego.
+// `rawPage` to surowa wartość parametru `page`. Strona za ostatnią zwraca `page > pageCount` i puste
+// pozycje, jak lista produktów: przekierowanie na ostatnią stronę robi wołający.
+export async function listOrdersForUser(userId: string, rawPage?: string): Promise<OrderListPage> {
+  const page = pageSchema.parse(rawPage)
+  const { items, total } = await findOrdersByUserId(userId, {
+    skip: (page - 1) * ORDERS_PAGE_SIZE,
+    take: ORDERS_PAGE_SIZE,
+  })
+  return { items, total, page, pageCount: Math.max(1, Math.ceil(total / ORDERS_PAGE_SIZE)) }
 }

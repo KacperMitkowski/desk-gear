@@ -1,0 +1,94 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/services/order.service.test.ts (12 tests) 11ms
+   ✓ listOrdersForUser (12)
+     ✓ dla 0 zamówień pageCount wynosi 1 2ms
+     ✓ dla 10 zamówień pageCount wynosi 1 0ms
+     ✓ dla 11 zamówień pageCount wynosi 2 0ms
+     ✓ dla 25 zamówień pageCount wynosi 3 0ms
+     ✓ prosi repozytorium o wycinek ORDERS_PAGE_SIZE dla wskazanej strony i zwraca pozycje 2ms
+     ✓ brakująca lub nieprawidłowa wartość page (undefined) daje stronę 1 1ms
+     ✓ brakująca lub nieprawidłowa wartość page ("abc") daje stronę 1 0ms
+     ✓ brakująca lub nieprawidłowa wartość page ("0") daje stronę 1 0ms
+     ✓ brakująca lub nieprawidłowa wartość page ("-1") daje stronę 1 0ms
+     ✓ brakująca lub nieprawidłowa wartość page ("1.5") daje stronę 1 0ms
+     ✓ brakująca lub nieprawidłowa wartość page ("") daje stronę 1 0ms
+     ✓ page większy niż pageCount jest zgłaszany razem z ostatnią stroną, żeby wołający mógł przekierować 0ms
+stdout | tests/integration/account-orders.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ❯ |integration| tests/integration/account-orders.integration.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| tests/integration/account-orders.integration.test.ts [ tests/integration/account-orders.integration.test.ts ]
+Error: Transform failed with 6 errors:
+
+[31m[PARSE_ERROR] [0mUnexpected flag a in regular expression literal
+     [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m tests/integration/account-orders.integration.test.ts:138:35 [38;5;246m][0m
+     [38;5;246m│[0m
+ [38;5;246m138 │[0m [38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m[[0m[38;5;249m.[0m[38;5;249m.[0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mr[0m[38;5;249mk[0m[38;5;249mu[0m[38;5;249mp[0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mt[0m[38;5;249mc[0m[38;5;249mh[0m[38;5;249mA[0m[38;5;249ml[0m[38;5;249ml[0m[38;5;249m([0m[38;5;249m/[0m[38;5;249mh[0m[38;5;249mr[0m[38;5;249me[0m[38;5;249mf[0m[38;5;249m=[0m[38;5;249m"[0m[38;5;249m/[0ma[38;5;249mc[0m[38;5;249mc[0m[38;5;249mo[0m[38;5;249mu[0m[38;5;249mn[0m[38;5;249mt[0m[38;5;249m/[0m[38;5;249mo[0m[38;5;249mr[0m[38;5;249md[0m[38;5;249me[0m[38;5;249mr[0m[38;5;249ms[0m[38;5;249m/[0m[38;5;249m([0m[38;5;249m[[0m[38;5;249m^[0m[38;5;249m"[0m[38;5;249m][0m[38;5;249m+[0m[38;5;249m)[0m[38;5;249m"[0m[38;5;249m/[0m[38;5;249mg[0m[38;5;249m)[0m[38;5;249m][0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mp[0m[38;5;249m([0m[38;5;249m([0m[38;5;249mm[0m[38;5;249m)[0m[38;5;249m [0m[38;5;249m=[0m[38;5;249m>[0m[38;5;249m [0m[38;5;249mm[0m[38;5;249m[[0m[38;5;249m1[0m[38;5;249m][0m[38;5;249m)[0m
+ [38;5;240m    │[0m                                   ┬  
+ [38;5;240m    │[0m                                   ╰── 
+ [38;5;240m    │[0m 
+ [38;5;240m    │[0m [38;5;115mHelp[0m: The allowed flags are `gimsuydv`
+[38;5;246m─────╯[0m
+
+[31m[PARSE_ERROR] [0mUnexpected flag c in regular expression literal
+     [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m tests/integration/account-orders.integration.test.ts:138:36 [38;5;246m][0m
+     [38;5;246m│[0m
+ [38;5;246m138 │[0m [38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m[[0m[38;5;249m.[0m[38;5;249m.[0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mr[0m[38;5;249mk[0m[38;5;249mu[0m[38;5;249mp[0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mt[0m[38;5;249mc[0m[38;5;249mh[0m[38;5;249mA[0m[38;5;249ml[0m[38;5;249ml[0m[38;5;249m([0m[38;5;249m/[0m[38;5;249mh[0m[38;5;249mr[0m[38;5;249me[0m[38;5;249mf[0m[38;5;249m=[0m[38;5;249m"[0m[38;5;249m/[0m[38;5;249ma[0mc[38;5;249mc[0m[38;5;249mo[0m[38;5;249mu[0m[38;5;249mn[0m[38;5;249mt[0m[38;5;249m/[0m[38;5;249mo[0m[38;5;249mr[0m[38;5;249md[0m[38;5;249me[0m[38;5;249mr[0m[38;5;249ms[0m[38;5;249m/[0m[38;5;249m([0m[38;5;249m[[0m[38;5;249m^[0m[38;5;249m"[0m[38;5;249m][0m[38;5;249m+[0m[38;5;249m)[0m[38;5;249m"[0m[38;5;249m/[0m[38;5;249mg[0m[38;5;249m)[0m[38;5;249m][0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mp[0m[38;5;249m([0m[38;5;249m([0m[38;5;249mm[0m[38;5;249m)[0m[38;5;249m [0m[38;5;249m=[0m[38;5;249m>[0m[38;5;249m [0m[38;5;249mm[0m[38;5;249m[[0m[38;5;249m1[0m[38;5;249m][0m[38;5;249m)[0m
+ [38;5;240m    │[0m                                    ┬  
+ [38;5;240m    │[0m                                    ╰── 
+ [38;5;240m    │[0m 
+ [38;5;240m    │[0m [38;5;115mHelp[0m: The allowed flags are `gimsuydv`
+[38;5;246m─────╯[0m
+
+[31m[PARSE_ERROR] [0mUnexpected flag c in regular expression literal
+     [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m tests/integration/account-orders.integration.test.ts:138:37 [38;5;246m][0m
+     [38;5;246m│[0m
+ [38;5;246m138 │[0m [38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m[[0m[38;5;249m.[0m[38;5;249m.[0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mr[0m[38;5;249mk[0m[38;5;249mu[0m[38;5;249mp[0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mt[0m[38;5;249mc[0m[38;5;249mh[0m[38;5;249mA[0m[38;5;249ml[0m[38;5;249ml[0m[38;5;249m([0m[38;5;249m/[0m[38;5;249mh[0m[38;5;249mr[0m[38;5;249me[0m[38;5;249mf[0m[38;5;249m=[0m[38;5;249m"[0m[38;5;249m/[0m[38;5;249ma[0m[38;5;249mc[0mc[38;5;249mo[0m[38;5;249mu[0m[38;5;249mn[0m[38;5;249mt[0m[38;5;249m/[0m[38;5;249mo[0m[38;5;249mr[0m[38;5;249md[0m[38;5;249me[0m[38;5;249mr[0m[38;5;249ms[0m[38;5;249m/[0m[38;5;249m([0m[38;5;249m[[0m[38;5;249m^[0m[38;5;249m"[0m[38;5;249m][0m[38;5;249m+[0m[38;5;249m)[0m[38;5;249m"[0m[38;5;249m/[0m[38;5;249mg[0m[38;5;249m)[0m[38;5;249m][0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mp[0m[38;5;249m([0m[38;5;249m([0m[38;5;249mm[0m[38;5;249m)[0m[38;5;249m [0m[38;5;249m=[0m[38;5;249m>[0m[38;5;249m [0m[38;5;249mm[0m[38;5;249m[[0m[38;5;249m1[0m[38;5;249m][0m[38;5;249m)[0m
+ [38;5;240m    │[0m                                     ┬  
+ [38;5;240m    │[0m                                     ╰── 
+ [38;5;240m    │[0m 
+ [38;5;240m    │[0m [38;5;115mHelp[0m: The allowed flags are `gimsuydv`
+[38;5;246m─────╯[0m
+
+[31m[PARSE_ERROR] [0mUnexpected flag o in regular expression literal
+     [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m tests/integration/account-orders.integration.test.ts:138:38 [38;5;246m][0m
+     [38;5;246m│[0m
+ [38;5;246m138 │[0m [38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m[[0m[38;5;249m.[0m[38;5;249m.[0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mr[0m[38;5;249mk[0m[38;5;249mu[0m[38;5;249mp[0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mt[0m[38;5;249mc[0m[38;5;249mh[0m[38;5;249mA[0m[38;5;249ml[0m[38;5;249ml[0m[38;5;249m([0m[38;5;249m/[0m[38;5;249mh[0m[38;5;249mr[0m[38;5;249me[0m[38;5;249mf[0m[38;5;249m=[0m[38;5;249m"[0m[38;5;249m/[0m[38;5;249ma[0m[38;5;249mc[0m[38;5;249mc[0mo[38;5;249mu[0m[38;5;249mn[0m[38;5;249mt[0m[38;5;249m/[0m[38;5;249mo[0m[38;5;249mr[0m[38;5;249md[0m[38;5;249me[0m[38;5;249mr[0m[38;5;249ms[0m[38;5;249m/[0m[38;5;249m([0m[38;5;249m[[0m[38;5;249m^[0m[38;5;249m"[0m[38;5;249m][0m[38;5;249m+[0m[38;5;249m)[0m[38;5;249m"[0m[38;5;249m/[0m[38;5;249mg[0m[38;5;249m)[0m[38;5;249m][0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mp[0m[38;5;249m([0m[38;5;249m([0m[38;5;249mm[0m[38;5;249m)[0m[38;5;249m [0m[38;5;249m=[0m[38;5;249m>[0m[38;5;249m [0m[38;5;249mm[0m[38;5;249m[[0m[38;5;249m1[0m[38;5;249m][0m[38;5;249m)[0m
+ [38;5;240m    │[0m                                      ┬  
+ [38;5;240m    │[0m                                      ╰── 
+ [38;5;240m    │[0m 
+ [38;5;240m    │[0m [38;5;115mHelp[0m: The allowed flags are `gimsuydv`
+[38;5;246m─────╯[0m
+
+[31m[PARSE_ERROR] [0mUnexpected flag n in regular expression literal
+     [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m tests/integration/account-orders.integration.test.ts:138:40 [38;5;246m][0m
+     [38;5;246m│[0m
+ [38;5;246m138 │[0m [38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m [0m[38;5;249m[[0m[38;5;249m.[0m[38;5;249m.[0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mr[0m[38;5;249mk[0m[38;5;249mu[0m[38;5;249mp[0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mt[0m[38;5;249mc[0m[38;5;249mh[0m[38;5;249mA[0m[38;5;249ml[0m[38;5;249ml[0m[38;5;249m([0m[38;5;249m/[0m[38;5;249mh[0m[38;5;249mr[0m[38;5;249me[0m[38;5;249mf[0m[38;5;249m=[0m[38;5;249m"[0m[38;5;249m/[0m[38;5;249ma[0m[38;5;249mc[0m[38;5;249mc[0m[38;5;249mo[0m[38;5;249mu[0mn[38;5;249mt[0m[38;5;249m/[0m[38;5;249mo[0m[38;5;249mr[0m[38;5;249md[0m[38;5;249me[0m[38;5;249mr[0m[38;5;249ms[0m[38;5;249m/[0m[38;5;249m([0m[38;5;249m[[0m[38;5;249m^[0m[38;5;249m"[0m[38;5;249m][0m[38;5;249m+[0m[38;5;249m)[0m[38;5;249m"[0m[38;5;249m/[0m[38;5;249mg[0m[38;5;249m)[0m[38;5;249m][0m[38;5;249m.[0m[38;5;249mm[0m[38;5;249ma[0m[38;5;249mp[0m[38;5;249m([0m[38;5;249m([0m[38;5;249mm[0m[38;5;249m)[0m[38;5;249m [0m[38;5;249m=[0m[38;5;249m>[0m[38;5;249m [0m[38;5;249mm[0m[38;5;249m[[0m[38;5;249m1[0m[38;5;249m][0m[38;5;249m)[0m
+ [38;5;240m    │[0m                                        ┬  
+ [38;5;240m    │[0m                                        ╰── 
+ [38;5;240m    │[0m 
+ [38;5;240m    │[0m [38;5;115mHelp[0m: The allowed flags are `gimsuydv`
+[38;5;246m─────╯[0m
+
+...
+  Plugin: vite:oxc
+  File: C:/Users/Dell/Desktop/Projekty/desk-gear/tests/integration/account-orders.integration.test.ts
+ ❯ transformWithOxc node_modules/vite/dist/node/chunks/node.js:3338:19
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:3409:26
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:30273:51
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:24532:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  12 passed (12)
+   Start at  10:02:03
+   Duration  4.06s (transform 168ms, setup 955ms, import 363ms, tests 11ms, environment 2.12s)
+
+exit=1
