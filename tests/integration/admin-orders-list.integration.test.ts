@@ -166,7 +166,7 @@ describe("lista zamówień admina", () => {
     const paid = await listOrdersForAdmin({ page: 1, status: "PAID" })
     expect(paid.items.every((item) => item.status === "PAID")).toBe(true)
     expect(paid.items.map((item) => item.orderNumber)).not.toContain(number(23))
-    expect(paid.items[0].orderNumber).toBe(number(24))
+    expect(paid.items[0]?.orderNumber).toBe(number(24))
 
     const cancelled = await listOrdersForAdmin({ page: 1, status: "CANCELLED" })
     expect(cancelled.items.map((item) => item.orderNumber)).not.toContain(number(23))
