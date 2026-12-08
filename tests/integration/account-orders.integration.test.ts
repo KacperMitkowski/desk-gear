@@ -16,6 +16,7 @@ import { prisma } from "@/lib/db/prisma"
 const OWNER_EMAIL = "account-orders-owner@desk-gear.test"
 const OTHER_EMAIL = "account-orders-other@desk-gear.test"
 const PAGED_EMAIL = "account-orders-paged@desk-gear.test"
+const EMPTY_EMAIL = "account-orders-empty@desk-gear.test"
 const ORDER_EMAIL = "account-orders-order@desk-gear.test"
 const NUMBERS = {
   oldest: "DG-9002-0001",
@@ -34,14 +35,14 @@ const ADDRESS = {
   country: "Polska",
 }
 
-const userIds = { owner: "", other: "", paged: "" }
+const userIds = { owner: "", other: "", paged: "", empty: "" }
 
 async function purgeTestData() {
   await prisma.order.deleteMany({ where: { orderNumber: { in: Object.values(NUMBERS) } } })
   await prisma.order.deleteMany({ where: { orderNumber: { startsWith: "DG-9002-01" } } })
   await prisma.order.deleteMany({ where: { email: ORDER_EMAIL } })
   await prisma.user.deleteMany({
-    where: { email: { in: [OWNER_EMAIL, OTHER_EMAIL, PAGED_EMAIL] } },
+    where: { email: { in: [OWNER_EMAIL, OTHER_EMAIL, PAGED_EMAIL, EMPTY_EMAIL] } },
   })
 }
 
@@ -91,6 +92,10 @@ beforeAll(async () => {
     data: { email: PAGED_EMAIL, passwordHash: "test-not-a-real-hash", role: "CUSTOMER" },
   })
   userIds.paged = paged.id
+  const empty = await prisma.user.create({
+    data: { email: EMPTY_EMAIL, passwordHash: "test-not-a-real-hash", role: "CUSTOMER" },
+  })
+  userIds.empty = empty.id
   for (let day = 1; day <= 11; day++) {
     const stamp = String(day).padStart(2, "0")
     await createOrder(`DG-9002-01${stamp}`, paged.id, `2026-06-${stamp}T10:00:00Z`, "PAID", "20.00")
@@ -153,5 +158,18 @@ describe("strona /account/orders", () => {
     await expect(render("99")).rejects.toMatchObject({
       digest: expect.stringContaining("/account/orders?page=2"),
     })
+  })
+
+  it("pokazuje użytkownikowi bez zamówień stan pusty z przyciskiem do produktów zamiast tabeli", async () => {
+    session.userId = userIds.empty
+
+    const markup = renderToStaticMarkup(
+      await AccountOrdersPage({ searchParams: Promise.resolve({}) }),
+    )
+
+    expect(markup).toContain("Moje zamówienia")
+    expect(markup).toContain("Nie masz jeszcze zamówień")
+    expect(markup).toContain('href="/products"')
+    expect(markup).not.toContain("<table")
   })
 })

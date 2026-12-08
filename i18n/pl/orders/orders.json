@@ -16,5 +16,10 @@
       "status": "Status",
       "total": "Kwota"
     }
+  },
+  "empty": {
+    "title": "Nie masz jeszcze zamówień",
+    "description": "Gdy złożysz zamówienie, zobaczysz je tutaj.",
+    "action": "Przeglądaj produkty"
   }
 }

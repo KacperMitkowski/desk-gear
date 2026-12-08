@@ -1,0 +1,21 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/components/orders-empty-state.test.tsx (1 test) 145ms
+   ✓ OrdersEmptyState (1)
+     ✓ shows the title, the description and a button leading to the product list 143ms
+stdout | tests/integration/account-orders.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/account-orders.integration.test.ts (3 tests) 1412ms
+   ✓ strona /account/orders (3)
+     ✓ pokazuje tylko zamówienia zalogowanego, od najnowszego, a przy równym createdAt malejąco po numerze, razem z zamówieniem w stylu seeda 211ms
+     ✓ dzieli zamówienia na strony po 10, przy błędnym page pokazuje stronę 1, a za ostatnią przekierowuje na ostatnią 92ms
+     ✓ pokazuje użytkownikowi bez zamówień stan pusty z przyciskiem do produktów zamiast tabeli 27ms
+
+ Test Files  2 passed (2)
+      Tests  4 passed (4)
+   Start at  10:06:57
+   Duration  7.00s (transform 581ms, setup 966ms, import 1.85s, tests 1.56s, environment 2.11s)
+
+exit=0

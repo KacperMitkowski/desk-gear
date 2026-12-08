@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
 import { Pagination } from "@/components/shared/pagination"
+import { OrdersEmptyState } from "@/features/orders/components/orders-empty-state"
 import { OrdersList } from "@/features/orders/components/orders-list"
 import { listOrdersForUser } from "@/features/orders/services/order.service"
 import { t } from "@/i18n/translate"
@@ -17,7 +18,7 @@ const pageHref = (page: number) => `${ROUTES.ACCOUNT_ORDERS}?page=${page}`
 
 // Historia zamówień (R5, R6, R10-R12): czytana po stronie serwera z serwisu po `userId` z sesji. Dostęp zalogowanym
 // pilnuje proxy (R1); brak sesji tu to tylko zabezpieczenie przed odczytem bez właściciela.
-// Strona za ostatnią przekierowuje na ostatnią, jak lista produktów.
+// Brak zamówień pokazuje stan pusty zamiast tabeli (R13). Strona za ostatnią przekierowuje na ostatnią, jak lista produktów.
 export default async function AccountOrdersPage({
   searchParams,
 }: {
@@ -26,7 +27,7 @@ export default async function AccountOrdersPage({
   const userId = (await auth())?.user?.id
   if (!userId) redirect(ROUTES.LOGIN)
   const raw = await searchParams
-  const { items, page, pageCount } = await listOrdersForUser(userId, firstValue(raw.page))
+  const { items, total, page, pageCount } = await listOrdersForUser(userId, firstValue(raw.page))
   if (page > pageCount) redirect(pageHref(pageCount))
 
   return (
@@ -35,7 +36,7 @@ export default async function AccountOrdersPage({
         {t("orders.list.title")}
       </h1>
       <div className="mt-6">
-        <OrdersList orders={items} />
+        {total === 0 ? <OrdersEmptyState /> : <OrdersList orders={items} />}
         <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />
       </div>
     </div>

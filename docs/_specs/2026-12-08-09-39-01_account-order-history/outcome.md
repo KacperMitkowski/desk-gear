@@ -8,8 +8,8 @@ Issue: #49
 - T2 - Move order status labels to the shared orders namespace: done 9309462
 - T3 - Add the pl-PL Europe/Warsaw date formatting helper: done 47407b6
 - T4 - Show the logged-in user's orders on /account/orders: done d64e789
-- T5 - Paginate the order list by 10 with the page parameter: done
-- T6 - Show an empty state for a user without orders: todo
+- T5 - Paginate the order list by 10 with the page parameter: done 5056b1d
+- T6 - Show an empty state for a user without orders: done
 - T7 - Show a skeleton while the order list loads: done 6e49bef
 - T8 - Show a retryable error when the order list fails to load: todo
 - T9 - Enable the Zamówienia link in the user menu: done 42af470

@@ -1,0 +1,167 @@
+diff --git a/app/account/orders/page.tsx b/app/account/orders/page.tsx
+index 7ac76b8..70ca997 100644
+--- a/app/account/orders/page.tsx
++++ b/app/account/orders/page.tsx
+@@ -2,6 +2,7 @@ import type { Metadata } from "next"
+ import { redirect } from "next/navigation"
+ 
+ import { Pagination } from "@/components/shared/pagination"
++import { OrdersEmptyState } from "@/features/orders/components/orders-empty-state"
+ import { OrdersList } from "@/features/orders/components/orders-list"
+ import { listOrdersForUser } from "@/features/orders/services/order.service"
+ import { t } from "@/i18n/translate"
+@@ -17,7 +18,7 @@ const pageHref = (page: number) => `${ROUTES.ACCOUNT_ORDERS}?page=${page}`
+ 
+ // Historia zamówień (R5, R6, R10-R12): czytana po stronie serwera z serwisu po `userId` z sesji. Dostęp zalogowanym
+ // pilnuje proxy (R1); brak sesji tu to tylko zabezpieczenie przed odczytem bez właściciela.
+-// Strona za ostatnią przekierowuje na ostatnią, jak lista produktów.
++// Brak zamówień pokazuje stan pusty zamiast tabeli (R13). Strona za ostatnią przekierowuje na ostatnią, jak lista produktów.
+ export default async function AccountOrdersPage({
+   searchParams,
+ }: {
+@@ -26,7 +27,7 @@ export default async function AccountOrdersPage({
+   const userId = (await auth())?.user?.id
+   if (!userId) redirect(ROUTES.LOGIN)
+   const raw = await searchParams
+-  const { items, page, pageCount } = await listOrdersForUser(userId, firstValue(raw.page))
++  const { items, total, page, pageCount } = await listOrdersForUser(userId, firstValue(raw.page))
+   if (page > pageCount) redirect(pageHref(pageCount))
+ 
+   return (
+@@ -35,7 +36,7 @@ export default async function AccountOrdersPage({
+         {t("orders.list.title")}
+       </h1>
+       <div className="mt-6">
+-        <OrdersList orders={items} />
++        {total === 0 ? <OrdersEmptyState /> : <OrdersList orders={items} />}
+         <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />
+       </div>
+     </div>
+diff --git a/features/orders/components/orders-empty-state.test.tsx b/features/orders/components/orders-empty-state.test.tsx
+new file mode 100644
+index 0000000..ebab984
+--- /dev/null
++++ b/features/orders/components/orders-empty-state.test.tsx
+@@ -0,0 +1,17 @@
++import { render, screen } from "@testing-library/react"
++import { describe, expect, it } from "vitest"
++
++import { OrdersEmptyState } from "./orders-empty-state"
++
++describe("OrdersEmptyState", () => {
++  it("shows the title, the description and a button leading to the product list", () => {
++    render(<OrdersEmptyState />)
++
++    expect(screen.getByRole("heading", { name: "Nie masz jeszcze zamówień" })).toBeInTheDocument()
++    expect(screen.getByText("Gdy złożysz zamówienie, zobaczysz je tutaj.")).toBeInTheDocument()
++    expect(screen.getByRole("link", { name: "Przeglądaj produkty" })).toHaveAttribute(
++      "href",
++      "/products",
++    )
++  })
++})
+diff --git a/features/orders/components/orders-empty-state.tsx b/features/orders/components/orders-empty-state.tsx
+new file mode 100644
+index 0000000..79afc3a
+--- /dev/null
++++ b/features/orders/components/orders-empty-state.tsx
+@@ -0,0 +1,26 @@
++import { Package } from "lucide-react"
++import Link from "next/link"
++
++import { Button } from "@/components/ui/button"
++import { t } from "@/i18n/translate"
++import { ROUTES } from "@/lib/routes"
++
++// Stan pusty historii zamówień (R13, D10): wzorowany na pustym stanie listy produktów, z ikoną Package
++// jak pozycja „Zamówienia" w menu użytkownika.
++export function OrdersEmptyState() {
++  return (
++    <div className="flex min-h-[420px] flex-col items-center justify-center rounded-xl border border-dashed bg-muted/30 px-6 py-16 text-center">
++      <div
++        className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"
++        aria-hidden="true"
++      >
++        <Package className="size-6" />
++      </div>
++      <h2 className="mt-5 text-lg font-semibold text-foreground">{t("orders.empty.title")}</h2>
++      <p className="mt-2 max-w-sm text-sm text-muted-foreground">{t("orders.empty.description")}</p>
++      <Button asChild className="mt-6">
++        <Link href={ROUTES.PRODUCTS}>{t("orders.empty.action")}</Link>
++      </Button>
++    </div>
++  )
++}
+diff --git a/i18n/pl/orders/orders.json b/i18n/pl/orders/orders.json
+index 90d3f03..1de12d8 100644
+--- a/i18n/pl/orders/orders.json
++++ b/i18n/pl/orders/orders.json
+@@ -16,5 +16,10 @@
+       "status": "Status",
+       "total": "Kwota"
+     }
++  },
++  "empty": {
++    "title": "Nie masz jeszcze zamówień",
++    "description": "Gdy złożysz zamówienie, zobaczysz je tutaj.",
++    "action": "Przeglądaj produkty"
+   }
+ }
+diff --git a/tests/integration/account-orders.integration.test.ts b/tests/integration/account-orders.integration.test.ts
+index c584af3..b375b2e 100644
+--- a/tests/integration/account-orders.integration.test.ts
++++ b/tests/integration/account-orders.integration.test.ts
+@@ -16,6 +16,7 @@ import { prisma } from "@/lib/db/prisma"
+ const OWNER_EMAIL = "account-orders-owner@desk-gear.test"
+ const OTHER_EMAIL = "account-orders-other@desk-gear.test"
+ const PAGED_EMAIL = "account-orders-paged@desk-gear.test"
++const EMPTY_EMAIL = "account-orders-empty@desk-gear.test"
+ const ORDER_EMAIL = "account-orders-order@desk-gear.test"
+ const NUMBERS = {
+   oldest: "DG-9002-0001",
+@@ -34,14 +35,14 @@ const ADDRESS = {
+   country: "Polska",
+ }
+ 
+-const userIds = { owner: "", other: "", paged: "" }
++const userIds = { owner: "", other: "", paged: "", empty: "" }
+ 
+ async function purgeTestData() {
+   await prisma.order.deleteMany({ where: { orderNumber: { in: Object.values(NUMBERS) } } })
+   await prisma.order.deleteMany({ where: { orderNumber: { startsWith: "DG-9002-01" } } })
+   await prisma.order.deleteMany({ where: { email: ORDER_EMAIL } })
+   await prisma.user.deleteMany({
+-    where: { email: { in: [OWNER_EMAIL, OTHER_EMAIL, PAGED_EMAIL] } },
++    where: { email: { in: [OWNER_EMAIL, OTHER_EMAIL, PAGED_EMAIL, EMPTY_EMAIL] } },
+   })
+ }
+ 
+@@ -91,6 +92,10 @@ beforeAll(async () => {
+     data: { email: PAGED_EMAIL, passwordHash: "test-not-a-real-hash", role: "CUSTOMER" },
+   })
+   userIds.paged = paged.id
++  const empty = await prisma.user.create({
++    data: { email: EMPTY_EMAIL, passwordHash: "test-not-a-real-hash", role: "CUSTOMER" },
++  })
++  userIds.empty = empty.id
+   for (let day = 1; day <= 11; day++) {
+     const stamp = String(day).padStart(2, "0")
+     await createOrder(`DG-9002-01${stamp}`, paged.id, `2026-06-${stamp}T10:00:00Z`, "PAID", "20.00")
+@@ -154,4 +159,17 @@ describe("strona /account/orders", () => {
+       digest: expect.stringContaining("/account/orders?page=2"),
+     })
+   })
++
++  it("pokazuje użytkownikowi bez zamówień stan pusty z przyciskiem do produktów zamiast tabeli", async () => {
++    session.userId = userIds.empty
++
++    const markup = renderToStaticMarkup(
++      await AccountOrdersPage({ searchParams: Promise.resolve({}) }),
++    )
++
++    expect(markup).toContain("Moje zamówienia")
++    expect(markup).toContain("Nie masz jeszcze zamówień")
++    expect(markup).toContain('href="/products"')
++    expect(markup).not.toContain("<table")
++  })
+ })
