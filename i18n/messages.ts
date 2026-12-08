@@ -1,3 +1,4 @@
+import admin from "./pl/admin/admin.json"
 import authLogin from "./pl/auth/login.json"
 import authPasswordReset from "./pl/auth/password-reset.json"
 import authRegister from "./pl/auth/register.json"
@@ -37,6 +38,7 @@ export const messages = {
   cart,
   checkout,
   orders,
+  admin,
 } as const
 
 export type Messages = typeof messages

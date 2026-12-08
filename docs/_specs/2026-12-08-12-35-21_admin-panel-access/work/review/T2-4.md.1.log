@@ -1,0 +1,19 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/admin-panel-access.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ✓ |integration| tests/integration/admin-panel-access.integration.test.ts (4 tests) 16ms
+   ✓ panel administracyjny /admin (4)
+     ✓ pokazuje adminowi nagłówek „Panel administracyjny” i żadnych liczb 7ms
+     ✓ przekierowuje brak sesji i sesję bez id użytkownika na logowanie z callbackUrl z nagłówka x-admin-path 3ms
+     ✓ bez nagłówka x-admin-path albo z wartością spoza względnych ścieżek /admin wraca po logowaniu na /admin 1ms
+     ✓ odpowiada 404 zalogowanemu klientowi bez roli ADMIN 0ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  12:56:35
+   Duration  1.14s (transform 239ms, setup 532ms, import 347ms, tests 16ms, environment 0ms)
+
+exit=0
