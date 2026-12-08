@@ -12,6 +12,7 @@ import {
   findCartLines,
   findOrderByNumber,
   findOrderStatus,
+  findOrdersByUserId,
   lockCart,
   lockVariants,
   nextOrderSequenceValue,
@@ -25,6 +26,7 @@ import type { CartContext } from "@/features/cart/types"
 import type {
   ChangeStatusOptions,
   ChangeStatusOutcome,
+  OrderListItem,
   OrderView,
   OrderViewer,
   PlaceOrderInput,
@@ -151,4 +153,9 @@ export async function getOrderForViewer(
   if (!order) notFound()
   if (viewer.kind === "user" && order.userId !== viewer.userId) notFound()
   return order
+}
+
+// Historia zamówień zalogowanego klienta (R6): tylko jego zamówienia, od najnowszego.
+export async function listOrdersForUser(userId: string): Promise<OrderListItem[]> {
+  return findOrdersByUserId(userId)
 }

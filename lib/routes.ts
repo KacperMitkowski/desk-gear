@@ -12,6 +12,9 @@ export const ROUTES = {
   // Strona podziękowania po złożeniu zamówienia: `/checkout/[orderNumber]/thank-you`.
   CHECKOUT_THANK_YOU: (orderNumber: string) => `/checkout/${orderNumber}/thank-you`,
   LOGIN: "/login",
+  // Historia zamówień zalogowanego klienta i adres szczegółów zamówienia: `/account/orders/[orderNumber]`.
+  ACCOUNT_ORDERS: "/account/orders",
+  ACCOUNT_ORDER: (orderNumber: string) => `/account/orders/${orderNumber}`,
   REGISTER: "/register",
   ADMIN: "/admin",
   FORGOT_PASSWORD: "/forgot-password",

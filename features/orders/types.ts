@@ -77,3 +77,11 @@ export type OrderView = {
 export type OrderViewer =
   | { kind: "user"; userId: string }
   | { kind: "guest"; cookieOrderNumber: string | null }
+
+// Wiersz listy zamówień klienta (R8): tylko to, co pokazuje tabela; kwota jako `Money`, data jako moment.
+export type OrderListItem = {
+  orderNumber: string
+  createdAt: Date
+  status: OrderStatus
+  total: Money
+}

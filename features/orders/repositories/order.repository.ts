@@ -3,7 +3,7 @@ import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
 import { toMoney } from "@/lib/money/types"
 
 import { toOrderInvoice } from "../order-invoice"
-import type { OrderAddress, OrderView } from "../types"
+import type { OrderAddress, OrderListItem, OrderView } from "../types"
 
 export type OrderTx = Prisma.TransactionClient
 
@@ -242,4 +242,21 @@ export async function findOrderByNumber(orderNumber: string): Promise<OrderView 
       unitPrice: toMoney(item.unitPrice),
     })),
   }
+}
+
+// Zamówienia jednego użytkownika, od najnowszego, a przy równym `createdAt` malejąco po numerze (R6):
+// kolejność jest wtedy jednoznaczna. Tylko zamówienia z tym `userId`: gości (userId null) i cudzych tu nie ma.
+// Decimal mapujemy na Money tutaj.
+export async function findOrdersByUserId(userId: string): Promise<OrderListItem[]> {
+  const orders = await prisma.order.findMany({
+    where: { userId },
+    orderBy: [{ createdAt: "desc" }, { orderNumber: "desc" }],
+    select: { orderNumber: true, createdAt: true, status: true, total: true },
+  })
+  return orders.map((order) => ({
+    orderNumber: order.orderNumber,
+    createdAt: order.createdAt,
+    status: order.status,
+    total: toMoney(order.total),
+  }))
 }

@@ -6,5 +6,15 @@
     "SHIPPED": "Wysłane",
     "DELIVERED": "Dostarczone",
     "CANCELLED": "Anulowane"
+  },
+  "list": {
+    "title": "Moje zamówienia",
+    "tableLabel": "Lista zamówień",
+    "columns": {
+      "number": "Numer",
+      "date": "Data",
+      "status": "Status",
+      "total": "Kwota"
+    }
   }
 }

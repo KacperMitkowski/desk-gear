@@ -1,0 +1,20 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/components/orders-list.test.tsx (2 tests) 241ms
+   ✓ OrdersList (2)
+     ✓ renders a semantic table with the column headers Numer, Data, Status, Kwota inside a horizontally scrolling wrapper 193ms
+     ✓ shows each order as a row with the number linking to its detail URL, the Warsaw date, the Polish status and the money total 44ms
+stdout | tests/integration/account-orders.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌁ auth for agents [www.vestauth.com]
+
+ ✓ |integration| tests/integration/account-orders.integration.test.ts (1 test) 825ms
+   ✓ strona /account/orders (1)
+     ✓ pokazuje tylko zamówienia zalogowanego, od najnowszego, a przy równym createdAt malejąco po numerze, razem z zamówieniem w stylu seeda 51ms
+
+ Test Files  2 passed (2)
+      Tests  3 passed (3)
+   Start at  09:58:27
+   Duration  6.45s (transform 532ms, setup 1.12s, import 1.29s, tests 1.07s, environment 2.39s)
+
+exit=0

@@ -1,0 +1,14 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/components/orders-list.test.tsx (2 tests) 221ms
+   ✓ OrdersList (2)
+     ✓ renders a semantic table with the column headers Numer, Data, Status, Kwota inside a horizontally scrolling wrapper 179ms
+     ✓ shows each order as a row with the number linking to its detail URL, the Warsaw date, the Polish status and the money total 39ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  09:56:10
+   Duration  3.83s (transform 204ms, setup 616ms, import 342ms, tests 221ms, environment 2.36s)
+
+exit=0

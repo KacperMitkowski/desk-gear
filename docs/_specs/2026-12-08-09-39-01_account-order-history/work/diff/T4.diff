@@ -1,0 +1,406 @@
+diff --git a/app/account/orders/page.tsx b/app/account/orders/page.tsx
+new file mode 100644
+index 0000000..a5caecd
+--- /dev/null
++++ b/app/account/orders/page.tsx
+@@ -0,0 +1,31 @@
++import type { Metadata } from "next"
++import { redirect } from "next/navigation"
++
++import { OrdersList } from "@/features/orders/components/orders-list"
++import { listOrdersForUser } from "@/features/orders/services/order.service"
++import { t } from "@/i18n/translate"
++import { auth } from "@/lib/auth/auth"
++import { ROUTES } from "@/lib/routes"
++
++export const metadata: Metadata = {
++  title: `${t("orders.list.title")} | DeskGear`,
++}
++
++// Historia zamówień (R5, R6): czytana po stronie serwera z serwisu po `userId` z sesji. Dostęp zalogowanym
++// pilnuje proxy (R1); brak sesji tu to tylko zabezpieczenie przed odczytem bez właściciela.
++export default async function AccountOrdersPage() {
++  const userId = (await auth())?.user?.id
++  if (!userId) redirect(ROUTES.LOGIN)
++  const orders = await listOrdersForUser(userId)
++
++  return (
++    <div className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 md:py-12">
++      <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
++        {t("orders.list.title")}
++      </h1>
++      <div className="mt-6">
++        <OrdersList orders={orders} />
++      </div>
++    </div>
++  )
++}
+diff --git a/features/orders/components/orders-list.test.tsx b/features/orders/components/orders-list.test.tsx
+new file mode 100644
+index 0000000..90686d7
+--- /dev/null
++++ b/features/orders/components/orders-list.test.tsx
+@@ -0,0 +1,60 @@
++import { render, screen, within } from "@testing-library/react"
++import { describe, expect, it } from "vitest"
++
++import { toMoney } from "@/lib/money/types"
++
++import type { OrderListItem } from "../types"
++import { OrdersList } from "./orders-list"
++
++const ORDERS: OrderListItem[] = [
++  {
++    orderNumber: "DG-2026-0007",
++    createdAt: new Date("2026-03-05T23:30:00Z"),
++    status: "SHIPPED",
++    total: toMoney("1234.50"),
++  },
++  {
++    orderNumber: "ORD-0001",
++    createdAt: new Date("2026-01-02T10:00:00Z"),
++    status: "CANCELLED",
++    total: toMoney("249.00"),
++  },
++]
++
++describe("OrdersList", () => {
++  it("renders a semantic table with the column headers Numer, Data, Status, Kwota inside a horizontally scrolling wrapper", () => {
++    render(<OrdersList orders={ORDERS} />)
++
++    const table = screen.getByRole("table")
++    expect(
++      screen.getAllByRole("columnheader").map((header) => header.textContent),
++    ).toEqual(["Numer", "Data", "Status", "Kwota"])
++    expect(table.parentElement).toHaveClass("overflow-x-auto")
++  })
++
++  it("shows each order as a row with the number linking to its detail URL, the Warsaw date, the Polish status and the money total", () => {
++    render(<OrdersList orders={ORDERS} />)
++
++    const rows = screen.getAllByRole("row").slice(1)
++    expect(rows).toHaveLength(2)
++
++    const first = within(rows[0]!)
++    expect(first.getByRole("link", { name: "DG-2026-0007" })).toHaveAttribute(
++      "href",
++      "/account/orders/DG-2026-0007",
++    )
++    expect(first.getByText("06.03.2026")).toBeInTheDocument()
++    expect(first.getByText("Wysłane")).toBeInTheDocument()
++    expect(first.getByText(/^1234,50\szł$/)).toBeInTheDocument()
++
++    // Zamówienie z seeda (numer ORD-) ma te same kolumny co każde inne (R17).
++    const second = within(rows[1]!)
++    expect(second.getByRole("link", { name: "ORD-0001" })).toHaveAttribute(
++      "href",
++      "/account/orders/ORD-0001",
++    )
++    expect(second.getByText("02.01.2026")).toBeInTheDocument()
++    expect(second.getByText("Anulowane")).toBeInTheDocument()
++    expect(second.getByText(/^249,00\szł$/)).toBeInTheDocument()
++  })
++})
+diff --git a/features/orders/components/orders-list.tsx b/features/orders/components/orders-list.tsx
+new file mode 100644
+index 0000000..1d99b8c
+--- /dev/null
++++ b/features/orders/components/orders-list.tsx
+@@ -0,0 +1,61 @@
++import Link from "next/link"
++
++import { t } from "@/i18n/translate"
++import { formatDate } from "@/lib/date/format"
++import { formatMoney } from "@/lib/money/format"
++import { ROUTES } from "@/lib/routes"
++
++import type { OrderListItem } from "../types"
++
++const HEADER = "px-4 py-3 text-sm font-medium leading-5 text-muted-foreground"
++
++// Lista zamówień klienta jako semantyczna tabela (R7, D4): wąski ekran przewija ją poziomo w opakowaniu,
++// więc kolumny nie zawijają się w nieczytelny sposób. Numer to link do szczegółów (R8); do P2 prowadzi na 404 (R9).
++export function OrdersList({ orders }: { orders: OrderListItem[] }) {
++  return (
++    <div className="overflow-x-auto">
++      <table className="w-full min-w-[32rem] border-collapse text-left">
++        <caption className="sr-only">{t("orders.list.tableLabel")}</caption>
++        <thead>
++          <tr className="border-b">
++            <th scope="col" className={HEADER}>
++              {t("orders.list.columns.number")}
++            </th>
++            <th scope="col" className={HEADER}>
++              {t("orders.list.columns.date")}
++            </th>
++            <th scope="col" className={HEADER}>
++              {t("orders.list.columns.status")}
++            </th>
++            <th scope="col" className={`${HEADER} text-right`}>
++              {t("orders.list.columns.total")}
++            </th>
++          </tr>
++        </thead>
++        <tbody className="divide-y">
++          {orders.map((order) => (
++            <tr key={order.orderNumber}>
++              <th scope="row" className="px-4 py-4 text-base font-medium leading-6">
++                <Link
++                  href={ROUTES.ACCOUNT_ORDER(order.orderNumber)}
++                  className="whitespace-nowrap underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
++                >
++                  {order.orderNumber}
++                </Link>
++              </th>
++              <td className="whitespace-nowrap px-4 py-4 text-base leading-6 tabular-nums">
++                {formatDate(order.createdAt)}
++              </td>
++              <td className="whitespace-nowrap px-4 py-4 text-base leading-6">
++                {t(`orders.statuses.${order.status}`)}
++              </td>
++              <td className="whitespace-nowrap px-4 py-4 text-right text-base leading-6 tabular-nums">
++                {formatMoney(order.total)}
++              </td>
++            </tr>
++          ))}
++        </tbody>
++      </table>
++    </div>
++  )
++}
+diff --git a/features/orders/repositories/order.repository.ts b/features/orders/repositories/order.repository.ts
+index dbadd12..010189b 100644
+--- a/features/orders/repositories/order.repository.ts
++++ b/features/orders/repositories/order.repository.ts
+@@ -3,7 +3,7 @@ import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
+ import { toMoney } from "@/lib/money/types"
+ 
+ import { toOrderInvoice } from "../order-invoice"
+-import type { OrderAddress, OrderView } from "../types"
++import type { OrderAddress, OrderListItem, OrderView } from "../types"
+ 
+ export type OrderTx = Prisma.TransactionClient
+ 
+@@ -243,3 +243,20 @@ export async function findOrderByNumber(orderNumber: string): Promise<OrderView
+     })),
+   }
+ }
++
++// Zamówienia jednego użytkownika, od najnowszego, a przy równym `createdAt` malejąco po numerze (R6):
++// kolejność jest wtedy jednoznaczna. Tylko zamówienia z tym `userId`: gości (userId null) i cudzych tu nie ma.
++// Decimal mapujemy na Money tutaj.
++export async function findOrdersByUserId(userId: string): Promise<OrderListItem[]> {
++  const orders = await prisma.order.findMany({
++    where: { userId },
++    orderBy: [{ createdAt: "desc" }, { orderNumber: "desc" }],
++    select: { orderNumber: true, createdAt: true, status: true, total: true },
++  })
++  return orders.map((order) => ({
++    orderNumber: order.orderNumber,
++    createdAt: order.createdAt,
++    status: order.status,
++    total: toMoney(order.total),
++  }))
++}
+diff --git a/features/orders/services/order.service.ts b/features/orders/services/order.service.ts
+index a59331a..3b6ed30 100644
+--- a/features/orders/services/order.service.ts
++++ b/features/orders/services/order.service.ts
+@@ -12,6 +12,7 @@ import {
+   findCartLines,
+   findOrderByNumber,
+   findOrderStatus,
++  findOrdersByUserId,
+   lockCart,
+   lockVariants,
+   nextOrderSequenceValue,
+@@ -25,6 +26,7 @@ import type { CartContext } from "@/features/cart/types"
+ import type {
+   ChangeStatusOptions,
+   ChangeStatusOutcome,
++  OrderListItem,
+   OrderView,
+   OrderViewer,
+   PlaceOrderInput,
+@@ -152,3 +154,8 @@ export async function getOrderForViewer(
+   if (viewer.kind === "user" && order.userId !== viewer.userId) notFound()
+   return order
+ }
++
++// Historia zamówień zalogowanego klienta (R6): tylko jego zamówienia, od najnowszego.
++export async function listOrdersForUser(userId: string): Promise<OrderListItem[]> {
++  return findOrdersByUserId(userId)
++}
+diff --git a/features/orders/types.ts b/features/orders/types.ts
+index a4b577b..ccb2640 100644
+--- a/features/orders/types.ts
++++ b/features/orders/types.ts
+@@ -77,3 +77,11 @@ export type OrderView = {
+ export type OrderViewer =
+   | { kind: "user"; userId: string }
+   | { kind: "guest"; cookieOrderNumber: string | null }
++
++// Wiersz listy zamówień klienta (R8): tylko to, co pokazuje tabela; kwota jako `Money`, data jako moment.
++export type OrderListItem = {
++  orderNumber: string
++  createdAt: Date
++  status: OrderStatus
++  total: Money
++}
+diff --git a/i18n/pl/orders/orders.json b/i18n/pl/orders/orders.json
+index ee8319f..90d3f03 100644
+--- a/i18n/pl/orders/orders.json
++++ b/i18n/pl/orders/orders.json
+@@ -6,5 +6,15 @@
+     "SHIPPED": "Wysłane",
+     "DELIVERED": "Dostarczone",
+     "CANCELLED": "Anulowane"
++  },
++  "list": {
++    "title": "Moje zamówienia",
++    "tableLabel": "Lista zamówień",
++    "columns": {
++      "number": "Numer",
++      "date": "Data",
++      "status": "Status",
++      "total": "Kwota"
++    }
+   }
+ }
+diff --git a/lib/routes.ts b/lib/routes.ts
+index 15e32b8..a5a1132 100644
+--- a/lib/routes.ts
++++ b/lib/routes.ts
+@@ -12,6 +12,9 @@ export const ROUTES = {
+   // Strona podziękowania po złożeniu zamówienia: `/checkout/[orderNumber]/thank-you`.
+   CHECKOUT_THANK_YOU: (orderNumber: string) => `/checkout/${orderNumber}/thank-you`,
+   LOGIN: "/login",
++  // Historia zamówień zalogowanego klienta i adres szczegółów zamówienia: `/account/orders/[orderNumber]`.
++  ACCOUNT_ORDERS: "/account/orders",
++  ACCOUNT_ORDER: (orderNumber: string) => `/account/orders/${orderNumber}`,
+   REGISTER: "/register",
+   ADMIN: "/admin",
+   FORGOT_PASSWORD: "/forgot-password",
+diff --git a/tests/integration/account-orders.integration.test.ts b/tests/integration/account-orders.integration.test.ts
+new file mode 100644
+index 0000000..32f410a
+--- /dev/null
++++ b/tests/integration/account-orders.integration.test.ts
+@@ -0,0 +1,117 @@
++import { renderToStaticMarkup } from "react-dom/server"
++import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
++
++// Realna baza (Prisma → DATABASE_URL), bez mockowania Prismy. Sesja (auth) jest mockowana jak w
++// checkout-thank-you: next-auth nie działa w node-owym Vitest.
++const session = vi.hoisted(() => ({ userId: null as string | null }))
++vi.mock("@/lib/auth/auth", () => ({
++  auth: vi.fn(async () => (session.userId ? { user: { id: session.userId } } : null)),
++  signIn: vi.fn(),
++  signOut: vi.fn(),
++}))
++
++import AccountOrdersPage from "@/app/account/orders/page"
++import { prisma } from "@/lib/db/prisma"
++
++const OWNER_EMAIL = "account-orders-owner@desk-gear.test"
++const OTHER_EMAIL = "account-orders-other@desk-gear.test"
++const ORDER_EMAIL = "account-orders-order@desk-gear.test"
++const NUMBERS = {
++  oldest: "DG-9002-0001",
++  tieLow: "DG-9002-0002",
++  tieHigh: "DG-9002-0003",
++  newest: "DG-9002-0004",
++  seedStyle: "ORD-900001",
++  foreign: "DG-9002-0005",
++  guest: "DG-9002-0006",
++}
++const ADDRESS = {
++  fullName: "Jan Kowalski",
++  line1: "ul. Testowa 1",
++  city: "Warszawa",
++  postalCode: "00-001",
++  country: "Polska",
++}
++
++const userIds = { owner: "", other: "" }
++
++async function purgeTestData() {
++  await prisma.order.deleteMany({ where: { orderNumber: { in: Object.values(NUMBERS) } } })
++  await prisma.order.deleteMany({ where: { email: ORDER_EMAIL } })
++  await prisma.user.deleteMany({ where: { email: { in: [OWNER_EMAIL, OTHER_EMAIL] } } })
++}
++
++async function createOrder(
++  orderNumber: string,
++  userId: string | null,
++  createdAt: string,
++  status: "PAID" | "SHIPPED" | "CANCELLED",
++  total: string,
++) {
++  await prisma.order.create({
++    data: {
++      orderNumber,
++      userId,
++      email: ORDER_EMAIL,
++      status,
++      subtotal: total,
++      shipping: "0.00",
++      total,
++      shippingMethod: "COURIER",
++      shippingAddress: ADDRESS,
++      createdAt: new Date(createdAt),
++    },
++  })
++}
++
++beforeAll(async () => {
++  await purgeTestData()
++  const owner = await prisma.user.create({
++    data: { email: OWNER_EMAIL, passwordHash: "test-not-a-real-hash", role: "CUSTOMER" },
++  })
++  const other = await prisma.user.create({
++    data: { email: OTHER_EMAIL, passwordHash: "test-not-a-real-hash", role: "CUSTOMER" },
++  })
++  userIds.owner = owner.id
++  userIds.other = other.id
++  // Wstawione poza kolejnością, żeby sortowanie nie wynikało z kolejności zapisu.
++  await createOrder(NUMBERS.tieLow, owner.id, "2026-03-10T10:00:00Z", "PAID", "100.00")
++  await createOrder(NUMBERS.newest, owner.id, "2026-04-01T08:00:00Z", "SHIPPED", "250.50")
++  await createOrder(NUMBERS.oldest, owner.id, "2026-01-02T10:00:00Z", "CANCELLED", "49.99")
++  await createOrder(NUMBERS.tieHigh, owner.id, "2026-03-10T10:00:00Z", "PAID", "75.00")
++  await createOrder(NUMBERS.seedStyle, owner.id, "2026-02-01T10:00:00Z", "PAID", "10.00")
++  await createOrder(NUMBERS.foreign, other.id, "2026-05-01T10:00:00Z", "PAID", "11.00")
++  await createOrder(NUMBERS.guest, null, "2026-05-02T10:00:00Z", "PAID", "12.00")
++})
++
++beforeEach(() => {
++  session.userId = null
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.$disconnect()
++})
++
++describe("strona /account/orders", () => {
++  it("pokazuje tylko zamówienia zalogowanego, od najnowszego, a przy równym createdAt malejąco po numerze, razem z zamówieniem w stylu seeda", async () => {
++    session.userId = userIds.owner
++
++    const markup = renderToStaticMarkup(await AccountOrdersPage())
++
++    expect(markup).toContain("Moje zamówienia")
++    const listed = [...markup.matchAll(/href="\/account\/orders\/([^"]+)"/g)].map((m) => m[1])
++    expect(listed).toEqual([
++      NUMBERS.newest,
++      NUMBERS.tieHigh,
++      NUMBERS.tieLow,
++      NUMBERS.seedStyle,
++      NUMBERS.oldest,
++    ])
++    // Wiersz zamówienia ORD-: te same kolumny co każde inne (R17): data (Europe/Warsaw), status, kwota.
++    const seedRow = markup.split("<tr>").find((row) => row.includes("ORD-900001"))!
++    expect(seedRow).toContain("01.02.2026")
++    expect(seedRow).toContain("Opłacone")
++    expect(seedRow).toContain("10,00")
++  })
++})
