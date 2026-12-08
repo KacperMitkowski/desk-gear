@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -61,6 +61,36 @@ describe("AdminOrdersFilters", () => {
     expect(screen.queryByRole("button", { name: "Wyczyść filtry" })).not.toBeInTheDocument()
 
     rerender(<AdminOrdersFilters filters={{ status: "CANCELLED" }} />)
+    await user.click(screen.getByRole("button", { name: "Wyczyść filtry" }))
+
+    expect(router.replace).toHaveBeenLastCalledWith("/admin/orders", { scroll: false })
+  })
+
+  it("zmiana daty zapisuje ją w adresie obok pozostałych filtrów i nie niesie strony", () => {
+    render(<AdminOrdersFilters filters={{ status: "PAID", from: "2026-03-01" }} />)
+
+    fireEvent.change(screen.getByLabelText("Do"), { target: { value: "2026-03-15" } })
+
+    expect(router.replace).toHaveBeenLastCalledWith(
+      "/admin/orders?status=PAID&from=2026-03-01&to=2026-03-15",
+      { scroll: false },
+    )
+  })
+
+  it("wyczyszczenie pola daty usuwa ją z adresu", () => {
+    render(<AdminOrdersFilters filters={{ from: "2026-03-01", to: "2026-03-15" }} />)
+
+    fireEvent.change(screen.getByLabelText("Od"), { target: { value: "" } })
+
+    expect(router.replace).toHaveBeenLastCalledWith("/admin/orders?to=2026-03-15", {
+      scroll: false,
+    })
+  })
+
+  it("„Wyczyść filtry” pojawia się, gdy ustawiona jest tylko data, i czyści też daty", async () => {
+    const user = userEvent.setup()
+    render(<AdminOrdersFilters filters={{ to: "2026-03-15" }} />)
+
     await user.click(screen.getByRole("button", { name: "Wyczyść filtry" }))
 
     expect(router.replace).toHaveBeenLastCalledWith("/admin/orders", { scroll: false })

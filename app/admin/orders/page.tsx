@@ -30,7 +30,12 @@ export default async function AdminOrdersPage({
   const { items, total, page, pageCount } = await listOrdersForAdmin(filters)
   // Filtry zostają w adresach stron i przekierowania (R9).
   const pageHref = (target: number) =>
-    buildAdminOrdersQuery({ status: filters.status, page: target })
+    buildAdminOrdersQuery({
+      status: filters.status,
+      from: filters.from,
+      to: filters.to,
+      page: target,
+    })
   if (page > pageCount) redirect(pageHref(pageCount))
 
   return (
@@ -38,7 +43,9 @@ export default async function AdminOrdersPage({
       <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
         {t("admin.orders.title")}
       </h1>
-      <AdminOrdersFilters filters={{ status: filters.status }} />
+      <AdminOrdersFilters
+        filters={{ status: filters.status, from: filters.from, to: filters.to }}
+      />
       <div>
         {total === 0 ? (
           <AdminOrdersEmptyState filtered={hasAdminOrderFilters(filters)} />

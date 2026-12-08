@@ -19,6 +19,8 @@
       "label": "Filtry zamówień",
       "status": "Status",
       "allStatuses": "Wszystkie statusy",
+      "from": "Od",
+      "to": "Do",
       "clear": "Wyczyść filtry"
     },
     "empty": {

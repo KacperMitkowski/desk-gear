@@ -1,0 +1,541 @@
+diff --git a/app/admin/orders/page.tsx b/app/admin/orders/page.tsx
+index cc9761f..7d53a37 100644
+--- a/app/admin/orders/page.tsx
++++ b/app/admin/orders/page.tsx
+@@ -30,7 +30,12 @@ export default async function AdminOrdersPage({
+   const { items, total, page, pageCount } = await listOrdersForAdmin(filters)
+   // Filtry zostają w adresach stron i przekierowania (R9).
+   const pageHref = (target: number) =>
+-    buildAdminOrdersQuery({ status: filters.status, page: target })
++    buildAdminOrdersQuery({
++      status: filters.status,
++      from: filters.from,
++      to: filters.to,
++      page: target,
++    })
+   if (page > pageCount) redirect(pageHref(pageCount))
+ 
+   return (
+@@ -38,7 +43,9 @@ export default async function AdminOrdersPage({
+       <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
+         {t("admin.orders.title")}
+       </h1>
+-      <AdminOrdersFilters filters={{ status: filters.status }} />
++      <AdminOrdersFilters
++        filters={{ status: filters.status, from: filters.from, to: filters.to }}
++      />
+       <div>
+         {total === 0 ? (
+           <AdminOrdersEmptyState filtered={hasAdminOrderFilters(filters)} />
+diff --git a/features/admin/components/admin-orders-filters.test.tsx b/features/admin/components/admin-orders-filters.test.tsx
+index 5f0573a..f73edbb 100644
+--- a/features/admin/components/admin-orders-filters.test.tsx
++++ b/features/admin/components/admin-orders-filters.test.tsx
+@@ -1,4 +1,4 @@
+-import { render, screen } from "@testing-library/react"
++import { fireEvent, render, screen } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
+@@ -65,4 +65,34 @@ describe("AdminOrdersFilters", () => {
+ 
+     expect(router.replace).toHaveBeenLastCalledWith("/admin/orders", { scroll: false })
+   })
++
++  it("zmiana daty zapisuje ją w adresie obok pozostałych filtrów i nie niesie strony", () => {
++    render(<AdminOrdersFilters filters={{ status: "PAID", from: "2026-03-01" }} />)
++
++    fireEvent.change(screen.getByLabelText("Do"), { target: { value: "2026-03-15" } })
++
++    expect(router.replace).toHaveBeenLastCalledWith(
++      "/admin/orders?status=PAID&from=2026-03-01&to=2026-03-15",
++      { scroll: false },
++    )
++  })
++
++  it("wyczyszczenie pola daty usuwa ją z adresu", () => {
++    render(<AdminOrdersFilters filters={{ from: "2026-03-01", to: "2026-03-15" }} />)
++
++    fireEvent.change(screen.getByLabelText("Od"), { target: { value: "" } })
++
++    expect(router.replace).toHaveBeenLastCalledWith("/admin/orders?to=2026-03-15", {
++      scroll: false,
++    })
++  })
++
++  it("„Wyczyść filtry” pojawia się, gdy ustawiona jest tylko data, i czyści też daty", async () => {
++    const user = userEvent.setup()
++    render(<AdminOrdersFilters filters={{ to: "2026-03-15" }} />)
++
++    await user.click(screen.getByRole("button", { name: "Wyczyść filtry" }))
++
++    expect(router.replace).toHaveBeenLastCalledWith("/admin/orders", { scroll: false })
++  })
+ })
+diff --git a/features/admin/components/admin-orders-filters.tsx b/features/admin/components/admin-orders-filters.tsx
+index eb9047b..4e5bd73 100644
+--- a/features/admin/components/admin-orders-filters.tsx
++++ b/features/admin/components/admin-orders-filters.tsx
+@@ -1,8 +1,10 @@
+ "use client"
+ 
+ import { useRouter } from "next/navigation"
++import { useState } from "react"
+ 
+ import { Button } from "@/components/ui/button"
++import { Input } from "@/components/ui/input"
+ import { Label } from "@/components/ui/label"
+ import {
+   Select,
+@@ -22,8 +24,47 @@ import { t } from "@/i18n/translate"
+ // Radix Select nie przyjmuje pustej wartości opcji, więc „Wszystkie statusy” ma własny znacznik.
+ const ALL = "all"
+ 
+-// Filtry nad tabelą zamówień (R6, R9-R11): stan żyje w adresie, więc zmiana filtra to `router.replace` z nowym
+-// adresem bez `page` (powrót na stronę 1). Dojdą tu kolejne filtry (daty, szukanie).
++// Natywne pole daty (R7, D3). Pokazuje to, co użytkownik wybrał, od razu, a nie dopiero po odświeżeniu adresu;
++// wartość z adresu (np. po „Wyczyść filtry”) nadpisuje stan lokalny, gdy się zmieni.
++function DateFilter({
++  id,
++  label,
++  value,
++  onChange,
++}: {
++  id: string
++  label: string
++  value: string | undefined
++  onChange: (value: string | undefined) => void
++}) {
++  const [shown, setShown] = useState(value ?? "")
++  const [synced, setSynced] = useState(value)
++  if (synced !== value) {
++    setSynced(value)
++    setShown(value ?? "")
++  }
++
++  return (
++    <div className="flex flex-col gap-1.5">
++      <Label htmlFor={id} className="text-sm text-muted-foreground">
++        {label}
++      </Label>
++      <Input
++        id={id}
++        type="date"
++        value={shown}
++        className="w-[170px]"
++        onChange={(event) => {
++          setShown(event.target.value)
++          onChange(event.target.value || undefined)
++        }}
++      />
++    </div>
++  )
++}
++
++// Filtry nad tabelą zamówień (R6, R7, R9-R11): stan żyje w adresie, więc zmiana filtra to `router.replace` z nowym
++// adresem bez `page` (powrót na stronę 1). Dojdzie tu szukanie.
+ export function AdminOrdersFilters({ filters }: { filters: Omit<AdminOrderFilters, "page"> }) {
+   const router = useRouter()
+ 
+@@ -32,6 +73,10 @@ export function AdminOrdersFilters({ filters }: { filters: Omit<AdminOrderFilter
+     router.replace(buildAdminOrdersQuery({ ...filters, status }), { scroll: false })
+   }
+ 
++  function handleDateChange(key: "from" | "to", value: string | undefined) {
++    router.replace(buildAdminOrdersQuery({ ...filters, [key]: value }), { scroll: false })
++  }
++
+   function handleClear() {
+     router.replace(buildAdminOrdersQuery({}), { scroll: false })
+   }
+@@ -60,6 +105,18 @@ export function AdminOrdersFilters({ filters }: { filters: Omit<AdminOrderFilter
+           </SelectContent>
+         </Select>
+       </div>
++      <DateFilter
++        id="admin-orders-from"
++        label={t("admin.orders.filters.from")}
++        value={filters.from}
++        onChange={(value) => handleDateChange("from", value)}
++      />
++      <DateFilter
++        id="admin-orders-to"
++        label={t("admin.orders.filters.to")}
++        value={filters.to}
++        onChange={(value) => handleDateChange("to", value)}
++      />
+       {hasAdminOrderFilters(filters) && (
+         <Button type="button" variant="outline" onClick={handleClear}>
+           {t("admin.orders.filters.clear")}
+diff --git a/features/orders/admin-order-filters.test.ts b/features/orders/admin-order-filters.test.ts
+index 49806c8..efc7a3c 100644
+--- a/features/orders/admin-order-filters.test.ts
++++ b/features/orders/admin-order-filters.test.ts
+@@ -40,3 +40,44 @@ describe("parseAdminOrderFilters", () => {
+     expect(parseAdminOrderFilters({ status: ["x", "PAID"] }).status).toBeUndefined()
+   })
+ })
++
++describe("parseAdminOrderFilters: daty Od i Do", () => {
++  it("zwraca from i to dla poprawnych dat kalendarzowych YYYY-MM-DD", () => {
++    expect(parseAdminOrderFilters({ from: "2026-03-01", to: "2026-03-31" })).toMatchObject({
++      from: "2026-03-01",
++      to: "2026-03-31",
++    })
++    expect(parseAdminOrderFilters({ from: "2028-02-29" }).from).toBe("2028-02-29")
++  })
++
++  it.each([
++    ["brak parametru", {}],
++    ["pusty", { from: "" }],
++    ["tekst", { from: "wczoraj" }],
++    ["inny format", { from: "01.03.2026" }],
++    ["bez zer wiodących", { from: "2026-3-1" }],
++    ["data z godziną", { from: "2026-03-01T10:00" }],
++    ["nieistniejący dzień", { from: "2026-02-30" }],
++    ["nieistniejący miesiąc", { from: "2026-13-01" }],
++    ["29 lutego w roku niewisokosowym", { from: "2026-02-29" }],
++  ])("nie ustawia from dla: %s", (_label, raw) => {
++    expect(parseAdminOrderFilters(raw).from).toBeUndefined()
++  })
++
++  it("traktuje błędne to jak brak daty, niezależnie od from", () => {
++    const filters = parseAdminOrderFilters({ from: "2026-03-01", to: "2026-02-30" })
++    expect(filters.from).toBe("2026-03-01")
++    expect(filters.to).toBeUndefined()
++  })
++
++  it("bierze pierwszą wartość powtórzonego parametru", () => {
++    expect(parseAdminOrderFilters({ to: ["2026-03-05", "2026-03-09"] }).to).toBe("2026-03-05")
++  })
++
++  it("zostawia Od późniejsze niż Do bez zmian", () => {
++    expect(parseAdminOrderFilters({ from: "2026-03-20", to: "2026-03-10" })).toMatchObject({
++      from: "2026-03-20",
++      to: "2026-03-10",
++    })
++  })
++})
+diff --git a/features/orders/admin-order-filters.ts b/features/orders/admin-order-filters.ts
+index ed2320b..657bba3 100644
+--- a/features/orders/admin-order-filters.ts
++++ b/features/orders/admin-order-filters.ts
+@@ -20,28 +20,49 @@ const pageSchema = z.coerce.number().int().min(1).catch(1)
+ // Status spoza 6 znanych (R17) to filtr nieustawiony.
+ const statusSchema = z.enum(ADMIN_ORDER_STATUSES).optional().catch(undefined)
+ 
+-// Filtry listy zamówień admina czytane z parametrów adresu (R5, R9). Kolejne filtry (daty, szukanie) dochodzą tu.
++// Data kalendarzowa YYYY-MM-DD (R17): wzorzec nie wystarcza (2026-02-30), więc data musi przetrwać obieg przez Date.UTC.
++function isCalendarDate(value: string): boolean {
++  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
++  if (!match) return false
++  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
++  const date = new Date(Date.UTC(year, month - 1, day))
++  return (
++    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
++  )
++}
++
++// Dzień „Od” lub „Do” z adresu (R7, R17): tekst, który nie jest poprawną datą, to filtr nieustawiony.
++const daySchema = z.string().refine(isCalendarDate).optional().catch(undefined)
++
++// Filtry listy zamówień admina czytane z parametrów adresu (R5, R9). `from`/`to` to dni YYYY-MM-DD w Europe/Warsaw;
++// „Od” późniejsze niż „Do” zostaje, jak podano (R18, D7). Kolejny filtr (szukanie) dochodzi tu.
+ export type AdminOrderFilters = {
+   page: number
+   status?: OrderStatus
++  from?: string
++  to?: string
+ }
+ 
+ export function parseAdminOrderFilters(raw: SearchParams): AdminOrderFilters {
+   return {
+     page: pageSchema.parse(firstValue(raw.page)),
+     status: statusSchema.parse(firstValue(raw.status)),
++    from: daySchema.parse(firstValue(raw.from)),
++    to: daySchema.parse(firstValue(raw.to)),
+   }
+ }
+ 
+ // Czy ustawiony jest jakikolwiek filtr (R11, R13); sama strona nie jest filtrem.
+ export function hasAdminOrderFilters(filters: Omit<AdminOrderFilters, "page">): boolean {
+-  return filters.status !== undefined
++  return filters.status !== undefined || filters.from !== undefined || filters.to !== undefined
+ }
+ 
+ // Ścieżka listy z parametrami filtrów i stroną (R9); strona 1 i brak filtra nie trafiają do adresu.
+ export function buildAdminOrdersQuery(filters: Partial<AdminOrderFilters>): string {
+   const params = new URLSearchParams()
+   if (filters.status) params.set("status", filters.status)
++  if (filters.from) params.set("from", filters.from)
++  if (filters.to) params.set("to", filters.to)
+   if (filters.page && filters.page > 1) params.set("page", String(filters.page))
+   const qs = params.toString()
+   return qs ? `${ROUTES.ADMIN_ORDERS}?${qs}` : ROUTES.ADMIN_ORDERS
+diff --git a/features/orders/repositories/order.repository.ts b/features/orders/repositories/order.repository.ts
+index 068bf9d..bbf4d23 100644
+--- a/features/orders/repositories/order.repository.ts
++++ b/features/orders/repositories/order.repository.ts
+@@ -285,17 +285,32 @@ export async function findOrdersByUserId(
+ }
+ 
+ // Wycinek wszystkich zamówień dla panelu admina, od najnowszego, a przy równym `createdAt` malejąco po numerze (R3).
+-// `status` zawęża do zamówień w tym statusie (R6). `total` to liczba pasujących zamówień (do paginacji, R4). Decimal mapujemy na Money tutaj.
++// `status` zawęża do zamówień w tym statusie (R6), `placedFrom` (włącznie) i `placedBefore` (wyłącznie) do zamówień
++// złożonych w tym przedziale czasu (R7, R18: przedział odwrócony nie pasuje do niczego). `total` to liczba pasujących zamówień (do paginacji, R4). Decimal mapujemy na Money tutaj.
+ export async function findOrdersForAdmin({
+   skip,
+   take,
+   status,
++  placedFrom,
++  placedBefore,
+ }: {
+   skip: number
+   take: number
+   status?: OrderStatus
++  placedFrom?: Date
++  placedBefore?: Date
+ }): Promise<{ items: AdminOrderListItem[]; total: number }> {
+-  const where = status ? { status } : {}
++  const where: Prisma.OrderWhereInput = {
++    ...(status ? { status } : {}),
++    ...(placedFrom || placedBefore
++      ? {
++          createdAt: {
++            ...(placedFrom ? { gte: placedFrom } : {}),
++            ...(placedBefore ? { lt: placedBefore } : {}),
++          },
++        }
++      : {}),
++  }
+   const [orders, total] = await Promise.all([
+     prisma.order.findMany({
+       where,
+diff --git a/features/orders/services/order.service.ts b/features/orders/services/order.service.ts
+index c787120..41bba26 100644
+--- a/features/orders/services/order.service.ts
++++ b/features/orders/services/order.service.ts
+@@ -3,6 +3,7 @@ import { z } from "zod"
+ 
+ import { prisma } from "@/lib/db/prisma"
+ import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
++import { warsawDayRange } from "@/lib/date/warsaw-day-week-start"
+ import { AppErrors } from "@/lib/errors/app-error"
+ 
+ import {
+@@ -185,6 +186,8 @@ export async function listOrdersForAdmin(filters: AdminOrderFilters): Promise<Ad
+     skip: (filters.page - 1) * ADMIN_ORDERS_PAGE_SIZE,
+     take: ADMIN_ORDERS_PAGE_SIZE,
+     status: filters.status,
++    placedFrom: filters.from ? warsawDayRange(filters.from).start : undefined,
++    placedBefore: filters.to ? warsawDayRange(filters.to).end : undefined,
+   })
+   return {
+     items,
+diff --git a/i18n/pl/admin/admin.json b/i18n/pl/admin/admin.json
+index 75cf066..0dd1de9 100644
+--- a/i18n/pl/admin/admin.json
++++ b/i18n/pl/admin/admin.json
+@@ -19,6 +19,8 @@
+       "label": "Filtry zamówień",
+       "status": "Status",
+       "allStatuses": "Wszystkie statusy",
++      "from": "Od",
++      "to": "Do",
+       "clear": "Wyczyść filtry"
+     },
+     "empty": {
+diff --git a/lib/date/warsaw-day-week-start.test.ts b/lib/date/warsaw-day-week-start.test.ts
+index a376860..0a03b5f 100644
+--- a/lib/date/warsaw-day-week-start.test.ts
++++ b/lib/date/warsaw-day-week-start.test.ts
+@@ -1,6 +1,6 @@
+ import { describe, expect, it } from "vitest"
+ 
+-import { startOfWarsawDay, startOfWarsawWeek } from "./warsaw-day-week-start"
++import { startOfWarsawDay, startOfWarsawWeek, warsawDayRange } from "./warsaw-day-week-start"
+ 
+ const iso = (value: Date) => value.toISOString()
+ 
+@@ -58,3 +58,36 @@ describe("startOfWarsawWeek", () => {
+     expect(iso(startOfWarsawWeek(new Date(now)))).toBe(expected)
+   })
+ })
++
++describe("warsawDayRange", () => {
++  it.each([
++    ["zimą (UTC+1)", "2026-01-14", "2026-01-13T23:00:00.000Z", "2026-01-14T23:00:00.000Z"],
++    ["latem (UTC+2)", "2026-07-15", "2026-07-14T22:00:00.000Z", "2026-07-15T22:00:00.000Z"],
++    [
++      "w dniu zmiany na czas letni (doba trwa 23 godziny)",
++      "2026-03-29",
++      "2026-03-28T23:00:00.000Z",
++      "2026-03-29T22:00:00.000Z",
++    ],
++    [
++      "w dniu zmiany na czas zimowy (doba trwa 25 godzin)",
++      "2026-10-25",
++      "2026-10-24T22:00:00.000Z",
++      "2026-10-25T23:00:00.000Z",
++    ],
++    ["na przełomie roku", "2026-12-31", "2026-12-30T23:00:00.000Z", "2026-12-31T23:00:00.000Z"],
++    [
++      "sprzed 1915 (czas warszawski UTC+01:24)",
++      "1900-01-01",
++      "1899-12-31T22:36:00.000Z",
++      "1900-01-01T22:36:00.000Z",
++    ],
++  ])(
++    "zwraca od północy do północy następnego dnia Europe/Warsaw dla dnia %s",
++    (_l, day, start, end) => {
++      const range = warsawDayRange(day)
++      expect(iso(range.start)).toBe(start)
++      expect(iso(range.end)).toBe(end)
++    },
++  )
++})
+diff --git a/lib/date/warsaw-day-week-start.ts b/lib/date/warsaw-day-week-start.ts
+index da5b1df..076792a 100644
+--- a/lib/date/warsaw-day-week-start.ts
++++ b/lib/date/warsaw-day-week-start.ts
+@@ -18,6 +18,7 @@ const wallClock = new Intl.DateTimeFormat("en-US", {
+   day: "numeric",
+   hour: "numeric",
+   minute: "numeric",
++  second: "numeric",
+   weekday: "short",
+   hourCycle: "h23",
+ })
+@@ -32,23 +33,31 @@ function warsawParts(instant: Date) {
+     day: Number(parts.day),
+     hour: Number(parts.hour),
+     minute: Number(parts.minute),
++    second: Number(parts.second),
+     weekday: parts.weekday,
+   }
+ }
+ 
+-// Chwila 00:00 Europe/Warsaw podanej daty kalendarzowej. Zmiana czasu w Polsce wypada o 01:00 UTC
+-// (02:00/03:00 lokalnie), więc północ nigdy nie jest nieistniejąca ani dwuznaczna: dokładnie jedno
+-// z przesunięć UTC+1 / UTC+2 daje na zegarze Warszawy 00:00 tej daty.
++// Przesunięcie zegara Europe/Warsaw względem UTC w danej chwili (ms), także historyczne, np. +01:24 sprzed 1915.
++function warsawOffsetAt(ms: number): number {
++  const p = warsawParts(new Date(ms))
++  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - ms
++}
++
++// Chwila 00:00 Europe/Warsaw podanej daty kalendarzowej. Przesunięcie czytane jest z Intl, więc działa dla każdej
++// daty przyjętej przez parser filtrów (R17), nie tylko dla UTC+1/UTC+2: drugi krok poprawia przesunięcie, gdy
++// zmiana czasu wypada między północą UTC a północą Warszawy. Gdy obie próby dają 00:00, wygrywa wcześniejsza chwila.
+ function warsawMidnight(year: number, month: number, day: number): Date {
+   const utcMidnight = Date.UTC(year, month - 1, day)
+-  for (const offsetHours of [1, 2]) {
+-    const candidate = new Date(utcMidnight - offsetHours * HOUR_MS)
+-    const p = warsawParts(candidate)
++  const first = utcMidnight - warsawOffsetAt(utcMidnight)
++  const second = utcMidnight - warsawOffsetAt(first)
++  for (const ms of [Math.min(first, second), Math.max(first, second)]) {
++    const p = warsawParts(new Date(ms))
+     if (p.year === year && p.month === month && p.day === day && p.hour === 0 && p.minute === 0) {
+-      return candidate
++      return new Date(ms)
+     }
+   }
+-  throw new Error(`Brak północy Europe/Warsaw dla daty ${year}-${month}-${day}`)
++  return new Date(second)
+ }
+ 
+ // startOfWarsawDay(new Date("2026-07-15T10:00:00Z")) → 2026-07-14T22:00:00.000Z (00:00 czasu Warszawy).
+@@ -65,3 +74,15 @@ export function startOfWarsawWeek(now: Date): Date {
+   )
+   return warsawMidnight(monday.getUTCFullYear(), monday.getUTCMonth() + 1, monday.getUTCDate())
+ }
++
++// Zakres doby Europe/Warsaw dla dnia YYYY-MM-DD (R7): `start` to 00:00 tego dnia, `end` to 00:00 następnego (wyłączny),
++// więc doba ze zmianą czasu (23 lub 25 godzin) też jest policzona w całości. Dzień musi być poprawną datą kalendarzową.
++// warsawDayRange("2026-03-29") → { start: 2026-03-28T23:00:00.000Z, end: 2026-03-29T22:00:00.000Z }.
++export function warsawDayRange(day: string): { start: Date; end: Date } {
++  const [year = 0, month = 1, dayOfMonth = 1] = day.split("-").map(Number)
++  const next = new Date(Date.UTC(year, month - 1, dayOfMonth + 1))
++  return {
++    start: warsawMidnight(year, month, dayOfMonth),
++    end: warsawMidnight(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate()),
++  }
++}
+diff --git a/tests/integration/admin-orders-list.integration.test.ts b/tests/integration/admin-orders-list.integration.test.ts
+index 6bc3ae9..3f83749 100644
+--- a/tests/integration/admin-orders-list.integration.test.ts
++++ b/tests/integration/admin-orders-list.integration.test.ts
+@@ -50,12 +50,14 @@ async function createOrder(
+   })
+ }
+ 
+-const render = async (page?: string, status?: string) =>
++const render = async (page?: string, status?: string, from?: string, to?: string) =>
+   renderToStaticMarkup(
+     await AdminOrdersPage({
+       searchParams: Promise.resolve({
+         ...(page ? { page } : {}),
+         ...(status ? { status } : {}),
++        ...(from ? { from } : {}),
++        ...(to ? { to } : {}),
+       }),
+     }),
+   )
+@@ -72,6 +74,12 @@ beforeAll(async () => {
+   // Dwa najnowsze zamówienia o tej samej chwili: kolejność rozstrzyga numer malejąco.
+   await createOrder(23, "2099-02-01T10:00:00Z", "SHIPPED", "250.50")
+   await createOrder(24, "2099-02-01T10:00:00Z", "PAID", "75.00")
++  // Brzegi dób Europe/Warsaw (lato, UTC+2) w 2098: doba 10.07 to 2098-07-09T22:00Z do 2098-07-10T22:00Z.
++  await createOrder(31, "2098-07-09T21:59:59.999Z", "PAID", "10.00")
++  await createOrder(32, "2098-07-09T22:00:00.000Z", "PAID", "10.00")
++  await createOrder(33, "2098-07-10T21:59:59.999Z", "PAID", "10.00")
++  await createOrder(34, "2098-07-10T22:00:00.000Z", "PAID", "10.00")
++  await createOrder(35, "2098-07-11T12:00:00.000Z", "PAID", "10.00")
+ })
+ 
+ afterAll(async () => {
+@@ -156,4 +164,43 @@ describe("lista zamówień admina", () => {
+     // Błędny status to brak filtra.
+     expect(listed(await render(undefined, "REFUNDED"))).toContain(number(23))
+   })
++
++  it("z datami Od i Do zwraca zamówienia od północy dnia Od do końca dnia Do w Europe/Warsaw, wraz z pierwszą i ostatnią chwilą tych dni", async () => {
++    const own = (items: { orderNumber: string }[]) =>
++      items.map((item) => item.orderNumber).filter((n) => n.startsWith(PREFIX))
++
++    const oneDay = await listOrdersForAdmin({ page: 1, from: "2098-07-10", to: "2098-07-10" })
++    expect(own(oneDay.items)).toEqual([number(33), number(32)])
++
++    const twoDays = await listOrdersForAdmin({ page: 1, from: "2098-07-10", to: "2098-07-11" })
++    expect(own(twoDays.items)).toEqual([number(35), number(34), number(33), number(32)])
++
++    const nextDay = await listOrdersForAdmin({ page: 1, from: "2098-07-11", to: "2098-07-11" })
++    expect(own(nextDay.items)).toEqual([number(35), number(34)])
++
++    // Samo Od liczy wszystko od tego dnia: dzień 11.07 ma dokładnie 2 zamówienia (34 i 35) więcej niż od 12.07.
++    const fromEleventh = await listOrdersForAdmin({ page: 1, from: "2098-07-11" })
++    const fromTwelfth = await listOrdersForAdmin({ page: 1, from: "2098-07-12" })
++    expect(fromEleventh.total - fromTwelfth.total).toBe(2)
++
++    const onlyTo = await listOrdersForAdmin({ page: 1, to: "2098-07-09" })
++    expect(own(onlyTo.items)).toEqual([number(31)])
++  })
++
++  it("zwraca pustą listę, gdy Od jest późniejsze niż Do", async () => {
++    const reversed = await listOrdersForAdmin({ page: 1, from: "2098-07-11", to: "2098-07-10" })
++    expect(reversed.items).toEqual([])
++    expect(reversed.total).toBe(0)
++  })
++
++  it("czyta daty z adresu strony, trzyma je w linkach paginacji i czyta błędną datę jako brak filtra", async () => {
++    const markup = await render(undefined, undefined, "2098-07-10", "2098-07-10")
++    expect(listed(markup)).toEqual([number(33), number(32)])
++
++    const wide = await render(undefined, undefined, "2099-01-01")
++    expect(wide).toContain("/admin/orders?from=2099-01-01&amp;page=2")
++
++    // Nieistniejąca data to brak filtra, więc w liście są zamówienia spoza tego dnia.
++    expect(listed(await render(undefined, undefined, "2099-02-30"))).toContain(number(24))
++  })
+ })

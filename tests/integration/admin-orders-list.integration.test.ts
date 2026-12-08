@@ -50,12 +50,14 @@ async function createOrder(
   })
 }
 
-const render = async (page?: string, status?: string) =>
+const render = async (page?: string, status?: string, from?: string, to?: string) =>
   renderToStaticMarkup(
     await AdminOrdersPage({
       searchParams: Promise.resolve({
         ...(page ? { page } : {}),
         ...(status ? { status } : {}),
+        ...(from ? { from } : {}),
+        ...(to ? { to } : {}),
       }),
     }),
   )
@@ -72,6 +74,12 @@ beforeAll(async () => {
   // Dwa najnowsze zamówienia o tej samej chwili: kolejność rozstrzyga numer malejąco.
   await createOrder(23, "2099-02-01T10:00:00Z", "SHIPPED", "250.50")
   await createOrder(24, "2099-02-01T10:00:00Z", "PAID", "75.00")
+  // Brzegi dób Europe/Warsaw (lato, UTC+2) w 2098: doba 10.07 to 2098-07-09T22:00Z do 2098-07-10T22:00Z.
+  await createOrder(31, "2098-07-09T21:59:59.999Z", "PAID", "10.00")
+  await createOrder(32, "2098-07-09T22:00:00.000Z", "PAID", "10.00")
+  await createOrder(33, "2098-07-10T21:59:59.999Z", "PAID", "10.00")
+  await createOrder(34, "2098-07-10T22:00:00.000Z", "PAID", "10.00")
+  await createOrder(35, "2098-07-11T12:00:00.000Z", "PAID", "10.00")
 })
 
 afterAll(async () => {
@@ -155,5 +163,44 @@ describe("lista zamówień admina", () => {
 
     // Błędny status to brak filtra.
     expect(listed(await render(undefined, "REFUNDED"))).toContain(number(23))
+  })
+
+  it("z datami Od i Do zwraca zamówienia od północy dnia Od do końca dnia Do w Europe/Warsaw, wraz z pierwszą i ostatnią chwilą tych dni", async () => {
+    const own = (items: { orderNumber: string }[]) =>
+      items.map((item) => item.orderNumber).filter((n) => n.startsWith(PREFIX))
+
+    const oneDay = await listOrdersForAdmin({ page: 1, from: "2098-07-10", to: "2098-07-10" })
+    expect(own(oneDay.items)).toEqual([number(33), number(32)])
+
+    const twoDays = await listOrdersForAdmin({ page: 1, from: "2098-07-10", to: "2098-07-11" })
+    expect(own(twoDays.items)).toEqual([number(35), number(34), number(33), number(32)])
+
+    const nextDay = await listOrdersForAdmin({ page: 1, from: "2098-07-11", to: "2098-07-11" })
+    expect(own(nextDay.items)).toEqual([number(35), number(34)])
+
+    // Samo Od liczy wszystko od tego dnia: dzień 11.07 ma dokładnie 2 zamówienia (34 i 35) więcej niż od 12.07.
+    const fromEleventh = await listOrdersForAdmin({ page: 1, from: "2098-07-11" })
+    const fromTwelfth = await listOrdersForAdmin({ page: 1, from: "2098-07-12" })
+    expect(fromEleventh.total - fromTwelfth.total).toBe(2)
+
+    const onlyTo = await listOrdersForAdmin({ page: 1, to: "2098-07-09" })
+    expect(own(onlyTo.items)).toEqual([number(31)])
+  })
+
+  it("zwraca pustą listę, gdy Od jest późniejsze niż Do", async () => {
+    const reversed = await listOrdersForAdmin({ page: 1, from: "2098-07-11", to: "2098-07-10" })
+    expect(reversed.items).toEqual([])
+    expect(reversed.total).toBe(0)
+  })
+
+  it("czyta daty z adresu strony, trzyma je w linkach paginacji i czyta błędną datę jako brak filtra", async () => {
+    const markup = await render(undefined, undefined, "2098-07-10", "2098-07-10")
+    expect(listed(markup)).toEqual([number(33), number(32)])
+
+    const wide = await render(undefined, undefined, "2099-01-01")
+    expect(wide).toContain("/admin/orders?from=2099-01-01&amp;page=2")
+
+    // Nieistniejąca data to brak filtra, więc w liście są zamówienia spoza tego dnia.
+    expect(listed(await render(undefined, undefined, "2099-02-30"))).toContain(number(24))
   })
 })

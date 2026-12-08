@@ -40,3 +40,44 @@ describe("parseAdminOrderFilters", () => {
     expect(parseAdminOrderFilters({ status: ["x", "PAID"] }).status).toBeUndefined()
   })
 })
+
+describe("parseAdminOrderFilters: daty Od i Do", () => {
+  it("zwraca from i to dla poprawnych dat kalendarzowych YYYY-MM-DD", () => {
+    expect(parseAdminOrderFilters({ from: "2026-03-01", to: "2026-03-31" })).toMatchObject({
+      from: "2026-03-01",
+      to: "2026-03-31",
+    })
+    expect(parseAdminOrderFilters({ from: "2028-02-29" }).from).toBe("2028-02-29")
+  })
+
+  it.each([
+    ["brak parametru", {}],
+    ["pusty", { from: "" }],
+    ["tekst", { from: "wczoraj" }],
+    ["inny format", { from: "01.03.2026" }],
+    ["bez zer wiodących", { from: "2026-3-1" }],
+    ["data z godziną", { from: "2026-03-01T10:00" }],
+    ["nieistniejący dzień", { from: "2026-02-30" }],
+    ["nieistniejący miesiąc", { from: "2026-13-01" }],
+    ["29 lutego w roku niewisokosowym", { from: "2026-02-29" }],
+  ])("nie ustawia from dla: %s", (_label, raw) => {
+    expect(parseAdminOrderFilters(raw).from).toBeUndefined()
+  })
+
+  it("traktuje błędne to jak brak daty, niezależnie od from", () => {
+    const filters = parseAdminOrderFilters({ from: "2026-03-01", to: "2026-02-30" })
+    expect(filters.from).toBe("2026-03-01")
+    expect(filters.to).toBeUndefined()
+  })
+
+  it("bierze pierwszą wartość powtórzonego parametru", () => {
+    expect(parseAdminOrderFilters({ to: ["2026-03-05", "2026-03-09"] }).to).toBe("2026-03-05")
+  })
+
+  it("zostawia Od późniejsze niż Do bez zmian", () => {
+    expect(parseAdminOrderFilters({ from: "2026-03-20", to: "2026-03-10" })).toMatchObject({
+      from: "2026-03-20",
+      to: "2026-03-10",
+    })
+  })
+})

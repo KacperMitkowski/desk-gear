@@ -18,6 +18,7 @@ const wallClock = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   hour: "numeric",
   minute: "numeric",
+  second: "numeric",
   weekday: "short",
   hourCycle: "h23",
 })
@@ -32,23 +33,31 @@ function warsawParts(instant: Date) {
     day: Number(parts.day),
     hour: Number(parts.hour),
     minute: Number(parts.minute),
+    second: Number(parts.second),
     weekday: parts.weekday,
   }
 }
 
-// Chwila 00:00 Europe/Warsaw podanej daty kalendarzowej. Zmiana czasu w Polsce wypada o 01:00 UTC
-// (02:00/03:00 lokalnie), więc północ nigdy nie jest nieistniejąca ani dwuznaczna: dokładnie jedno
-// z przesunięć UTC+1 / UTC+2 daje na zegarze Warszawy 00:00 tej daty.
+// Przesunięcie zegara Europe/Warsaw względem UTC w danej chwili (ms), także historyczne, np. +01:24 sprzed 1915.
+function warsawOffsetAt(ms: number): number {
+  const p = warsawParts(new Date(ms))
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - ms
+}
+
+// Chwila 00:00 Europe/Warsaw podanej daty kalendarzowej. Przesunięcie czytane jest z Intl, więc działa dla każdej
+// daty przyjętej przez parser filtrów (R17), nie tylko dla UTC+1/UTC+2: drugi krok poprawia przesunięcie, gdy
+// zmiana czasu wypada między północą UTC a północą Warszawy. Gdy obie próby dają 00:00, wygrywa wcześniejsza chwila.
 function warsawMidnight(year: number, month: number, day: number): Date {
   const utcMidnight = Date.UTC(year, month - 1, day)
-  for (const offsetHours of [1, 2]) {
-    const candidate = new Date(utcMidnight - offsetHours * HOUR_MS)
-    const p = warsawParts(candidate)
+  const first = utcMidnight - warsawOffsetAt(utcMidnight)
+  const second = utcMidnight - warsawOffsetAt(first)
+  for (const ms of [Math.min(first, second), Math.max(first, second)]) {
+    const p = warsawParts(new Date(ms))
     if (p.year === year && p.month === month && p.day === day && p.hour === 0 && p.minute === 0) {
-      return candidate
+      return new Date(ms)
     }
   }
-  throw new Error(`Brak północy Europe/Warsaw dla daty ${year}-${month}-${day}`)
+  return new Date(second)
 }
 
 // startOfWarsawDay(new Date("2026-07-15T10:00:00Z")) → 2026-07-14T22:00:00.000Z (00:00 czasu Warszawy).
@@ -64,4 +73,16 @@ export function startOfWarsawWeek(now: Date): Date {
     Date.UTC(year, month - 1, day) - (WEEKDAY_FROM_MONDAY[weekday ?? ""] ?? 0) * DAY_MS,
   )
   return warsawMidnight(monday.getUTCFullYear(), monday.getUTCMonth() + 1, monday.getUTCDate())
+}
+
+// Zakres doby Europe/Warsaw dla dnia YYYY-MM-DD (R7): `start` to 00:00 tego dnia, `end` to 00:00 następnego (wyłączny),
+// więc doba ze zmianą czasu (23 lub 25 godzin) też jest policzona w całości. Dzień musi być poprawną datą kalendarzową.
+// warsawDayRange("2026-03-29") → { start: 2026-03-28T23:00:00.000Z, end: 2026-03-29T22:00:00.000Z }.
+export function warsawDayRange(day: string): { start: Date; end: Date } {
+  const [year = 0, month = 1, dayOfMonth = 1] = day.split("-").map(Number)
+  const next = new Date(Date.UTC(year, month - 1, dayOfMonth + 1))
+  return {
+    start: warsawMidnight(year, month, dayOfMonth),
+    end: warsawMidnight(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate()),
+  }
 }

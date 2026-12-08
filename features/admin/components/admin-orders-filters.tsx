@@ -1,8 +1,10 @@
 "use client"
 
 import { useRouter } from "next/navigation"
+import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -22,14 +24,57 @@ import { t } from "@/i18n/translate"
 // Radix Select nie przyjmuje pustej wartości opcji, więc „Wszystkie statusy” ma własny znacznik.
 const ALL = "all"
 
-// Filtry nad tabelą zamówień (R6, R9-R11): stan żyje w adresie, więc zmiana filtra to `router.replace` z nowym
-// adresem bez `page` (powrót na stronę 1). Dojdą tu kolejne filtry (daty, szukanie).
+// Natywne pole daty (R7, D3). Pokazuje to, co użytkownik wybrał, od razu, a nie dopiero po odświeżeniu adresu;
+// wartość z adresu (np. po „Wyczyść filtry”) nadpisuje stan lokalny, gdy się zmieni.
+function DateFilter({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string
+  label: string
+  value: string | undefined
+  onChange: (value: string | undefined) => void
+}) {
+  const [shown, setShown] = useState(value ?? "")
+  const [synced, setSynced] = useState(value)
+  if (synced !== value) {
+    setSynced(value)
+    setShown(value ?? "")
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id} className="text-sm text-muted-foreground">
+        {label}
+      </Label>
+      <Input
+        id={id}
+        type="date"
+        value={shown}
+        className="w-[170px]"
+        onChange={(event) => {
+          setShown(event.target.value)
+          onChange(event.target.value || undefined)
+        }}
+      />
+    </div>
+  )
+}
+
+// Filtry nad tabelą zamówień (R6, R7, R9-R11): stan żyje w adresie, więc zmiana filtra to `router.replace` z nowym
+// adresem bez `page` (powrót na stronę 1). Dojdzie tu szukanie.
 export function AdminOrdersFilters({ filters }: { filters: Omit<AdminOrderFilters, "page"> }) {
   const router = useRouter()
 
   function handleStatusChange(value: string) {
     const status = ADMIN_ORDER_STATUSES.find((s) => s === value)
     router.replace(buildAdminOrdersQuery({ ...filters, status }), { scroll: false })
+  }
+
+  function handleDateChange(key: "from" | "to", value: string | undefined) {
+    router.replace(buildAdminOrdersQuery({ ...filters, [key]: value }), { scroll: false })
   }
 
   function handleClear() {
@@ -60,6 +105,18 @@ export function AdminOrdersFilters({ filters }: { filters: Omit<AdminOrderFilter
           </SelectContent>
         </Select>
       </div>
+      <DateFilter
+        id="admin-orders-from"
+        label={t("admin.orders.filters.from")}
+        value={filters.from}
+        onChange={(value) => handleDateChange("from", value)}
+      />
+      <DateFilter
+        id="admin-orders-to"
+        label={t("admin.orders.filters.to")}
+        value={filters.to}
+        onChange={(value) => handleDateChange("to", value)}
+      />
       {hasAdminOrderFilters(filters) && (
         <Button type="button" variant="outline" onClick={handleClear}>
           {t("admin.orders.filters.clear")}

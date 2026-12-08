@@ -1,0 +1,92 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| lib/date/warsaw-day-week-start.test.ts (22 tests) 13ms
+   ✓ startOfWarsawDay (8)
+     ✓ zwraca północ Europe/Warsaw dnia zimą (UTC+1) 2ms
+     ✓ zwraca północ Europe/Warsaw dnia latem (UTC+2) 1ms
+     ✓ zwraca północ Europe/Warsaw dnia tuż po północy czasu warszawskiego 0ms
+     ✓ zwraca północ Europe/Warsaw dnia minutę przed północą czasu warszawskiego 0ms
+     ✓ zwraca północ Europe/Warsaw dnia w dniu zmiany na czas letni, po przestawieniu zegara 0ms
+     ✓ zwraca północ Europe/Warsaw dnia w dniu zmiany na czas zimowy, po przestawieniu zegara 0ms
+     ✓ zwraca północ Europe/Warsaw dnia w dniu po zmianie na czas letni 0ms
+     ✓ zwraca północ Europe/Warsaw dnia w dniu po zmianie na czas zimowy 0ms
+   ✓ startOfWarsawWeek (9)
+     ✓ zwraca poniedziałek 00:00 Europe/Warsaw tygodnia w środę zimą 0ms
+     ✓ zwraca poniedziałek 00:00 Europe/Warsaw tygodnia w środę latem 0ms
+     ✓ zwraca poniedziałek 00:00 Europe/Warsaw tygodnia w poniedziałek (początek tygodnia to ten sam dzień) 0ms
+     ✓ zwraca poniedziałek 00:00 Europe/Warsaw tygodnia w niedzielę wieczorem (koniec tygodnia) 0ms
+     ✓ zwraca poniedziałek 00:00 Europe/Warsaw tygodnia równo o północy poniedziałku 0ms
+     ✓ zwraca poniedziałek 00:00 Europe/Warsaw tygodnia w tygodniu ze zmianą na czas letni (niedziela po zmianie) 0ms
+     ✓ zwraca poniedziałek 00:00 Europe/Warsaw tygodnia w tygodniu po zmianie na czas letni 0ms
+     ✓ zwraca poniedziałek 00:00 Europe/Warsaw tygodnia w tygodniu ze zmianą na czas zimowy (niedziela po zmianie) 0ms
+     ✓ zwraca poniedziałek 00:00 Europe/Warsaw tygodnia w tygodniu po zmianie na czas zimowy 0ms
+   ✓ warsawDayRange (5)
+     ✓ zwraca od północy do północy następnego dnia Europe/Warsaw dla dnia zimą (UTC+1) 0ms
+     ✓ zwraca od północy do północy następnego dnia Europe/Warsaw dla dnia latem (UTC+2) 0ms
+     ✓ zwraca od północy do północy następnego dnia Europe/Warsaw dla dnia w dniu zmiany na czas letni (doba trwa 23 godziny) 0ms
+     ✓ zwraca od północy do północy następnego dnia Europe/Warsaw dla dnia w dniu zmiany na czas zimowy (doba trwa 25 godzin) 0ms
+     ✓ zwraca od północy do północy następnego dnia Europe/Warsaw dla dnia na przełomie roku 0ms
+ ✓ |unit| features/orders/admin-order-filters.test.ts (31 tests) 16ms
+   ✓ parseAdminOrderFilters (18)
+     ✓ daje stronę 1 dla: brak parametru page 3ms
+     ✓ daje stronę 1 dla: pusty page 1ms
+     ✓ daje stronę 1 dla: nie-liczba 0ms
+     ✓ daje stronę 1 dla: liczba niecałkowita 0ms
+     ✓ daje stronę 1 dla: zero 0ms
+     ✓ daje stronę 1 dla: liczba ujemna 0ms
+     ✓ zwraca podaną stronę i bierze pierwszą wartość powtórzonego parametru 0ms
+     ✓ zwraca status PENDING z adresu 0ms
+     ✓ zwraca status PAID z adresu 0ms
+     ✓ zwraca status PROCESSING z adresu 0ms
+     ✓ zwraca status SHIPPED z adresu 0ms
+     ✓ zwraca status DELIVERED z adresu 0ms
+     ✓ zwraca status CANCELLED z adresu 0ms
+     ✓ nie ustawia filtra statusu dla: brak parametru 0ms
+     ✓ nie ustawia filtra statusu dla: pusty 0ms
+     ✓ nie ustawia filtra statusu dla: nieznany status 0ms
+     ✓ nie ustawia filtra statusu dla: inna wielkość liter 0ms
+     ✓ bierze pierwszą wartość powtórzonego parametru status 0ms
+   ✓ parseAdminOrderFilters: daty Od i Do (13)
+     ✓ zwraca from i to dla poprawnych dat kalendarzowych YYYY-MM-DD 2ms
+     ✓ nie ustawia from dla: brak parametru 0ms
+     ✓ nie ustawia from dla: pusty 0ms
+     ✓ nie ustawia from dla: tekst 0ms
+     ✓ nie ustawia from dla: inny format 0ms
+     ✓ nie ustawia from dla: bez zer wiodących 0ms
+     ✓ nie ustawia from dla: data z godziną 0ms
+     ✓ nie ustawia from dla: nieistniejący dzień 0ms
+     ✓ nie ustawia from dla: nieistniejący miesiąc 0ms
+     ✓ nie ustawia from dla: 29 lutego w roku niewisokosowym 0ms
+     ✓ traktuje błędne to jak brak daty, niezależnie od from 0ms
+     ✓ bierze pierwszą wartość powtórzonego parametru 0ms
+     ✓ zostawia Od późniejsze niż Do bez zmian 0ms
+ ✓ |unit| features/admin/components/admin-orders-filters.test.tsx (8 tests) 1099ms
+   ✓ AdminOrdersFilters (8)
+     ✓ oferuje „Wszystkie statusy” i 6 statusów z polskimi nazwami  351ms
+     ✓ wybór statusu zapisuje go w adresie przez router.replace 204ms
+     ✓ wybór „Wszystkie statusy” usuwa status z adresu i wraca na pierwszą stronę 222ms
+     ✓ „Wyczyść filtry” jest tylko przy ustawionym filtrze i czyści adres 112ms
+     ✓ pokazuje natywne pola dat „Od” i „Do” z wartościami z adresu 40ms
+     ✓ zmiana daty zapisuje ją w adresie obok pozostałych filtrów i nie niesie strony 36ms
+     ✓ wyczyszczenie pola daty usuwa ją z adresu 37ms
+     ✓ „Wyczyść filtry” pojawia się, gdy ustawiona jest tylko data, i czyści też daty 94ms
+stdout | tests/integration/admin-orders-list.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌁ auth for agents [www.vestauth.com]
+
+ ✓ |integration| tests/integration/admin-orders-list.integration.test.ts (7 tests) 1988ms
+   ✓ lista zamówień admina (7)
+     ✓ zwraca zamówienia od najnowszego, przy równym czasie malejąco po numerze, po 20 na stronie, a stronę za ostatnią jako page > pageCount 240ms
+     ✓ pokazuje stronę /admin/orders jako tabelę z numerem-linkiem, datą, e-mailem, statusem i kwotą, z paginacją, a stronę za ostatnią przekierowuje na ostatnią 149ms
+     ✓ z filtrem statusu zwraca tylko zamówienia w tym statusie, a bez filtra wszystkie 114ms
+     ✓ czyta status z adresu strony, trzyma go w linkach paginacji i czyta błędny status jako brak filtra 81ms
+     ✓ z datami Od i Do zwraca zamówienia od północy dnia Od do końca dnia Do w Europe/Warsaw, wraz z pierwszą i ostatnią chwilą tych dni 157ms
+     ✓ zwraca pustą listę, gdy Od jest późniejsze niż Do 39ms
+     ✓ czyta daty z adresu strony, trzyma je w linkach paginacji i czyta błędną datę jako brak filtra 116ms
+
+ Test Files  4 passed (4)
+      Tests  68 passed (68)
+   Start at  15:10:45
+   Duration  9.54s (transform 927ms, setup 2.74s, import 2.82s, tests 3.12s, environment 6.82s)
+
+exit=0

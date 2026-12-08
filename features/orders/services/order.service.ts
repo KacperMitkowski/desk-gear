@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import { prisma } from "@/lib/db/prisma"
 import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
+import { warsawDayRange } from "@/lib/date/warsaw-day-week-start"
 import { AppErrors } from "@/lib/errors/app-error"
 
 import {
@@ -185,6 +186,8 @@ export async function listOrdersForAdmin(filters: AdminOrderFilters): Promise<Ad
     skip: (filters.page - 1) * ADMIN_ORDERS_PAGE_SIZE,
     take: ADMIN_ORDERS_PAGE_SIZE,
     status: filters.status,
+    placedFrom: filters.from ? warsawDayRange(filters.from).start : undefined,
+    placedBefore: filters.to ? warsawDayRange(filters.to).end : undefined,
   })
   return {
     items,
