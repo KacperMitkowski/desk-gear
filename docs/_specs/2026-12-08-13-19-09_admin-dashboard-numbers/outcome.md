@@ -6,9 +6,9 @@ Issue: #51
 
 - T1 - Show orders today and this week on the admin dashboard: done a161770
 - T2 - Show the order count of every status on the admin dashboard: done 430c696
-- T3 - Show low-stock variants of active products on the dashboard: done
+- T3 - Show low-stock variants of active products on the dashboard: done 7a8ca25
 - T4 - Show a dashboard-shaped skeleton while /admin loads: done d729f3d
-- T5 - Show an error view with retry when the dashboard fails: todo
+- T5 - Show an error view with retry when the dashboard fails: done
 
 ## Phases
 

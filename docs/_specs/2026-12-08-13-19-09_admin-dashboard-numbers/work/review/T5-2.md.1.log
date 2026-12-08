@@ -1,0 +1,14 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/admin/error.test.tsx (2 tests) 205ms
+   ✓ AdminError (2)
+     ✓ shows the alert message and the retry button 130ms
+     ✓ calls unstable_retry once when the retry button is clicked 72ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  13:45:51
+   Duration  3.78s (transform 198ms, setup 629ms, import 619ms, tests 205ms, environment 2.06s)
+
+exit=0
