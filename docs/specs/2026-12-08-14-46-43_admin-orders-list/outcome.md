@@ -2,6 +2,13 @@
 
 Issue: #53
 
+## Summary
+
+Delivered: The administrator can open /admin/orders (the "Zamówienia" nav link no longer answers 404) and sees a paged table of all orders, newest first, 20 per page, with the page beyond the last redirecting (R1-R5). The list can be filtered by status (R6), by "Od"/"Do" dates counted as whole Warsaw days (R7, R17, R18) and searched by number or e-mail with a 300 ms debounce (R8). All filters live in the URL, combine with AND, return to page 1 and are cleared by "Wyczyść filtry" (R9-R11). The page has the empty states (R12, R13), a list-shaped skeleton (R14) and an error state with retry (R15). ARCHITECTURE.md §3.4 now says admin lists are server tables without TanStack Table (R16).
+Not delivered: none
+Spec drift: none
+Next: nothing blocking (6/6 tasks done, tests PASS). One Minor finding from the final review is left standing: ARCHITECTURE.md:3090 still lists "Admin: lista produktów (TanStack Table) + CRUD" in the phase checklist, against the rewritten §3.4 and §10.4. Phase P2 (order details and status change) is the next run.
+
 ## Tasks
 
 - T1 - Show all orders in a paged table at /admin/orders: done d74eb6b
@@ -10,6 +17,12 @@ Issue: #53
 - T4 - Filter the orders list by status: done 6436a5d
 - T5 - Filter the orders list by "Od" and "Do" dates: done a21745b
 - T6 - Search orders by number or e-mail: done d77081b
+
+## Notes
+
+### Close
+
+- final review | Minor | ARCHITECTURE.md:3090 | The phase checklist still plans TanStack Table for an admin list, against the rewritten §3.4 (line 363) and §10.4 row (line 1926), which now say admin lists are server tables without TanStack Table (R16, D1): "- [ ] Admin: lista produktów (TanStack Table) + CRUD"
 
 ## Phases
 
@@ -20,7 +33,7 @@ Shared by the phases:
 - Order queries and service in features/orders (repository, service); admin pages, components and the action in features/admin.
 - Dates in Europe/Warsaw, formatted dd.MM.yyyy, HH:mm (formatDateTime).
 
-### P1 - Lista zamówień w panelu
+### P1 - Lista zamówień w panelu (built)
 
 - /admin/orders: semantic server table (number linking to details, date, e-mail, status, total), newest first with ties by number desc, 20 per page, Pagination, page beyond the last redirects to the last.
 - Filters above the table: status Select ("Wszystkie statusy" + 6 statuses), "Od"/"Do" native date inputs inclusive whole days in Warsaw, search "Szukaj po numerze lub e-mailu" (contains, case-insensitive, 300 ms debounce); all in URL, AND; filter change returns to page 1; "Wyczyść filtry" when any filter is set.
