@@ -1,0 +1,26 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| lib/auth/auth.config.test.ts (13 tests) 11ms
+   ✓ authConfig.callbacks.authorized (12)
+     ✓ przekierowuje gościa z /account na logowanie ze względnym callbackUrl 3ms
+     ✓ przekierowuje gościa z /account/orders?page=2 na logowanie ze względnym callbackUrl 0ms
+     ✓ przekierowuje gościa z /account/orders/DG-2026-0001 na logowanie ze względnym callbackUrl 0ms
+     ✓ przekierowuje gościa z /admin na logowanie ze względnym callbackUrl 0ms
+     ✓ przekierowuje gościa z /admin/orders?page=2 na logowanie ze względnym callbackUrl 0ms
+     ✓ przepuszcza zalogowanego na /account 0ms
+     ✓ przepuszcza zalogowanego na /account/orders 0ms
+     ✓ odpowiada zalogowanemu bez roli ADMIN na /admin globalną stroną not-found ze statusem 404 1ms
+     ✓ odpowiada zalogowanemu bez roli ADMIN na /admin/orders?page=2 globalną stroną not-found ze statusem 404 0ms
+     ✓ przepuszcza admina na /admin i przekazuje serwerowi ścieżkę z query w x-admin-path, nadpisując wartość klienta 1ms
+     ✓ przepuszcza admina na /admin/orders?page=2 i przekazuje serwerowi ścieżkę z query w x-admin-path, nadpisując wartość klienta 0ms
+     ✓ przepuszcza gościa na ścieżce publicznej 0ms
+   ✓ authConfig.callbacks.jwt + session (1)
+     ✓ przenosi id i rolę zalogowanego użytkownika z tokenu na session.user 1ms
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  12:49:58
+   Duration  3.20s (transform 83ms, setup 598ms, import 170ms, tests 11ms, environment 2.13s)
+
+exit=0

@@ -1449,6 +1449,8 @@ lib/auth/
 ```typescript
 // lib/auth/auth.config.ts
 import type { NextAuthConfig } from "next-auth"
+import { NextResponse } from "next/server"
+import type { UserRole } from "@/lib/generated/prisma"
 
 export const authConfig = {
   pages: {
@@ -1457,16 +1459,52 @@ export const authConfig = {
   callbacks: {
     authorized({ auth, request }) {
       const isLoggedIn = !!auth?.user
-      const isAdminRoute = request.nextUrl.pathname.startsWith("/admin")
-      const isAccountRoute = request.nextUrl.pathname.startsWith("/account")
+      const path = request.nextUrl.pathname
+      const pathWithQuery = `${path}${request.nextUrl.search}`
+      // Względny callbackUrl (domyślny Auth.js jest absolutny i isSafeRedirectPath go odrzuca)
+      const redirectToLogin = () => {
+        const loginUrl = new URL("/login", request.nextUrl)
+        loginUrl.searchParams.set("callbackUrl", pathWithQuery)
+        return Response.redirect(loginUrl)
+      }
 
-      if (isAdminRoute || isAccountRoute) return isLoggedIn
+      if (path === "/admin" || path.startsWith("/admin/")) {
+        if (!isLoggedIn) return redirectToLogin()
+        // Nie-admin → globalne 404 (rewrite na ścieżkę bez trasy renderuje app/not-found.tsx)
+        if (auth?.user?.role !== "ADMIN") {
+          return NextResponse.rewrite(new URL("/404", request.nextUrl), { status: 404 })
+        }
+        // Admin przechodzi; layout panelu dostaje ścieżkę z query w nagłówku x-admin-path
+        // (set() nadpisuje wartość podesłaną przez klienta)
+        const headers = new Headers(request.headers)
+        headers.set("x-admin-path", pathWithQuery)
+        return NextResponse.next({ request: { headers } })
+      }
+      if (path === "/account" || path.startsWith("/account/")) {
+        return isLoggedIn ? true : redirectToLogin()
+      }
       return true
+    },
+    // jwt/session nie dotykają DB → edge-safe. Proxy widzi id i rolę (sprawdzanie /admin),
+    // auth.ts dziedziczy je przez spread authConfig.
+    async jwt({ token, user }) {
+      if (user) {
+        token.id = user.id as string
+        token.role = user.role
+      }
+      return token
+    },
+    async session({ session, token }) {
+      if (token.id) session.user.id = token.id as string
+      if (token.role) session.user.role = token.role as UserRole
+      return session
     },
   },
   providers: [], // pusty w edge config — providers dopisane w auth.ts
 } satisfies NextAuthConfig
 ```
+
+Rola żyje w JWT, więc jej zmiana działa dopiero po ponownym zalogowaniu. Layout `app/admin/layout.tsx` sprawdza rolę drugi raz na serwerze (defence in depth).
 
 **`auth.ts`** (Node.js runtime, z DB):
 
@@ -1506,20 +1544,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
-  callbacks: {
-    async jwt({ token, user }) {
-      if (user) {
-        token.id = user.id
-        token.role = user.role
-      }
-      return token
-    },
-    async session({ session, token }) {
-      if (token.id) session.user.id = token.id as string
-      if (token.role) session.user.role = token.role as UserRole
-      return session
-    },
-  },
+  // callbacki jwt/session (id + rola) przychodzą z authConfig przez spread — wspólne z proxy
 })
 ```
 
