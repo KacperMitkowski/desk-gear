@@ -1,0 +1,65 @@
+{
+  "statuses": {
+    "PENDING": "Oczekuje na płatność",
+    "PAID": "Opłacone",
+    "PROCESSING": "W realizacji",
+    "SHIPPED": "Wysłane",
+    "DELIVERED": "Dostarczone",
+    "CANCELLED": "Anulowane"
+  },
+  "list": {
+    "title": "Moje zamówienia",
+    "tableLabel": "Lista zamówień",
+    "columns": {
+      "number": "Numer",
+      "date": "Data",
+      "status": "Status",
+      "total": "Kwota"
+    }
+  },
+  "empty": {
+    "title": "Nie masz jeszcze zamówień",
+    "description": "Gdy złożysz zamówienie, zobaczysz je tutaj.",
+    "action": "Przeglądaj produkty"
+  },
+  "error": {
+    "message": "Nie udało się wczytać zamówień.",
+    "retry": "Spróbuj ponownie"
+  },
+  "details": {
+    "back": "Wróć do zamówień",
+    "title": "Zamówienie {orderNumber}",
+    "orderNumber": "Numer zamówienia",
+    "createdAt": "Data złożenia",
+    "status": "Status",
+    "email": "E-mail",
+    "shippingAddress": "Adres dostawy",
+    "invoice": "Faktura",
+    "vatId": "NIP: {vatId}",
+    "address": {
+      "postalCity": "{postalCode} {city}"
+    },
+    "items": {
+      "title": "Zamówione produkty",
+      "quantity": "Ilość: {quantity}",
+      "unitPrice": "{price} / szt."
+    },
+    "summary": {
+      "title": "Podsumowanie",
+      "subtotal": "Wartość produktów",
+      "shipping": "Dostawa: {method}",
+      "total": "Razem"
+    },
+    "statusHistory": {
+      "title": "Historia statusów",
+      "empty": "Brak historii statusów"
+    },
+    "shippingMethods": {
+      "COURIER": "Kurier"
+    },
+    "error": {
+      "message": "Nie udało się wczytać zamówienia.",
+      "retry": "Spróbuj ponownie"
+    }
+  }
+}

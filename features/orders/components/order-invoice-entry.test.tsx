@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 
 import type { OrderInvoice } from "@/features/orders/types"
 
-import { ThankYouInvoiceEntry } from "./thank-you-invoice-entry"
+import { OrderInvoiceEntry } from "./order-invoice-entry"
 
 const invoice: OrderInvoice = {
   vatId: "1234563218",
@@ -20,7 +20,7 @@ const invoice: OrderInvoice = {
 function renderInList(value: OrderInvoice | null) {
   return render(
     <dl data-testid="list">
-      <ThankYouInvoiceEntry invoice={value} />
+      <OrderInvoiceEntry invoice={value} />
     </dl>,
   )
 }
@@ -30,7 +30,7 @@ function lines() {
   return lines
 }
 
-describe("ThankYouInvoiceEntry", () => {
+describe("OrderInvoiceEntry", () => {
   it("shows the Faktura term with company, NIP, street, flat, postal code with city and country in order", () => {
     renderInList(invoice)
 

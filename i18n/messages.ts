@@ -11,6 +11,7 @@ import pages from "./pl/common/pages.json"
 import pagination from "./pl/common/pagination.json"
 import privacy from "./pl/common/privacy.json"
 import terms from "./pl/common/terms.json"
+import orders from "./pl/orders/orders.json"
 import productsDetail from "./pl/products/detail.json"
 import productsList from "./pl/products/list.json"
 
@@ -35,6 +36,7 @@ export const messages = {
   products,
   cart,
   checkout,
+  orders,
 } as const
 
 export type Messages = typeof messages

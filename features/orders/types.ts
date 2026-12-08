@@ -56,13 +56,22 @@ export type OrderInvoice = {
   billingAddress: OrderAddress
 }
 
-// Zamówienie z pozycjami do strony podziękowania (R16, R18); kwoty jako `Money`.
+// Wpis historii statusów zamówienia (D1): nowy status i moment zmiany.
+export type OrderStatusEntry = {
+  status: OrderStatus
+  changedAt: Date
+}
+
+// Zamówienie z pozycjami do strony podziękowania (R16, R18) i szczegółów w koncie (D1); kwoty jako `Money`.
+// `statusHistory` od najstarszej zmiany; strona podziękowania go nie pokazuje.
 export type OrderView = {
   id: string
   orderNumber: string
   userId: string | null
   email: string
   status: OrderStatus
+  createdAt: Date
+  statusHistory: OrderStatusEntry[]
   shippingMethod: string
   shippingAddress: OrderAddress
   // `null` dla zamówienia bez faktury, także gdy brakuje NIP-u lub adresu do faktury (R8, D3).
@@ -77,3 +86,20 @@ export type OrderView = {
 export type OrderViewer =
   | { kind: "user"; userId: string }
   | { kind: "guest"; cookieOrderNumber: string | null }
+
+// Wiersz listy zamówień klienta (R8): tylko to, co pokazuje tabela; kwota jako `Money`, data jako moment.
+export type OrderListItem = {
+  orderNumber: string
+  createdAt: Date
+  status: OrderStatus
+  total: Money
+}
+
+// Strona listy zamówień klienta (R10): pozycje strony i metadane paginacji; `page` to wartość z adresu
+// (po zwalidowaniu), więc może być większa niż `pageCount` - wtedy wołający przekierowuje (R12).
+export type OrderListPage = {
+  items: OrderListItem[]
+  total: number
+  page: number
+  pageCount: number
+}

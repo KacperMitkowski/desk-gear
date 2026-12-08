@@ -1,6 +1,7 @@
 "use client"
 
 import { LogOut, Package, User } from "lucide-react"
+import Link from "next/link"
 
 import {
   DropdownMenu,
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { logoutAction } from "@/features/auth/actions"
 import { t } from "@/i18n/translate"
+import { ROUTES } from "@/lib/routes"
 
 export function UserMenu({ email }: { email: string }) {
   const initial = email.charAt(0).toUpperCase()
@@ -32,14 +34,16 @@ export function UserMenu({ email }: { email: string }) {
         <DropdownMenuLabel className="truncate font-medium">{email}</DropdownMenuLabel>
         <DropdownMenuSeparator />
 
-        {/* Wyłączone do czasu powstania stron profilu i zamówień. */}
+        {/* Wyłączone do czasu powstania strony profilu. */}
         <DropdownMenuItem disabled>
           <User />
           {t("nav.profile")}
         </DropdownMenuItem>
-        <DropdownMenuItem disabled>
-          <Package />
-          {t("nav.orders")}
+        <DropdownMenuItem asChild>
+          <Link href={ROUTES.ACCOUNT_ORDERS}>
+            <Package />
+            {t("nav.orders")}
+          </Link>
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
