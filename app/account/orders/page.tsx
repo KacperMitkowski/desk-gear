@@ -25,8 +25,14 @@ export default async function AccountOrdersPage({
   searchParams: Promise<SearchParams>
 }) {
   const userId = (await auth())?.user?.id
-  if (!userId) redirect(ROUTES.LOGIN)
   const raw = await searchParams
+  if (!userId) {
+    const rawPage = firstValue(raw.page)
+    const listUrl = rawPage
+      ? `${ROUTES.ACCOUNT_ORDERS}?page=${encodeURIComponent(rawPage)}`
+      : ROUTES.ACCOUNT_ORDERS
+    redirect(`${ROUTES.LOGIN}?callbackUrl=${encodeURIComponent(listUrl)}`)
+  }
   const { items, total, page, pageCount } = await listOrdersForUser(userId, firstValue(raw.page))
   if (page > pageCount) redirect(pageHref(pageCount))
 

@@ -172,4 +172,14 @@ describe("strona /account/orders", () => {
     expect(markup).toContain('href="/products"')
     expect(markup).not.toContain("<table")
   })
+
+  it("przekierowuje sesję bez id użytkownika na logowanie z powrotem na listę razem z page", async () => {
+    await expect(
+      AccountOrdersPage({ searchParams: Promise.resolve({ page: "2" }) }),
+    ).rejects.toMatchObject({
+      digest: expect.stringContaining(
+        `;/login?callbackUrl=${encodeURIComponent("/account/orders?page=2")};`,
+      ),
+    })
+  })
 })

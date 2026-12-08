@@ -282,7 +282,9 @@ describe("strona szczegółów zamówienia /account/orders/[orderNumber]", () =>
     )
 
     await expect(renderPage(NUMBERS.guest)).rejects.toMatchObject({
-      digest: expect.stringMatching(/^NEXT_REDIRECT;[a-z]+;\/login;/),
+      digest: expect.stringContaining(
+        `;/login?callbackUrl=${encodeURIComponent(`/account/orders/${NUMBERS.guest}`)};`,
+      ),
     })
   })
 })

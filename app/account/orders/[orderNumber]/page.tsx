@@ -26,7 +26,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function AccountOrderDetailsPage({ params }: PageProps) {
   const { orderNumber } = await params
   const userId = (await auth())?.user?.id
-  if (!userId) redirect(ROUTES.LOGIN)
+  if (!userId)
+    redirect(`${ROUTES.LOGIN}?callbackUrl=${encodeURIComponent(ROUTES.ACCOUNT_ORDER(orderNumber))}`)
   const order = await getOrderForViewer(orderNumber, { kind: "user", userId })
 
   return (

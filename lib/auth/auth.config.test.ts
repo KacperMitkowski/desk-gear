@@ -13,8 +13,17 @@ function authorize(path: string, loggedIn: boolean) {
 }
 
 describe("authConfig.callbacks.authorized", () => {
-  it.each(["/account", "/account/orders"])("odrzuca gościa na %s", (path) => {
-    expect(authorize(path, false)).toBe(false)
+  it.each([
+    ["/account", "/account"],
+    ["/account/orders?page=2", "/account/orders?page=2"],
+    ["/account/orders/DG-2026-0001", "/account/orders/DG-2026-0001"],
+  ])("przekierowuje gościa z %s na logowanie ze względnym callbackUrl", (path, expected) => {
+    const response = authorize(path, false) as Response
+    const location = new URL(response.headers.get("Location")!)
+    expect(location.pathname).toBe("/login")
+    const callbackUrl = location.searchParams.get("callbackUrl")
+    expect(callbackUrl).toBe(expected)
+    expect(isSafeRedirectPath(callbackUrl ?? undefined)).toBe(true)
   })
 
   it.each(["/account", "/account/orders"])("przepuszcza zalogowanego na %s", (path) => {
@@ -29,11 +38,4 @@ describe("authConfig.callbacks.authorized", () => {
   it("przepuszcza gościa na ścieżce publicznej", () => {
     expect(authorize("/products", false)).toBe(true)
   })
-
-  it.each(["/account", "/account/orders"])(
-    "callbackUrl %s przechodzi sprawdzenie bezpiecznego redirectu",
-    (path) => {
-      expect(isSafeRedirectPath(path)).toBe(true)
-    },
-  )
 })
