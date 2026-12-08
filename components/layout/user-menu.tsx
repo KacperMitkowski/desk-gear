@@ -1,6 +1,6 @@
 "use client"
 
-import { LogOut, Package, User } from "lucide-react"
+import { LayoutDashboard, LogOut, Package, User } from "lucide-react"
 import Link from "next/link"
 
 import {
@@ -13,9 +13,10 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { logoutAction } from "@/features/auth/actions"
 import { t } from "@/i18n/translate"
+import type { UserRole } from "@/lib/generated/prisma"
 import { ROUTES } from "@/lib/routes"
 
-export function UserMenu({ email }: { email: string }) {
+export function UserMenu({ email, role }: { email: string; role?: UserRole | null }) {
   const initial = email.charAt(0).toUpperCase()
 
   return (
@@ -45,6 +46,14 @@ export function UserMenu({ email }: { email: string }) {
             {t("nav.orders")}
           </Link>
         </DropdownMenuItem>
+        {role === "ADMIN" && (
+          <DropdownMenuItem asChild>
+            <Link href={ROUTES.ADMIN}>
+              <LayoutDashboard />
+              {t("nav.dashboard")}
+            </Link>
+          </DropdownMenuItem>
+        )}
 
         <DropdownMenuSeparator />
 

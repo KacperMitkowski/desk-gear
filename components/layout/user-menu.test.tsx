@@ -5,10 +5,12 @@ import { describe, expect, it, vi } from "vitest"
 // UserMenu ciągnie Server Action (Auth.js + Prisma); tu sprawdzamy tylko pozycje menu.
 vi.mock("@/features/auth/actions", () => ({ logoutAction: vi.fn() }))
 
+import type { UserRole } from "@/lib/generated/prisma"
+
 import { UserMenu } from "./user-menu"
 
-async function openMenu() {
-  render(<UserMenu email="anna@example.com" />)
+async function openMenu(role?: UserRole | null) {
+  render(<UserMenu email="anna@example.com" role={role} />)
   await userEvent.click(screen.getByRole("button", { name: "Menu użytkownika" }))
 }
 
@@ -23,4 +25,21 @@ describe("UserMenu", () => {
       "true",
     )
   })
+
+  it("admin widzi pozycję Panel prowadzącą do /admin", async () => {
+    await openMenu("ADMIN")
+
+    expect(screen.getByRole("menuitem", { name: "Panel" }).getAttribute("href")).toBe("/admin")
+  })
+
+  it.each<UserRole | null | undefined>(["CUSTOMER", null, undefined])(
+    "przy roli %s nie ma pozycji Panel, a pozostałe pozycje zostają",
+    async (role) => {
+      await openMenu(role)
+
+      expect(screen.queryByRole("menuitem", { name: "Panel" })).toBeNull()
+      expect(screen.getByRole("menuitem", { name: "Profil" })).toBeTruthy()
+      expect(screen.getByRole("menuitem", { name: "Zamówienia" })).toBeTruthy()
+    },
+  )
 })

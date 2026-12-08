@@ -4,10 +4,10 @@ Issue: #51
 
 ## Tasks
 
-- T1 - Protect /admin by role in the request protection: todo
+- T1 - Protect /admin by role in the request protection: coder
 - T2 - Add the guarded admin panel with its dashboard page: todo
 - T3 - Add admin navigation with the active section highlighted: todo
-- T4 - Show the "Panel" item in the user menu for admins: todo
+- T4 - Show the "Panel" item in the user menu for admins: done
 - T5 - Prove the admin login round trip to the panel end to end: todo
 
 ## Phases

@@ -55,7 +55,7 @@ export async function SiteHeader() {
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
           <HeaderCart itemCount={itemCount} />
-          <HeaderAuth email={session?.user?.email ?? null} />
+          <HeaderAuth email={session?.user?.email ?? null} role={session?.user?.role} />
         </div>
       </div>
     </header>

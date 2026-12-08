@@ -1,0 +1,17 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| components/layout/user-menu.test.tsx (5 tests) 614ms
+   ✓ UserMenu (5)
+     ✓ Zamówienia jest aktywnym linkiem do listy zamówień, a Profil pozostaje wyłączony 267ms
+     ✓ admin widzi pozycję Panel prowadzącą do /admin 73ms
+     ✓ przy roli CUSTOMER nie ma pozycji Panel, a pozostałe pozycje zostają 92ms
+     ✓ przy roli null nie ma pozycji Panel, a pozostałe pozycje zostają 94ms
+     ✓ przy roli undefined nie ma pozycji Panel, a pozostałe pozycje zostają 84ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  12:48:12
+   Duration  4.63s (transform 228ms, setup 706ms, import 853ms, tests 614ms, environment 2.18s)
+
+exit=0
