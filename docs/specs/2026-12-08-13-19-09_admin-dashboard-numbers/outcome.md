@@ -2,6 +2,13 @@
 
 Issue: #51
 
+## Summary
+
+Delivered: the administrator sees on /admin the tiles "Zamówienia dziś" and "Zamówienia w tym tygodniu" counted from the Europe/Warsaw day and week start, DST-safe (R1-R4); one tile per order status in enum order, 0 for an empty status (R5-R7); the section "Niski stan magazynowy" with the count and up to 10 variants of active products with stock <= 5, sorted by stock then name, plus the empty-state text (R8-R11); a dashboard-shaped skeleton while loading (R12); an error view with a retry button (R13); data computed fresh on every request (R14). Tests: PASS.
+Not delivered: none
+Spec drift: none
+Next: nothing. One minor leftover: tests/integration/admin-dashboard.integration.test.ts (around line 128, `before[index].count`) has a tsc TS2532 error under noUncheckedIndexedAccess, left alone in T3.
+
 ## Tasks
 
 - T1 - Show orders today and this week on the admin dashboard: done a161770
@@ -29,7 +36,7 @@ Shared by the phases:
 - features/admin/CLAUDE.md rule: every panel Server Action starts with await requireRole(["ADMIN"]) inside toActionResult; no action in #51.
 - Tests: unit (authorized, jwt/session), integration (layout/page access by role), component (user menu "Panel"), E2E (admin login returns to the panel).
 
-### P2 - Liczby na dashboardzie
+### P2 - Liczby na dashboardzie (built)
 
 - Orders today and this week in Europe/Warsaw: today from 00:00 today to now, this week from Monday 00:00 to now; all statuses counted. Sections "Zamówienia dziś", "Zamówienia w tym tygodniu".
 - Section "Zamówienia według statusu": tiles for all 6 statuses in enum order (PENDING, PAID, PROCESSING, SHIPPED, DELIVERED, CANCELLED) with Polish labels from orders.statuses and the count of all orders in that status; 0 shown for a status without orders.
