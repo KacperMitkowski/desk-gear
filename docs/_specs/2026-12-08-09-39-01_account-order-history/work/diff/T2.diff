@@ -1,0 +1,68 @@
+diff --git a/app/checkout/[orderNumber]/thank-you/page.tsx b/app/checkout/[orderNumber]/thank-you/page.tsx
+index 227a90d..cd7bc51 100644
+--- a/app/checkout/[orderNumber]/thank-you/page.tsx
++++ b/app/checkout/[orderNumber]/thank-you/page.tsx
+@@ -50,7 +50,7 @@ export default async function ThankYouPage({
+         <dd className="text-base font-semibold leading-6">{order.orderNumber}</dd>
+         <dt className="text-sm leading-5 text-muted-foreground">{t("checkout.thankYou.status")}</dt>
+         <dd className="text-base font-semibold leading-6">
+-          {t(`checkout.thankYou.statuses.${order.status}`)}
++          {t(`orders.statuses.${order.status}`)}
+         </dd>
+         <dt className="text-sm leading-5 text-muted-foreground">{t("checkout.thankYou.email")}</dt>
+         <dd className="break-all text-base leading-6">{order.email}</dd>
+diff --git a/i18n/messages.ts b/i18n/messages.ts
+index 78708d4..7c92113 100644
+--- a/i18n/messages.ts
++++ b/i18n/messages.ts
+@@ -11,6 +11,7 @@ import pages from "./pl/common/pages.json"
+ import pagination from "./pl/common/pagination.json"
+ import privacy from "./pl/common/privacy.json"
+ import terms from "./pl/common/terms.json"
++import orders from "./pl/orders/orders.json"
+ import productsDetail from "./pl/products/detail.json"
+ import productsList from "./pl/products/list.json"
+ 
+@@ -35,6 +36,7 @@ export const messages = {
+   products,
+   cart,
+   checkout,
++  orders,
+ } as const
+ 
+ export type Messages = typeof messages
+diff --git a/i18n/pl/checkout/checkout.json b/i18n/pl/checkout/checkout.json
+index 7318c3a..cbe6885 100644
+--- a/i18n/pl/checkout/checkout.json
++++ b/i18n/pl/checkout/checkout.json
+@@ -55,14 +55,6 @@
+     "orderNumber": "Numer zamówienia",
+     "status": "Status",
+     "email": "E-mail",
+-    "statuses": {
+-      "PENDING": "Oczekuje na płatność",
+-      "PAID": "Opłacone",
+-      "PROCESSING": "W realizacji",
+-      "SHIPPED": "Wysłane",
+-      "DELIVERED": "Dostarczone",
+-      "CANCELLED": "Anulowane"
+-    },
+     "shippingAddress": "Adres dostawy",
+     "invoice": "Faktura",
+     "vatId": "NIP: {vatId}",
+diff --git a/i18n/pl/orders/orders.json b/i18n/pl/orders/orders.json
+new file mode 100644
+index 0000000..ee8319f
+--- /dev/null
++++ b/i18n/pl/orders/orders.json
+@@ -0,0 +1,10 @@
++{
++  "statuses": {
++    "PENDING": "Oczekuje na płatność",
++    "PAID": "Opłacone",
++    "PROCESSING": "W realizacji",
++    "SHIPPED": "Wysłane",
++    "DELIVERED": "Dostarczone",
++    "CANCELLED": "Anulowane"
++  }
++}

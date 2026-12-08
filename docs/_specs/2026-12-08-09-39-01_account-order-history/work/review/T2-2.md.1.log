@@ -1,0 +1,21 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/checkout-thank-you.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+ ✓ |integration| tests/integration/checkout-thank-you.integration.test.ts (5 tests) 2145ms
+   ✓ strona podziękowania /checkout/[orderNumber]/thank-you (3)
+     ✓ właściciel (zalogowany po userId albo gość z cookie z tym numerem) widzi pełną stronę z pozycjami ze snapshotów 173ms
+     ✓ odpowiada 404 dla nieznanego numeru, cudzego zamówienia, zamówienia gościa otwartego przez zalogowanego, gościa bez cookie, z cookie z innym numerem i z nadpisanym cookie wcześniejszego zamówienia 197ms
+     ✓ odpowiada 404 gościowi z cookie bez ważnego podpisu: sam numer zamówienia (także cudzego), wygasły termin 2ms
+   ✓ wpis „Faktura” na stronie podziękowania (2)
+     ✓ zamówienie z fakturą ma wpis „Faktura” zaraz po adresie dostawy, z liniami z zapisanego zamówienia 57ms
+     ✓ zamówienie bez faktury nie ma wpisu „Faktura” 51ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  09:52:50
+   Duration  4.45s (transform 487ms, setup 588ms, import 1.40s, tests 2.15s, environment 0ms)
+
+exit=0

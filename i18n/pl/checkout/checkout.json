@@ -55,14 +55,6 @@
     "orderNumber": "Numer zamówienia",
     "status": "Status",
     "email": "E-mail",
-    "statuses": {
-      "PENDING": "Oczekuje na płatność",
-      "PAID": "Opłacone",
-      "PROCESSING": "W realizacji",
-      "SHIPPED": "Wysłane",
-      "DELIVERED": "Dostarczone",
-      "CANCELLED": "Anulowane"
-    },
     "shippingAddress": "Adres dostawy",
     "invoice": "Faktura",
     "vatId": "NIP: {vatId}",

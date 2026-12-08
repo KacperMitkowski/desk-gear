@@ -50,7 +50,7 @@ export default async function ThankYouPage({
         <dd className="text-base font-semibold leading-6">{order.orderNumber}</dd>
         <dt className="text-sm leading-5 text-muted-foreground">{t("checkout.thankYou.status")}</dt>
         <dd className="text-base font-semibold leading-6">
-          {t(`checkout.thankYou.statuses.${order.status}`)}
+          {t(`orders.statuses.${order.status}`)}
         </dd>
         <dt className="text-sm leading-5 text-muted-foreground">{t("checkout.thankYou.email")}</dt>
         <dd className="break-all text-base leading-6">{order.email}</dd>

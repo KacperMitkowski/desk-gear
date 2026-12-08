@@ -1,0 +1,10 @@
+{
+  "statuses": {
+    "PENDING": "Oczekuje na płatność",
+    "PAID": "Opłacone",
+    "PROCESSING": "W realizacji",
+    "SHIPPED": "Wysłane",
+    "DELIVERED": "Dostarczone",
+    "CANCELLED": "Anulowane"
+  }
+}
