@@ -286,19 +286,22 @@ export async function findOrdersByUserId(
 
 // Wycinek wszystkich zamówień dla panelu admina, od najnowszego, a przy równym `createdAt` malejąco po numerze (R3).
 // `status` zawęża do zamówień w tym statusie (R6), `placedFrom` (włącznie) i `placedBefore` (wyłącznie) do zamówień
-// złożonych w tym przedziale czasu (R7, R18: przedział odwrócony nie pasuje do niczego). `total` to liczba pasujących zamówień (do paginacji, R4). Decimal mapujemy na Money tutaj.
+// złożonych w tym przedziale czasu (R7, R18: przedział odwrócony nie pasuje do niczego), a `search` do zamówień, których numer
+// lub e-mail zawiera ten tekst, bez względu na wielkość liter (R8); wszystkie warunki łączą się przez AND (R9). `total` to liczba pasujących zamówień (do paginacji, R4). Decimal mapujemy na Money tutaj.
 export async function findOrdersForAdmin({
   skip,
   take,
   status,
   placedFrom,
   placedBefore,
+  search,
 }: {
   skip: number
   take: number
   status?: OrderStatus
   placedFrom?: Date
   placedBefore?: Date
+  search?: string
 }): Promise<{ items: AdminOrderListItem[]; total: number }> {
   const where: Prisma.OrderWhereInput = {
     ...(status ? { status } : {}),
@@ -308,6 +311,14 @@ export async function findOrdersForAdmin({
             ...(placedFrom ? { gte: placedFrom } : {}),
             ...(placedBefore ? { lt: placedBefore } : {}),
           },
+        }
+      : {}),
+    ...(search
+      ? {
+          OR: [
+            { orderNumber: { contains: search, mode: "insensitive" } },
+            { email: { contains: search, mode: "insensitive" } },
+          ],
         }
       : {}),
   }

@@ -34,6 +34,7 @@ export default async function AdminOrdersPage({
       status: filters.status,
       from: filters.from,
       to: filters.to,
+      q: filters.q,
       page: target,
     })
   if (page > pageCount) redirect(pageHref(pageCount))
@@ -44,7 +45,7 @@ export default async function AdminOrdersPage({
         {t("admin.orders.title")}
       </h1>
       <AdminOrdersFilters
-        filters={{ status: filters.status, from: filters.from, to: filters.to }}
+        filters={{ status: filters.status, from: filters.from, to: filters.to, q: filters.q }}
       />
       <div>
         {total === 0 ? (

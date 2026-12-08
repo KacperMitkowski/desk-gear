@@ -34,13 +34,21 @@ function isCalendarDate(value: string): boolean {
 // Dzień „Od” lub „Do” z adresu (R7, R17): tekst, który nie jest poprawną datą, to filtr nieustawiony.
 const daySchema = z.string().refine(isCalendarDate).optional().catch(undefined)
 
+// Tekst szukania z adresu (R8): przycięty, a pusty to brak szukania.
+const searchSchema = z
+  .string()
+  .transform((value) => value.trim() || undefined)
+  .optional()
+  .catch(undefined)
+
 // Filtry listy zamówień admina czytane z parametrów adresu (R5, R9). `from`/`to` to dni YYYY-MM-DD w Europe/Warsaw;
-// „Od” późniejsze niż „Do” zostaje, jak podano (R18, D7). Kolejny filtr (szukanie) dochodzi tu.
+// „Od” późniejsze niż „Do” zostaje, jak podano (R18, D7). `q` to przycięty tekst szukania po numerze lub e-mailu (R8).
 export type AdminOrderFilters = {
   page: number
   status?: OrderStatus
   from?: string
   to?: string
+  q?: string
 }
 
 export function parseAdminOrderFilters(raw: SearchParams): AdminOrderFilters {
@@ -49,12 +57,18 @@ export function parseAdminOrderFilters(raw: SearchParams): AdminOrderFilters {
     status: statusSchema.parse(firstValue(raw.status)),
     from: daySchema.parse(firstValue(raw.from)),
     to: daySchema.parse(firstValue(raw.to)),
+    q: searchSchema.parse(firstValue(raw.q)),
   }
 }
 
 // Czy ustawiony jest jakikolwiek filtr (R11, R13); sama strona nie jest filtrem.
 export function hasAdminOrderFilters(filters: Omit<AdminOrderFilters, "page">): boolean {
-  return filters.status !== undefined || filters.from !== undefined || filters.to !== undefined
+  return (
+    filters.status !== undefined ||
+    filters.from !== undefined ||
+    filters.to !== undefined ||
+    filters.q !== undefined
+  )
 }
 
 // Ścieżka listy z parametrami filtrów i stroną (R9); strona 1 i brak filtra nie trafiają do adresu.
@@ -63,6 +77,7 @@ export function buildAdminOrdersQuery(filters: Partial<AdminOrderFilters>): stri
   if (filters.status) params.set("status", filters.status)
   if (filters.from) params.set("from", filters.from)
   if (filters.to) params.set("to", filters.to)
+  if (filters.q) params.set("q", filters.q)
   if (filters.page && filters.page > 1) params.set("page", String(filters.page))
   const qs = params.toString()
   return qs ? `${ROUTES.ADMIN_ORDERS}?${qs}` : ROUTES.ADMIN_ORDERS

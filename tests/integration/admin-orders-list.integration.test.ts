@@ -14,6 +14,7 @@ import { prisma } from "@/lib/db/prisma"
 // Realna baza (Prisma → DATABASE_URL) ze wspólnymi zamówieniami seeda, więc test sprawdza tylko własne zamówienia:
 // z zarezerwowanym prefiksem numeru i datami w 2099, przez które leżą na szczycie listy. Bez bezwzględnych liczb.
 const PREFIX = "DG-9003-"
+const ORD_PREFIX = "ORD-9003-"
 const EMAIL = "admin-orders-list@desk-gear.test"
 const ADDRESS = {
   fullName: "Jan Kowalski",
@@ -25,7 +26,11 @@ const ADDRESS = {
 const number = (n: number) => `${PREFIX}${String(n).padStart(4, "0")}`
 
 async function purgeTestData() {
-  await prisma.order.deleteMany({ where: { orderNumber: { startsWith: PREFIX } } })
+  await prisma.order.deleteMany({
+    where: {
+      OR: [{ orderNumber: { startsWith: PREFIX } }, { orderNumber: { startsWith: ORD_PREFIX } }],
+    },
+  })
 }
 
 async function createOrder(
@@ -33,12 +38,13 @@ async function createOrder(
   createdAt: string,
   status: "PAID" | "SHIPPED",
   total: string,
+  options: { orderNumber?: string; email?: string } = {},
 ) {
   await prisma.order.create({
     data: {
-      orderNumber: number(n),
+      orderNumber: options.orderNumber ?? number(n),
       userId: null,
-      email: EMAIL,
+      email: options.email ?? EMAIL,
       status,
       subtotal: total,
       shipping: "0.00",
@@ -50,7 +56,7 @@ async function createOrder(
   })
 }
 
-const render = async (page?: string, status?: string, from?: string, to?: string) =>
+const render = async (page?: string, status?: string, from?: string, to?: string, q?: string) =>
   renderToStaticMarkup(
     await AdminOrdersPage({
       searchParams: Promise.resolve({
@@ -58,6 +64,7 @@ const render = async (page?: string, status?: string, from?: string, to?: string
         ...(status ? { status } : {}),
         ...(from ? { from } : {}),
         ...(to ? { to } : {}),
+        ...(q ? { q } : {}),
       }),
     }),
   )
@@ -80,6 +87,17 @@ beforeAll(async () => {
   await createOrder(33, "2098-07-10T21:59:59.999Z", "PAID", "10.00")
   await createOrder(34, "2098-07-10T22:00:00.000Z", "PAID", "10.00")
   await createOrder(35, "2098-07-11T12:00:00.000Z", "PAID", "10.00")
+  // Szukanie: numery w obu formach (DG- i ORD-) i e-maile o różnej wielkości liter, w 2098-08 i 2098-09 (po dobach brzegowych, więc nie wpadają w ich zakresy).
+  await createOrder(41, "2098-08-10T10:00:00Z", "PAID", "10.00", {
+    email: "Szukam.Anna@desk-gear.test",
+  })
+  await createOrder(42, "2098-08-11T10:00:00Z", "SHIPPED", "10.00", {
+    email: "inny.klient@desk-gear.test",
+  })
+  await createOrder(43, "2098-09-12T10:00:00Z", "PAID", "10.00", {
+    orderNumber: "ORD-9003-0043",
+    email: "szukam.bartek@desk-gear.test",
+  })
 })
 
 afterAll(async () => {
@@ -202,5 +220,55 @@ describe("lista zamówień admina", () => {
 
     // Nieistniejąca data to brak filtra, więc w liście są zamówienia spoza tego dnia.
     expect(listed(await render(undefined, undefined, "2099-02-30"))).toContain(number(24))
+  })
+
+  it("z tekstem szukania zwraca zamówienia, których numer (DG- i ORD-) lub e-mail go zawiera, bez względu na wielkość liter", async () => {
+    const numbers = async (q: string, extra: object = {}) =>
+      (await listOrdersForAdmin({ page: 1, q, ...extra })).items.map((item) => item.orderNumber)
+
+    // E-mail, wielkość liter pomijana: oba e-maile ze „szukam”, ale nie trzeci.
+    expect(await numbers("SZUKAM.")).toEqual(["ORD-9003-0043", number(41)])
+    expect(await numbers("szukam.anna")).toEqual([number(41)])
+    // Numer w obu formach.
+    expect(await numbers("dg-9003-0042")).toEqual([number(42)])
+    expect(await numbers("ORD-9003-0043")).toEqual(["ORD-9003-0043"])
+    expect(await numbers("ord-9003")).toEqual(["ORD-9003-0043"])
+    // Fragment numeru obejmuje wszystkie własne zamówienia z tym prefiksem.
+    expect(await numbers("DG-9003-004")).toEqual([number(42), number(41)])
+    // Brak dopasowania.
+    expect(await numbers("nie-ma-takiego-zamowienia-xyz")).toEqual([])
+    const none = await listOrdersForAdmin({ page: 1, q: "nie-ma-takiego-zamowienia-xyz" })
+    expect(none.total).toBe(0)
+  })
+
+  it("łączy szukanie ze statusem i datami (AND)", async () => {
+    const numbers = async (filters: object) =>
+      (await listOrdersForAdmin({ page: 1, ...filters })).items.map((item) => item.orderNumber)
+
+    expect(
+      await numbers({
+        q: "desk-gear.test",
+        status: "SHIPPED",
+        from: "2098-08-01",
+        to: "2098-12-31",
+      }),
+    ).toEqual([number(42)])
+    expect(await numbers({ q: "szukam", status: "SHIPPED" })).toEqual([])
+    expect(await numbers({ q: "szukam", from: "2098-09-01", to: "2098-09-30" })).toEqual([
+      "ORD-9003-0043",
+    ])
+    expect(await numbers({ q: "szukam", from: "2098-08-01", to: "2098-08-31" })).toEqual([
+      number(41),
+    ])
+  })
+
+  it("czyta tekst szukania z adresu strony i trzyma go w linkach paginacji", async () => {
+    const markup = await render(undefined, undefined, undefined, undefined, "  szukam  ")
+    expect(listed(markup)).toEqual(["ORD-9003-0043", number(41)])
+
+    // „9003” pasuje do wszystkich własnych zamówień (ponad 20), więc jest druga strona z q w linku.
+    const wide = await render(undefined, undefined, undefined, undefined, "9003")
+    expect(listed(wide)).toHaveLength(20)
+    expect(wide).toContain("/admin/orders?q=9003&amp;page=2")
   })
 })

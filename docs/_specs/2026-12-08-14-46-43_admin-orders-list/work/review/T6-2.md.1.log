@@ -1,0 +1,81 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/admin-order-filters.test.ts (36 tests) 14ms
+   ✓ parseAdminOrderFilters (18)
+     ✓ daje stronę 1 dla: brak parametru page 2ms
+     ✓ daje stronę 1 dla: pusty page 1ms
+     ✓ daje stronę 1 dla: nie-liczba 0ms
+     ✓ daje stronę 1 dla: liczba niecałkowita 0ms
+     ✓ daje stronę 1 dla: zero 0ms
+     ✓ daje stronę 1 dla: liczba ujemna 0ms
+     ✓ zwraca podaną stronę i bierze pierwszą wartość powtórzonego parametru 0ms
+     ✓ zwraca status PENDING z adresu 0ms
+     ✓ zwraca status PAID z adresu 0ms
+     ✓ zwraca status PROCESSING z adresu 0ms
+     ✓ zwraca status SHIPPED z adresu 0ms
+     ✓ zwraca status DELIVERED z adresu 0ms
+     ✓ zwraca status CANCELLED z adresu 0ms
+     ✓ nie ustawia filtra statusu dla: brak parametru 0ms
+     ✓ nie ustawia filtra statusu dla: pusty 0ms
+     ✓ nie ustawia filtra statusu dla: nieznany status 0ms
+     ✓ nie ustawia filtra statusu dla: inna wielkość liter 0ms
+     ✓ bierze pierwszą wartość powtórzonego parametru status 0ms
+   ✓ parseAdminOrderFilters: daty Od i Do (13)
+     ✓ zwraca from i to dla poprawnych dat kalendarzowych YYYY-MM-DD 2ms
+     ✓ nie ustawia from dla: brak parametru 0ms
+     ✓ nie ustawia from dla: pusty 0ms
+     ✓ nie ustawia from dla: tekst 0ms
+     ✓ nie ustawia from dla: inny format 0ms
+     ✓ nie ustawia from dla: bez zer wiodących 0ms
+     ✓ nie ustawia from dla: data z godziną 0ms
+     ✓ nie ustawia from dla: nieistniejący dzień 0ms
+     ✓ nie ustawia from dla: nieistniejący miesiąc 0ms
+     ✓ nie ustawia from dla: 29 lutego w roku niewisokosowym 0ms
+     ✓ traktuje błędne to jak brak daty, niezależnie od from 0ms
+     ✓ bierze pierwszą wartość powtórzonego parametru 0ms
+     ✓ zostawia Od późniejsze niż Do bez zmian 0ms
+   ✓ parseAdminOrderFilters: szukanie q (5)
+     ✓ zwraca przycięty tekst szukania 0ms
+     ✓ nie ustawia szukania dla: brak parametru 0ms
+     ✓ nie ustawia szukania dla: pusty 0ms
+     ✓ nie ustawia szukania dla: same spacje 0ms
+     ✓ bierze pierwszą wartość powtórzonego parametru q 0ms
+ ✓ |unit| features/admin/components/admin-orders-filters.test.tsx (13 tests) 1106ms
+   ✓ AdminOrdersFilters (7)
+     ✓ oferuje „Wszystkie statusy” i 6 statusów z polskimi nazwami  310ms
+     ✓ wybór statusu zapisuje go w adresie przez router.replace 187ms
+     ✓ wybór „Wszystkie statusy” usuwa status z adresu i wraca na pierwszą stronę 172ms
+     ✓ „Wyczyść filtry” jest tylko przy ustawionym filtrze i czyści adres 92ms
+     ✓ zmiana daty zapisuje ją w adresie obok pozostałych filtrów i nie niesie strony 25ms
+     ✓ wyczyszczenie pola daty usuwa ją z adresu 20ms
+     ✓ „Wyczyść filtry” pojawia się, gdy ustawiona jest tylko data, i czyści też daty 64ms
+   ✓ AdminOrdersFilters: szukanie (6)
+     ✓ zapisuje q w adresie 300 ms po ostatnim znaku, a nie wcześniej 37ms
+     ✓ kolejny znak przesuwa termin: do adresu trafia tylko ostateczny tekst 44ms
+     ✓ niesie pozostałe filtry i nie niesie strony 30ms
+     ✓ pokazuje wartość z adresu, a skasowanie tekstu usuwa q z adresu 32ms
+     ✓ „Wyczyść filtry” pojawia się, gdy ustawione jest tylko szukanie, i czyści pole oraz adres 44ms
+     ✓ „Wyczyść filtry” odwołuje oczekujące szukanie 45ms
+stdout | tests/integration/admin-orders-list.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ✓ |integration| tests/integration/admin-orders-list.integration.test.ts (10 tests) 2605ms
+   ✓ lista zamówień admina (10)
+     ✓ zwraca zamówienia od najnowszego, przy równym czasie malejąco po numerze, po 20 na stronie, a stronę za ostatnią jako page > pageCount 250ms
+     ✓ pokazuje stronę /admin/orders jako tabelę z numerem-linkiem, datą, e-mailem, statusem i kwotą, z paginacją, a stronę za ostatnią przekierowuje na ostatnią 143ms
+     ✓ z filtrem statusu zwraca tylko zamówienia w tym statusie, a bez filtra wszystkie 103ms
+     ✓ czyta status z adresu strony, trzyma go w linkach paginacji i czyta błędny status jako brak filtra 71ms
+     ✓ z datami Od i Do zwraca zamówienia od północy dnia Od do końca dnia Do w Europe/Warsaw, wraz z pierwszą i ostatnią chwilą tych dni 148ms
+     ✓ zwraca pustą listę, gdy Od jest późniejsze niż Do 25ms
+     ✓ czyta daty z adresu strony, trzyma je w linkach paginacji i czyta błędną datę jako brak filtra 108ms
+     ✓ z tekstem szukania zwraca zamówienia, których numer (DG- i ORD-) lub e-mail go zawiera, bez względu na wielkość liter 214ms
+     ✓ łączy szukanie ze statusem i datami (AND) 109ms
+     ✓ czyta tekst szukania z adresu strony i trzyma go w linkach paginacji 69ms
+
+ Test Files  3 passed (3)
+      Tests  59 passed (59)
+   Start at  15:36:05
+   Duration  9.67s (transform 792ms, setup 1.83s, import 2.46s, tests 3.72s, environment 4.18s)
+
+exit=0

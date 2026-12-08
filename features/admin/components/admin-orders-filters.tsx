@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,6 +20,9 @@ import {
   type AdminOrderFilters,
 } from "@/features/orders/admin-order-filters"
 import { t } from "@/i18n/translate"
+
+// Opóźnienie szukania (R8): do adresu trafia tekst 300 ms po ostatnim znaku.
+const SEARCH_DEBOUNCE_MS = 300
 
 // Radix Select nie przyjmuje pustej wartości opcji, więc „Wszystkie statusy” ma własny znacznik.
 const ALL = "all"
@@ -64,9 +67,43 @@ function DateFilter({
 }
 
 // Filtry nad tabelą zamówień (R6, R7, R9-R11): stan żyje w adresie, więc zmiana filtra to `router.replace` z nowym
-// adresem bez `page` (powrót na stronę 1). Dojdzie tu szukanie.
+// adresem bez `page` (powrót na stronę 1). Szukanie (R8) pokazuje wpisany tekst od razu, a do adresu zapisuje go
+// z opóźnieniem; wartość z adresu (np. po „Wyczyść filtry”) nadpisuje pole, gdy się zmieni.
 export function AdminOrdersFilters({ filters }: { filters: Omit<AdminOrderFilters, "page"> }) {
   const router = useRouter()
+  const [search, setSearch] = useState(filters.q ?? "")
+  const [syncedQ, setSyncedQ] = useState(filters.q)
+  if (syncedQ !== filters.q) {
+    setSyncedQ(filters.q)
+    // Adres niesie tekst przycięty: nie nadpisujemy pola, gdy różni się od niego tylko spacjami przy końcach.
+    if ((filters.q ?? "") !== search.trim()) setSearch(filters.q ?? "")
+  }
+
+  // Termin zapisu szukania odczytuje najnowsze filtry, żeby status lub data zmienione w międzyczasie nie zginęły.
+  const latestFilters = useRef(filters)
+  useEffect(() => {
+    latestFilters.current = filters
+  })
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+    },
+    [],
+  )
+
+  function handleSearchChange(value: string) {
+    setSearch(value)
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => {
+      router.replace(
+        buildAdminOrdersQuery({ ...latestFilters.current, q: value.trim() || undefined }),
+        {
+          scroll: false,
+        },
+      )
+    }, SEARCH_DEBOUNCE_MS)
+  }
 
   function handleStatusChange(value: string) {
     const status = ADMIN_ORDER_STATUSES.find((s) => s === value)
@@ -78,6 +115,8 @@ export function AdminOrdersFilters({ filters }: { filters: Omit<AdminOrderFilter
   }
 
   function handleClear() {
+    if (timer.current) clearTimeout(timer.current)
+    setSearch("")
     router.replace(buildAdminOrdersQuery({}), { scroll: false })
   }
 
@@ -104,6 +143,18 @@ export function AdminOrdersFilters({ filters }: { filters: Omit<AdminOrderFilter
             ))}
           </SelectContent>
         </Select>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="admin-orders-search" className="text-sm text-muted-foreground">
+          {t("admin.orders.filters.search")}
+        </Label>
+        <Input
+          id="admin-orders-search"
+          type="search"
+          value={search}
+          className="w-[280px]"
+          onChange={(event) => handleSearchChange(event.target.value)}
+        />
       </div>
       <DateFilter
         id="admin-orders-from"

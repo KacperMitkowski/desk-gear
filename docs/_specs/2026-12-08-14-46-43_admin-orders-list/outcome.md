@@ -8,8 +8,8 @@ Issue: #53
 - T2 - Show a list-shaped skeleton while the orders list loads: done 152fa68
 - T3 - Show an error state with retry when the orders list fails: done 7c50c62
 - T4 - Filter the orders list by status: done 6436a5d
-- T5 - Filter the orders list by "Od" and "Do" dates: done
-- T6 - Search orders by number or e-mail: todo
+- T5 - Filter the orders list by "Od" and "Do" dates: done a21745b
+- T6 - Search orders by number or e-mail: done
 
 ## Phases
 

@@ -188,6 +188,7 @@ export async function listOrdersForAdmin(filters: AdminOrderFilters): Promise<Ad
     status: filters.status,
     placedFrom: filters.from ? warsawDayRange(filters.from).start : undefined,
     placedBefore: filters.to ? warsawDayRange(filters.to).end : undefined,
+    search: filters.q,
   })
   return {
     items,

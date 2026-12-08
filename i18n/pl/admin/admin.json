@@ -21,6 +21,7 @@
       "allStatuses": "Wszystkie statusy",
       "from": "Od",
       "to": "Do",
+      "search": "Szukaj po numerze lub e-mailu",
       "clear": "Wyczyść filtry"
     },
     "empty": {

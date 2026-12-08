@@ -81,3 +81,22 @@ describe("parseAdminOrderFilters: daty Od i Do", () => {
     })
   })
 })
+
+describe("parseAdminOrderFilters: szukanie q", () => {
+  it("zwraca przycięty tekst szukania", () => {
+    expect(parseAdminOrderFilters({ q: "  DG-2026  " }).q).toBe("DG-2026")
+    expect(parseAdminOrderFilters({ q: "jan@desk-gear.test" }).q).toBe("jan@desk-gear.test")
+  })
+
+  it.each([
+    ["brak parametru", {}],
+    ["pusty", { q: "" }],
+    ["same spacje", { q: "   " }],
+  ])("nie ustawia szukania dla: %s", (_label, raw) => {
+    expect(parseAdminOrderFilters(raw).q).toBeUndefined()
+  })
+
+  it("bierze pierwszą wartość powtórzonego parametru q", () => {
+    expect(parseAdminOrderFilters({ q: ["abc", "def"] }).q).toBe("abc")
+  })
+})
