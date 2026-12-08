@@ -58,7 +58,7 @@
       "open": null,
       "after": [1, 2, 3],
       "extra": [],
-      "sha": null,
+      "sha": "c7eef37a9527989937f1e8f81b500bf9617340e9",
       "fix": null,
       "previous": null,
       "report": "review/T4-2.md",
