@@ -2,6 +2,13 @@
 
 Issue: #52
 
+## Summary
+
+Delivered: an administrator can open `/admin/products` (R1) and browse a server-rendered table of 20 products per page with the R2 columns and past-last-page redirect (R2, R7). They can search by name, slug or variant SKU (R3). They can sort by name, creation date or total stock (R4). They can filter by leaf category and status (R5). Search, filters, sort and page live in the URL, and invalid values are ignored (R6). The list has a loading skeleton (R8), an error page with "Spróbuj ponownie" (R9) and both empty states with "Wyczyść filtry" (R10).
+Not delivered: none
+Spec drift: R2 "a table ... with the columns: name, category, brand, number of variants, price range, total stock and status" - the build adds a last column "Data utworzenia" (creation date), so the creation date sort has a header to click. A product with no variants shows "—" as its price range. "Wyczyść filtry" clears search, category and status but keeps the sort.
+Next: nothing
+
 ## Tasks
 
 - T1 - Parse admin product list search, filters, sort and page from URL: done 0fd81e9
@@ -60,7 +67,7 @@ Issue: #52
 - Shared: unchanged: the shop PLP, PDP and cart logic.
 - Shared out of scope: image upload and management (a new product shows the placeholder; editing leaves existing images untouched; UploadThing is Phase 3); deleting products (only deactivation); deleting saved variants; `isFeatured`; category management; bulk actions; an unsaved-changes warning; concurrent edit detection (last write wins).
 
-### P1 - Lista produktów
+### P1 - Lista produktów (built)
 
 - Page `/admin/products` with a new `ROUTES.ADMIN_PRODUCTS`; the admin nav "Produkty" link uses it.
 - Server-rendered semantic table like the orders list, 20 per page, columns: name, category, brand, number of variants, price range from-to, total stock, status "Aktywny"/"Wyłączony"; the name links nowhere yet.

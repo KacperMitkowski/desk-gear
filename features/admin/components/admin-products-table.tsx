@@ -11,8 +11,10 @@ import { t } from "@/i18n/translate"
 import { formatDate } from "@/lib/date/format"
 import { formatMoney } from "@/lib/money/format"
 
-const HEADER = "px-4 py-3 text-sm font-medium leading-5 text-muted-foreground"
-const CELL = "whitespace-nowrap px-4 py-4 text-base leading-6"
+const HEADER = "px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"
+// Tekst (nazwa, kategoria, marka) może się łamać, liczby i daty nie: tabela mieści się w kolumnie treści panelu.
+const TEXT_CELL = "px-3 py-4 text-base leading-6"
+const CELL = `whitespace-nowrap ${TEXT_CELL}`
 
 type SortColumn = "name" | "stock" | "created"
 
@@ -61,7 +63,7 @@ export function AdminProductsTable({
 }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[64rem] border-collapse text-left">
+      <table className="w-full min-w-[48rem] border-collapse text-left">
         <caption className="sr-only">{t("admin.products.tableLabel")}</caption>
         <thead>
           <tr className="border-b">
@@ -101,11 +103,11 @@ export function AdminProductsTable({
         <tbody className="divide-y">
           {products.map((product) => (
             <tr key={product.id}>
-              <th scope="row" className={`${CELL} font-medium`}>
+              <th scope="row" className={`${TEXT_CELL} font-medium`}>
                 {product.name}
               </th>
-              <td className={CELL}>{product.category}</td>
-              <td className={CELL}>{product.brand}</td>
+              <td className={TEXT_CELL}>{product.category}</td>
+              <td className={TEXT_CELL}>{product.brand}</td>
               <td className={`${CELL} text-right tabular-nums`}>{product.variantCount}</td>
               <td className={`${CELL} text-right tabular-nums`}>
                 {product.priceFrom && product.priceTo
