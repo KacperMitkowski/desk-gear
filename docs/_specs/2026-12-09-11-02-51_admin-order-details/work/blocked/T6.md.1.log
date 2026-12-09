@@ -1,0 +1,58 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/admin-order-back.test.ts (29 tests) 9ms
+   ✓ buildAdminOrderHref (3)
+     ✓ nie dodaje back dla listy bez filtra na stronie 1 1ms
+     ✓ dodaje adres listy z filtrami i stroną jako zakodowany parametr back 0ms
+     ✓ daje back, który po odczycie wraca na ten sam adres listy 1ms
+   ✓ parseAdminOrderBack (26)
+     ✓ zwraca adres z back dla: sama ścieżka listy 0ms
+     ✓ zwraca adres z back dla: lista z filtrami i stroną 0ms
+     ✓ zwraca adres z back dla: lista z zakodowanym tekstem szukania 0ms
+     ✓ zwraca adres z back dla: lista z pustym zapytaniem 0ms
+     ✓ bierze pierwszą wartość powtórzonego parametru back 0ms
+     ✓ zwraca listę bez filtrów dla: brak parametru 0ms
+     ✓ zwraca listę bez filtrów dla: pusty 0ms
+     ✓ zwraca listę bez filtrów dla: adres zewnętrzny 0ms
+     ✓ zwraca listę bez filtrów dla: adres względem protokołu 0ms
+     ✓ zwraca listę bez filtrów dla: ukośnik i odwrotny ukośnik 0ms
+     ✓ zwraca listę bez filtrów dla: schemat javascript 0ms
+     ✓ zwraca listę bez filtrów dla: ścieżka bez ukośnika na początku 0ms
+     ✓ zwraca listę bez filtrów dla: spacja przed ścieżką 0ms
+     ✓ zwraca listę bez filtrów dla: inna ścieżka panelu 0ms
+     ✓ zwraca listę bez filtrów dla: szczegóły zamówienia 0ms
+     ✓ zwraca listę bez filtrów dla: wyjście poza listę 0ms
+     ✓ zwraca listę bez filtrów dla: ścieżka z dopiskiem 0ms
+     ✓ zwraca listę bez filtrów dla: fragment zamiast zapytania 0ms
+     ✓ zwraca listę bez filtrów dla: znak nowej linii 0ms
+     ✓ zwraca listę bez filtrów dla: znak tabulacji 0ms
+     ✓ zwraca listę bez filtrów dla: znak NUL 0ms
+     ✓ zwraca listę bez filtrów dla: znak DEL 0ms
+     ✓ zwraca listę bez filtrów dla: zakodowany znak sterujący 0ms
+     ✓ zwraca listę bez filtrów dla: procent bez dwóch cyfr szesnastkowych 0ms
+     ✓ zwraca listę bez filtrów dla: urwany procent 0ms
+     ✓ zwraca listę bez filtrów dla: niepełna sekwencja UTF-8 0ms
+stdout | tests/integration/admin-orders-list.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/admin-orders-list.integration.test.ts (11 tests) 3632ms
+   ✓ lista zamówień admina (11)
+     ✓ zwraca zamówienia od najnowszego, przy równym czasie malejąco po numerze, po 20 na stronie, a stronę za ostatnią jako page > pageCount  326ms
+     ✓ pokazuje stronę /admin/orders jako tabelę z numerem-linkiem, datą, e-mailem, statusem i kwotą, z paginacją, a stronę za ostatnią przekierowuje na ostatnią 192ms
+     ✓ z filtrem statusu zwraca tylko zamówienia w tym statusie, a bez filtra wszystkie 153ms
+     ✓ czyta status z adresu strony, trzyma go w linkach paginacji i czyta błędny status jako brak filtra 92ms
+     ✓ z datami Od i Do zwraca zamówienia od północy dnia Od do końca dnia Do w Europe/Warsaw, wraz z pierwszą i ostatnią chwilą tych dni 225ms
+     ✓ zwraca pustą listę, gdy Od jest późniejsze niż Do 34ms
+     ✓ czyta daty z adresu strony, trzyma je w linkach paginacji i czyta błędną datę jako brak filtra 149ms
+     ✓ z tekstem szukania zwraca zamówienia, których numer (DG- i ORD-) lub e-mail go zawiera, bez względu na wielkość liter  396ms
+     ✓ traktuje „_”, „%” i „\” w tekście szukania dosłownie, a nie jako wzorzec 103ms
+     ✓ łączy szukanie ze statusem i datami (AND) 139ms
+     ✓ czyta tekst szukania z adresu strony i trzyma go w linkach paginacji 101ms
+
+ Test Files  2 passed (2)
+      Tests  40 passed (40)
+   Start at  11:33:09
+   Duration  9.06s (transform 674ms, setup 1.08s, import 1.64s, tests 3.64s, environment 2.09s)
+
+exit=0

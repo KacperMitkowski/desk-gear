@@ -69,7 +69,7 @@ const render = async (page?: string, status?: string, from?: string, to?: string
     }),
   )
 const listed = (markup: string) =>
-  [...markup.matchAll(/href="\/admin\/orders\/([^"]+)"/g)].map((m) => m[1])
+  [...markup.matchAll(/href="\/admin\/orders\/([^"?]+)[^"]*"/g)].map((m) => m[1])
 
 beforeAll(async () => {
   await purgeTestData()

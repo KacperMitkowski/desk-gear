@@ -1,0 +1,227 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/orders/admin-order-back.test.ts (29 tests | 29 failed) 22ms
+   ❯ buildAdminOrderHref (3)
+     × nie dodaje back dla listy bez filtra na stronie 1 7ms
+     × dodaje adres listy z filtrami i stroną jako zakodowany parametr back 1ms
+     × daje back, który po odczycie wraca na ten sam adres listy 1ms
+   ❯ parseAdminOrderBack (26)
+     × zwraca adres z back dla: sama ścieżka listy 1ms
+     × zwraca adres z back dla: lista z filtrami i stroną 0ms
+     × zwraca adres z back dla: lista z zakodowanym tekstem szukania 0ms
+     × zwraca adres z back dla: lista z pustym zapytaniem 0ms
+     × bierze pierwszą wartość powtórzonego parametru back 0ms
+     × zwraca listę bez filtrów dla: brak parametru 0ms
+     × zwraca listę bez filtrów dla: pusty 0ms
+     × zwraca listę bez filtrów dla: adres zewnętrzny 0ms
+     × zwraca listę bez filtrów dla: adres względem protokołu 0ms
+     × zwraca listę bez filtrów dla: ukośnik i odwrotny ukośnik 0ms
+     × zwraca listę bez filtrów dla: schemat javascript 0ms
+     × zwraca listę bez filtrów dla: ścieżka bez ukośnika na początku 0ms
+     × zwraca listę bez filtrów dla: spacja przed ścieżką 0ms
+     × zwraca listę bez filtrów dla: inna ścieżka panelu 0ms
+     × zwraca listę bez filtrów dla: szczegóły zamówienia 0ms
+     × zwraca listę bez filtrów dla: wyjście poza listę 0ms
+     × zwraca listę bez filtrów dla: ścieżka z dopiskiem 0ms
+     × zwraca listę bez filtrów dla: fragment zamiast zapytania 0ms
+     × zwraca listę bez filtrów dla: znak nowej linii 0ms
+     × zwraca listę bez filtrów dla: znak tabulacji 0ms
+     × zwraca listę bez filtrów dla: znak NUL 0ms
+     × zwraca listę bez filtrów dla: znak DEL 0ms
+     × zwraca listę bez filtrów dla: zakodowany znak sterujący 0ms
+     × zwraca listę bez filtrów dla: procent bez dwóch cyfr szesnastkowych 1ms
+     × zwraca listę bez filtrów dla: urwany procent 1ms
+     × zwraca listę bez filtrów dla: niepełna sekwencja UTF-8 0ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 29 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/orders/admin-order-back.test.ts > buildAdminOrderHref > nie dodaje back dla listy bez filtra na stronie 1
+AssertionError: expected '' to be '/admin/orders/DG-2026-0001' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/orders/DG-2026-0001
+
+ ❯ features/orders/admin-order-back.test.ts:7:66
+      5| describe("buildAdminOrderHref", () => {
+      6|   it("nie dodaje back dla listy bez filtra na stronie 1", () => {
+      7|     expect(buildAdminOrderHref("DG-2026-0001", "/admin/orders")).toBe(…
+       |                                                                  ^
+      8|   })
+      9|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/29]⎯
+
+ FAIL  |unit| features/orders/admin-order-back.test.ts > buildAdminOrderHref > dodaje adres listy z filtrami i stroną jako zakodowany parametr back
+AssertionError: expected '' to be '/admin/orders/DG-2026-0001?back=%2Fad…' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/orders/DG-2026-0001?back=%2Fadmin%2Forders%3Fstatus%3DPAID%26page%3D2
+
+ ❯ features/orders/admin-order-back.test.ts:11:85
+      9|
+     10|   it("dodaje adres listy z filtrami i stroną jako zakodowany parametr …
+     11|     expect(buildAdminOrderHref("DG-2026-0001", "/admin/orders?status=P…
+       |                                                                                     ^
+     12|       "/admin/orders/DG-2026-0001?back=%2Fadmin%2Forders%3Fstatus%3DPA…
+     13|     )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/29]⎯
+
+ FAIL  |unit| features/orders/admin-order-back.test.ts > buildAdminOrderHref > daje back, który po odczycie wraca na ten sam adres listy
+AssertionError: expected '' to be '/admin/orders?q=jan+kowalski&from=202…' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/orders?q=jan+kowalski&from=2026-03-01&page=3
+
+ ❯ features/orders/admin-order-back.test.ts:21:39
+     19|     const back = new URL(href, "http://localhost").searchParams.get("b…
+     20|
+     21|     expect(parseAdminOrderBack(back)).toBe(list)
+       |                                       ^
+     22|   })
+     23| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/29]⎯
+
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca adres z back dla: sama ścieżka listy
+AssertionError: expected '' to be '/admin/orders' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/orders
+
+ ❯ features/orders/admin-order-back.test.ts:32:39
+     30|     ["lista z pustym zapytaniem", "/admin/orders?"],
+     31|   ])("zwraca adres z back dla: %s", (_label, back) => {
+     32|     expect(parseAdminOrderBack(back)).toBe(back)
+       |                                       ^
+     33|   })
+     34|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/29]⎯
+
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca adres z back dla: lista z filtrami i stroną
+AssertionError: expected '' to be '/admin/orders?status=PAID&from=2026-0…' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/orders?status=PAID&from=2026-03-01&page=2
+
+ ❯ features/orders/admin-order-back.test.ts:32:39
+     30|     ["lista z pustym zapytaniem", "/admin/orders?"],
+     31|   ])("zwraca adres z back dla: %s", (_label, back) => {
+     32|     expect(parseAdminOrderBack(back)).toBe(back)
+       |                                       ^
+     33|   })
+     34|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/29]⎯
+
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca adres z back dla: lista z zakodowanym tekstem szukania
+AssertionError: expected '' to be '/admin/orders?q=jan%20kowalski' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/orders?q=jan%20kowalski
+
+ ❯ features/orders/admin-order-back.test.ts:32:39
+     30|     ["lista z pustym zapytaniem", "/admin/orders?"],
+     31|   ])("zwraca adres z back dla: %s", (_label, back) => {
+     32|     expect(parseAdminOrderBack(back)).toBe(back)
+       |                                       ^
+     33|   })
+     34|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/29]⎯
+
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca adres z back dla: lista z pustym zapytaniem
+AssertionError: expected '' to be '/admin/orders?' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/orders?
+
+ ❯ features/orders/admin-order-back.test.ts:32:39
+     30|     ["lista z pustym zapytaniem", "/admin/orders?"],
+     31|   ])("zwraca adres z back dla: %s", (_label, back) => {
+     32|     expect(parseAdminOrderBack(back)).toBe(back)
+       |                                       ^
+     33|   })
+     34|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/29]⎯
+
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > bierze pierwszą wartość powtórzonego parametru back
+AssertionError: expected '' to be '/admin/orders?page=2' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/orders?page=2
+
+ ❯ features/orders/admin-order-back.test.ts:36:83
+     34|
+     35|   it("bierze pierwszą wartość powtórzonego parametru back", () => {
+     36|     expect(parseAdminOrderBack(["/admin/orders?page=2", "/admin/orders…
+       |                                                                                   ^
+     37|       "/admin/orders?page=2",
+     38|     )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/29]⎯
+
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: brak parametru
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: pusty
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: adres zewnętrzny
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: adres względem protokołu
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: ukośnik i odwrotny ukośnik
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: schemat javascript
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: ścieżka bez ukośnika na początku
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: spacja przed ścieżką
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: inna ścieżka panelu
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: szczegóły zamówienia
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: wyjście poza listę
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: ścieżka z dopiskiem
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: fragment zamiast zapytania
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: znak nowej linii
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: znak tabulacji
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: znak NUL
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: znak DEL
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: zakodowany znak sterujący
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: procent bez dwóch cyfr szesnastkowych
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: urwany procent
+ FAIL  |unit| features/orders/admin-order-back.test.ts > parseAdminOrderBack > zwraca listę bez filtrów dla: niepełna sekwencja UTF-8
+AssertionError: expected '' to be '/admin/orders' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/orders
+
+ ❯ features/orders/admin-order-back.test.ts:65:39
+     63|     ["niepełna sekwencja UTF-8", "/admin/orders?q=%E0%A4%A"],
+     64|   ])("zwraca listę bez filtrów dla: %s", (_label, back) => {
+     65|     expect(parseAdminOrderBack(back)).toBe("/admin/orders")
+       |                                       ^
+     66|   })
+     67| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/29]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  29 failed (29)
+   Start at  11:31:42
+   Duration  3.33s (transform 67ms, setup 570ms, import 43ms, tests 22ms, environment 2.12s)
+
+exit=1

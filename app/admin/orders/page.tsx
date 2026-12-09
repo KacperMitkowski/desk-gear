@@ -53,7 +53,7 @@ export default async function AdminOrdersPage({
           {total === 0 ? (
             <AdminOrdersEmptyState filtered={hasAdminOrderFilters(filters)} />
           ) : (
-            <AdminOrdersTable orders={items} />
+            <AdminOrdersTable orders={items} listHref={pageHref(page)} />
           )}
           <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />
         </div>

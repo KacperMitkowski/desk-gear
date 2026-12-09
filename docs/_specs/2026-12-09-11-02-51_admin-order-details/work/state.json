@@ -83,7 +83,7 @@
       "open": null,
       "after": [3, 4],
       "extra": [],
-      "sha": null,
+      "sha": "b83ca19ddb14d066f38a478b0aca6dbea0906582",
       "fix": "fix/T5-2.md",
       "previous": "fix/T5-2.md",
       "report": "review/T5-7.md",
@@ -95,20 +95,24 @@
       ]
     },
     "6": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [3, 5],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T6-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | how R6's \"safe internal path\" is checked | parseAdminOrderBack reuses isSafeRedirectPath (features/auth/utils.ts), the project's callbackUrl guard: raw, decoded and double-decoded forms must start with \"/\", not \"//\" or \"/\\\", hold no control characters, and decode without error; so a percent-encoded control character (`%0A`) in the back value is rejected too.",
+        "- decision | which address the list passes as `back` | the canonical list address `pageHref(page)` (buildAdminOrdersQuery of the parsed filters and served page), not the raw request query: an invalid filter or page is dropped from it, and the plain list (no filter, page 1) gives no `back`.",
+        "- decision | details page searchParams prop | typed optional (`searchParams?: Promise<SearchParams>`) so T3's tests/integration/admin-order-details.integration.test.ts, which calls the page with `params` only, still compiles and runs unchanged; a missing prop reads as no `back`."
+      ]
     },
     "7": {
       "state": "done",

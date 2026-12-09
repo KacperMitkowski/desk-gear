@@ -6,12 +6,13 @@ import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-en
 import { OrderItems } from "@/features/orders/components/order-items"
 import { OrderShippingAddress } from "@/features/orders/components/order-shipping-address"
 import { OrderSummary } from "@/features/orders/components/order-summary"
+import { parseAdminOrderBack } from "@/features/orders/admin-order-back"
 import { getOrderForAdmin } from "@/features/orders/services/order.service"
 import { t } from "@/i18n/translate"
 import { formatDateTime } from "@/lib/date/format"
-import { ROUTES } from "@/lib/routes"
+import type { SearchParams } from "@/lib/url/search-params"
 
-type PageProps = { params: Promise<{ number: string }> }
+type PageProps = { params: Promise<{ number: string }>; searchParams?: Promise<SearchParams> }
 
 // Tytuł karty to sam nagłówek strony (R7), bez dopisku „| DeskGear”, jak na liście panelu.
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -21,15 +22,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 // Szczegóły zamówienia w panelu (R1-R4, R7): czytane po stronie serwera z serwisu, bez Server Action. Dostęp pilnują
 // proxy i layout panelu; nieznany numer to globalne 404. Strona stoi w obszarze treści panelu, bez zewnętrznego
-// kontenera strony konta, a lista danych ma najwyżej 65ch.
-export default async function AdminOrderDetailsPage({ params }: PageProps) {
+// kontenera strony konta, a lista danych ma najwyżej 65ch. „Wróć do zamówień” prowadzi na listę z `back` (R6).
+export default async function AdminOrderDetailsPage({ params, searchParams }: PageProps) {
   const { number } = await params
   const order = await getOrderForAdmin(number)
+  const backHref = parseAdminOrderBack((await searchParams)?.back)
 
   return (
     <div>
       <Link
-        href={ROUTES.ADMIN_ORDERS}
+        href={backHref}
         className="text-sm leading-5 text-muted-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {t("admin.orders.details.back")}

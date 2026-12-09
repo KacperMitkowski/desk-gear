@@ -8,8 +8,8 @@ Issue: #53
 - T2 - Move guest checkout e2e steps to a shared helper: done a2f0238
 - T3 - Show order details page in the admin panel: done 8137a81
 - T4 - Add loading and error states to the order details page: done 19c060b
-- T5 - Show status history with author on the details page: done
-- T6 - Keep list filters on the way back from order details: todo
+- T5 - Show status history with author on the details page: done b83ca19
+- T6 - Keep list filters on the way back from order details: done
 - T7 - Add the admin action that changes an order status: done 12d32f2
 - T8 - Show status change buttons on the order details page: todo
 - T9 - Confirm order cancellation in a dialog: todo
@@ -47,6 +47,12 @@ Issue: #53
   ),
   ).toBe(true)
   | Remove this assertion. The author e-mail coming from the database is already proven by the getOrderForAdmin test (`["PAID", AUTHOR_EMAIL]` and the deleted-author case), and the rendering by the component test.
+
+### T6
+
+- decision | how R6's "safe internal path" is checked | parseAdminOrderBack reuses isSafeRedirectPath (features/auth/utils.ts), the project's callbackUrl guard: raw, decoded and double-decoded forms must start with "/", not "//" or "/\", hold no control characters, and decode without error; so a percent-encoded control character (`%0A`) in the back value is rejected too.
+- decision | which address the list passes as `back` | the canonical list address `pageHref(page)` (buildAdminOrdersQuery of the parsed filters and served page), not the raw request query: an invalid filter or page is dropped from it, and the plain list (no filter, page 1) gives no `back`.
+- decision | details page searchParams prop | typed optional (`searchParams?: Promise<SearchParams>`) so T3's tests/integration/admin-order-details.integration.test.ts, which calls the page with `params` only, still compiles and runs unchanged; a missing prop reads as no `back`.
 
 ### T7
 
