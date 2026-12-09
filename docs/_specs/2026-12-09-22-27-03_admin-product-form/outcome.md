@@ -1,0 +1,49 @@
+# Outcome: Admin: product create and edit (issue #52, P2)
+
+Issue: #52
+
+## Tasks
+
+- T1 - Add the product and variant form schema: todo
+- T2 - Add the reusable FormFieldArray form component: todo
+- T3 - Save a new product with its variants from an admin action: todo
+- T4 - Save an edited product with its variants from an admin action: todo
+- T5 - Link the admin product list to create and edit pages: todo
+- T6 - Create a product from the admin create page: todo
+- T7 - Switch variant attribute fields on a category change: todo
+- T8 - Show server field errors under their form fields: todo
+- T9 - Edit a product from the admin edit page: todo
+- T10 - Prove an admin-created product reaches the shop end to end: todo
+
+## Phases
+
+- Shared: the admin panel is guarded by `app/admin/layout.tsx`; every admin Server Action calls `requireRole(["ADMIN"])` itself inside `toActionResult`, and its integration test proves a non-admin is rejected.
+- Shared: deactivation uses the existing `isActive`; the shop already hides an inactive product from the PLP, answers 404 on its PDP, shows "Niedostępny" in the cart and blocks checkout; this stays unchanged.
+- Shared: `loading.tsx` only inside route groups, never above `[id]`, so an unknown id answers HTTP 404.
+- Shared: unchanged: the shop PLP, PDP and cart logic.
+- Shared out of scope: image upload and management (a new product shows the placeholder; editing leaves existing images untouched; UploadThing is Phase 3); deleting products (only deactivation); deleting saved variants; `isFeatured`; category management; bulk actions; an unsaved-changes warning; concurrent edit detection (last write wins).
+
+### P1 - Lista produktów (built)
+
+- Page `/admin/products` with a new `ROUTES.ADMIN_PRODUCTS`; the admin nav "Produkty" link uses it.
+- Server-rendered semantic table like the orders list, 20 per page, columns: name, category, brand, number of variants, price range from-to, total stock, status "Aktywny"/"Wyłączony"; the name links nowhere yet.
+- Search over name, slug and variant SKU, case-insensitive, `%`, `_`, `\` literal.
+- Sort by name, creation date, total stock, ascending or descending; default newest first.
+- Filters: category (leaf categories), status ("Wszystkie", "Aktywne", "Wyłączone"); filters, sort and page in the URL; invalid values ignored.
+- States: loading skeleton in a route group, error "Nie udało się wczytać produktów." with "Spróbuj ponownie", empty "Brak produktów" and "Brak produktów pasujących do filtrów" with "Wyczyść filtry".
+- Decision: no TanStack Table (rejected: TanStack client table), ARCHITECTURE.md §16 checklist corrected to match §3.4.
+- Tests: integration (filters, search, sort, pagination), unit (URL filter parsing).
+
+### P2 - Tworzenie i edycja
+
+- On the list: a "Dodaj produkt" button; the product name links to its edit page; the edit page's "Wróć do produktów" keeps the list filters through a `back` parameter, as in the orders details (rejected: back always to the unfiltered list).
+- Pages `/admin/products/new` and `/admin/products/[id]` (edit by id, since the slug can change); an unknown id answers HTTP 404.
+- Product fields in order: name (3-120 chars); slug; category (choice of leaf categories grouped under their parent); brand (optional, max 60); description (20-5000); "Aktywny" (checked by default). `isFeatured` is not edited (rejected: a "Wyróżniony" field).
+- Slug: on create it fills itself from the name (lowercase, Polish letters without diacritics, other characters to `-`) until the admin edits it by hand; format `^[a-z0-9]+(-[a-z0-9]+)*$`, 3-120 chars; editable on edit, the old URL then answers 404 (rejected: slug read-only on edit). No slugify helper exists today.
+- Variants in a new `FormFieldArray` component in `components/form` built on `useFieldArray` (none exists today); on create one empty variant and a "Dodaj wariant" button; at least one variant required.
+- Variant fields: SKU 3-40 chars of uppercase letters, digits and `-`, globally unique (rejected: free text SKU); price gross > 0 and at most 99 999,99 zł with up to 2 decimals (the DB CHECK requires > 0, the existing `moneySchema` allows 0); stock integer 0-99 999; category attributes from `variantAttributesSchema`: enum values as selects, free values (color, diagonal, cable standard) as text inputs. A repeated SKU within the form gives an error at its second occurrence.
+- A not yet saved variant can be removed from the form; a saved variant has no remove button and is set to stock 0 instead (the DB blocks deleting a variant referenced by an order or cart). Rejected: deleting a saved variant when unreferenced; a new variant `isActive` column.
+- Changing the category is allowed: when the new category has another type, every variant's attribute fields switch to the new type's empty fields; the same type keeps the attributes. Rejected: category locked on edit.
+- Product and variants save in one transaction; a taken slug or SKU returns a field error at `slug` or `variants.{n}.sku` with new codes `PRODUCT_SLUG_TAKEN` ("Ten slug jest już zajęty") and `VARIANT_SKU_TAKEN` ("Ten SKU jest już zajęty") and nothing is saved; the form shows it under the field (pattern of checkout-form nested `setError`). Rejected: a toast without the field.
+- After create: redirect to the new product's edit page with toast "Produkt utworzony"; after an edit save: toast "Zmiany zapisane", staying on the page; every save calls `revalidatePath("/", "layout")`. Rejected: back to the list after both.
+- Tests: unit (product and variant schema, slug generation, `FormFieldArray` add and remove, the form switching attribute fields on category change and showing server field errors); integration (create and edit with variants, taken slug and SKU, non-admin rejected, deactivated product disappears from the shop PLP); e2e "admin tworzy produkt" (created in the panel, visible on the PLP and its PDP).
