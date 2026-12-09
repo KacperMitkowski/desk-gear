@@ -10,7 +10,7 @@ Issue: #52
 - T4 - Filter admin products by leaf category and status: done bc7cf85
 - T5 - Sort admin products by name, creation date or total stock: done 4f618a8
 - T6 - Show empty states of the admin product list: done 391c671
-- T7 - Add loading skeleton and error page to admin product list: done
+- T7 - Add loading skeleton and error page to admin product list: done 2931a17
 
 ## Notes
 
