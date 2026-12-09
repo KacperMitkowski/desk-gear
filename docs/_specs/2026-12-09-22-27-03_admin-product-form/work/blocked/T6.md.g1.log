@@ -1,0 +1,108 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/products/slugify.test.ts (4 tests) 7ms
+   ✓ slugify (4)
+     ✓ zamienia nazwę "Klawiatura Żółta Ąę-ŚĆ!" na slug "klawiatura-zolta-ae-sc" 2ms
+     ✓ zamienia nazwę "  --Mysz  Logitech MX 3S--  " na slug "mysz-logitech-mx-3s" 0ms
+     ✓ zamienia nazwę "Łódź, Ńó: źćż" na slug "lodz-no-zcz" 0ms
+     ✓ zamienia nazwę "!!!" na slug "" 0ms
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > udany zapis woła akcję z wartościami formularza, pokazuje „Produkt utworzony” i przechodzi na edycję zwróconego id
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > udany zapis woła akcję z wartościami formularza, pokazuje „Produkt utworzony” i przechodzi na edycję zwróconego id
+A component suspended inside an `act` scope, but the `act` call was not awaited. When testing React components that depend on asynchronous data, you must await the result:
+
+await act(() => ...)
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > udany zapis woła akcję z wartościami formularza, pokazuje „Produkt utworzony” i przechodzi na edycję zwróconego id
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > nieudany zapis pokazuje toast błędu z traceId w opisie i zostaje na formularzu
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > nieudany zapis pokazuje toast błędu z traceId w opisie i zostaje na formularzu
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > zajęty slug z serwera pokazuje się przy polu slug, bez toastu
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > zajęty slug z serwera pokazuje się przy polu slug, bez toastu
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |unit| features/admin/components/admin-product-form.test.tsx (9 tests) 10079ms
+   ✓ AdminProductForm: układ formularza (2)
+     ✓ pokazuje pola w kolejności nazwa, slug, kategoria, marka, opis, Aktywny, z zaznaczonym Aktywny i jednym pustym wariantem, a „Dodaj wariant” dodaje następny  430ms
+     ✓ grupuje kategorie-liście pod kategorią nadrzędną 251ms
+   ✓ AdminProductForm: slug (1)
+     ✓ podąża za nazwą, dopóki admin nie wpisze czegoś w pole slug, i potem już nie  608ms
+   ✓ AdminProductForm: warianty (2)
+     ✓ pokazuje cenę z przyrostkiem „zł” i atrybuty wybranej kategorii: enumy jako selecty z wartościami, wolne jako pola tekstowe  1024ms
+     ✓ niezapisany wariant ma przycisk usuwania, który usuwa go z formularza  408ms
+   ✓ AdminProductForm: zapis (3)
+     ✓ udany zapis woła akcję z wartościami formularza, pokazuje „Produkt utworzony” i przechodzi na edycję zwróconego id  2420ms
+     ✓ nieudany zapis pokazuje toast błędu z traceId w opisie i zostaje na formularzu  2479ms
+     ✓ zajęty slug z serwera pokazuje się przy polu slug, bez toastu  2380ms
+   ✓ AdminProductNewPage (1)
+     ✓ pokazuje link „Wróć do produktów” do adresu listy z parametru back 75ms
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  23:12:18
+   Duration  15.67s (transform 682ms, setup 1.81s, import 1.61s, tests 10.09s, environment 5.63s)
+
+exit=0

@@ -7,9 +7,9 @@ Issue: #52
 - T1 - Add the product and variant form schema: done dc19595
 - T2 - Add the reusable FormFieldArray form component: done 162e7e4
 - T3 - Save a new product with its variants from an admin action: done 5c37a68
-- T4 - Save an edited product with its variants from an admin action: done
+- T4 - Save an edited product with its variants from an admin action: done 1142122
 - T5 - Link the admin product list to create and edit pages: done 05abc1b
-- T6 - Create a product from the admin create page: todo
+- T6 - Create a product from the admin create page: done
 - T7 - Switch variant attribute fields on a category change: todo
 - T8 - Show server field errors under their form fields: todo
 - T9 - Edit a product from the admin edit page: todo
@@ -54,6 +54,17 @@ Issue: #52
 - decision | how the table gets the page for `back` (its `filters` prop has no page) | new required prop `listHref` (list URL with page, built by the page via `pageHref(page)`), as AdminOrdersTable does; sort header links still drop the page.
 - decision | where the "Dodaj produkt" button sits | next to the h1, always shown (also on the empty list), `back` built from the same list URL.
 - Minor | features/products/admin-product-back.test.ts:65 | The case labelled "ukośnik i odwrotny ukośnik" holds no backslash: `"/\evil.example/admin/products"` is a useless escape and evaluates to `"/evil.example/admin/products"`, so it repeats the "inna ścieżka panelu" case and never tests `/\` (write `"/\\evil.example/admin/products"`).
+
+### T6
+
+- decision | category field with leaves grouped under their parent | FormSelect takes only flat options and is not in Files, so the category field is a local `CategoryField` in admin-product-form.tsx (same markup as FormSelect, with SelectGroup/SelectLabel); leaves with no parent render ungrouped.
+- decision | what the leaf lookup returns | `LeafCategory = { id, name, slug, parent: { id, name } | null }`; `slug` is needed to map the selected category to its attribute type (CATEGORY_SLUG_TO_TYPE). The admin filter still reads only id and name.
+- decision | where the variant attribute fields come from | read from `variantAttributesSchema.options` (z.ZodEnum -> select of its options, any other field -> text input), labels from the existing `cart.attributes.labels.*`; changing the category blanks the attributes of all variants.
+- decision | where DoD.9 is tested | no page test file is in Files, so the create page is rendered in admin-product-form.test.tsx (repository mocked).
+- decision | after create the navigation target | `buildAdminProductHref(id, listHref)`: the edit page keeps the list `back`; with no `back` it is plain `/admin/products/{id}`.
+- decision | traceId toast description | "ID błędu: {traceId}" (admin.products.form.traceId), like the order status change; title is the translated server error message.
+- decision | brand label | not marked optional ("Marka"); required fields carry the asterisk, so tests find fields by label prefix.
+- decision | image placeholder | not rendered on the create form: no DoD of T6 names it.
 
 ## Phases
 

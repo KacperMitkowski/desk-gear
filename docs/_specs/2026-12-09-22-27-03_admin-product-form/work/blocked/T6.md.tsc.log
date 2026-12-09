@@ -1,0 +1,5 @@
+features/admin/components/admin-product-form.tsx(78,10): error TS2352: Conversion of type '{ sku: string; price: string; stock: undefined; attributes: { categoryType: "keyboard"; layout: "60" | "65" | "75" | "TKL" | "Full"; switch: "Brown" | "Blue" | "Red" | "Silent"; color: string; } | ... 8 more ... | { ...; }; }' to type '{ sku: string; price: string; stock: number; attributes: { categoryType: "keyboard"; layout: "60" | "65" | "75" | "TKL" | "Full"; switch: "Brown" | "Blue" | "Red" | "Silent"; color: string; } | ... 8 more ... | { ...; }; id?: string | undefined; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Types of property 'stock' are incompatible.
+    Type 'undefined' is not comparable to type 'number'.
+features/products/schemas.test.ts(342,30): error TS2532: Object is possibly 'undefined'.
+exit=2

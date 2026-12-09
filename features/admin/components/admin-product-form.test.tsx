@@ -1,0 +1,264 @@
+import { render, screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import "@/lib/validation/zod-error-map"
+
+const mocks = vi.hoisted(() => ({
+  push: vi.fn(),
+  createProductAction: vi.fn(),
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
+  findLeafCategories: vi.fn(),
+}))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }))
+vi.mock("@/features/admin/actions/create-product.action", () => ({
+  createProductAction: mocks.createProductAction,
+}))
+vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }))
+// Repozytorium to granica z bazą; serwis, strona i formularz działają naprawdę.
+vi.mock("@/features/products/repositories/product.repository", () => ({
+  findLeafCategories: mocks.findLeafCategories,
+}))
+
+import AdminProductNewPage from "@/app/admin/products/new/page"
+import type { LeafCategory } from "@/features/products/repositories/product.repository"
+
+import { AdminProductForm } from "./admin-product-form"
+
+const PERIPHERALS = { id: "0a1b2c3d-0000-4000-8000-0000000000a1", name: "Peryferia" }
+const DISPLAYS = { id: "0a1b2c3d-0000-4000-8000-0000000000a2", name: "Wyświetlacze" }
+const KEYBOARDS_ID = "0a1b2c3d-0000-4000-8000-000000000001"
+const CATEGORIES: LeafCategory[] = [
+  { id: KEYBOARDS_ID, name: "Klawiatury", slug: "keyboards", parent: PERIPHERALS },
+  {
+    id: "0a1b2c3d-0000-4000-8000-000000000002",
+    name: "Monitory",
+    slug: "monitors",
+    parent: DISPLAYS,
+  },
+  {
+    id: "0a1b2c3d-0000-4000-8000-000000000003",
+    name: "Myszki",
+    slug: "mice",
+    parent: PERIPHERALS,
+  },
+]
+const DESCRIPTION = "Opis klawiatury testowej do zapisu."
+
+beforeEach(() => {
+  Object.values(mocks).forEach((mock) => mock.mockReset())
+})
+
+// Etykiety pól wymaganych niosą gwiazdkę, więc szukamy po początku nazwy.
+const field = (label: string) => screen.getByLabelText(new RegExp(`^${label}`))
+const combobox = (label: string) => screen.getByRole("combobox", { name: new RegExp(`^${label}`) })
+
+async function choose(user: ReturnType<typeof userEvent.setup>, label: string, option: string) {
+  await user.click(combobox(label))
+  await user.click(await screen.findByRole("option", { name: option }))
+}
+
+async function fillValidKeyboard(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(field("Nazwa"), "Klawiatura Testowa")
+  await choose(user, "Kategoria", "Klawiatury")
+  await user.type(field("Opis"), DESCRIPTION)
+  await user.type(field("SKU"), "KB-1")
+  await user.type(field("Cena brutto"), "99,99")
+  await user.type(field("Stan magazynowy"), "5")
+  await choose(user, "Układ", "TKL")
+  await choose(user, "Przełącznik", "Brown")
+  await user.type(field("Kolor"), "Czarny")
+}
+
+describe("AdminProductForm: układ formularza", () => {
+  it("pokazuje pola w kolejności nazwa, slug, kategoria, marka, opis, Aktywny, z zaznaczonym Aktywny i jednym pustym wariantem, a „Dodaj wariant” dodaje następny", async () => {
+    const user = userEvent.setup()
+    render(<AdminProductForm categories={CATEGORIES} />)
+
+    const inOrder = [
+      field("Nazwa"),
+      field("Slug"),
+      combobox("Kategoria"),
+      field("Marka"),
+      field("Opis"),
+      screen.getByRole("checkbox", { name: "Aktywny" }),
+    ]
+    inOrder.slice(1).forEach((element, index) => {
+      expect(
+        inOrder[index]!.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    })
+    expect(screen.getByRole("checkbox", { name: "Aktywny" })).toBeChecked()
+    expect(screen.getAllByLabelText(/^SKU/)).toHaveLength(1)
+    expect(field("SKU")).toHaveValue("")
+    expect(field("Cena brutto")).toHaveValue("")
+    expect(field("Stan magazynowy")).toHaveValue(null)
+
+    await user.click(screen.getByRole("button", { name: "Dodaj wariant" }))
+
+    expect(screen.getAllByLabelText(/^SKU/)).toHaveLength(2)
+  })
+
+  it("grupuje kategorie-liście pod kategorią nadrzędną", async () => {
+    const user = userEvent.setup()
+    render(<AdminProductForm categories={CATEGORIES} />)
+
+    await user.click(combobox("Kategoria"))
+
+    const peripherals = await screen.findByRole("group", { name: "Peryferia" })
+    expect(
+      within(peripherals)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Klawiatury", "Myszki"])
+    const displays = screen.getByRole("group", { name: "Wyświetlacze" })
+    expect(
+      within(displays)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Monitory"])
+  })
+})
+
+describe("AdminProductForm: slug", () => {
+  it("podąża za nazwą, dopóki admin nie wpisze czegoś w pole slug, i potem już nie", async () => {
+    const user = userEvent.setup()
+    render(<AdminProductForm categories={CATEGORIES} />)
+
+    await user.type(field("Nazwa"), "Klawiatura Żółta")
+    expect(field("Slug")).toHaveValue("klawiatura-zolta")
+
+    await user.type(field("Slug"), "-moj")
+    await user.type(field("Nazwa"), " Nowa")
+
+    expect(field("Slug")).toHaveValue("klawiatura-zolta-moj")
+  })
+})
+
+describe("AdminProductForm: warianty", () => {
+  it("pokazuje cenę z przyrostkiem „zł” i atrybuty wybranej kategorii: enumy jako selecty z wartościami, wolne jako pola tekstowe", async () => {
+    const user = userEvent.setup()
+    render(<AdminProductForm categories={CATEGORIES} />)
+
+    expect(screen.getByText("zł")).toBeInTheDocument()
+
+    await choose(user, "Kategoria", "Klawiatury")
+    await user.click(combobox("Układ"))
+    const layouts = (await screen.findAllByRole("option")).map((o) => o.textContent)
+    await user.keyboard("{Escape}")
+    expect(layouts).toEqual(["60", "65", "75", "TKL", "Full"])
+    expect(combobox("Przełącznik")).toBeInTheDocument()
+    expect(field("Kolor").tagName).toBe("INPUT")
+
+    await choose(user, "Kategoria", "Monitory")
+    expect(combobox("Odświeżanie")).toBeInTheDocument()
+    expect(combobox("Matryca")).toBeInTheDocument()
+    expect(field("Przekątna").tagName).toBe("INPUT")
+    expect(screen.queryByLabelText(/^Kolor/)).not.toBeInTheDocument()
+  })
+
+  it("niezapisany wariant ma przycisk usuwania, który usuwa go z formularza", async () => {
+    const user = userEvent.setup()
+    render(<AdminProductForm categories={CATEGORIES} />)
+    await user.type(field("SKU"), "PIERWSZY")
+    await user.click(screen.getByRole("button", { name: "Dodaj wariant" }))
+
+    await user.click(screen.getByRole("button", { name: "Usuń wariant 1" }))
+
+    expect(screen.getAllByLabelText(/^SKU/)).toHaveLength(1)
+    expect(field("SKU")).toHaveValue("")
+  })
+})
+
+describe("AdminProductForm: zapis", () => {
+  it("udany zapis woła akcję z wartościami formularza, pokazuje „Produkt utworzony” i przechodzi na edycję zwróconego id", async () => {
+    const user = userEvent.setup()
+    mocks.createProductAction.mockResolvedValue({ status: "success", data: { id: "new-id" } })
+    render(<AdminProductForm categories={CATEGORIES} />)
+
+    await fillValidKeyboard(user)
+    await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
+
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/admin/products/new-id"))
+    expect(mocks.createProductAction).toHaveBeenCalledExactlyOnceWith({
+      name: "Klawiatura Testowa",
+      slug: "klawiatura-testowa",
+      categoryId: KEYBOARDS_ID,
+      brand: "",
+      description: DESCRIPTION,
+      isActive: true,
+      variants: [
+        {
+          sku: "KB-1",
+          price: "99,99",
+          stock: 5,
+          attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" },
+        },
+      ],
+    })
+    expect(mocks.toastSuccess).toHaveBeenCalledExactlyOnceWith("Produkt utworzony")
+  })
+
+  it("nieudany zapis pokazuje toast błędu z traceId w opisie i zostaje na formularzu", async () => {
+    const user = userEvent.setup()
+    mocks.createProductAction.mockResolvedValue({
+      status: "error",
+      error: { type: "server", message: "errors.unexpected", traceId: "trace-123" },
+    })
+    render(<AdminProductForm categories={CATEGORIES} />)
+
+    await fillValidKeyboard(user)
+    await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
+
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledExactlyOnceWith(
+        "Coś poszło nie tak. Spróbuj ponownie.",
+        { description: "ID błędu: trace-123" },
+      ),
+    )
+    expect(mocks.push).not.toHaveBeenCalled()
+    expect(mocks.toastSuccess).not.toHaveBeenCalled()
+    expect(field("Nazwa")).toHaveValue("Klawiatura Testowa")
+  })
+
+  it("zajęty slug z serwera pokazuje się przy polu slug, bez toastu", async () => {
+    const user = userEvent.setup()
+    mocks.createProductAction.mockResolvedValue({
+      status: "error",
+      error: {
+        type: "business",
+        message: "errors.PRODUCT_SLUG_TAKEN",
+        fieldErrors: [
+          { code: "PRODUCT_SLUG_TAKEN", message: "PRODUCT_SLUG_TAKEN", params: {}, path: ["slug"] },
+        ],
+      },
+    })
+    render(<AdminProductForm categories={CATEGORIES} />)
+
+    await fillValidKeyboard(user)
+    await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
+
+    expect(await screen.findByText("Ten slug jest już zajęty")).toBeInTheDocument()
+    expect(field("Slug")).toHaveAttribute("aria-invalid", "true")
+    expect(mocks.toastError).not.toHaveBeenCalled()
+    expect(mocks.push).not.toHaveBeenCalled()
+  })
+})
+
+describe("AdminProductNewPage", () => {
+  it("pokazuje link „Wróć do produktów” do adresu listy z parametru back", async () => {
+    mocks.findLeafCategories.mockResolvedValue(CATEGORIES)
+
+    render(
+      await AdminProductNewPage({
+        searchParams: Promise.resolve({ back: "/admin/products?status=active&page=2" }),
+      }),
+    )
+
+    expect(screen.getByRole("link", { name: "Wróć do produktów" })).toHaveAttribute(
+      "href",
+      "/admin/products?status=active&page=2",
+    )
+  })
+})

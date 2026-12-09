@@ -309,12 +309,21 @@ export async function findManyForAdmin(options: {
   return { items, total }
 }
 
-// Kategorie do filtra listy admina (R5): tylko liście, czyli kategorie z typem (slug z `CATEGORY_SLUG_TO_TYPE`), a nie
-// działy nadrzędne; od A do Z. Także te bez produktów, bo admin może filtrować po pustej kategorii.
-export async function findLeafCategories(): Promise<{ id: string; name: string }[]> {
+// Kategoria-liść z kategorią nadrzędną (R9): `slug` wskazuje typ atrybutów wariantu, `parent` grupę w polu kategorii.
+export type LeafCategory = {
+  id: string
+  name: string
+  slug: string
+  parent: { id: string; name: string } | null
+}
+
+// Kategorie do filtra listy admina (R5) i do formularza produktu (R9): tylko liście, czyli kategorie z typem (slug
+// z `CATEGORY_SLUG_TO_TYPE`), a nie działy nadrzędne, każda z kategorią nadrzędną; od A do Z. Także te bez produktów,
+// bo admin może filtrować po pustej kategorii i dodać do niej produkt.
+export async function findLeafCategories(): Promise<LeafCategory[]> {
   return prisma.category.findMany({
     where: { slug: { in: Object.keys(CATEGORY_SLUG_TO_TYPE) } },
-    select: { id: true, name: true },
+    select: { id: true, name: true, slug: true, parent: { select: { id: true, name: true } } },
     orderBy: [{ name: "asc" }, { id: "asc" }],
   })
 }

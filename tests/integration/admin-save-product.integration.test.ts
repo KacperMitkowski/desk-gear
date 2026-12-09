@@ -15,7 +15,7 @@ vi.mock("next/cache", () => ({ revalidatePath }))
 
 import { createProductAction } from "@/features/admin/actions/create-product.action"
 import { updateProductAction } from "@/features/admin/actions/update-product.action"
-import { findMany } from "@/features/products/repositories/product.repository"
+import { findLeafCategories, findMany } from "@/features/products/repositories/product.repository"
 import { listProductsSchema, type ProductFormInput } from "@/features/products/schemas"
 import { getBySlug } from "@/features/products/services/product.service"
 import errors from "@/i18n/pl/common/errors.json"
@@ -329,5 +329,20 @@ describe("updateProductAction", () => {
     })
     expect(await storedById(product.id)).toEqual(before)
     expect(revalidatePath).not.toHaveBeenCalled()
+  })
+})
+
+describe("findLeafCategories", () => {
+  it("zwraca każdą kategorię-liść z kategorią nadrzędną, bez działów nadrzędnych", async () => {
+    const leaves = await findLeafCategories()
+
+    const keyboards = leaves.find((leaf) => leaf.id === categoryId)
+    expect(keyboards).toMatchObject({
+      name: "Klawiatury",
+      slug: "keyboards",
+      parent: { name: "Peryferia" },
+    })
+    expect(leaves.every((leaf) => leaf.parent !== null)).toBe(true)
+    expect(leaves.map((leaf) => leaf.name)).not.toContain("Peryferia")
   })
 })

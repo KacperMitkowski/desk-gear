@@ -79,6 +79,11 @@ export async function listProductsForAdmin(filters: {
   }
 }
 
+// Kategorie-liście z kategorią nadrzędną do pola kategorii formularza produktu (R9).
+export async function listLeafCategories(): Promise<productRepository.LeafCategory[]> {
+  return productRepository.findLeafCategories()
+}
+
 // Tworzy produkt z wariantami (R23, R24, D11): zajęty slug to błąd przy `slug` (ma pierwszeństwo), inaczej zajęty SKU
 // to błąd przy pierwszym wariancie, który go niesie; w obu przypadkach nic nie zostaje zapisane. Zwraca id produktu (R27).
 export async function createProduct(values: ProductFormValues): Promise<{ id: string }> {

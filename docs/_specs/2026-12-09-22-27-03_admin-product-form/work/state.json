@@ -74,7 +74,7 @@
       "open": null,
       "after": [3],
       "extra": [],
-      "sha": null,
+      "sha": "1142122ec2d203306835306d2a0c4e747c9d0a92",
       "fix": null,
       "previous": null,
       "report": "review/T4-2.md",
@@ -107,20 +107,29 @@
       ]
     },
     "6": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 0,
+      "seq": 4,
       "open": null,
       "after": [1, 2, 3, 4, 5],
       "extra": [],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T6-1.md",
+      "previous": "fix/T6-1.md",
+      "report": "review/T6-4.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | category field with leaves grouped under their parent | FormSelect takes only flat options and is not in Files, so the category field is a local `CategoryField` in admin-product-form.tsx (same markup as FormSelect, with SelectGroup/SelectLabel); leaves with no parent render ungrouped.",
+        "- decision | what the leaf lookup returns | `LeafCategory = { id, name, slug, parent: { id, name } | null }`; `slug` is needed to map the selected category to its attribute type (CATEGORY_SLUG_TO_TYPE). The admin filter still reads only id and name.",
+        "- decision | where the variant attribute fields come from | read from `variantAttributesSchema.options` (z.ZodEnum -> select of its options, any other field -> text input), labels from the existing `cart.attributes.labels.*`; changing the category blanks the attributes of all variants.",
+        "- decision | where DoD.9 is tested | no page test file is in Files, so the create page is rendered in admin-product-form.test.tsx (repository mocked).",
+        "- decision | after create the navigation target | `buildAdminProductHref(id, listHref)`: the edit page keeps the list `back`; with no `back` it is plain `/admin/products/{id}`.",
+        "- decision | traceId toast description | \"ID błędu: {traceId}\" (admin.products.form.traceId), like the order status change; title is the translated server error message.",
+        "- decision | brand label | not marked optional (\"Marka\"); required fields carry the asterisk, so tests find fields by label prefix.",
+        "- decision | image placeholder | not rendered on the create form: no DoD of T6 names it."
+      ]
     },
     "7": {
       "state": "todo",
