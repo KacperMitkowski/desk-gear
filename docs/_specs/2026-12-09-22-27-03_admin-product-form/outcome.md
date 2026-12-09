@@ -4,11 +4,11 @@ Issue: #52
 
 ## Tasks
 
-- T1 - Add the product and variant form schema: coder
-- T2 - Add the reusable FormFieldArray form component: done
+- T1 - Add the product and variant form schema: review
+- T2 - Add the reusable FormFieldArray form component: done 162e7e4
 - T3 - Save a new product with its variants from an admin action: todo
 - T4 - Save an edited product with its variants from an admin action: todo
-- T5 - Link the admin product list to create and edit pages: review
+- T5 - Link the admin product list to create and edit pages: done
 - T6 - Create a product from the admin create page: todo
 - T7 - Switch variant attribute fields on a category change: todo
 - T8 - Show server field errors under their form fields: todo
@@ -16,6 +16,12 @@ Issue: #52
 - T10 - Prove an admin-created product reaches the shop end to end: todo
 
 ## Notes
+
+### T1
+
+- decision | field name of the category and what attributes carry | `categoryId` (uuid); `variants.{n}.attributes` is `variantAttributesSchema` as is, so each variant's attributes carry their own `categoryType`. Matching it to the selected category is left to the form (T7) and the server service.
+- decision | duplicate SKU error code | the in-form duplicate (R16) uses code `VARIANT_SKU_TAKEN` (text "Ten SKU jest już zajęty", added to errors.json by the task that owns the Contracts), at `variants.{n}.sku`.
+- decision | price/stock inputs | `price` is a string (comma or dot) parsed to canonical "99.99"; `stock` is a number (form must convert, NaN is rejected). Price range/format errors use zod default codes (`invalid_format`, `custom`), no new i18n keys.
 
 ### T2
 
@@ -27,6 +33,7 @@ Issue: #52
 
 - decision | how the table gets the page for `back` (its `filters` prop has no page) | new required prop `listHref` (list URL with page, built by the page via `pageHref(page)`), as AdminOrdersTable does; sort header links still drop the page.
 - decision | where the "Dodaj produkt" button sits | next to the h1, always shown (also on the empty list), `back` built from the same list URL.
+- Minor | features/products/admin-product-back.test.ts:65 | The case labelled "ukośnik i odwrotny ukośnik" holds no backslash: `"/\evil.example/admin/products"` is a useless escape and evaluates to `"/evil.example/admin/products"`, so it repeats the "inna ścieżka panelu" case and never tests `/\` (write `"/\\evil.example/admin/products"`).
 
 ## Phases
 

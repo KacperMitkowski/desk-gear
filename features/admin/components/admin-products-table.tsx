@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp } from "lucide-react"
 import Link from "next/link"
 
+import { buildAdminProductHref } from "@/features/products/admin-product-back"
 import {
   buildAdminProductsQuery,
   type AdminProductFilters,
@@ -53,13 +54,15 @@ function SortableHeader({
 }
 
 // Lista produktów panelu jako semantyczna tabela (R2, D1), jak lista zamówień: wąski ekran przewija ją poziomo w
-// opakowaniu. Nazwa to zwykły tekst, bez linku; marka może być pusta.
+// opakowaniu. Nazwa to link do edycji niosący adres bieżącej listy (`listHref`, ze stroną) w `back`; marka może być pusta.
 export function AdminProductsTable({
   products,
   filters,
+  listHref,
 }: {
   products: AdminProductListItem[]
   filters: Omit<AdminProductFilters, "page">
+  listHref: string
 }) {
   return (
     <div className="overflow-x-auto">
@@ -104,7 +107,12 @@ export function AdminProductsTable({
           {products.map((product) => (
             <tr key={product.id}>
               <th scope="row" className={`${TEXT_CELL} font-medium`}>
-                {product.name}
+                <Link
+                  href={buildAdminProductHref(product.id, listHref)}
+                  className="underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  {product.name}
+                </Link>
               </th>
               <td className={TEXT_CELL}>{product.category}</td>
               <td className={TEXT_CELL}>{product.brand}</td>

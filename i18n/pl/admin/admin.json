@@ -60,6 +60,7 @@
   },
   "products": {
     "title": "Produkty",
+    "add": "Dodaj produkt",
     "tableLabel": "Lista produktów",
     "columns": {
       "name": "Nazwa",

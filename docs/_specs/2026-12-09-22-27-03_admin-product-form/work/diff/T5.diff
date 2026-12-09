@@ -1,0 +1,381 @@
+diff --git a/app/admin/products/(list)/page.test.tsx b/app/admin/products/(list)/page.test.tsx
+index 7198ae4..8393af5 100644
+--- a/app/admin/products/(list)/page.test.tsx
++++ b/app/admin/products/(list)/page.test.tsx
+@@ -20,6 +20,19 @@ import AdminProductsPage from "./page"
+ 
+ const mockFindManyForAdmin = vi.mocked(productRepository.findManyForAdmin)
+ 
++const product = {
++  id: "p1",
++  name: "Klawiatura Alfa",
++  category: "Klawiatury",
++  brand: null,
++  variantCount: 1,
++  priceFrom: "99.00",
++  priceTo: "99.00",
++  stock: 5,
++  isActive: true,
++  createdAt: new Date("2099-03-05T12:00:00Z"),
++} as never
++
+ describe("AdminProductsPage", () => {
+   it("przy braku produktów zostaje na stronie 1 bez przekierowania", async () => {
+     mockFindManyForAdmin.mockResolvedValue({ items: [], total: 0 })
+@@ -30,4 +43,53 @@ describe("AdminProductsPage", () => {
+ 
+     expect(screen.getByRole("heading", { level: 1, name: "Produkty" })).toBeInTheDocument()
+   })
++
++  it("pokazuje przycisk „Dodaj produkt” do strony dodawania bez back dla listy bez filtra na stronie 1", async () => {
++    mockFindManyForAdmin.mockResolvedValue({ items: [product], total: 1 })
++    vi.mocked(productRepository.findLeafCategories).mockResolvedValue([])
++
++    render(await AdminProductsPage({ searchParams: Promise.resolve({}) }))
++
++    expect(screen.getByRole("link", { name: "Dodaj produkt" })).toHaveAttribute(
++      "href",
++      "/admin/products/new",
++    )
++    expect(screen.getByRole("link", { name: "Klawiatura Alfa" })).toHaveAttribute(
++      "href",
++      "/admin/products/p1",
++    )
++  })
++
++  it("niesie adres bieżącej listy z filtrem i stroną w back przycisku i linku nazwy", async () => {
++    mockFindManyForAdmin.mockResolvedValue({ items: [product], total: 40 })
++    vi.mocked(productRepository.findLeafCategories).mockResolvedValue([])
++
++    render(
++      await AdminProductsPage({
++        searchParams: Promise.resolve({ status: "active", sort: "name-asc", page: "2" }),
++      }),
++    )
++
++    const back = "%2Fadmin%2Fproducts%3Fstatus%3Dactive%26sort%3Dname-asc%26page%3D2"
++    expect(screen.getByRole("link", { name: "Dodaj produkt" })).toHaveAttribute(
++      "href",
++      `/admin/products/new?back=${back}`,
++    )
++    expect(screen.getByRole("link", { name: "Klawiatura Alfa" })).toHaveAttribute(
++      "href",
++      `/admin/products/p1?back=${back}`,
++    )
++  })
++
++  it("pokazuje przycisk „Dodaj produkt” także na pustej liście", async () => {
++    mockFindManyForAdmin.mockResolvedValue({ items: [], total: 0 })
++    vi.mocked(productRepository.findLeafCategories).mockResolvedValue([])
++
++    render(await AdminProductsPage({ searchParams: Promise.resolve({ q: "mysz" }) }))
++
++    expect(screen.getByRole("link", { name: "Dodaj produkt" })).toHaveAttribute(
++      "href",
++      "/admin/products/new?back=%2Fadmin%2Fproducts%3Fq%3Dmysz",
++    )
++  })
+ })
+diff --git a/app/admin/products/(list)/page.tsx b/app/admin/products/(list)/page.tsx
+index edbdb16..87d3b40 100644
+--- a/app/admin/products/(list)/page.tsx
++++ b/app/admin/products/(list)/page.tsx
+@@ -1,11 +1,14 @@
+ import type { Metadata } from "next"
++import Link from "next/link"
+ import { redirect } from "next/navigation"
+ 
+ import { Pagination } from "@/components/shared/pagination"
++import { Button } from "@/components/ui/button"
+ import { AdminProductsEmptyState } from "@/features/admin/components/admin-products-empty-state"
+ import { AdminProductsFilters } from "@/features/admin/components/admin-products-filters"
+ import { AdminProductsFiltersProvider } from "@/features/admin/components/admin-products-filters-state"
+ import { AdminProductsTable } from "@/features/admin/components/admin-products-table"
++import { buildAdminProductNewHref } from "@/features/products/admin-product-back"
+ import {
+   buildAdminProductsQuery,
+   hasAdminProductFilters,
+@@ -33,11 +36,19 @@ export default async function AdminProductsPage({
+   const pageHref = (target: number) => buildAdminProductsQuery({ ...filters, page: target })
+   if (page > pageCount) redirect(pageHref(pageCount))
+ 
++  // Adres bieżącej listy (ze stroną) jedzie w `back` do dodawania i edycji produktu (R1, R2, D1).
++  const listHref = pageHref(page)
++
+   return (
+     <div className="flex flex-col gap-6">
+-      <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
+-        {t("admin.products.title")}
+-      </h1>
++      <div className="flex flex-wrap items-center justify-between gap-4">
++        <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
++          {t("admin.products.title")}
++        </h1>
++        <Button asChild>
++          <Link href={buildAdminProductNewHref(listHref)}>{t("admin.products.add")}</Link>
++        </Button>
++      </div>
+       <AdminProductsFiltersProvider
+         filters={{
+           q: filters.q,
+@@ -59,6 +70,7 @@ export default async function AdminProductsPage({
+                 status: filters.status,
+                 sort: filters.sort,
+               }}
++              listHref={listHref}
+             />
+           )}
+           <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />
+diff --git a/features/admin/components/admin-products-table.test.tsx b/features/admin/components/admin-products-table.test.tsx
+index 9b8be9d..9ec78f1 100644
+--- a/features/admin/components/admin-products-table.test.tsx
++++ b/features/admin/components/admin-products-table.test.tsx
+@@ -38,8 +38,18 @@ const mouse: AdminProductListItem = {
+ 
+ type TableFilters = Omit<AdminProductFilters, "page">
+ const defaultFilters: TableFilters = { status: "all", sort: "created-desc" }
+-const renderTable = (products: AdminProductListItem[], filters: Partial<TableFilters> = {}) =>
+-  render(<AdminProductsTable products={products} filters={{ ...defaultFilters, ...filters }} />)
++const renderTable = (
++  products: AdminProductListItem[],
++  filters: Partial<TableFilters> = {},
++  listHref = "/admin/products",
++) =>
++  render(
++    <AdminProductsTable
++      products={products}
++      filters={{ ...defaultFilters, ...filters }}
++      listHref={listHref}
++    />,
++  )
+ 
+ describe("AdminProductsTable", () => {
+   it("pokazuje kolumny listy produktów jako nagłówki tabeli", () => {
+@@ -76,11 +86,26 @@ describe("AdminProductsTable", () => {
+     ])
+   })
+ 
+-  it("nazwa produktu jest zwykłym tekstem, bez linku", () => {
++  it("nazwa produktu jest linkiem do edycji bez back, gdy lista nie ma filtra ani strony", () => {
+     renderTable([keyboard, mouse])
+ 
+-    const body = screen.getAllByRole("rowgroup")[1]!
+-    expect(within(body).queryByRole("link")).not.toBeInTheDocument()
++    expect(screen.getByRole("link", { name: "Klawiatura Alfa" })).toHaveAttribute(
++      "href",
++      "/admin/products/p1",
++    )
++    expect(screen.getByRole("link", { name: "Mysz Beta" })).toHaveAttribute(
++      "href",
++      "/admin/products/p2",
++    )
++  })
++
++  it("link nazwy produktu niesie adres bieżącej listy w parametrze back", () => {
++    renderTable([keyboard], {}, "/admin/products?status=active&page=2")
++
++    expect(screen.getByRole("link", { name: "Klawiatura Alfa" })).toHaveAttribute(
++      "href",
++      "/admin/products/p1?back=%2Fadmin%2Fproducts%3Fstatus%3Dactive%26page%3D2",
++    )
+   })
+ 
+   it("pokazuje wyłączony produkt bez marki z pustą komórką marki i statusem „Wyłączony”", () => {
+@@ -114,7 +139,7 @@ describe("AdminProductsTable", () => {
+       "href",
+       "/admin/products?sort=created-asc",
+     )
+-    expect(screen.getAllByRole("link")).toHaveLength(3)
++    expect(screen.getAllByRole("link")).toHaveLength(4)
+   })
+ 
+   it("nagłówek aktywnej kolumny odwraca kierunek sortowania i oznacza go przez aria-sort", () => {
+diff --git a/features/admin/components/admin-products-table.tsx b/features/admin/components/admin-products-table.tsx
+index f68a43d..9c168f1 100644
+--- a/features/admin/components/admin-products-table.tsx
++++ b/features/admin/components/admin-products-table.tsx
+@@ -1,6 +1,7 @@
+ import { ArrowDown, ArrowUp } from "lucide-react"
+ import Link from "next/link"
+ 
++import { buildAdminProductHref } from "@/features/products/admin-product-back"
+ import {
+   buildAdminProductsQuery,
+   type AdminProductFilters,
+@@ -53,13 +54,15 @@ function SortableHeader({
+ }
+ 
+ // Lista produktów panelu jako semantyczna tabela (R2, D1), jak lista zamówień: wąski ekran przewija ją poziomo w
+-// opakowaniu. Nazwa to zwykły tekst, bez linku; marka może być pusta.
++// opakowaniu. Nazwa to link do edycji niosący adres bieżącej listy (`listHref`, ze stroną) w `back`; marka może być pusta.
+ export function AdminProductsTable({
+   products,
+   filters,
++  listHref,
+ }: {
+   products: AdminProductListItem[]
+   filters: Omit<AdminProductFilters, "page">
++  listHref: string
+ }) {
+   return (
+     <div className="overflow-x-auto">
+@@ -104,7 +107,12 @@ export function AdminProductsTable({
+           {products.map((product) => (
+             <tr key={product.id}>
+               <th scope="row" className={`${TEXT_CELL} font-medium`}>
+-                {product.name}
++                <Link
++                  href={buildAdminProductHref(product.id, listHref)}
++                  className="underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
++                >
++                  {product.name}
++                </Link>
+               </th>
+               <td className={TEXT_CELL}>{product.category}</td>
+               <td className={TEXT_CELL}>{product.brand}</td>
+diff --git a/features/products/admin-product-back.test.ts b/features/products/admin-product-back.test.ts
+new file mode 100644
+index 0000000..0a4f729
+--- /dev/null
++++ b/features/products/admin-product-back.test.ts
+@@ -0,0 +1,77 @@
++import { describe, expect, it } from "vitest"
++
++import {
++  buildAdminProductHref,
++  buildAdminProductNewHref,
++  parseAdminProductBack,
++} from "./admin-product-back"
++
++describe("buildAdminProductHref", () => {
++  it("nie dodaje back dla listy bez filtra na stronie 1", () => {
++    expect(buildAdminProductHref("p1", "/admin/products")).toBe("/admin/products/p1")
++  })
++
++  it("dodaje adres listy z filtrami i stroną jako zakodowany parametr back", () => {
++    expect(buildAdminProductHref("p1", "/admin/products?status=active&page=2")).toBe(
++      "/admin/products/p1?back=%2Fadmin%2Fproducts%3Fstatus%3Dactive%26page%3D2",
++    )
++  })
++
++  it("daje back, który po odczycie wraca na ten sam adres listy", () => {
++    const list = "/admin/products?q=mysz+bezprzewodowa&sort=name-asc&page=3"
++    const href = buildAdminProductHref("p1", list)
++    const back = new URL(href, "http://localhost").searchParams.get("back") ?? undefined
++
++    expect(parseAdminProductBack(back)).toBe(list)
++  })
++})
++
++describe("buildAdminProductNewHref", () => {
++  it("nie dodaje back dla listy bez filtra na stronie 1", () => {
++    expect(buildAdminProductNewHref("/admin/products")).toBe("/admin/products/new")
++  })
++
++  it("dodaje adres listy z filtrami i stroną jako zakodowany parametr back", () => {
++    expect(buildAdminProductNewHref("/admin/products?q=mysz&page=2")).toBe(
++      "/admin/products/new?back=%2Fadmin%2Fproducts%3Fq%3Dmysz%26page%3D2",
++    )
++  })
++})
++
++describe("parseAdminProductBack", () => {
++  it.each([
++    ["sama ścieżka listy", "/admin/products"],
++    ["lista z filtrami i stroną", "/admin/products?status=active&sort=stock-asc&page=2"],
++    ["lista z zakodowanym tekstem szukania", "/admin/products?q=mysz%20bezprzewodowa"],
++    ["lista z pustym zapytaniem", "/admin/products?"],
++  ])("zwraca adres z back dla: %s", (_label, back) => {
++    expect(parseAdminProductBack(back)).toBe(back)
++  })
++
++  it("bierze pierwszą wartość powtórzonego parametru back", () => {
++    expect(parseAdminProductBack(["/admin/products?page=2", "/admin/products?page=3"])).toBe(
++      "/admin/products?page=2",
++    )
++    expect(parseAdminProductBack(["//evil.example", "/admin/products?page=3"])).toBe(
++      "/admin/products",
++    )
++  })
++
++  it.each([
++    ["brak parametru", undefined],
++    ["pusty", ""],
++    ["adres zewnętrzny", "https://evil.example/admin/products"],
++    ["adres względem protokołu", "//evil.example/admin/products"],
++    ["ukośnik i odwrotny ukośnik", "/\evil.example/admin/products"],
++    ["schemat javascript", "javascript:alert(1)"],
++    ["ścieżka bez ukośnika na początku", "admin/products"],
++    ["spacja przed ścieżką", " /admin/products"],
++    ["inna ścieżka panelu", "/admin/orders"],
++    ["ścieżka zaczynająca się jak lista", "/admin/products-evil"],
++    ["strona dodawania produktu", "/admin/products/new"],
++    ["zły kod procentowy", "/admin/products?q=%E0%A4%A"],
++    ["znak sterujący", "/admin/products?q=a\nb"],
++  ])("zwraca listę bez filtrów dla: %s", (_label, back) => {
++    expect(parseAdminProductBack(back)).toBe("/admin/products")
++  })
++})
+diff --git a/features/products/admin-product-back.ts b/features/products/admin-product-back.ts
+new file mode 100644
+index 0000000..579cb24
+--- /dev/null
++++ b/features/products/admin-product-back.ts
+@@ -0,0 +1,29 @@
++import { isSafeRedirectPath } from "@/features/auth/utils"
++import { ROUTES } from "@/lib/routes"
++import { firstValue } from "@/lib/url/search-params"
++
++// Adres listy w parametrze `back` (R1, R2, D1): adres listy z filtrami, sortowaniem i stroną jedzie jako zakodowany
++// parametr; lista bez filtra na stronie 1 (sama ścieżka listy) nie dodaje go wcale.
++function withBack(path: string, listHref: string): string {
++  if (listHref === ROUTES.ADMIN_PRODUCTS) return path
++  return `${path}?${new URLSearchParams({ back: listHref })}`
++}
++
++// Adres edycji produktu z panelu (R2).
++export function buildAdminProductHref(id: string, listHref: string): string {
++  return withBack(ROUTES.ADMIN_PRODUCT(id), listHref)
++}
++
++// Adres strony dodawania produktu z panelu (R1).
++export function buildAdminProductNewHref(listHref: string): string {
++  return withBack(ROUTES.ADMIN_PRODUCT_NEW, listHref)
++}
++
++// Adres „Wróć do produktów” z parametru `back` (R3, D1): tylko sama ścieżka listy albo ta ścieżka z „?” i zapytaniem,
++// będąca bezpieczną ścieżką wewnętrzną (isSafeRedirectPath); każda inna wartość lub jej brak to lista bez filtrów,
++// nie open redirect.
++export function parseAdminProductBack(raw: string | string[] | undefined): string {
++  const back = firstValue(raw)
++  const isList = back === ROUTES.ADMIN_PRODUCTS || back?.startsWith(`${ROUTES.ADMIN_PRODUCTS}?`)
++  return isList && isSafeRedirectPath(back) ? back : ROUTES.ADMIN_PRODUCTS
++}
+diff --git a/i18n/pl/admin/admin.json b/i18n/pl/admin/admin.json
+index ca33998..c0e29d6 100644
+--- a/i18n/pl/admin/admin.json
++++ b/i18n/pl/admin/admin.json
+@@ -60,6 +60,7 @@
+   },
+   "products": {
+     "title": "Produkty",
++    "add": "Dodaj produkt",
+     "tableLabel": "Lista produktów",
+     "columns": {
+       "name": "Nazwa",
+diff --git a/lib/routes.ts b/lib/routes.ts
+index 8faf719..5bfe3b0 100644
+--- a/lib/routes.ts
++++ b/lib/routes.ts
+@@ -20,8 +20,10 @@ export const ROUTES = {
+   // Lista zamówień w panelu i szczegóły zamówienia: `/admin/orders/[orderNumber]`.
+   ADMIN_ORDERS: "/admin/orders",
+   ADMIN_ORDER: (orderNumber: string) => `/admin/orders/${orderNumber}`,
+-  // Lista produktów w panelu.
++  // Lista produktów w panelu, strona dodawania produktu i edycji po id: `/admin/products/[id]`.
+   ADMIN_PRODUCTS: "/admin/products",
++  ADMIN_PRODUCT_NEW: "/admin/products/new",
++  ADMIN_PRODUCT: (id: string) => `/admin/products/${id}`,
+   FORGOT_PASSWORD: "/forgot-password",
+   RESET_PASSWORD: "/reset-password",
+   TERMS: "/terms",

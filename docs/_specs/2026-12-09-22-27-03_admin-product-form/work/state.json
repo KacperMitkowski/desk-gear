@@ -2,20 +2,24 @@
   "base": "30eb2a30579272af14bd984ec7d31763642aed9e",
   "tasks": {
     "1": {
-      "state": "coder",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T1.coder.1",
+      "seq": 2,
+      "open": "T1.review.2",
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T1-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | field name of the category and what attributes carry | `categoryId` (uuid); `variants.{n}.attributes` is `variantAttributesSchema` as is, so each variant's attributes carry their own `categoryType`. Matching it to the selected category is left to the form (T7) and the server service.",
+        "- decision | duplicate SKU error code | the in-form duplicate (R16) uses code `VARIANT_SKU_TAKEN` (text \"Ten SKU jest już zajęty\", added to errors.json by the task that owns the Contracts), at `variants.{n}.sku`.",
+        "- decision | price/stock inputs | `price` is a string (comma or dot) parsed to canonical \"99.99\"; `stock` is a number (form must convert, NaN is rejected). Price range/format errors use zod default codes (`invalid_format`, `custom`), no new i18n keys."
+      ]
     },
     "2": {
       "state": "done",
@@ -26,7 +30,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "162e7e4b85427a07519c9ee877770ad37fa10a50",
       "fix": null,
       "previous": null,
       "report": "review/T2-2.md",
@@ -70,12 +74,12 @@
       "notes": []
     },
     "5": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T5.review.2",
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
@@ -85,7 +89,8 @@
       "why": "",
       "notes": [
         "- decision | how the table gets the page for `back` (its `filters` prop has no page) | new required prop `listHref` (list URL with page, built by the page via `pageHref(page)`), as AdminOrdersTable does; sort header links still drop the page.",
-        "- decision | where the \"Dodaj produkt\" button sits | next to the h1, always shown (also on the empty list), `back` built from the same list URL."
+        "- decision | where the \"Dodaj produkt\" button sits | next to the h1, always shown (also on the empty list), `back` built from the same list URL.",
+        "- Minor | features/products/admin-product-back.test.ts:65 | The case labelled \"ukośnik i odwrotny ukośnik\" holds no backslash: `\"/\\evil.example/admin/products\"` is a useless escape and evaluates to `\"/evil.example/admin/products\"`, so it repeats the \"inna ścieżka panelu\" case and never tests `/\\` (write `\"/\\\\evil.example/admin/products\"`)."
       ]
     },
     "6": {

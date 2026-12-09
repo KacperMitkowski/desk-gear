@@ -1,0 +1,2031 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/products/admin-product-back.test.ts (23 tests | 23 failed) 35ms
+   ❯ buildAdminProductHref (3)
+     × nie dodaje back dla listy bez filtra na stronie 1 8ms
+     × dodaje adres listy z filtrami i stroną jako zakodowany parametr back 2ms
+     × daje back, który po odczycie wraca na ten sam adres listy 2ms
+   ❯ buildAdminProductNewHref (2)
+     × nie dodaje back dla listy bez filtra na stronie 1 1ms
+     × dodaje adres listy z filtrami i stroną jako zakodowany parametr back 1ms
+   ❯ parseAdminProductBack (18)
+     × zwraca adres z back dla: sama ścieżka listy 1ms
+     × zwraca adres z back dla: lista z filtrami i stroną 1ms
+     × zwraca adres z back dla: lista z zakodowanym tekstem szukania 1ms
+     × zwraca adres z back dla: lista z pustym zapytaniem 1ms
+     × bierze pierwszą wartość powtórzonego parametru back 1ms
+     × zwraca listę bez filtrów dla: brak parametru 1ms
+     × zwraca listę bez filtrów dla: pusty 1ms
+     × zwraca listę bez filtrów dla: adres zewnętrzny 1ms
+     × zwraca listę bez filtrów dla: adres względem protokołu 1ms
+     × zwraca listę bez filtrów dla: ukośnik i odwrotny ukośnik 1ms
+     × zwraca listę bez filtrów dla: schemat javascript 1ms
+     × zwraca listę bez filtrów dla: ścieżka bez ukośnika na początku 1ms
+     × zwraca listę bez filtrów dla: spacja przed ścieżką 1ms
+     × zwraca listę bez filtrów dla: inna ścieżka panelu 1ms
+     × zwraca listę bez filtrów dla: ścieżka zaczynająca się jak lista 1ms
+     × zwraca listę bez filtrów dla: strona dodawania produktu 1ms
+     × zwraca listę bez filtrów dla: zły kod procentowy 1ms
+     × zwraca listę bez filtrów dla: znak sterujący 1ms
+ ❯ |unit| features/admin/components/admin-products-table.test.tsx (10 tests | 3 failed) 992ms
+   ❯ AdminProductsTable (10)
+     ✓ pokazuje kolumny listy produktów jako nagłówki tabeli 268ms
+     ✓ pokazuje produkt w wierszu: nazwę, kategorię, markę, liczbę wariantów, zakres cen, stan, status i datę utworzenia 95ms
+     × nazwa produktu jest linkiem do edycji bez back, gdy lista nie ma filtra ani strony 207ms
+     × link nazwy produktu niesie adres bieżącej listy w parametrze back 89ms
+     ✓ pokazuje wyłączony produkt bez marki z pustą komórką marki i statusem „Wyłączony” 52ms
+     ✓ pokazuje produkt bez wariantów z myślnikiem zamiast zakresu cen 64ms
+     × nagłówki nazwy, stanu magazynowego i daty utworzenia są linkami do listy posortowanej rosnąco po tej kolumnie, gdy żadna z nich nie jest aktywna 47ms
+     ✓ nagłówek aktywnej kolumny odwraca kierunek sortowania i oznacza go przez aria-sort 88ms
+     ✓ odwrócenie daty utworzenia do domyślnego sortowania (malejąco) nie dopisuje sortowania do adresu 35ms
+     ✓ linki sortowania zachowują szukanie, kategorię i status 43ms
+ ❯ |unit| app/admin/products/(list)/page.test.tsx (4 tests | 3 failed) 1014ms
+   ❯ AdminProductsPage (4)
+     ✓ przy braku produktów zostaje na stronie 1 bez przekierowania  359ms
+     × pokazuje przycisk „Dodaj produkt” do strony dodawania bez back dla listy bez filtra na stronie 1 287ms
+     × niesie adres bieżącej listy z filtrem i stroną w back przycisku i linku nazwy 248ms
+     × pokazuje przycisk „Dodaj produkt” także na pustej liście 115ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 29 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/products/admin-product-back.test.ts > buildAdminProductHref > nie dodaje back dla listy bez filtra na stronie 1
+AssertionError: expected '' to be '/admin/products/p1' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/products/p1
+
+ ❯ features/products/admin-product-back.test.ts:11:60
+      9| describe("buildAdminProductHref", () => {
+     10|   it("nie dodaje back dla listy bez filtra na stronie 1", () => {
+     11|     expect(buildAdminProductHref("p1", "/admin/products")).toBe("/admi…
+       |                                                            ^
+     12|   })
+     13|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/29]⎯
+
+ FAIL  |unit| features/products/admin-product-back.test.ts > buildAdminProductHref > dodaje adres listy z filtrami i stroną jako zakodowany parametr back
+AssertionError: expected '' to be '/admin/products/p1?back=%2Fadmin%2Fpr…' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/products/p1?back=%2Fadmin%2Fproducts%3Fstatus%3Dactive%26page%3D2
+
+ ❯ features/products/admin-product-back.test.ts:15:81
+     13|
+     14|   it("dodaje adres listy z filtrami i stroną jako zakodowany parametr …
+     15|     expect(buildAdminProductHref("p1", "/admin/products?status=active&…
+       |                                                                                 ^
+     16|       "/admin/products/p1?back=%2Fadmin%2Fproducts%3Fstatus%3Dactive%2…
+     17|     )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/29]⎯
+
+ FAIL  |unit| features/products/admin-product-back.test.ts > buildAdminProductHref > daje back, który po odczycie wraca na ten sam adres listy
+AssertionError: expected '' to be '/admin/products?q=mysz+bezprzewodowa&…' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/products?q=mysz+bezprzewodowa&sort=name-asc&page=3
+
+ ❯ features/products/admin-product-back.test.ts:25:41
+     23|     const back = new URL(href, "http://localhost").searchParams.get("b…
+     24|
+     25|     expect(parseAdminProductBack(back)).toBe(list)
+       |                                         ^
+     26|   })
+     27| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/29]⎯
+
+ FAIL  |unit| features/products/admin-product-back.test.ts > buildAdminProductNewHref > nie dodaje back dla listy bez filtra na stronie 1
+AssertionError: expected '' to be '/admin/products/new' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/products/new
+
+ ❯ features/products/admin-product-back.test.ts:31:57
+     29| describe("buildAdminProductNewHref", () => {
+     30|   it("nie dodaje back dla listy bez filtra na stronie 1", () => {
+     31|     expect(buildAdminProductNewHref("/admin/products")).toBe("/admin/p…
+       |                                                         ^
+     32|   })
+     33|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/29]⎯
+
+ FAIL  |unit| features/products/admin-product-back.test.ts > buildAdminProductNewHref > dodaje adres listy z filtrami i stroną jako zakodowany parametr back
+AssertionError: expected '' to be '/admin/products/new?back=%2Fadmin%2Fp…' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/products/new?back=%2Fadmin%2Fproducts%3Fq%3Dmysz%26page%3D2
+
+ ❯ features/products/admin-product-back.test.ts:35:71
+     33|
+     34|   it("dodaje adres listy z filtrami i stroną jako zakodowany parametr …
+     35|     expect(buildAdminProductNewHref("/admin/products?q=mysz&page=2")).…
+       |                                                                       ^
+     36|       "/admin/products/new?back=%2Fadmin%2Fproducts%3Fq%3Dmysz%26page%…
+     37|     )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/29]⎯
+
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca adres z back dla: sama ścieżka listy
+AssertionError: expected '' to be '/admin/products' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/products
+
+ ❯ features/products/admin-product-back.test.ts:48:41
+     46|     ["lista z pustym zapytaniem", "/admin/products?"],
+     47|   ])("zwraca adres z back dla: %s", (_label, back) => {
+     48|     expect(parseAdminProductBack(back)).toBe(back)
+       |                                         ^
+     49|   })
+     50|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/29]⎯
+
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca adres z back dla: lista z filtrami i stroną
+AssertionError: expected '' to be '/admin/products?status=active&sort=st…' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/products?status=active&sort=stock-asc&page=2
+
+ ❯ features/products/admin-product-back.test.ts:48:41
+     46|     ["lista z pustym zapytaniem", "/admin/products?"],
+     47|   ])("zwraca adres z back dla: %s", (_label, back) => {
+     48|     expect(parseAdminProductBack(back)).toBe(back)
+       |                                         ^
+     49|   })
+     50|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/29]⎯
+
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca adres z back dla: lista z zakodowanym tekstem szukania
+AssertionError: expected '' to be '/admin/products?q=mysz%20bezprzewodowa' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/products?q=mysz%20bezprzewodowa
+
+ ❯ features/products/admin-product-back.test.ts:48:41
+     46|     ["lista z pustym zapytaniem", "/admin/products?"],
+     47|   ])("zwraca adres z back dla: %s", (_label, back) => {
+     48|     expect(parseAdminProductBack(back)).toBe(back)
+       |                                         ^
+     49|   })
+     50|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/29]⎯
+
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca adres z back dla: lista z pustym zapytaniem
+AssertionError: expected '' to be '/admin/products?' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/products?
+
+ ❯ features/products/admin-product-back.test.ts:48:41
+     46|     ["lista z pustym zapytaniem", "/admin/products?"],
+     47|   ])("zwraca adres z back dla: %s", (_label, back) => {
+     48|     expect(parseAdminProductBack(back)).toBe(back)
+       |                                         ^
+     49|   })
+     50|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/29]⎯
+
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > bierze pierwszą wartość powtórzonego parametru back
+AssertionError: expected '' to be '/admin/products?page=2' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/products?page=2
+
+ ❯ features/products/admin-product-back.test.ts:52:89
+     50|
+     51|   it("bierze pierwszą wartość powtórzonego parametru back", () => {
+     52|     expect(parseAdminProductBack(["/admin/products?page=2", "/admin/pr…
+       |                                                                                         ^
+     53|       "/admin/products?page=2",
+     54|     )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/29]⎯
+
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca listę bez filtrów dla: brak parametru
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca listę bez filtrów dla: pusty
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca listę bez filtrów dla: adres zewnętrzny
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca listę bez filtrów dla: adres względem protokołu
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca listę bez filtrów dla: ukośnik i odwrotny ukośnik
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca listę bez filtrów dla: schemat javascript
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca listę bez filtrów dla: ścieżka bez ukośnika na początku
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca listę bez filtrów dla: spacja przed ścieżką
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca listę bez filtrów dla: inna ścieżka panelu
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca listę bez filtrów dla: ścieżka zaczynająca się jak lista
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca listę bez filtrów dla: strona dodawania produktu
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca listę bez filtrów dla: zły kod procentowy
+ FAIL  |unit| features/products/admin-product-back.test.ts > parseAdminProductBack > zwraca listę bez filtrów dla: znak sterujący
+AssertionError: expected '' to be '/admin/products' // Object.is equality
+
+- Expected
++ Received
+
+- /admin/products
+
+ ❯ features/products/admin-product-back.test.ts:75:41
+     73|     ["znak sterujący", "/admin/products?q=a\nb"],
+     74|   ])("zwraca listę bez filtrów dla: %s", (_label, back) => {
+     75|     expect(parseAdminProductBack(back)).toBe("/admin/products")
+       |                                         ^
+     76|   })
+     77| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/29]⎯
+
+ FAIL  |unit| features/admin/components/admin-products-table.test.tsx > AdminProductsTable > nazwa produktu jest linkiem do edycji bez back, gdy lista nie ma filtra ani strony
+TestingLibraryElementError: Unable to find an accessible element with the role "link" and name "Klawiatura Alfa"
+
+Here are the accessible roles:
+
+  table:
+
+  Name "Lista produktów":
+  [36m<table[39m
+    [33mclass[39m=[32m"w-full min-w-[48rem] border-collapse text-left"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  caption:
+
+  Name "Lista produktów":
+  [36m<caption[39m
+    [33mclass[39m=[32m"sr-only"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  [36m<thead />[39m
+
+  Name "":
+  [36m<tbody[39m
+    [33mclass[39m=[32m"divide-y"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  row:
+
+  Name "Nazwa Kategoria Marka Warianty Cena od-do Stan magazynowy Status Data utworzenia":
+  [36m<tr[39m
+    [33mclass[39m=[32m"border-b"[39m
+  [36m/>[39m
+
+  Name "Klawiatura Alfa Klawiatury Keychron 3 249,00 zł – 1299,50 zł 42 Aktywny 06.03.2099":
+  [36m<tr />[39m
+
+  Name "Mysz Beta Myszy 1 99,00 zł – 99,00 zł 0 Wyłączony 07.03.2099":
+  [36m<tr />[39m
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Nazwa":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground "[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Kategoria":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Marka":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Warianty":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Cena od-do":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Stan magazynowy":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Status":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Data utworzenia":
+  [36m<th[39m
+    [33maria-sort[39m=[32m"descending"[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground "[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  link:
+
+  Name "Nazwa":
+  [36m<a[39m
+    [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring "[39m
+    [33mhref[39m=[32m"/admin/products?sort=name-asc"[39m
+  [36m/>[39m
+
+  Name "Stan magazynowy":
+  [36m<a[39m
+    [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring "[39m
+    [33mhref[39m=[32m"/admin/products?sort=stock-asc"[39m
+  [36m/>[39m
+
+  Name "Data utworzenia":
+  [36m<a[39m
+    [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring text-foreground"[39m
+    [33mhref[39m=[32m"/admin/products?sort=created-asc"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  rowheader:
+
+  Name "Klawiatura Alfa":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6 font-medium"[39m
+    [33mscope[39m=[32m"row"[39m
+  [36m/>[39m
+
+  Name "Mysz Beta":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6 font-medium"[39m
+    [33mscope[39m=[32m"row"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  cell:
+
+  Name "Klawiatury":
+  [36m<td[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "Keychron":
+  [36m<td[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "3":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "249,00 zł – 1299,50 zł":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "42":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "Aktywny":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "06.03.2099":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 tabular-nums"[39m
+  [36m/>[39m
+
+  Name "Myszy":
+  [36m<td[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<td[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "1":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "99,00 zł – 99,00 zł":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "0":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "Wyłączony":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "07.03.2099":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 tabular-nums"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"overflow-x-auto"[39m
+    [36m>[39m
+      [36m<table[39m
+        [33mclass[39m=[32m"w-full min-w-[48rem] border-collapse text-left"[39m
+      [36m>[39m
+        [36m<caption[39m
+          [33mclass[39m=[32m"sr-only"[39m
+        [36m>[39m
+          [0mLista produktów[0m
+        [36m</caption>[39m
+        [36m<thead>[39m
+          [36m<tr[39m
+            [33mclass[39m=[32m"border-b"[39m
+          [36m>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground "[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [36m<a[39m
+                [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring "[39m
+                [33mhref[39m=[32m"/admin/products?sort=name-asc"[39m
+              [36m>[39m
+                [0mNazwa[0m
+              [36m</a>[39m
+            [36m</th>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [0mKategoria[0m
+            [36m</th>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [0mMarka[0m
+            [36m</th>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [0mWarianty[0m
+            [36m</th>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [0mCena od-do[0m
+            [36m</th>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [36m<a[39m
+                [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring "[39m
+                [33mhref[39m=[32m"/admin/products?sort=stock-asc"[39m
+              [36m>[39m
+                [0mStan magazynowy[0m
+              [36m</a>[39m
+            [36m</th>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [0mStatus[0m
+            [36m</th>[39m
+            [36m<th[39m
+              [33maria-sort[39m=[32m"descending"[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground "[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [36m<a[39m
+                [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring text-foreground"[39m
+                [33mhref[39m=[32m"/admin/products?sort=created-asc"[39m
+              [36m>[39m
+                [0mData utworzenia[0m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-arrow-down size-4"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 5v14"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"m19 12-7 7-7-7"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</a>[39m
+            [36m</th>[39m
+          [36m</tr>[39m
+        [36m</thead>[39m
+        [36m<tbody[39m
+          [33mclass[39m=[32m"divide-y"[39m
+        [36m>[39m
+          [36m<tr>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-4 text-base leading-6 font-medium"[39m
+              [33mscope[39m=[32m"row"[39m
+            [36m>[39m
+              [0mKlawiatura Alfa[0m
+            [36m</th>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+            [36m>[39m
+              [0mKlawiatury[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+            [36m>[39m
+              [0mKeychron[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+            [36m>[39m
+              [0m3[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+            [36m>[39m
+              [0m249,00 zł – 1299,50 zł[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+            [36m>[39m
+              [0m42[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6"[39m
+            [36m>[39m
+              [0mAktywny[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 tabular-nums"[39m
+            [36m>[39m
+              [0m06.03.2099[0m
+            [36m</td>[39m
+          [36m</tr>[39m
+          [36m<tr>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-4 text-base leading-6 font-medium"[39m
+              [33mscope[39m=[32m"row"[39m
+            [36m>[39m
+              [0mMysz Beta[0m
+            [36m</th>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+            [36m>[39m
+              [0mMyszy[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+            [36m/>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+            [36m>[39m
+              [0m1[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+            [36m>[39m
+              [0m99,00 zł – 99,00 zł[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+            [36m>[39m
+              [0m0[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6"[39m
+            [36m>[39m
+              [0mWyłączony[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 tabular-nums"[39m
+            [36m>[39m
+              [0m07.03.2099[0m
+            [36m</td>[39m
+          [36m</tr>[39m
+        [36m</tbody>[39m
+      [36m</table>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-products-table.test.tsx:92:19
+     90|     renderTable([keyboard, mouse])
+     91|
+     92|     expect(screen.getByRole("link", { name: "Klawiatura Alfa" })).toHa…
+       |                   ^
+     93|       "href",
+     94|       "/admin/products/p1",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/29]⎯
+
+ FAIL  |unit| features/admin/components/admin-products-table.test.tsx > AdminProductsTable > link nazwy produktu niesie adres bieżącej listy w parametrze back
+TestingLibraryElementError: Unable to find an accessible element with the role "link" and name "Klawiatura Alfa"
+
+Here are the accessible roles:
+
+  table:
+
+  Name "Lista produktów":
+  [36m<table[39m
+    [33mclass[39m=[32m"w-full min-w-[48rem] border-collapse text-left"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  caption:
+
+  Name "Lista produktów":
+  [36m<caption[39m
+    [33mclass[39m=[32m"sr-only"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  [36m<thead />[39m
+
+  Name "":
+  [36m<tbody[39m
+    [33mclass[39m=[32m"divide-y"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  row:
+
+  Name "Nazwa Kategoria Marka Warianty Cena od-do Stan magazynowy Status Data utworzenia":
+  [36m<tr[39m
+    [33mclass[39m=[32m"border-b"[39m
+  [36m/>[39m
+
+  Name "Klawiatura Alfa Klawiatury Keychron 3 249,00 zł – 1299,50 zł 42 Aktywny 06.03.2099":
+  [36m<tr />[39m
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Nazwa":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground "[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Kategoria":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Marka":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Warianty":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Cena od-do":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Stan magazynowy":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Status":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Data utworzenia":
+  [36m<th[39m
+    [33maria-sort[39m=[32m"descending"[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground "[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  link:
+
+  Name "Nazwa":
+  [36m<a[39m
+    [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring "[39m
+    [33mhref[39m=[32m"/admin/products?sort=name-asc"[39m
+  [36m/>[39m
+
+  Name "Stan magazynowy":
+  [36m<a[39m
+    [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring "[39m
+    [33mhref[39m=[32m"/admin/products?sort=stock-asc"[39m
+  [36m/>[39m
+
+  Name "Data utworzenia":
+  [36m<a[39m
+    [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring text-foreground"[39m
+    [33mhref[39m=[32m"/admin/products?sort=created-asc"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  rowheader:
+
+  Name "Klawiatura Alfa":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6 font-medium"[39m
+    [33mscope[39m=[32m"row"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  cell:
+
+  Name "Klawiatury":
+  [36m<td[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "Keychron":
+  [36m<td[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "3":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "249,00 zł – 1299,50 zł":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "42":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "Aktywny":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "06.03.2099":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 tabular-nums"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"overflow-x-auto"[39m
+    [36m>[39m
+      [36m<table[39m
+        [33mclass[39m=[32m"w-full min-w-[48rem] border-collapse text-left"[39m
+      [36m>[39m
+        [36m<caption[39m
+          [33mclass[39m=[32m"sr-only"[39m
+        [36m>[39m
+          [0mLista produktów[0m
+        [36m</caption>[39m
+        [36m<thead>[39m
+          [36m<tr[39m
+            [33mclass[39m=[32m"border-b"[39m
+          [36m>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground "[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [36m<a[39m
+                [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring "[39m
+                [33mhref[39m=[32m"/admin/products?sort=name-asc"[39m
+              [36m>[39m
+                [0mNazwa[0m
+              [36m</a>[39m
+            [36m</th>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [0mKategoria[0m
+            [36m</th>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [0mMarka[0m
+            [36m</th>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [0mWarianty[0m
+            [36m</th>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [0mCena od-do[0m
+            [36m</th>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [36m<a[39m
+                [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring "[39m
+                [33mhref[39m=[32m"/admin/products?sort=stock-asc"[39m
+              [36m>[39m
+                [0mStan magazynowy[0m
+              [36m</a>[39m
+            [36m</th>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [0mStatus[0m
+            [36m</th>[39m
+            [36m<th[39m
+              [33maria-sort[39m=[32m"descending"[39m
+              [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground "[39m
+              [33mscope[39m=[32m"col"[39m
+            [36m>[39m
+              [36m<a[39m
+                [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring text-foreground"[39m
+                [33mhref[39m=[32m"/admin/products?sort=created-asc"[39m
+              [36m>[39m
+                [0mData utworzenia[0m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-arrow-down size-4"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 5v14"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"m19 12-7 7-7-7"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</a>[39m
+            [36m</th>[39m
+          [36m</tr>[39m
+        [36m</thead>[39m
+        [36m<tbody[39m
+          [33mclass[39m=[32m"divide-y"[39m
+        [36m>[39m
+          [36m<tr>[39m
+            [36m<th[39m
+              [33mclass[39m=[32m"px-3 py-4 text-base leading-6 font-medium"[39m
+              [33mscope[39m=[32m"row"[39m
+            [36m>[39m
+              [0mKlawiatura Alfa[0m
+            [36m</th>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+            [36m>[39m
+              [0mKlawiatury[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+            [36m>[39m
+              [0mKeychron[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+            [36m>[39m
+              [0m3[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+            [36m>[39m
+              [0m249,00 zł – 1299,50 zł[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+            [36m>[39m
+              [0m42[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6"[39m
+            [36m>[39m
+              [0mAktywny[0m
+            [36m</td>[39m
+            [36m<td[39m
+              [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 tabular-nums"[39m
+            [36m>[39m
+              [0m06.03.2099[0m
+            [36m</td>[39m
+          [36m</tr>[39m
+        [36m</tbody>[39m
+      [36m</table>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-products-table.test.tsx:105:19
+    103|     renderTable([keyboard], {}, "/admin/products?status=active&page=2")
+    104|
+    105|     expect(screen.getByRole("link", { name: "Klawiatura Alfa" })).toHa…
+       |                   ^
+    106|       "href",
+    107|       "/admin/products/p1?back=%2Fadmin%2Fproducts%3Fstatus%3Dactive%2…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/29]⎯
+
+ FAIL  |unit| features/admin/components/admin-products-table.test.tsx > AdminProductsTable > nagłówki nazwy, stanu magazynowego i daty utworzenia są linkami do listy posortowanej rosnąco po tej kolumnie, gdy żadna z nich nie jest aktywna
+AssertionError: expected [ <a …(2)></a>, <a …(2)></a>, …(1) ] to have a length of 4 but got 3
+
+- Expected
++ Received
+
+- 4
++ 3
+
+ ❯ features/admin/components/admin-products-table.test.tsx:142:41
+    140|       "/admin/products?sort=created-asc",
+    141|     )
+    142|     expect(screen.getAllByRole("link")).toHaveLength(4)
+       |                                         ^
+    143|   })
+    144|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/29]⎯
+
+ FAIL  |unit| app/admin/products/(list)/page.test.tsx > AdminProductsPage > pokazuje przycisk „Dodaj produkt” do strony dodawania bez back dla listy bez filtra na stronie 1
+TestingLibraryElementError: Unable to find an accessible element with the role "link" and name "Dodaj produkt"
+
+Here are the accessible roles:
+
+  heading:
+
+  Name "Produkty":
+  [36m<h1[39m
+    [33mclass[39m=[32m"text-balance text-2xl font-bold leading-8 tracking-tight"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  group:
+
+  Name "Filtry produktów":
+  [36m<div[39m
+    [33maria-label[39m=[32m"Filtry produktów"[39m
+    [33mclass[39m=[32m"flex flex-wrap items-end gap-4"[39m
+    [33mrole[39m=[32m"group"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  searchbox:
+
+  Name "Szukaj po nazwie, slugu lub SKU":
+  [36m<input[39m
+    [33mclass[39m=[32m"h-8 min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 w-[320px]"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"admin-products-search"[39m
+    [33mtype[39m=[32m"search"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Kategoria":
+  [36m<button[39m
+    [33maria-autocomplete[39m=[32m"none"[39m
+    [33maria-controls[39m=[32m"radix-_r_6_"[39m
+    [33maria-expanded[39m=[32m"false"[39m
+    [33mclass[39m=[32m"flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-[220px]"[39m
+    [33mdata-size[39m=[32m"default"[39m
+    [33mdata-slot[39m=[32m"select-trigger"[39m
+    [33mdata-state[39m=[32m"closed"[39m
+    [33mdir[39m=[32m"ltr"[39m
+    [33mid[39m=[32m"admin-products-category"[39m
+    [33mrole[39m=[32m"combobox"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Status":
+  [36m<button[39m
+    [33maria-autocomplete[39m=[32m"none"[39m
+    [33maria-controls[39m=[32m"radix-_r_7_"[39m
+    [33maria-expanded[39m=[32m"false"[39m
+    [33mclass[39m=[32m"flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-[180px]"[39m
+    [33mdata-size[39m=[32m"default"[39m
+    [33mdata-slot[39m=[32m"select-trigger"[39m
+    [33mdata-state[39m=[32m"closed"[39m
+    [33mdir[39m=[32m"ltr"[39m
+    [33mid[39m=[32m"admin-products-status"[39m
+    [33mrole[39m=[32m"combobox"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  table:
+
+  Name "Lista produktów":
+  [36m<table[39m
+    [33mclass[39m=[32m"w-full min-w-[48rem] border-collapse text-left"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  caption:
+
+  Name "Lista produktów":
+  [36m<caption[39m
+    [33mclass[39m=[32m"sr-only"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  [36m<thead />[39m
+
+  Name "":
+  [36m<tbody[39m
+    [33mclass[39m=[32m"divide-y"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  row:
+
+  Name "Nazwa Kategoria Marka Warianty Cena od-do Stan magazynowy Status Data utworzenia":
+  [36m<tr[39m
+    [33mclass[39m=[32m"border-b"[39m
+  [36m/>[39m
+
+  Name "Klawiatura Alfa Klawiatury 1 99,00 zł – 99,00 zł 5 Aktywny 05.03.2099":
+  [36m<tr />[39m
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Nazwa":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground "[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Kategoria":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Marka":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Warianty":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Cena od-do":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Stan magazynowy":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Status":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Data utworzenia":
+  [36m<th[39m
+    [33maria-sort[39m=[32m"descending"[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground "[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  link:
+
+  Name "Nazwa":
+  [36m<a[39m
+    [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring "[39m
+    [33mhref[39m=[32m"/admin/products?sort=name-asc"[39m
+  [36m/>[39m
+
+  Name "Stan magazynowy":
+  [36m<a[39m
+    [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring "[39m
+    [33mhref[39m=[32m"/admin/products?sort=stock-asc"[39m
+  [36m/>[39m
+
+  Name "Data utworzenia":
+  [36m<a[39m
+    [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring text-foreground"[39m
+    [33mhref[39m=[32m"/admin/products?sort=created-asc"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  rowheader:
+
+  Name "Klawiatura Alfa":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6 font-medium"[39m
+    [33mscope[39m=[32m"row"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  cell:
+
+  Name "Klawiatury":
+  [36m<td[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<td[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "1":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "99,00 zł – 99,00 zł":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "5":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "Aktywny":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "05.03.2099":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 tabular-nums"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"flex flex-col gap-6"[39m
+    [36m>[39m
+      [36m<h1[39m
+        [33mclass[39m=[32m"text-balance text-2xl font-bold leading-8 tracking-tight"[39m
+      [36m>[39m
+        [0mProdukty[0m
+      [36m</h1>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"Filtry produktów"[39m
+        [33mclass[39m=[32m"flex flex-wrap items-end gap-4"[39m
+        [33mrole[39m=[32m"group"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-1.5"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 text-sm text-muted-foreground"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"admin-products-search"[39m
+          [36m>[39m
+            [0mSzukaj po nazwie, slugu lub SKU[0m
+          [36m</label>[39m
+          [36m<input[39m
+            [33mclass[39m=[32m"h-8 min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 w-[320px]"[39m
+            [33mdata-slot[39m=[32m"input"[39m
+            [33mid[39m=[32m"admin-products-search"[39m
+            [33mtype[39m=[32m"search"[39m
+            [33mvalue[39m=[32m""[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-1.5"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 text-sm text-muted-foreground"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"admin-products-category"[39m
+          [36m>[39m
+            [0mKategoria[0m
+          [36m</label>[39m
+          [36m<button[39m
+            [33maria-autocomplete[39m=[32m"none"[39m
+            [33maria-controls[39m=[32m"radix-_r_6_"[39m
+            [33maria-expanded[39m=[32m"false"[39m
+            [33mclass[39m=[32m"flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-[220px]"[39m
+            [33mdata-size[39m=[32m"default"[39m
+            [33mdata-slot[39m=[32m"select-trigger"[39m
+            [33mdata-state[39m=[32m"closed"[39m
+            [33mdir[39m=[32m"ltr"[39m
+            [33mid[39m=[32m"admin-products-category"[39m
+            [33mrole[39m=[32m"combobox"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mdata-slot[39m=[32m"select-value"[39m
+              [33mstyle[39m=[32m"pointer-events: none;"[39m
+            [36m>[39m
+              [0mWszystkie kategorie[0m
+            [36m</span>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-chevron-down pointer-events-none size-4 text-muted-foreground"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m6 9 6 6 6-6"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-1.5"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 text-sm text-muted-foreground"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"admin-products-status"[39m
+          [36m>[39m
+            [0mStatus[0m
+          [36m</label>[39m
+          [36m<button[39m
+            [33maria-autocomplete[39m=[32m"none"[39m
+            [33maria-controls[39m=[32m"radix-_r_7_"[39m
+            [33maria-expanded[39m=[32m"false"[39m
+            [33mclass[39m=[32m"flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-[180px]"[39m
+           ...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/admin/products/(list)/page.test.tsx:53:19
+     51|     render(await AdminProductsPage({ searchParams: Promise.resolve({})…
+     52|
+     53|     expect(screen.getByRole("link", { name: "Dodaj produkt" })).toHave…
+       |                   ^
+     54|       "href",
+     55|       "/admin/products/new",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/29]⎯
+
+ FAIL  |unit| app/admin/products/(list)/page.test.tsx > AdminProductsPage > niesie adres bieżącej listy z filtrem i stroną w back przycisku i linku nazwy
+TestingLibraryElementError: Unable to find an accessible element with the role "link" and name "Dodaj produkt"
+
+Here are the accessible roles:
+
+  heading:
+
+  Name "Produkty":
+  [36m<h1[39m
+    [33mclass[39m=[32m"text-balance text-2xl font-bold leading-8 tracking-tight"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  group:
+
+  Name "Filtry produktów":
+  [36m<div[39m
+    [33maria-label[39m=[32m"Filtry produktów"[39m
+    [33mclass[39m=[32m"flex flex-wrap items-end gap-4"[39m
+    [33mrole[39m=[32m"group"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  searchbox:
+
+  Name "Szukaj po nazwie, slugu lub SKU":
+  [36m<input[39m
+    [33mclass[39m=[32m"h-8 min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 w-[320px]"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"admin-products-search"[39m
+    [33mtype[39m=[32m"search"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Kategoria":
+  [36m<button[39m
+    [33maria-autocomplete[39m=[32m"none"[39m
+    [33maria-controls[39m=[32m"radix-_r_c_"[39m
+    [33maria-expanded[39m=[32m"false"[39m
+    [33mclass[39m=[32m"flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-[220px]"[39m
+    [33mdata-size[39m=[32m"default"[39m
+    [33mdata-slot[39m=[32m"select-trigger"[39m
+    [33mdata-state[39m=[32m"closed"[39m
+    [33mdir[39m=[32m"ltr"[39m
+    [33mid[39m=[32m"admin-products-category"[39m
+    [33mrole[39m=[32m"combobox"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Status":
+  [36m<button[39m
+    [33maria-autocomplete[39m=[32m"none"[39m
+    [33maria-controls[39m=[32m"radix-_r_d_"[39m
+    [33maria-expanded[39m=[32m"false"[39m
+    [33mclass[39m=[32m"flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-[180px]"[39m
+    [33mdata-size[39m=[32m"default"[39m
+    [33mdata-slot[39m=[32m"select-trigger"[39m
+    [33mdata-state[39m=[32m"closed"[39m
+    [33mdir[39m=[32m"ltr"[39m
+    [33mid[39m=[32m"admin-products-status"[39m
+    [33mrole[39m=[32m"combobox"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  table:
+
+  Name "Lista produktów":
+  [36m<table[39m
+    [33mclass[39m=[32m"w-full min-w-[48rem] border-collapse text-left"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  caption:
+
+  Name "Lista produktów":
+  [36m<caption[39m
+    [33mclass[39m=[32m"sr-only"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  [36m<thead />[39m
+
+  Name "":
+  [36m<tbody[39m
+    [33mclass[39m=[32m"divide-y"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  row:
+
+  Name "Nazwa Kategoria Marka Warianty Cena od-do Stan magazynowy Status Data utworzenia":
+  [36m<tr[39m
+    [33mclass[39m=[32m"border-b"[39m
+  [36m/>[39m
+
+  Name "Klawiatura Alfa Klawiatury 1 99,00 zł – 99,00 zł 5 Aktywny 05.03.2099":
+  [36m<tr />[39m
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Nazwa":
+  [36m<th[39m
+    [33maria-sort[39m=[32m"ascending"[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground "[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Kategoria":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Marka":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Warianty":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Cena od-do":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Stan magazynowy":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground text-right"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Status":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  Name "Data utworzenia":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-3 text-sm font-medium leading-5 text-muted-foreground "[39m
+    [33mscope[39m=[32m"col"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  link:
+
+  Name "Nazwa":
+  [36m<a[39m
+    [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring text-foreground"[39m
+    [33mhref[39m=[32m"/admin/products?status=active&sort=name-desc"[39m
+  [36m/>[39m
+
+  Name "Stan magazynowy":
+  [36m<a[39m
+    [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring "[39m
+    [33mhref[39m=[32m"/admin/products?status=active&sort=stock-asc"[39m
+  [36m/>[39m
+
+  Name "Data utworzenia":
+  [36m<a[39m
+    [33mclass[39m=[32m"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring "[39m
+    [33mhref[39m=[32m"/admin/products?status=active&sort=created-asc"[39m
+  [36m/>[39m
+
+  Name "Poprzednia":
+  [36m<a[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mhref[39m=[32m"/admin/products?status=active&sort=name-asc"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  rowheader:
+
+  Name "Klawiatura Alfa":
+  [36m<th[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6 font-medium"[39m
+    [33mscope[39m=[32m"row"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  cell:
+
+  Name "Klawiatury":
+  [36m<td[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<td[39m
+    [33mclass[39m=[32m"px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "1":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "99,00 zł – 99,00 zł":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "5":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 text-right tabular-nums"[39m
+  [36m/>[39m
+
+  Name "Aktywny":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6"[39m
+  [36m/>[39m
+
+  Name "05.03.2099":
+  [36m<td[39m
+    [33mclass[39m=[32m"whitespace-nowrap px-3 py-4 text-base leading-6 tabular-nums"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Paginacja":
+  [36m<nav[39m
+    [33maria-label[39m=[32m"Paginacja"[39m
+    [33mclass[39m=[32m"mt-8 flex items-center justify-center gap-4"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Następna":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mdisabled[39m=[32m""[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"flex flex-col gap-6"[39m
+    [36m>[39m
+      [36m<h1[39m
+        [33mclass[39m=[32m"text-balance text-2xl font-bold leading-8 tracking-tight"[39m
+      [36m>[39m
+        [0mProdukty[0m
+      [36m</h1>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"Filtry produktów"[39m
+        [33mclass[39m=[32m"flex flex-wrap items-end gap-4"[39m
+        [33mrole[39m=[32m"group"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-1.5"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 text-sm text-muted-foreground"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"admin-products-search"[39m
+          [36m>[39m
+            [0mSzukaj po nazwie, slugu lub SKU[0m
+          [36m</label>[39m
+          [36m<input[39m
+            [33mclass[39m=[32m"h-8 min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 w-[320px]"[39m
+            [33mdata-slot[39m=[32m"input"[39m
+            [33mid[39m=[32m"admin-products-search"[39m
+            [33mtype[39m=[32m"search"[39m
+            [33mvalue[39m=[32m""[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-1.5"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 text-sm text-muted-foreground"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"admin-products-category"[39m
+          [36m>[39m
+            [0mKategoria[0m
+          [36m</label>[39m
+          [36m<button[39m
+            [33maria-autocomplete[39m=[32m"none"[39m
+            [33maria-controls[39m=[32m"radix-_r_c_"[39m
+            [33maria-expanded[39m=[32m"false"[39m
+            [33mclass[39m=[32m"flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-[220px]"[39m
+            [33mdata-size[39m=[32m"default"[39m
+            [33mdata-slot[39m=[32m"select-trigger"[39m
+            [33mdata-state[39m=[32m"closed"[39m
+            [33mdir[39m=[32m"ltr"[39m
+            [33mid[39m=[32m"admin-products-category"[39m
+            [33mrole[39m=[32m"combobox"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mdata-slot[39m=[32m"select-value"[39m
+              [33mstyle[39m=[32m"pointer-events: none;"[39m
+            [36m>[39m
+              [0mWszystkie kategorie[0m
+            [36m</span>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-chevron-down pointer-events-none size-4 text-muted-foreground"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m6 9 6 6 6-6"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-1.5"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 text-sm text-muted-foreground"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"admin-products-status"[39m
+          [36m>[39m
+            [0mStatus[0m
+          [36m</label>[39m
+          [36m<button[39m
+            [33maria-autocomplete[39m=[32m"none"[39m
+            [33maria-controls[39m=[32m"radix-_r_d_"[39m
+            [33maria-expanded[39m=[32m"false"[39m
+            [33mclass[39m=[32m"flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-[180px]"[39m
+           ...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/admin/products/(list)/page.test.tsx:74:19
+     72|
+     73|     const back = "%2Fadmin%2Fproducts%3Fstatus%3Dactive%26sort%3Dname-…
+     74|     expect(screen.getByRole("link", { name: "Dodaj produkt" })).toHave…
+       |                   ^
+     75|       "href",
+     76|       `/admin/products/new?back=${back}`,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/29]⎯
+
+ FAIL  |unit| app/admin/products/(list)/page.test.tsx > AdminProductsPage > pokazuje przycisk „Dodaj produkt” także na pustej liście
+TestingLibraryElementError: Unable to find an accessible element with the role "link" and name "Dodaj produkt"
+
+Here are the accessible roles:
+
+  heading:
+
+  Name "Produkty":
+  [36m<h1[39m
+    [33mclass[39m=[32m"text-balance text-2xl font-bold leading-8 tracking-tight"[39m
+  [36m/>[39m
+
+  Name "Brak produktów pasujących do filtrów":
+  [36m<h2[39m
+    [33mclass[39m=[32m"mt-5 text-lg font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  group:
+
+  Name "Filtry produktów":
+  [36m<div[39m
+    [33maria-label[39m=[32m"Filtry produktów"[39m
+    [33mclass[39m=[32m"flex flex-wrap items-end gap-4"[39m
+    [33mrole[39m=[32m"group"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  searchbox:
+
+  Name "Szukaj po nazwie, slugu lub SKU":
+  [36m<input[39m
+    [33mclass[39m=[32m"h-8 min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 w-[320px]"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"admin-products-search"[39m
+    [33mtype[39m=[32m"search"[39m
+    [33mvalue[39m=[32m"mysz"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Kategoria":
+  [36m<button[39m
+    [33maria-autocomplete[39m=[32m"none"[39m
+    [33maria-controls[39m=[32m"radix-_r_i_"[39m
+    [33maria-expanded[39m=[32m"false"[39m
+    [33mclass[39m=[32m"flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-[220px]"[39m
+    [33mdata-size[39m=[32m"default"[39m
+    [33mdata-slot[39m=[32m"select-trigger"[39m
+    [33mdata-state[39m=[32m"closed"[39m
+    [33mdir[39m=[32m"ltr"[39m
+    [33mid[39m=[32m"admin-products-category"[39m
+    [33mrole[39m=[32m"combobox"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Status":
+  [36m<button[39m
+    [33maria-autocomplete[39m=[32m"none"[39m
+    [33maria-controls[39m=[32m"radix-_r_j_"[39m
+    [33maria-expanded[39m=[32m"false"[39m
+    [33mclass[39m=[32m"flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-[180px]"[39m
+    [33mdata-size[39m=[32m"default"[39m
+    [33mdata-slot[39m=[32m"select-trigger"[39m
+    [33mdata-state[39m=[32m"closed"[39m
+    [33mdir[39m=[32m"ltr"[39m
+    [33mid[39m=[32m"admin-products-status"[39m
+    [33mrole[39m=[32m"combobox"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Wyczyść filtry":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 mt-6"[39m
+    [33mdata-size[39m=[32m"default"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"flex flex-col gap-6"[39m
+    [36m>[39m
+      [36m<h1[39m
+        [33mclass[39m=[32m"text-balance text-2xl font-bold leading-8 tracking-tight"[39m
+      [36m>[39m
+        [0mProdukty[0m
+      [36m</h1>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"Filtry produktów"[39m
+        [33mclass[39m=[32m"flex flex-wrap items-end gap-4"[39m
+        [33mrole[39m=[32m"group"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-1.5"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 text-sm text-muted-foreground"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"admin-products-search"[39m
+          [36m>[39m
+            [0mSzukaj po nazwie, slugu lub SKU[0m
+          [36m</label>[39m
+          [36m<input[39m
+            [33mclass[39m=[32m"h-8 min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 w-[320px]"[39m
+            [33mdata-slot[39m=[32m"input"[39m
+            [33mid[39m=[32m"admin-products-search"[39m
+            [33mtype[39m=[32m"search"[39m
+            [33mvalue[39m=[32m"mysz"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-1.5"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 text-sm text-muted-foreground"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"admin-products-category"[39m
+          [36m>[39m
+            [0mKategoria[0m
+          [36m</label>[39m
+          [36m<button[39m
+            [33maria-autocomplete[39m=[32m"none"[39m
+            [33maria-controls[39m=[32m"radix-_r_i_"[39m
+            [33maria-expanded[39m=[32m"false"[39m
+            [33mclass[39m=[32m"flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-[220px]"[39m
+            [33mdata-size[39m=[32m"default"[39m
+            [33mdata-slot[39m=[32m"select-trigger"[39m
+            [33mdata-state[39m=[32m"closed"[39m
+            [33mdir[39m=[32m"ltr"[39m
+            [33mid[39m=[32m"admin-products-category"[39m
+            [33mrole[39m=[32m"combobox"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mdata-slot[39m=[32m"select-value"[39m
+              [33mstyle[39m=[32m"pointer-events: none;"[39m
+            [36m>[39m
+              [0mWszystkie kategorie[0m
+            [36m</span>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-chevron-down pointer-events-none size-4 text-muted-foreground"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m6 9 6 6 6-6"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col gap-1.5"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 text-sm text-muted-foreground"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"admin-products-status"[39m
+          [36m>[39m
+            [0mStatus[0m
+          [36m</label>[39m
+          [36m<button[39m
+            [33maria-autocomplete[39m=[32m"none"[39m
+            [33maria-controls[39m=[32m"radix-_r_j_"[39m
+            [33maria-expanded[39m=[32m"false"[39m
+            [33mclass[39m=[32m"flex items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 w-[180px]"[39m
+            [33mdata-size[39m=[32m"default"[39m
+            [33mdata-slot[39m=[32m"select-trigger"[39m
+            [33mdata-state[39m=[32m"closed"[39m
+            [33mdir[39m=[32m"ltr"[39m
+            [33mid[39m=[32m"admin-products-status"[39m
+            [33mrole[39m=[32m"combobox"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mdata-slot[39m=[32m"select-value"[39m
+              [33mstyle[39m=[32m"pointer-events: none;"[39m
+            [36m>[39m
+              [0mWszystkie[0m
+            [36m</span>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-chevron-down pointer-events-none size-4 text-muted-foreground"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m6 9 6 6 6-6"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex min-h-[320px] flex-col items-center justify-center rounded-xl border border-dashed bg-muted/30 px-6 py-16 text-center"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-package size-6"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 22V12"[39m
+              [36m/>[39m
+              [36m<polyline[39m
+                [33mpoints[39m=[32m"3.29 7 12 12 20.71 7"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m7.5 4.27 9 5.15"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</div>[39m
+          [36m<h2[39m
+            [33mclass[39m=[32m"mt-5 text-lg font-semibold text-foreground"[39m
+          [36m>[39m
+            [0mBrak produktów pasujących do filtrów[0m
+          [36m</h2>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 mt-6"[39m
+            [33mdata-size[39m=[32m"default"[39m
+            [33mdata-slot[39m=[32m"button"[39m
+            [33mdata-variant[39m=[32m"outline"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mWyczyść filtry[0m
+          [36m</button>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/admin/products/(list)/page.test.tsx:90:19
+     88|     render(await AdminProductsPage({ searchParams: Promise.resolve({ q…
+     89|
+     90|     expect(screen.getByRole("link", { name: "Dodaj produkt" })).toHave…
+       |                   ^
+     91|       "href",
+     92|       "/admin/products/new?back=%2Fadmin%2Fproducts%3Fq%3Dmysz",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/29]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  29 failed | 8 passed (37)
+   Start at  22:54:00
+   Duration  6.83s (transform 700ms, setup 3.12s, import 2.99s, tests 2.04s, environment 7.90s)
+
+exit=1
