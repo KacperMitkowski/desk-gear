@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation"
 
+import { AppErrors } from "@/lib/errors/app-error"
+
 import type { AdminProductSort, AdminProductStatus } from "../admin-product-filters"
 import { ADMIN_PRODUCTS_PAGE_SIZE, PAGINATION_SIZE } from "../constants"
-import { type ListProductsFilters } from "../schemas"
+import { type ListProductsFilters, type ProductFormValues } from "../schemas"
 import * as productRepository from "../repositories/product.repository"
 
 // Wynik listy gotowy do renderu w RSC: pozycje strony + metadane paginacji.
@@ -75,4 +77,14 @@ export async function listProductsForAdmin(filters: {
     page: filters.page,
     pageCount: Math.max(1, Math.ceil(total / ADMIN_PRODUCTS_PAGE_SIZE)),
   }
+}
+
+// Tworzy produkt z wariantami (R23, R24, D11): zajęty slug to błąd przy `slug` (ma pierwszeństwo), inaczej zajęty SKU
+// to błąd przy pierwszym wariancie, który go niesie; w obu przypadkach nic nie zostaje zapisane. Zwraca id produktu (R27).
+export async function createProduct(values: ProductFormValues): Promise<{ id: string }> {
+  const result = await productRepository.createWithVariants(values)
+  if (result.status === "created") return { id: result.id }
+  if (result.slugTaken) throw AppErrors.productSlugTaken()
+  const index = values.variants.findIndex((v) => result.takenSkus.includes(v.sku))
+  throw AppErrors.variantSkuTaken(index)
 }

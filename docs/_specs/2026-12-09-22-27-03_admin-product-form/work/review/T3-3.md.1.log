@@ -1,0 +1,18 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/admin-save-product.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ enable debugging { debug: true }
+
+ ✓ |integration| tests/integration/admin-save-product.integration.test.ts (3 tests) 1885ms
+   ✓ createProductAction (3)
+     ✓ zapisuje produkt ze wszystkimi wariantami, zwraca jego id, zapisuje pustą markę jako null i odświeża layout  362ms
+     ✓ zajęty slug daje PRODUCT_SLUG_TAKEN przy slug, a zajęty SKU VARIANT_SKU_TAKEN przy wariancie, który go niesie, i nic nie zostaje zapisane  703ms
+     ✓ bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i nic nie zapisuje 137ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  23:02:19
+   Duration  3.65s (transform 369ms, setup 662ms, import 737ms, tests 1.88s, environment 0ms)
+
+exit=0

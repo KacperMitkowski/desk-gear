@@ -1,0 +1,356 @@
+diff --git a/features/admin/CLAUDE.md b/features/admin/CLAUDE.md
+index c710715..c0b532e 100644
+--- a/features/admin/CLAUDE.md
++++ b/features/admin/CLAUDE.md
+@@ -3,6 +3,7 @@
+ - Every Server Action of the admin panel starts with `await requireRole(["ADMIN"])` (`lib/auth/require-role.ts`) inside `toActionResult` (`lib/actions/to-action-result.ts`): the proxy and `app/admin/layout.tsx` guard only the pages, never a direct POST to an action.
+ - #51 (panel access) adds no wrapper for this rule: each admin action calls `requireRole` itself, and its integration test proves the rejection of a non-admin.
+ - `actions/change-order-status.action.ts` (`changeOrderStatusAction({ orderId, toStatus })`, requires ADMIN) is the first admin action: it calls `changeStatus` with the admin as author and revalidates the order list and `/admin/orders/[number]`.
++- `actions/create-product.action.ts` (`createProductAction(input)`, requires ADMIN) parses `productFormSchema`, creates the product with its variants in one transaction via `createProduct` (a taken slug or SKU is a field error `PRODUCT_SLUG_TAKEN` at `slug` / `VARIANT_SKU_TAKEN` at `variants.{n}.sku`, nothing stored), revalidates `("/", "layout")` and returns `{ id }`.
+ - `app/admin/layout.tsx` re-checks access on the server for every /admin page: a session without user id goes to `/login?callbackUrl=` built from the proxy's `x-admin-path` header, accepted only as a relative /admin path passing `isSafeRedirectPath` (else `/admin`); a role other than ADMIN gets `notFound()`.
+ - Dashboard integration tests run on the shared seeded database (8 orders made at seed time, random variant stock 0-50): assert deltas or a fixed past `now`, never absolute counts.
+ - The role comes from the JWT, so a role change takes effect only after the user logs in again.
+diff --git a/features/admin/actions/create-product.action.ts b/features/admin/actions/create-product.action.ts
+new file mode 100644
+index 0000000..da30d4d
+--- /dev/null
++++ b/features/admin/actions/create-product.action.ts
+@@ -0,0 +1,26 @@
++"use server"
++
++import { revalidatePath } from "next/cache"
++
++import { productFormSchema, type ProductFormInput } from "@/features/products/schemas"
++import { createProduct } from "@/features/products/services/product.service"
++import type { ActionResult } from "@/lib/actions/action-result"
++import { toActionResult } from "@/lib/actions/to-action-result"
++import { requireRole } from "@/lib/auth/require-role"
++
++// Utworzenie produktu z wariantami przez administratora (R23, R26, R27): rola ADMIN przed wszystkim (R26), potem
++// walidacja formularza (R31: pusta marka -> null), zapis w jednej transakcji i odświeżenie całego layoutu, żeby PLP,
++// PDP i lista admina pokazały zmianę (R29). Zajęty slug lub SKU wraca jako błąd pola (R24). Zwraca id nowego produktu.
++export async function createProductAction(
++  input: ProductFormInput,
++): Promise<ActionResult<{ id: string }>> {
++  return toActionResult(async () => {
++    await requireRole(["ADMIN"])
++    const values = productFormSchema.parse(input)
++
++    const { id } = await createProduct(values)
++
++    revalidatePath("/", "layout")
++    return { id }
++  })
++}
+diff --git a/features/products/repositories/product.repository.ts b/features/products/repositories/product.repository.ts
+index 544871e..5e37cdb 100644
+--- a/features/products/repositories/product.repository.ts
++++ b/features/products/repositories/product.repository.ts
+@@ -7,6 +7,7 @@ import { PAGINATION_SIZE } from "../constants"
+ import {
+   CATEGORY_SLUG_TO_TYPE,
+   type ListProductsFilters,
++  type ProductFormValues,
+   type VariantAttributes,
+   variantAttributesSchema,
+ } from "../schemas"
+@@ -317,3 +318,65 @@ export async function findLeafCategories(): Promise<{ id: string; name: string }
+     orderBy: [{ name: "asc" }, { id: "asc" }],
+   })
+ }
++
++// Wynik zapisu produktu przez admina: utworzony (id) albo konflikt z unikalnością w bazie (R24, D11). `takenSkus`
++// to SKU z formularza, które już są w bazie.
++export type CreateProductResult =
++  | { status: "created"; id: string }
++  | { status: "conflict"; slugTaken: boolean; takenSkus: string[] }
++
++// Slug i SKU z formularza, które już istnieją w bazie. `client` to transakcja albo sam `prisma`.
++async function findTaken(
++  client: Pick<Prisma.TransactionClient, "product" | "productVariant">,
++  slug: string,
++  skus: string[],
++): Promise<{ slugTaken: boolean; takenSkus: string[] }> {
++  const [product, variants] = await Promise.all([
++    client.product.findUnique({ where: { slug }, select: { id: true } }),
++    client.productVariant.findMany({ where: { sku: { in: skus } }, select: { sku: true } }),
++  ])
++  return { slugTaken: product !== null, takenSkus: variants.map((v) => v.sku) }
++}
++
++// Kod P2002 sprawdzany po polu `code` (jak w cart.service), bo instanceof bywa zawodny pod HMR.
++function isUniqueViolation(error: unknown): boolean {
++  return typeof error === "object" && error !== null && "code" in error && error.code === "P2002"
++}
++
++// Tworzy produkt razem z wariantami w jednej transakcji (R23): zajęty slug albo SKU kończy się konfliktem i niczym
++// w bazie (R24). Zajętość sprawdzamy przed zapisem; gdy kolizję wyprzedzi równoległy zapis (P2002), sprawdzamy ją
++// ponownie i zwracamy konflikt, a nierozpoznany P2002 przepuszczamy dalej.
++export async function createWithVariants(values: ProductFormValues): Promise<CreateProductResult> {
++  const skus = values.variants.map((v) => v.sku)
++  try {
++    return await prisma.$transaction(async (tx): Promise<CreateProductResult> => {
++      const taken = await findTaken(tx, values.slug, skus)
++      if (taken.slugTaken || taken.takenSkus.length > 0) return { status: "conflict", ...taken }
++      const product = await tx.product.create({
++        data: {
++          slug: values.slug,
++          name: values.name,
++          description: values.description,
++          brand: values.brand,
++          categoryId: values.categoryId,
++          isActive: values.isActive,
++          variants: {
++            create: values.variants.map((v) => ({
++              sku: v.sku,
++              priceGross: v.price,
++              stockQuantity: v.stock,
++              attributes: v.attributes,
++            })),
++          },
++        },
++        select: { id: true },
++      })
++      return { status: "created", id: product.id }
++    })
++  } catch (error) {
++    if (!isUniqueViolation(error)) throw error
++    const taken = await findTaken(prisma, values.slug, skus)
++    if (!taken.slugTaken && taken.takenSkus.length === 0) throw error
++    return { status: "conflict", ...taken }
++  }
++}
+diff --git a/features/products/services/product.service.ts b/features/products/services/product.service.ts
+index 25c7f13..40f2805 100644
+--- a/features/products/services/product.service.ts
++++ b/features/products/services/product.service.ts
+@@ -1,8 +1,10 @@
+ import { notFound } from "next/navigation"
+ 
++import { AppErrors } from "@/lib/errors/app-error"
++
+ import type { AdminProductSort, AdminProductStatus } from "../admin-product-filters"
+ import { ADMIN_PRODUCTS_PAGE_SIZE, PAGINATION_SIZE } from "../constants"
+-import { type ListProductsFilters } from "../schemas"
++import { type ListProductsFilters, type ProductFormValues } from "../schemas"
+ import * as productRepository from "../repositories/product.repository"
+ 
+ // Wynik listy gotowy do renderu w RSC: pozycje strony + metadane paginacji.
+@@ -76,3 +78,13 @@ export async function listProductsForAdmin(filters: {
+     pageCount: Math.max(1, Math.ceil(total / ADMIN_PRODUCTS_PAGE_SIZE)),
+   }
+ }
++
++// Tworzy produkt z wariantami (R23, R24, D11): zajęty slug to błąd przy `slug` (ma pierwszeństwo), inaczej zajęty SKU
++// to błąd przy pierwszym wariancie, który go niesie; w obu przypadkach nic nie zostaje zapisane. Zwraca id produktu (R27).
++export async function createProduct(values: ProductFormValues): Promise<{ id: string }> {
++  const result = await productRepository.createWithVariants(values)
++  if (result.status === "created") return { id: result.id }
++  if (result.slugTaken) throw AppErrors.productSlugTaken()
++  const index = values.variants.findIndex((v) => result.takenSkus.includes(v.sku))
++  throw AppErrors.variantSkuTaken(index)
++}
+diff --git a/i18n/pl/common/errors.json b/i18n/pl/common/errors.json
+index b101133..bda361e 100644
+--- a/i18n/pl/common/errors.json
++++ b/i18n/pl/common/errors.json
+@@ -42,6 +42,8 @@
+   "CART_EMPTY": "Twój koszyk jest pusty",
+   "ORDER_INVALID_STATUS_TRANSITION": "Ta zmiana statusu zamówienia jest niedozwolona",
+   "ORDER_ITEM_UNAVAILABLE": "Produkt {productName} jest niedostępny w zamówionej ilości (dostępne: {available} szt., w koszyku: {requested})",
++  "PRODUCT_SLUG_TAKEN": "Ten slug jest już zajęty",
++  "VARIANT_SKU_TAKEN": "Ten SKU jest już zajęty",
+   "UNAUTHORIZED": "Sesja wygasła. Zaloguj się ponownie.",
+   "FORBIDDEN": "Nie masz uprawnień do tej operacji.",
+   "INVALID_POSTAL_CODE": "Podaj kod pocztowy w formacie 00-000",
+diff --git a/lib/errors/app-error.ts b/lib/errors/app-error.ts
+index 94e8dc8..ad3c10b 100644
+--- a/lib/errors/app-error.ts
++++ b/lib/errors/app-error.ts
+@@ -12,6 +12,8 @@ export type AppErrorCode =
+   | "ORDER_CANNOT_BE_CANCELLED"
+   | "ORDER_INVALID_STATUS_TRANSITION"
+   | "ORDER_ITEM_UNAVAILABLE"
++  | "PRODUCT_SLUG_TAKEN"
++  | "VARIANT_SKU_TAKEN"
+   | "UNAUTHORIZED"
+   | "FORBIDDEN"
+   | "INTERNAL_ERROR"
+@@ -48,4 +50,7 @@ export const AppErrors = {
+   // `available` to 0 dla nieaktywnego produktu, inaczej stan wariantu (R10, D11).
+   orderItemUnavailable: (productName: string, available: number, requested: number) =>
+     new AppError("ORDER_ITEM_UNAVAILABLE", { productName, available, requested }),
++  // Zapis produktu przez admina (R24, D11): zajęty slug i zajęty SKU wariantu o indeksie `index` to błędy przy swoim polu.
++  productSlugTaken: () => new AppError("PRODUCT_SLUG_TAKEN", {}, "slug"),
++  variantSkuTaken: (index: number) => new AppError("VARIANT_SKU_TAKEN", {}, `variants.${index}.sku`),
+ }
+diff --git a/tests/integration/admin-save-product.integration.test.ts b/tests/integration/admin-save-product.integration.test.ts
+new file mode 100644
+index 0000000..0012c41
+--- /dev/null
++++ b/tests/integration/admin-save-product.integration.test.ts
+@@ -0,0 +1,164 @@
++import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
++
++// Realna baza (Prisma → DATABASE_URL). Sesja (auth) i revalidatePath są mockowane jak w admin-change-order-status:
++// next-auth i next/cache nie działają w node-owym Vitest.
++type MockSession = { user: { id: string; role: "ADMIN" | "CUSTOMER" } } | null
++const session = vi.hoisted(() => ({ value: null as MockSession }))
++vi.mock("@/lib/auth/auth", () => ({
++  auth: vi.fn(async () => session.value),
++  signIn: vi.fn(),
++  signOut: vi.fn(),
++}))
++
++const revalidatePath = vi.hoisted(() => vi.fn())
++vi.mock("next/cache", () => ({ revalidatePath }))
++
++import { createProductAction } from "@/features/admin/actions/create-product.action"
++import type { ProductFormInput } from "@/features/products/schemas"
++import errors from "@/i18n/pl/common/errors.json"
++import { prisma } from "@/lib/db/prisma"
++
++const ADMIN_EMAIL = "admin-save-product-admin@desk-gear.test"
++const CUSTOMER_EMAIL = "admin-save-product-customer@desk-gear.test"
++const SLUG_PREFIX = "admin-save-product-"
++const SKU_PREFIX = "ASP-"
++
++let adminId: string
++let customerId: string
++let categoryId: string
++
++function keyboard(sku: string, price = "199,9") {
++  return {
++    sku: `${SKU_PREFIX}${sku}`,
++    price,
++    stock: 5,
++    attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" },
++  } as const
++}
++
++function form(slug: string, variants: ProductFormInput["variants"], brand = "Acme"): ProductFormInput {
++  return {
++    name: "Klawiatura testowa",
++    slug: `${SLUG_PREFIX}${slug}`,
++    categoryId,
++    brand,
++    description: "Opis klawiatury testowej do zapisu.",
++    isActive: true,
++    variants,
++  }
++}
++
++async function purgeTestData() {
++  await prisma.product.deleteMany({ where: { slug: { startsWith: SLUG_PREFIX } } })
++  await prisma.user.deleteMany({ where: { email: { in: [ADMIN_EMAIL, CUSTOMER_EMAIL] } } })
++}
++
++async function storedBySlugPrefix() {
++  return prisma.product.findMany({
++    where: { slug: { startsWith: SLUG_PREFIX } },
++    include: { variants: true },
++    orderBy: { slug: "asc" },
++  })
++}
++
++beforeAll(async () => {
++  await purgeTestData()
++  const admin = await prisma.user.create({
++    data: { email: ADMIN_EMAIL, passwordHash: "test-not-a-real-hash", role: "ADMIN" },
++  })
++  const customer = await prisma.user.create({
++    data: { email: CUSTOMER_EMAIL, passwordHash: "test-not-a-real-hash" },
++  })
++  adminId = admin.id
++  customerId = customer.id
++  categoryId = (await prisma.category.findFirstOrThrow({ where: { slug: "keyboards" } })).id
++})
++
++beforeEach(() => {
++  session.value = { user: { id: adminId, role: "ADMIN" } }
++  revalidatePath.mockClear()
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.$disconnect()
++})
++
++describe("createProductAction", () => {
++  it("zapisuje produkt ze wszystkimi wariantami, zwraca jego id, zapisuje pustą markę jako null i odświeża layout", async () => {
++    const result = await createProductAction(
++      form("ok", [keyboard("OK-1"), keyboard("OK-2", "250")], "   "),
++    )
++
++    expect(result.status).toBe("success")
++    if (result.status !== "success") return
++    const [product] = await storedBySlugPrefix()
++    expect(product).toMatchObject({
++      id: result.data.id,
++      slug: `${SLUG_PREFIX}ok`,
++      brand: null,
++      categoryId,
++      isActive: true,
++    })
++    expect(product!.variants.map((v) => v.sku).sort()).toEqual([
++      `${SKU_PREFIX}OK-1`,
++      `${SKU_PREFIX}OK-2`,
++    ])
++    const first = product!.variants.find((v) => v.sku === `${SKU_PREFIX}OK-1`)!
++    expect(first.priceGross.toFixed(2)).toBe("199.90")
++    expect(first.stockQuantity).toBe(5)
++    expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
++  })
++
++  it("zajęty slug daje PRODUCT_SLUG_TAKEN przy slug, a zajęty SKU VARIANT_SKU_TAKEN przy wariancie, który go niesie, i nic nie zostaje zapisane", async () => {
++    await createProductAction(form("taken", [keyboard("TAKEN-1")]))
++    const before = await storedBySlugPrefix()
++
++    const slugTaken = await createProductAction(form("taken", [keyboard("SLUG-NEW")]))
++    const skuTaken = await createProductAction(
++      form("sku-new", [keyboard("SKU-NEW"), keyboard("TAKEN-1")]),
++    )
++
++    expect(slugTaken).toMatchObject({
++      status: "error",
++      error: {
++        type: "business",
++        message: "errors.PRODUCT_SLUG_TAKEN",
++        fieldErrors: [{ code: "PRODUCT_SLUG_TAKEN", path: ["slug"] }],
++      },
++    })
++    expect(skuTaken).toMatchObject({
++      status: "error",
++      error: {
++        type: "business",
++        message: "errors.VARIANT_SKU_TAKEN",
++        fieldErrors: [{ code: "VARIANT_SKU_TAKEN", path: ["variants.1.sku"] }],
++      },
++    })
++    expect(errors.PRODUCT_SLUG_TAKEN).toBe("Ten slug jest już zajęty")
++    expect(errors.VARIANT_SKU_TAKEN).toBe("Ten SKU jest już zajęty")
++    expect(await storedBySlugPrefix()).toEqual(before)
++    expect(await prisma.productVariant.count({ where: { sku: `${SKU_PREFIX}SLUG-NEW` } })).toBe(0)
++    expect(await prisma.productVariant.count({ where: { sku: `${SKU_PREFIX}SKU-NEW` } })).toBe(0)
++  })
++
++  it("bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i nic nie zapisuje", async () => {
++    const before = await storedBySlugPrefix()
++
++    session.value = null
++    const guest = await createProductAction(form("guest", [keyboard("GUEST-1")]))
++    session.value = { user: { id: customerId, role: "CUSTOMER" } }
++    const customer = await createProductAction(form("customer", [keyboard("CUST-1")]))
++
++    expect(guest).toMatchObject({
++      status: "error",
++      error: { type: "auth", message: "errors.UNAUTHORIZED" },
++    })
++    expect(customer).toMatchObject({
++      status: "error",
++      error: { type: "auth", message: "errors.FORBIDDEN" },
++    })
++    expect(await storedBySlugPrefix()).toEqual(before)
++    expect(revalidatePath).not.toHaveBeenCalled()
++  })
++})

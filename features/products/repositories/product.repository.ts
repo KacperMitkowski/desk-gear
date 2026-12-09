@@ -7,6 +7,7 @@ import { PAGINATION_SIZE } from "../constants"
 import {
   CATEGORY_SLUG_TO_TYPE,
   type ListProductsFilters,
+  type ProductFormValues,
   type VariantAttributes,
   variantAttributesSchema,
 } from "../schemas"
@@ -316,4 +317,66 @@ export async function findLeafCategories(): Promise<{ id: string; name: string }
     select: { id: true, name: true },
     orderBy: [{ name: "asc" }, { id: "asc" }],
   })
+}
+
+// Wynik zapisu produktu przez admina: utworzony (id) albo konflikt z unikalnością w bazie (R24, D11). `takenSkus`
+// to SKU z formularza, które już są w bazie.
+export type CreateProductResult =
+  | { status: "created"; id: string }
+  | { status: "conflict"; slugTaken: boolean; takenSkus: string[] }
+
+// Slug i SKU z formularza, które już istnieją w bazie. `client` to transakcja albo sam `prisma`.
+async function findTaken(
+  client: Pick<Prisma.TransactionClient, "product" | "productVariant">,
+  slug: string,
+  skus: string[],
+): Promise<{ slugTaken: boolean; takenSkus: string[] }> {
+  const [product, variants] = await Promise.all([
+    client.product.findUnique({ where: { slug }, select: { id: true } }),
+    client.productVariant.findMany({ where: { sku: { in: skus } }, select: { sku: true } }),
+  ])
+  return { slugTaken: product !== null, takenSkus: variants.map((v) => v.sku) }
+}
+
+// Kod P2002 sprawdzany po polu `code` (jak w cart.service), bo instanceof bywa zawodny pod HMR.
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "P2002"
+}
+
+// Tworzy produkt razem z wariantami w jednej transakcji (R23): zajęty slug albo SKU kończy się konfliktem i niczym
+// w bazie (R24). Zajętość sprawdzamy przed zapisem; gdy kolizję wyprzedzi równoległy zapis (P2002), sprawdzamy ją
+// ponownie i zwracamy konflikt, a nierozpoznany P2002 przepuszczamy dalej.
+export async function createWithVariants(values: ProductFormValues): Promise<CreateProductResult> {
+  const skus = values.variants.map((v) => v.sku)
+  try {
+    return await prisma.$transaction(async (tx): Promise<CreateProductResult> => {
+      const taken = await findTaken(tx, values.slug, skus)
+      if (taken.slugTaken || taken.takenSkus.length > 0) return { status: "conflict", ...taken }
+      const product = await tx.product.create({
+        data: {
+          slug: values.slug,
+          name: values.name,
+          description: values.description,
+          brand: values.brand,
+          categoryId: values.categoryId,
+          isActive: values.isActive,
+          variants: {
+            create: values.variants.map((v) => ({
+              sku: v.sku,
+              priceGross: v.price,
+              stockQuantity: v.stock,
+              attributes: v.attributes,
+            })),
+          },
+        },
+        select: { id: true },
+      })
+      return { status: "created", id: product.id }
+    })
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error
+    const taken = await findTaken(prisma, values.slug, skus)
+    if (!taken.slugTaken && taken.takenSkus.length === 0) throw error
+    return { status: "conflict", ...taken }
+  }
 }

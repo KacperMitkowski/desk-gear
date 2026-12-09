@@ -4,9 +4,9 @@ Issue: #52
 
 ## Tasks
 
-- T1 - Add the product and variant form schema: done
+- T1 - Add the product and variant form schema: done dc19595
 - T2 - Add the reusable FormFieldArray form component: done 162e7e4
-- T3 - Save a new product with its variants from an admin action: todo
+- T3 - Save a new product with its variants from an admin action: done
 - T4 - Save an edited product with its variants from an admin action: todo
 - T5 - Link the admin product list to create and edit pages: done 05abc1b
 - T6 - Create a product from the admin create page: todo
@@ -28,6 +28,19 @@ Issue: #52
 - decision | Array-level error message resolution fieldType | resolved as "string" like the other form components; default i18n `too_small.string` says "znaków", so callers must pass `errorMessages={{ too_small: "..." }}` for the min-1 variants error.
 - decision | Where the array-level error renders | below the add button (under the list); read from `errors[name].root.message` (zod resolver) or `errors[name].message` (setError).
 - decision | Removability API | `isRemovable(index, row)` receives the useFieldArray row (with default values of the row, e.g. a saved flag); default is every row removable.
+
+### T3
+
+- decision | slug and SKU both taken, and which SKU is reported | slug error has priority; with only SKUs taken, the error is at the first variant (lowest index) whose SKU is in the DB, since an AppError carries one field.
+- decision | where uniqueness is checked | inside the transaction before the insert (conflict result from `createWithVariants`, mapped to AppErrors in `createProduct`); a P2002 from a racing write re-runs the check and gives the same conflict, an unexplained P2002 is rethrown.
+- decision | category vs variant attributes `categoryType` match | not enforced here: no DoD of T3 names it (T1 left it to the form and the server service); not built.
+- decision | test layers | Seam is the integration test only, so there is no unit/composite test and no red run.
+- Minor | - | No red run: the red log docs/\_specs/2026-12-09-22-27-03_admin-product-form/work/blocked/T3.md.red.log does not exist (the only test is an integration test, judged by reading)
+- malformed | Critical | tests/integration/admin-save-product.integration.test.ts:138 | Test | The test asserts the i18n message constants, which is the work of DoD.3. DoD.3 is marked "(no test)", and testing-strategy says "Never test ... a constant":
+  expect(errors.PRODUCT_SLUG_TAKEN).toBe("Ten slug jest już zajęty")
+  expect(errors.VARIANT_SKU_TAKEN).toBe("Ten SKU jest już zajęty")
+  | Delete lines 138-139 and the `import errors from "@/i18n/pl/common/errors.json"` at line 18
+- review | returned FAIL with no finding a coder can act on
 
 ### T5
 
