@@ -1,0 +1,7 @@
+Build (`npm run build`): exit=0, log tests.md.1.log.
+Tests (`npm test`, unit + integration, e2e left out): exit=1, 4 failed | 814 passed (818), log tests.md.2.log. All failures are in one file, cart-update.integration.test.ts, which this change does not touch; the first error is a DB connection error and the rest are 5000 ms timeouts.
+
+- Critical | tests/integration/cart-update.integration.test.ts | Test | updateCartItemAction > ilość 0 daje wynik validation bez zapisu, cookie i odświeżenia: Error: Client has encountered a connection error and is not queryable (pg adapter) | npx vitest run --project=integration tests/integration/cart-update.integration.test.ts
+- Critical | tests/integration/cart-update.integration.test.ts | Test | updateCartItemAction > ilość -1 daje wynik validation bez zapisu, cookie i odświeżenia: Test timed out in 5000ms | npx vitest run --project=integration tests/integration/cart-update.integration.test.ts
+- Critical | tests/integration/cart-update.integration.test.ts | Test | updateCartItemAction > ilość 1.5 daje wynik validation bez zapisu, cookie i odświeżenia: Test timed out in 5000ms | npx vitest run --project=integration tests/integration/cart-update.integration.test.ts
+- Critical | tests/integration/cart-update.integration.test.ts | Test | updateCartItemAction > pozycja nieistniejąca, z cudzego koszyka i przy braku koszyka daje ten sam błąd; nic się nie zmienia: Test timed out in 5000ms | npx vitest run --project=integration tests/integration/cart-update.integration.test.ts

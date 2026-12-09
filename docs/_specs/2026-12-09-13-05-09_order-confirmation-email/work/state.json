@@ -40,20 +40,22 @@
     }
   },
   "close": {
-    "step": "tasks",
+    "step": "test-fix",
     "open": [],
-    "seq": 0,
-    "round": 0,
+    "seq": 5,
+    "round": 2,
     "overruns": {
       "memory": 0,
       "rules": 0
     },
     "ext": 0,
-    "tests": "not run",
+    "tests": "FAIL",
     "partial": false,
     "found": [],
     "left": [],
-    "notes": [],
+    "notes": [
+      "- decision | log number of this fix round, blocked/test-fix.md.1.log already held the tests-1 round's rerun cited above | wrote this round's run to blocked/test-fix.md.2.log so the earlier log is kept"
+    ],
     "end": []
   },
   "before": [],

@@ -17,3 +17,7 @@ Issue: #50
 ### T2
 
 - Minor | - | No red run: the red log blocked/T2.md.red.log does not exist; the tests of the diff are integration tests only and were judged by reading against features/orders/actions/place-order.action.ts:51 `after(() => sendOrderConfirmation(orderNumber))`
+
+### Close
+
+- decision | log number of this fix round, blocked/test-fix.md.1.log already held the tests-1 round's rerun cited above | wrote this round's run to blocked/test-fix.md.2.log so the earlier log is kept
