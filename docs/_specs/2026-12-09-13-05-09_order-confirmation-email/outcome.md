@@ -5,7 +5,7 @@ Issue: #50
 ## Tasks
 
 - T1 - Add sendOrderConfirmation with the order confirmation email: done 00c8162
-- T2 - Send the confirmation email after placing an order: done
+- T2 - Send the confirmation email after placing an order: done b970848
 
 ## Notes
 
