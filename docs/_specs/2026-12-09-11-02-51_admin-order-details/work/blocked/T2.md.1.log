@@ -1,7 +1,0 @@
-
-Running 2 tests using 2 workers
-
-[1A[2K[1/2] [chromium] › tests\e2e\checkout.spec.ts:30:5 › guest checkout with invoice and a separate invoice address
-[1A[2K[2/2] [chromium] › tests\e2e\checkout.spec.ts:8:5 › guest checkout
-[1A[2K  2 passed (7.7s)
-exit=0

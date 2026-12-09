@@ -2,6 +2,13 @@
 
 Issue: #53
 
+## Summary
+
+Delivered: R1-R4, R7, R8 (the administrator opens an order from the panel list, sees the details page with its own loading and error states, 404 for an unknown number); R5, R6 (list links carry `back`, the back link restores filters); R9, R10 (panel status history with author or "System", empty-history texts); R11-R16 (one button per allowed transition, terminal message, cancel confirmation dialog, disabled buttons with spinner, success toast and refresh); R17-R21 (admin-only action with author in history, stock return on cancel, auth and business error texts, error toasts with error id); R22 (seed orders fixed); the shared guest checkout e2e helper and the e2e "admin processes order". Tests: PASS.
+Not delivered: none
+Spec drift: none
+Next: nothing in tasks (10/10 done). Two reviewer findings in the notes were left standing: T3 (integration test in tests/integration/admin-order-details.integration.test.ts asserts more than the DoD needs, and the review returned FAIL with no actionable finding) and T5 (the same file repeats what the history component test proves). Both only concern test scope, not behaviour.
+
 ## Tasks
 
 - T1 - Fix shipping data of the seed orders: done f13c185
@@ -96,7 +103,7 @@ Shared by the phases:
 - Heading and tab title "Zamówienia"; the panel nav link stops answering 404; ARCHITECTURE.md §3.4 says admin lists are server tables with filters in URL, no TanStack Table.
 - Tests: unit of filter parsing; integration of the list (status, Warsaw day boundaries, search by number and e-mail, paging) on own test data.
 
-### P2 - Szczegóły i zmiana statusu
+### P2 - Szczegóły i zmiana statusu (built)
 
 - /admin/orders/[number]: back link "Wróć do zamówień" restoring the list filters via a back param accepted only as a path starting with /admin/orders; heading "Zamówienie {number}"; data list (number, date, status, e-mail, Klient "Konto"/"Gość", shipping address, invoice when present); section "Zmień status"; items and summary; status history; unknown number 404; own loading.tsx and error.tsx ("Nie udało się wczytać zamówienia.").
 - Status history in the panel shows status, time and author (e-mail or "System" when no author); the customer view stays without author.
