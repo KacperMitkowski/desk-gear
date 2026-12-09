@@ -1,0 +1,39 @@
+import { env } from "@/env"
+import { t } from "@/i18n/translate"
+import { isEmailEnabled, sendEmail } from "@/lib/email/resend"
+import { OrderConfirmationEmail } from "@/lib/email/templates/order-confirmation"
+import { ROUTES } from "@/lib/routes"
+
+import { findOrderByNumber } from "../repositories/order.repository"
+
+// Mail z potwierdzeniem złożonego zamówienia (R1, R3, R4), wysyłany na adres z zamówienia.
+// Nigdy nie rzuca: zamówienie jest już zapisane, więc brak zamówienia, brak konfiguracji Resend
+// i porażka wysyłki są tylko logowane (R8, R9, R10).
+export async function sendOrderConfirmation(orderNumber: string): Promise<void> {
+  try {
+    const order = await findOrderByNumber(orderNumber)
+    if (!order) {
+      console.error(`[order-confirmation] Nie znaleziono zamówienia ${orderNumber}`)
+      return
+    }
+
+    if (!isEmailEnabled()) {
+      if (env.NODE_ENV !== "production")
+        console.info(
+          `[order-confirmation] Resend nie jest skonfigurowany, pomijam mail dla zamówienia ${orderNumber} do ${order.email}`,
+        )
+      return
+    }
+
+    // Link tylko dla zamówienia z kontem (R6): gość nie ma do niego dostępu z maila.
+    const orderUrl =
+      order.userId === null ? null : `${env.AUTH_URL}${ROUTES.ACCOUNT_ORDER(order.orderNumber)}`
+    await sendEmail({
+      to: order.email,
+      subject: t("orders.confirmationEmail.subject", { orderNumber: order.orderNumber }),
+      react: OrderConfirmationEmail({ order, orderUrl }),
+    })
+  } catch (error) {
+    console.error("[order-confirmation] Nie udało się wysłać maila", { orderNumber, error })
+  }
+}

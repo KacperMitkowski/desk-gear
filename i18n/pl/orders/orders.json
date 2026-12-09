@@ -61,5 +61,22 @@
       "message": "Nie udało się wczytać zamówienia.",
       "retry": "Spróbuj ponownie"
     }
+  },
+  "confirmationEmail": {
+    "subject": "Potwierdzenie zamówienia {orderNumber}",
+    "preview": "Przyjęliśmy Twoje zamówienie {orderNumber}",
+    "heading": "Dziękujemy za zamówienie",
+    "orderNumber": "Numer zamówienia: {orderNumber}",
+    "placedAt": "Data złożenia: {date}",
+    "itemsTitle": "Zamówione produkty",
+    "quantity": "Ilość: {quantity}",
+    "unitPrice": "Cena: {price} / szt.",
+    "lineTotal": "Wartość: {price}",
+    "subtotal": "Produkty {price}",
+    "shipping": "{method} {price}",
+    "total": "Razem {price}",
+    "shippingAddress": "Adres dostawy",
+    "invoice": "Faktura",
+    "button": "Zobacz zamówienie"
   }
 }

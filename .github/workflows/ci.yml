@@ -108,7 +108,8 @@ jobs:
       ADMIN_SEED_EMAIL: admin@desk-gear.local
       ADMIN_SEED_PASSWORD: ChangeMe1234!
       # Placeholdery pary Resend dla `npm run build` / `npm run start` (NODE_ENV=production).
-      # E2E wysyła reset tylko dla emaila bez konta, więc Resend nigdy nie jest wołany.
+      # E2E woła Resend z tym placeholderem przy każdym zamówieniu (mail potwierdzenia) i dostaje 401, który jest
+      # logowany; to nieszkodliwe, bo wysyłka idzie przez after(), już po odpowiedzi akcji (R11).
       RESEND_API_KEY: re_ci_placeholder
       EMAIL_FROM: "Desk Gear <onboarding@resend.dev>"
     steps:
