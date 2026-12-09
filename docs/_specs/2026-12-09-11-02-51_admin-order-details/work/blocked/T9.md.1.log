@@ -1,0 +1,31 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/admin/components/admin-order-status-actions.test.tsx (18 tests) 1125ms
+   ✓ AdminOrderStatusActions (18)
+     ✓ dla statusu PENDING pokazuje po jednym przycisku na przejście, a „Anuluj zamówienie” ostatni 129ms
+     ✓ dla statusu PAID pokazuje po jednym przycisku na przejście, a „Anuluj zamówienie” ostatni 17ms
+     ✓ dla statusu PROCESSING pokazuje po jednym przycisku na przejście, a „Anuluj zamówienie” ostatni 15ms
+     ✓ dla statusu SHIPPED pokazuje po jednym przycisku na przejście, a „Anuluj zamówienie” ostatni 12ms
+     ✓ oznacza „Anuluj zamówienie” jako destrukcyjny, a pozostałe jako zwykłe 16ms
+     ✓ dla statusu końcowego DELIVERED pokazuje komunikat i żadnego przycisku 7ms
+     ✓ dla statusu końcowego CANCELLED pokazuje komunikat i żadnego przycisku 11ms
+     ✓ po kliknięciu woła akcję z id zamówienia i docelowym statusem 50ms
+     ✓ w trakcie zmiany blokuje wszystkie przyciski, a klikniętemu pokazuje spinner 77ms
+     ✓ po sukcesie pokazuje toast „Status zmieniony” i odświeża stronę 38ms
+     ✓ po błędzie biznesowym pokazuje toast z komunikatem i odświeża stronę 55ms
+     ✓ po błędzie autoryzacji pokazuje toast z komunikatem i odświeża stronę 59ms
+     ✓ po błędzie nieoczekiwanym pokazuje toast z komunikatem i odświeża stronę 47ms
+     ✓ po wyjątku z przeglądarki pokazuje toast bez id błędu i odświeża stronę 47ms
+     ✓ potwierdzenie anulowania (4)
+       ✓ po kliknięciu „Anuluj zamówienie” pyta o potwierdzenie z fokusem na „Wróć” i nie woła akcji 102ms
+       ✓ „Wróć” zamyka potwierdzenie bez wołania akcji 128ms
+       ✓ Escape zamyka potwierdzenie bez wołania akcji 141ms
+       ✓ dopiero potwierdzające „Anuluj zamówienie” woła akcję ze statusem CANCELLED 171ms
+
+ Test Files  1 passed (1)
+      Tests  18 passed (18)
+   Start at  11:42:24
+   Duration  14.86s (transform 9.69s, setup 846ms, import 10.17s, tests 1.13s, environment 2.43s)
+
+exit=0

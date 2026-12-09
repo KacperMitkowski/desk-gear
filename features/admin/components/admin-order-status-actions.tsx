@@ -5,20 +5,36 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { toast } from "sonner"
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { changeOrderStatusAction } from "@/features/admin/actions/change-order-status.action"
 import { allowedTransitions } from "@/features/orders/transitions"
 import { t } from "@/i18n/translate"
 import type { OrderStatus } from "@/lib/generated/prisma"
 
-type AdminOrderStatusActionsProps = { orderId: string; status: OrderStatus }
+type AdminOrderStatusActionsProps = { orderId: string; orderNumber: string; status: OrderStatus }
 
 // Sekcja „Zmień status” (R11-R13, R15, R16, R21): po przycisku na każde dozwolone przejście, anulowanie ostatnie
 // i destrukcyjne; status końcowy pokazuje tylko komunikat. W trakcie zmiany wszystkie przyciski są zablokowane,
-// a kliknięty ma spinner. Po każdym wyniku, także błędzie, strona jest odświeżana, bo status mógł się zmienić gdzie indziej.
-export function AdminOrderStatusActions({ orderId, status }: AdminOrderStatusActionsProps) {
+// a kliknięty ma spinner. „Anuluj zamówienie” (R14) najpierw otwiera potwierdzenie z fokusem na „Wróć”; akcję woła dopiero
+// jego potwierdzający przycisk, a „Wróć” i Escape zamykają je bez zmiany statusu. Po każdym wyniku, także błędzie, strona jest odświeżana, bo status mógł się zmienić gdzie indziej.
+export function AdminOrderStatusActions({
+  orderId,
+  orderNumber,
+  status,
+}: AdminOrderStatusActionsProps) {
   const router = useRouter()
   const [pendingStatus, setPendingStatus] = useState<OrderStatus | null>(null)
+  const [confirmingCancel, setConfirmingCancel] = useState(false)
   const targets = allowedTransitions(status)
 
   async function change(toStatus: OrderStatus) {
@@ -64,7 +80,7 @@ export function AdminOrderStatusActions({ orderId, status }: AdminOrderStatusAct
                 variant={cancel ? "destructive" : "default"}
                 className="h-11 cursor-pointer px-4 sm:h-9"
                 disabled={pendingStatus !== null}
-                onClick={() => void change(target)}
+                onClick={() => (cancel ? setConfirmingCancel(true) : void change(target))}
               >
                 {pendingStatus === target && <Loader2 aria-hidden className="animate-spin" />}
                 {cancel
@@ -75,6 +91,30 @@ export function AdminOrderStatusActions({ orderId, status }: AdminOrderStatusAct
           })}
         </div>
       )}
+      <AlertDialog open={confirmingCancel} onOpenChange={setConfirmingCancel}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t("admin.orders.details.statusActions.confirmTitle", { orderNumber })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("admin.orders.details.statusActions.confirmDescription")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="h-11 cursor-pointer px-4 sm:h-9">
+              {t("admin.orders.details.statusActions.confirmBack")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              className="h-11 cursor-pointer px-4 sm:h-9"
+              onClick={() => void change("CANCELLED")}
+            >
+              {t("admin.orders.details.statusActions.confirmCancel")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   )
 }

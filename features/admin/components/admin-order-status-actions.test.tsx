@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -19,6 +19,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { AdminOrderStatusActions } from "./admin-order-status-actions"
 
 const ORDER_ID = "6f1c1c1e-2d0e-4c1f-9d57-0d3a4f6c8a11"
+const ORDER_NUMBER = "DG-20261209-0042"
 
 // Sonner sprawdza matchMedia przy montowaniu; jsdom go nie ma.
 beforeEach(() => {
@@ -39,7 +40,7 @@ beforeEach(() => {
 function renderActions(status: OrderStatus) {
   return render(
     <>
-      <AdminOrderStatusActions orderId={ORDER_ID} status={status} />
+      <AdminOrderStatusActions orderId={ORDER_ID} orderNumber={ORDER_NUMBER} status={status} />
       <Toaster />
     </>,
   )
@@ -182,5 +183,63 @@ describe("AdminOrderStatusActions", () => {
     expect(screen.queryByText(/ID błędu/)).not.toBeInTheDocument()
     expect(router.refresh).toHaveBeenCalledTimes(1)
     expect(screen.getByRole("button", { name: "Opłacone" })).toBeEnabled()
+  })
+
+  describe("potwierdzenie anulowania", () => {
+    async function openConfirmation() {
+      const user = userEvent.setup()
+      renderActions("PENDING")
+      await user.click(screen.getByRole("button", { name: "Anuluj zamówienie" }))
+      return { user, dialog: await screen.findByRole("alertdialog") }
+    }
+
+    it("po kliknięciu „Anuluj zamówienie” pyta o potwierdzenie z fokusem na „Wróć” i nie woła akcji", async () => {
+      const { dialog } = await openConfirmation()
+
+      expect(dialog).toHaveAccessibleName(`Anulować zamówienie ${ORDER_NUMBER}?`)
+      expect(dialog).toHaveAccessibleDescription("Zamówione produkty wrócą na stan.")
+      expect(
+        within(dialog)
+          .getAllByRole("button")
+          .map((button) => button.textContent),
+      ).toEqual(["Wróć", "Anuluj zamówienie"])
+      expect(within(dialog).getByRole("button", { name: "Wróć" })).toHaveFocus()
+      expect(changeOrderStatusAction).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      [
+        "„Wróć”",
+        async (user: ReturnType<typeof userEvent.setup>) =>
+          user.click(screen.getByRole("button", { name: "Wróć" })),
+      ],
+      ["Escape", async (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
+    ] as const)("%s zamyka potwierdzenie bez wołania akcji", async (_name, close) => {
+      const { user } = await openConfirmation()
+
+      await close(user)
+
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
+      expect(changeOrderStatusAction).not.toHaveBeenCalled()
+      expect(router.refresh).not.toHaveBeenCalled()
+    })
+
+    it("dopiero potwierdzające „Anuluj zamówienie” woła akcję ze statusem CANCELLED", async () => {
+      changeOrderStatusAction.mockResolvedValue({
+        status: "success",
+        data: { status: "CANCELLED" },
+      })
+      const { user, dialog } = await openConfirmation()
+
+      await user.click(within(dialog).getByRole("button", { name: "Anuluj zamówienie" }))
+
+      expect(changeOrderStatusAction).toHaveBeenCalledTimes(1)
+      expect(changeOrderStatusAction).toHaveBeenCalledWith({
+        orderId: ORDER_ID,
+        toStatus: "CANCELLED",
+      })
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
+      expect(await screen.findByText("Status zmieniony")).toBeInTheDocument()
+    })
   })
 })

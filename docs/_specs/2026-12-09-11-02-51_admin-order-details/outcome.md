@@ -12,8 +12,8 @@ Issue: #53
 - T6 - Keep list filters on the way back from order details: done 9756654
 - T7 - Add the admin action that changes an order status: done 12d32f2
 - T8 - Show status change buttons on the order details page: done 286af97
-- T9 - Confirm order cancellation in a dialog: review
-- T10 - Add the e2e "admin processes order": done
+- T9 - Confirm order cancellation in a dialog: done
+- T10 - Add the e2e "admin processes order": done ae7dd14
 
 ## Notes
 

@@ -1,0 +1,411 @@
+diff --git a/app/admin/orders/[number]/page.tsx b/app/admin/orders/[number]/page.tsx
+index dfe7071..02ff9d5 100644
+--- a/app/admin/orders/[number]/page.tsx
++++ b/app/admin/orders/[number]/page.tsx
+@@ -68,7 +68,11 @@ export default async function AdminOrderDetailsPage({ params, searchParams }: Pa
+         <OrderInvoiceEntry invoice={order.invoice} />
+       </dl>
+ 
+-      <AdminOrderStatusActions orderId={order.id} status={order.status} />
++      <AdminOrderStatusActions
++        orderId={order.id}
++        orderNumber={order.orderNumber}
++        status={order.status}
++      />
+ 
+       <OrderItems items={order.items} />
+ 
+diff --git a/components/ui/alert-dialog.tsx b/components/ui/alert-dialog.tsx
+new file mode 100644
+index 0000000..600a6e0
+--- /dev/null
++++ b/components/ui/alert-dialog.tsx
+@@ -0,0 +1,199 @@
++"use client"
++
++import * as React from "react"
++import { cn } from "@/lib/utils"
++import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
++
++import { Button } from "@/components/ui/button"
++
++function AlertDialog({
++  ...props
++}: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
++  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
++}
++
++function AlertDialogTrigger({
++  ...props
++}: React.ComponentProps<typeof AlertDialogPrimitive.Trigger>) {
++  return (
++    <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />
++  )
++}
++
++function AlertDialogPortal({
++  ...props
++}: React.ComponentProps<typeof AlertDialogPrimitive.Portal>) {
++  return (
++    <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />
++  )
++}
++
++function AlertDialogOverlay({
++  className,
++  ...props
++}: React.ComponentProps<typeof AlertDialogPrimitive.Overlay>) {
++  return (
++    <AlertDialogPrimitive.Overlay
++      data-slot="alert-dialog-overlay"
++      className={cn(
++        "fixed inset-0 z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
++        className
++      )}
++      {...props}
++    />
++  )
++}
++
++function AlertDialogContent({
++  className,
++  size = "default",
++  ...props
++}: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
++  size?: "default" | "sm"
++}) {
++  return (
++    <AlertDialogPortal>
++      <AlertDialogOverlay />
++      <AlertDialogPrimitive.Content
++        data-slot="alert-dialog-content"
++        data-size={size}
++        className={cn(
++          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
++          className
++        )}
++        {...props}
++      />
++    </AlertDialogPortal>
++  )
++}
++
++function AlertDialogHeader({
++  className,
++  ...props
++}: React.ComponentProps<"div">) {
++  return (
++    <div
++      data-slot="alert-dialog-header"
++      className={cn(
++        "grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-4 sm:group-data-[size=default]/alert-dialog-content:place-items-start sm:group-data-[size=default]/alert-dialog-content:text-left sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]",
++        className
++      )}
++      {...props}
++    />
++  )
++}
++
++function AlertDialogFooter({
++  className,
++  ...props
++}: React.ComponentProps<"div">) {
++  return (
++    <div
++      data-slot="alert-dialog-footer"
++      className={cn(
++        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
++        className
++      )}
++      {...props}
++    />
++  )
++}
++
++function AlertDialogMedia({
++  className,
++  ...props
++}: React.ComponentProps<"div">) {
++  return (
++    <div
++      data-slot="alert-dialog-media"
++      className={cn(
++        "mb-2 inline-flex size-10 items-center justify-center rounded-md bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-6",
++        className
++      )}
++      {...props}
++    />
++  )
++}
++
++function AlertDialogTitle({
++  className,
++  ...props
++}: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
++  return (
++    <AlertDialogPrimitive.Title
++      data-slot="alert-dialog-title"
++      className={cn(
++        "font-heading text-base font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2",
++        className
++      )}
++      {...props}
++    />
++  )
++}
++
++function AlertDialogDescription({
++  className,
++  ...props
++}: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
++  return (
++    <AlertDialogPrimitive.Description
++      data-slot="alert-dialog-description"
++      className={cn(
++        "text-sm text-balance text-muted-foreground md:text-pretty *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
++        className
++      )}
++      {...props}
++    />
++  )
++}
++
++function AlertDialogAction({
++  className,
++  variant = "default",
++  size = "default",
++  ...props
++}: React.ComponentProps<typeof AlertDialogPrimitive.Action> &
++  Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
++  return (
++    <Button variant={variant} size={size} asChild>
++      <AlertDialogPrimitive.Action
++        data-slot="alert-dialog-action"
++        className={cn(className)}
++        {...props}
++      />
++    </Button>
++  )
++}
++
++function AlertDialogCancel({
++  className,
++  variant = "outline",
++  size = "default",
++  ...props
++}: React.ComponentProps<typeof AlertDialogPrimitive.Cancel> &
++  Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
++  return (
++    <Button variant={variant} size={size} asChild>
++      <AlertDialogPrimitive.Cancel
++        data-slot="alert-dialog-cancel"
++        className={cn(className)}
++        {...props}
++      />
++    </Button>
++  )
++}
++
++export {
++  AlertDialog,
++  AlertDialogAction,
++  AlertDialogCancel,
++  AlertDialogContent,
++  AlertDialogDescription,
++  AlertDialogFooter,
++  AlertDialogHeader,
++  AlertDialogMedia,
++  AlertDialogOverlay,
++  AlertDialogPortal,
++  AlertDialogTitle,
++  AlertDialogTrigger,
++}
+diff --git a/features/admin/components/admin-order-status-actions.test.tsx b/features/admin/components/admin-order-status-actions.test.tsx
+index 85ec2b0..2a5ca8b 100644
+--- a/features/admin/components/admin-order-status-actions.test.tsx
++++ b/features/admin/components/admin-order-status-actions.test.tsx
+@@ -1,4 +1,4 @@
+-import { render, screen, waitFor } from "@testing-library/react"
++import { render, screen, waitFor, within } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
+@@ -19,6 +19,7 @@ import { Toaster } from "@/components/ui/sonner"
+ import { AdminOrderStatusActions } from "./admin-order-status-actions"
+ 
+ const ORDER_ID = "6f1c1c1e-2d0e-4c1f-9d57-0d3a4f6c8a11"
++const ORDER_NUMBER = "DG-20261209-0042"
+ 
+ // Sonner sprawdza matchMedia przy montowaniu; jsdom go nie ma.
+ beforeEach(() => {
+@@ -39,7 +40,7 @@ beforeEach(() => {
+ function renderActions(status: OrderStatus) {
+   return render(
+     <>
+-      <AdminOrderStatusActions orderId={ORDER_ID} status={status} />
++      <AdminOrderStatusActions orderId={ORDER_ID} orderNumber={ORDER_NUMBER} status={status} />
+       <Toaster />
+     </>,
+   )
+@@ -183,4 +184,62 @@ describe("AdminOrderStatusActions", () => {
+     expect(router.refresh).toHaveBeenCalledTimes(1)
+     expect(screen.getByRole("button", { name: "Opłacone" })).toBeEnabled()
+   })
++
++  describe("potwierdzenie anulowania", () => {
++    async function openConfirmation() {
++      const user = userEvent.setup()
++      renderActions("PENDING")
++      await user.click(screen.getByRole("button", { name: "Anuluj zamówienie" }))
++      return { user, dialog: await screen.findByRole("alertdialog") }
++    }
++
++    it("po kliknięciu „Anuluj zamówienie” pyta o potwierdzenie z fokusem na „Wróć” i nie woła akcji", async () => {
++      const { dialog } = await openConfirmation()
++
++      expect(dialog).toHaveAccessibleName(`Anulować zamówienie ${ORDER_NUMBER}?`)
++      expect(dialog).toHaveAccessibleDescription("Zamówione produkty wrócą na stan.")
++      expect(
++        within(dialog)
++          .getAllByRole("button")
++          .map((button) => button.textContent),
++      ).toEqual(["Wróć", "Anuluj zamówienie"])
++      expect(within(dialog).getByRole("button", { name: "Wróć" })).toHaveFocus()
++      expect(changeOrderStatusAction).not.toHaveBeenCalled()
++    })
++
++    it.each([
++      [
++        "„Wróć”",
++        async (user: ReturnType<typeof userEvent.setup>) =>
++          user.click(screen.getByRole("button", { name: "Wróć" })),
++      ],
++      ["Escape", async (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
++    ] as const)("%s zamyka potwierdzenie bez wołania akcji", async (_name, close) => {
++      const { user } = await openConfirmation()
++
++      await close(user)
++
++      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
++      expect(changeOrderStatusAction).not.toHaveBeenCalled()
++      expect(router.refresh).not.toHaveBeenCalled()
++    })
++
++    it("dopiero potwierdzające „Anuluj zamówienie” woła akcję ze statusem CANCELLED", async () => {
++      changeOrderStatusAction.mockResolvedValue({
++        status: "success",
++        data: { status: "CANCELLED" },
++      })
++      const { user, dialog } = await openConfirmation()
++
++      await user.click(within(dialog).getByRole("button", { name: "Anuluj zamówienie" }))
++
++      expect(changeOrderStatusAction).toHaveBeenCalledTimes(1)
++      expect(changeOrderStatusAction).toHaveBeenCalledWith({
++        orderId: ORDER_ID,
++        toStatus: "CANCELLED",
++      })
++      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
++      expect(await screen.findByText("Status zmieniony")).toBeInTheDocument()
++    })
++  })
+ })
+diff --git a/features/admin/components/admin-order-status-actions.tsx b/features/admin/components/admin-order-status-actions.tsx
+index c0d2ca7..54c361e 100644
+--- a/features/admin/components/admin-order-status-actions.tsx
++++ b/features/admin/components/admin-order-status-actions.tsx
+@@ -5,20 +5,36 @@ import { useRouter } from "next/navigation"
+ import { useState } from "react"
+ import { toast } from "sonner"
+ 
++import {
++  AlertDialog,
++  AlertDialogAction,
++  AlertDialogCancel,
++  AlertDialogContent,
++  AlertDialogDescription,
++  AlertDialogFooter,
++  AlertDialogHeader,
++  AlertDialogTitle,
++} from "@/components/ui/alert-dialog"
+ import { Button } from "@/components/ui/button"
+ import { changeOrderStatusAction } from "@/features/admin/actions/change-order-status.action"
+ import { allowedTransitions } from "@/features/orders/transitions"
+ import { t } from "@/i18n/translate"
+ import type { OrderStatus } from "@/lib/generated/prisma"
+ 
+-type AdminOrderStatusActionsProps = { orderId: string; status: OrderStatus }
++type AdminOrderStatusActionsProps = { orderId: string; orderNumber: string; status: OrderStatus }
+ 
+ // Sekcja „Zmień status” (R11-R13, R15, R16, R21): po przycisku na każde dozwolone przejście, anulowanie ostatnie
+ // i destrukcyjne; status końcowy pokazuje tylko komunikat. W trakcie zmiany wszystkie przyciski są zablokowane,
+-// a kliknięty ma spinner. Po każdym wyniku, także błędzie, strona jest odświeżana, bo status mógł się zmienić gdzie indziej.
+-export function AdminOrderStatusActions({ orderId, status }: AdminOrderStatusActionsProps) {
++// a kliknięty ma spinner. „Anuluj zamówienie” (R14) najpierw otwiera potwierdzenie z fokusem na „Wróć”; akcję woła dopiero
++// jego potwierdzający przycisk, a „Wróć” i Escape zamykają je bez zmiany statusu. Po każdym wyniku, także błędzie, strona jest odświeżana, bo status mógł się zmienić gdzie indziej.
++export function AdminOrderStatusActions({
++  orderId,
++  orderNumber,
++  status,
++}: AdminOrderStatusActionsProps) {
+   const router = useRouter()
+   const [pendingStatus, setPendingStatus] = useState<OrderStatus | null>(null)
++  const [confirmingCancel, setConfirmingCancel] = useState(false)
+   const targets = allowedTransitions(status)
+ 
+   async function change(toStatus: OrderStatus) {
+@@ -64,7 +80,7 @@ export function AdminOrderStatusActions({ orderId, status }: AdminOrderStatusAct
+                 variant={cancel ? "destructive" : "default"}
+                 className="h-11 cursor-pointer px-4 sm:h-9"
+                 disabled={pendingStatus !== null}
+-                onClick={() => void change(target)}
++                onClick={() => (cancel ? setConfirmingCancel(true) : void change(target))}
+               >
+                 {pendingStatus === target && <Loader2 aria-hidden className="animate-spin" />}
+                 {cancel
+@@ -75,6 +91,30 @@ export function AdminOrderStatusActions({ orderId, status }: AdminOrderStatusAct
+           })}
+         </div>
+       )}
++      <AlertDialog open={confirmingCancel} onOpenChange={setConfirmingCancel}>
++        <AlertDialogContent>
++          <AlertDialogHeader>
++            <AlertDialogTitle>
++              {t("admin.orders.details.statusActions.confirmTitle", { orderNumber })}
++            </AlertDialogTitle>
++            <AlertDialogDescription>
++              {t("admin.orders.details.statusActions.confirmDescription")}
++            </AlertDialogDescription>
++          </AlertDialogHeader>
++          <AlertDialogFooter>
++            <AlertDialogCancel className="h-11 cursor-pointer px-4 sm:h-9">
++              {t("admin.orders.details.statusActions.confirmBack")}
++            </AlertDialogCancel>
++            <AlertDialogAction
++              variant="destructive"
++              className="h-11 cursor-pointer px-4 sm:h-9"
++              onClick={() => void change("CANCELLED")}
++            >
++              {t("admin.orders.details.statusActions.confirmCancel")}
++            </AlertDialogAction>
++          </AlertDialogFooter>
++        </AlertDialogContent>
++      </AlertDialog>
+     </section>
+   )
+ }
+diff --git a/i18n/pl/admin/admin.json b/i18n/pl/admin/admin.json
+index bdcc7ba..2333c9d 100644
+--- a/i18n/pl/admin/admin.json
++++ b/i18n/pl/admin/admin.json
+@@ -40,6 +40,10 @@
+         "title": "Zmień status",
+         "none": "Brak dostępnych zmian statusu",
+         "cancel": "Anuluj zamówienie",
++        "confirmTitle": "Anulować zamówienie {orderNumber}?",
++        "confirmDescription": "Zamówione produkty wrócą na stan.",
++        "confirmCancel": "Anuluj zamówienie",
++        "confirmBack": "Wróć",
+         "success": "Status zmieniony",
+         "unexpected": "Wystąpił nieoczekiwany błąd",
+         "traceId": "ID błędu: {traceId}"

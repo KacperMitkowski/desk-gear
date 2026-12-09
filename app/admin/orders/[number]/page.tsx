@@ -68,7 +68,11 @@ export default async function AdminOrderDetailsPage({ params, searchParams }: Pa
         <OrderInvoiceEntry invoice={order.invoice} />
       </dl>
 
-      <AdminOrderStatusActions orderId={order.id} status={order.status} />
+      <AdminOrderStatusActions
+        orderId={order.id}
+        orderNumber={order.orderNumber}
+        status={order.status}
+      />
 
       <OrderItems items={order.items} />
 

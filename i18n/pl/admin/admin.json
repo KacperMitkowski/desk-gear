@@ -40,6 +40,10 @@
         "title": "Zmień status",
         "none": "Brak dostępnych zmian statusu",
         "cancel": "Anuluj zamówienie",
+        "confirmTitle": "Anulować zamówienie {orderNumber}?",
+        "confirmDescription": "Zamówione produkty wrócą na stan.",
+        "confirmCancel": "Anuluj zamówienie",
+        "confirmBack": "Wróć",
         "success": "Status zmieniony",
         "unexpected": "Wystąpił nieoczekiwany błąd",
         "traceId": "ID błędu: {traceId}"
