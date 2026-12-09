@@ -2,6 +2,13 @@
 
 Issue: #50
 
+## Summary
+
+Delivered: after a successful order (guest or logged-in) the customer gets one Polish confirmation email through Resend, sent after the action responds via `after()` (R1, R2); subject, content, conditional "Faktura" block and "Zobacz zamówienie" link, no images (R3-R7); a missing order is logged and skipped (R8); with Resend unconfigured the send is skipped with a non-production log (R9); a send failure is logged and not rethrown, so the order still succeeds (R10). R11 was in the plan and is counted done by the facts (2/2 tasks done, tests PASS).
+Not delivered: none
+Spec drift: none
+Next: nothing. Minor: T2 had no red run (integration tests only, judged by reading). Five integration tests (admin-dashboard, cart-update) failed once on remote DB latency or connection drops, outside the diff, and passed on rerun.
+
 ## Tasks
 
 - T1 - Add sendOrderConfirmation with the order confirmation email: done 00c8162
