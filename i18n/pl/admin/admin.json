@@ -92,6 +92,10 @@
     "statuses": {
       "active": "Aktywny",
       "deactivated": "Wyłączony"
+    },
+    "error": {
+      "message": "Nie udało się wczytać produktów.",
+      "retry": "Spróbuj ponownie"
     }
   },
   "dashboard": {

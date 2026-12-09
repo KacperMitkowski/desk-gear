@@ -1,0 +1,14 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/admin/products/(list)/error.test.tsx (2 tests) 184ms
+   ✓ AdminProductsError (2)
+     ✓ shows the load failure message 33ms
+     ✓ calls unstable_retry once when the retry button is clicked 148ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  15:20:51
+   Duration  3.96s (transform 232ms, setup 725ms, import 706ms, tests 184ms, environment 2.05s)
+
+exit=0
