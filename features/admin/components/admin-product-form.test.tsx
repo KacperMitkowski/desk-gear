@@ -171,6 +171,54 @@ describe("AdminProductForm: warianty", () => {
   })
 })
 
+describe("AdminProductForm: zmiana kategorii", () => {
+  // Typ kategorii wynika ze sluga liścia, więc drugi liść tego samego typu to kategoria o tym samym slugu.
+  const MECHANICAL = {
+    id: "0a1b2c3d-0000-4000-8000-000000000004",
+    name: "Klawiatury mechaniczne",
+    slug: "keyboards",
+    parent: PERIPHERALS,
+  }
+
+  it("zmiana na kategorię innego typu zastępuje atrybuty każdego wariantu pustymi polami nowego typu", async () => {
+    const user = userEvent.setup()
+    render(<AdminProductForm categories={CATEGORIES} />)
+    await choose(user, "Kategoria", "Klawiatury")
+    await user.click(screen.getByRole("button", { name: "Dodaj wariant" }))
+    for (const input of screen.getAllByLabelText(/^Kolor/)) await user.type(input, "Czarny")
+
+    await choose(user, "Kategoria", "Monitory")
+
+    expect(screen.queryByLabelText(/^Kolor/)).not.toBeInTheDocument()
+    expect(
+      screen.getAllByLabelText(/^Przekątna/).map((i) => (i as HTMLInputElement).value),
+    ).toEqual(["", ""])
+
+    await choose(user, "Kategoria", "Klawiatury")
+
+    expect(screen.getAllByLabelText(/^Kolor/).map((i) => (i as HTMLInputElement).value)).toEqual([
+      "",
+      "",
+    ])
+  })
+
+  it("zmiana na inny liść tego samego typu zachowuje wpisane atrybuty każdego wariantu", async () => {
+    const user = userEvent.setup()
+    render(<AdminProductForm categories={[...CATEGORIES, MECHANICAL]} />)
+    await choose(user, "Kategoria", "Klawiatury")
+    await user.click(screen.getByRole("button", { name: "Dodaj wariant" }))
+    const colors = ["Czarny", "Biały"]
+    const inputs = screen.getAllByLabelText(/^Kolor/)
+    for (const [i, input] of inputs.entries()) await user.type(input, colors[i]!)
+
+    await choose(user, "Kategoria", "Klawiatury mechaniczne")
+
+    expect(screen.getAllByLabelText(/^Kolor/).map((i) => (i as HTMLInputElement).value)).toEqual(
+      colors,
+    )
+  })
+})
+
 describe("AdminProductForm: zapis", () => {
   it("udany zapis woła akcję z wartościami formularza, pokazuje „Produkt utworzony” i przechodzi na edycję zwróconego id", async () => {
     const user = userEvent.setup()

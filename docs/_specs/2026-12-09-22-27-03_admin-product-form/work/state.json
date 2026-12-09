@@ -115,7 +115,7 @@
       "open": null,
       "after": [1, 2, 3, 4, 5],
       "extra": [],
-      "sha": null,
+      "sha": "69c66c761d518da8fa42341588f4a6b3a721590a",
       "fix": "fix/T6-1.md",
       "previous": "fix/T6-1.md",
       "report": "review/T6-4.md",
@@ -132,20 +132,22 @@
       ]
     },
     "7": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [6],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T7-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | \"Same type\" check | A variant keeps its attributes when its current attributes.categoryType equals the new category's type; otherwise attributes are replaced with blankAttributes(newType)."
+      ]
     },
     "8": {
       "state": "todo",

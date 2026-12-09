@@ -9,8 +9,8 @@ Issue: #52
 - T3 - Save a new product with its variants from an admin action: done 5c37a68
 - T4 - Save an edited product with its variants from an admin action: done 1142122
 - T5 - Link the admin product list to create and edit pages: done 05abc1b
-- T6 - Create a product from the admin create page: done
-- T7 - Switch variant attribute fields on a category change: todo
+- T6 - Create a product from the admin create page: done 69c66c7
+- T7 - Switch variant attribute fields on a category change: done
 - T8 - Show server field errors under their form fields: todo
 - T9 - Edit a product from the admin edit page: todo
 - T10 - Prove an admin-created product reaches the shop end to end: todo
@@ -65,6 +65,10 @@ Issue: #52
 - decision | traceId toast description | "ID błędu: {traceId}" (admin.products.form.traceId), like the order status change; title is the translated server error message.
 - decision | brand label | not marked optional ("Marka"); required fields carry the asterisk, so tests find fields by label prefix.
 - decision | image placeholder | not rendered on the create form: no DoD of T6 names it.
+
+### T7
+
+- decision | "Same type" check | A variant keeps its attributes when its current attributes.categoryType equals the new category's type; otherwise attributes are replaced with blankAttributes(newType).
 
 ## Phases
 

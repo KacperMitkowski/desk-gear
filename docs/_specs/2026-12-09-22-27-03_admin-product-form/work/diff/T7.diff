@@ -1,0 +1,85 @@
+diff --git a/features/admin/components/admin-product-form.test.tsx b/features/admin/components/admin-product-form.test.tsx
+index 5ccc07c..92f901a 100644
+--- a/features/admin/components/admin-product-form.test.tsx
++++ b/features/admin/components/admin-product-form.test.tsx
+@@ -171,6 +171,54 @@ describe("AdminProductForm: warianty", () => {
+   })
+ })
+ 
++describe("AdminProductForm: zmiana kategorii", () => {
++  // Typ kategorii wynika ze sluga liścia, więc drugi liść tego samego typu to kategoria o tym samym slugu.
++  const MECHANICAL = {
++    id: "0a1b2c3d-0000-4000-8000-000000000004",
++    name: "Klawiatury mechaniczne",
++    slug: "keyboards",
++    parent: PERIPHERALS,
++  }
++
++  it("zmiana na kategorię innego typu zastępuje atrybuty każdego wariantu pustymi polami nowego typu", async () => {
++    const user = userEvent.setup()
++    render(<AdminProductForm categories={CATEGORIES} />)
++    await choose(user, "Kategoria", "Klawiatury")
++    await user.click(screen.getByRole("button", { name: "Dodaj wariant" }))
++    for (const input of screen.getAllByLabelText(/^Kolor/)) await user.type(input, "Czarny")
++
++    await choose(user, "Kategoria", "Monitory")
++
++    expect(screen.queryByLabelText(/^Kolor/)).not.toBeInTheDocument()
++    expect(screen.getAllByLabelText(/^Przekątna/).map((i) => (i as HTMLInputElement).value)).toEqual(
++      ["", ""],
++    )
++
++    await choose(user, "Kategoria", "Klawiatury")
++
++    expect(screen.getAllByLabelText(/^Kolor/).map((i) => (i as HTMLInputElement).value)).toEqual([
++      "",
++      "",
++    ])
++  })
++
++  it("zmiana na inny liść tego samego typu zachowuje wpisane atrybuty każdego wariantu", async () => {
++    const user = userEvent.setup()
++    render(<AdminProductForm categories={[...CATEGORIES, MECHANICAL]} />)
++    await choose(user, "Kategoria", "Klawiatury")
++    await user.click(screen.getByRole("button", { name: "Dodaj wariant" }))
++    const colors = ["Czarny", "Biały"]
++    const inputs = screen.getAllByLabelText(/^Kolor/)
++    for (const [i, input] of inputs.entries()) await user.type(input, colors[i]!)
++
++    await choose(user, "Kategoria", "Klawiatury mechaniczne")
++
++    expect(screen.getAllByLabelText(/^Kolor/).map((i) => (i as HTMLInputElement).value)).toEqual(
++      colors,
++    )
++  })
++})
++
+ describe("AdminProductForm: zapis", () => {
+   it("udany zapis woła akcję z wartościami formularza, pokazuje „Produkt utworzony” i przechodzi na edycję zwróconego id", async () => {
+     const user = userEvent.setup()
+diff --git a/features/admin/components/admin-product-form.tsx b/features/admin/components/admin-product-form.tsx
+index 004e66e..9bb6dba 100644
+--- a/features/admin/components/admin-product-form.tsx
++++ b/features/admin/components/admin-product-form.tsx
+@@ -95,8 +95,8 @@ function groupByParent(categories: LeafCategory[]) {
+   return [...groups.values()].sort((a, b) => (a.label ?? "").localeCompare(b.label ?? "", "pl"))
+ }
+ 
+-// Pole kategorii (R9): jak FormSelect, ale z liśćmi pogrupowanymi pod kategorią nadrzędną. Zmiana kategorii zmienia
+-// zestaw atrybutów, więc atrybuty wszystkich wariantów zaczynają od nowa (R20).
++// Pole kategorii (R9): jak FormSelect, ale z liśćmi pogrupowanymi pod kategorią nadrzędną. Zmiana kategorii na inny typ
++// zmienia zestaw atrybutów, więc atrybuty wszystkich wariantów zaczynają od nowa (R20, R22).
+ function CategoryField({ categories }: { categories: LeafCategory[] }) {
+   const { control, getValues, setValue } = useFormContext<ProductFormInput>()
+   const { field, fieldState } = useController({ control, name: "categoryId" })
+@@ -115,7 +115,9 @@ function CategoryField({ categories }: { categories: LeafCategory[] }) {
+     onChange(id)
+     const slug = categories.find((c) => c.id === id)?.slug
+     const type = slug ? CATEGORY_SLUG_TO_TYPE[slug] : undefined
+-    getValues("variants").forEach((_, index) => {
++    // Ten sam typ (inny liść tego samego typu) zachowuje wpisane atrybuty (R22, D10).
++    getValues("variants").forEach((variant, index) => {
++      if (variant.attributes?.categoryType === type) return
+       setValue(`variants.${index}.attributes`, blankAttributes(type))
+     })
+   }

@@ -95,8 +95,8 @@ function groupByParent(categories: LeafCategory[]) {
   return [...groups.values()].sort((a, b) => (a.label ?? "").localeCompare(b.label ?? "", "pl"))
 }
 
-// Pole kategorii (R9): jak FormSelect, ale z liśćmi pogrupowanymi pod kategorią nadrzędną. Zmiana kategorii zmienia
-// zestaw atrybutów, więc atrybuty wszystkich wariantów zaczynają od nowa (R20).
+// Pole kategorii (R9): jak FormSelect, ale z liśćmi pogrupowanymi pod kategorią nadrzędną. Zmiana kategorii na inny typ
+// zmienia zestaw atrybutów, więc atrybuty wszystkich wariantów zaczynają od nowa (R20, R22).
 function CategoryField({ categories }: { categories: LeafCategory[] }) {
   const { control, getValues, setValue } = useFormContext<ProductFormInput>()
   const { field, fieldState } = useController({ control, name: "categoryId" })
@@ -115,7 +115,9 @@ function CategoryField({ categories }: { categories: LeafCategory[] }) {
     onChange(id)
     const slug = categories.find((c) => c.id === id)?.slug
     const type = slug ? CATEGORY_SLUG_TO_TYPE[slug] : undefined
-    getValues("variants").forEach((_, index) => {
+    // Ten sam typ (inny liść tego samego typu) zachowuje wpisane atrybuty (R22, D10).
+    getValues("variants").forEach((variant, index) => {
+      if (variant.attributes?.categoryType === type) return
       setValue(`variants.${index}.attributes`, blankAttributes(type))
     })
   }
