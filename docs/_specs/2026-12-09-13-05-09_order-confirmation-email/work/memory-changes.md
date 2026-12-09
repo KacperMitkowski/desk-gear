@@ -1,0 +1,12 @@
+M .github/workflows/ci.yml
+M ARCHITECTURE.md
+M README.md
+M features/orders/CLAUDE.md
+M features/orders/actions/place-order.action.ts
+A features/orders/services/order-confirmation.service.ts
+M i18n/pl/orders/orders.json
+A lib/email/templates/order-confirmation.tsx
+A tests/integration/checkout-place-order-email.integration.test.ts
+M tests/integration/checkout-place-order-invoice.integration.test.ts
+M tests/integration/checkout-place-order.integration.test.ts
+A tests/integration/order-confirmation.integration.test.ts
