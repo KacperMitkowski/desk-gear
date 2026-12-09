@@ -1,5 +1,17 @@
 import { renderToStaticMarkup } from "react-dom/server"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
+
+// Strona renderuje sekcję „Zmień status”: jej akcja importuje auth (next-auth nie ładuje się w node-owym Vitest),
+// a komponent kliencki woła useRouter, którego renderToStaticMarkup nie montuje. Oba mockowane jak w innych testach.
+vi.mock("@/lib/auth/auth", () => ({
+  auth: vi.fn(async () => null),
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+}))
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ refresh: vi.fn() }),
+}))
 
 import AdminOrderDetailsPage from "@/app/admin/orders/[number]/page"
 import { getOrderForAdmin } from "@/features/orders/services/order.service"

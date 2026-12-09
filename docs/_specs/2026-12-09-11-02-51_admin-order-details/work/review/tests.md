@@ -1,0 +1,1 @@
+- Critical | tests/integration/admin-order-details.integration.test.ts | Test | suite fails to load: Cannot find module node_modules/next/server imported from node_modules/next-auth/lib/env.js (ERR_MODULE_NOT_FOUND) | npx vitest run --project=integration tests/integration/admin-order-details.integration.test.ts

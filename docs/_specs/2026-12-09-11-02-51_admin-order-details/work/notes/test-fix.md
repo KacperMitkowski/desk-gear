@@ -1,0 +1,1 @@
+- Trap: rendering app/admin/orders/[number]/page.tsx in Vitest pulls next-auth through AdminOrderStatusActions -> changeOrderStatusAction -> requireRole; any test rendering the page must mock @/lib/auth/auth and useRouter from next/navigation.
