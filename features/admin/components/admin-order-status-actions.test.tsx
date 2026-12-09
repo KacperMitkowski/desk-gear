@@ -214,15 +214,19 @@ describe("AdminOrderStatusActions", () => {
           user.click(screen.getByRole("button", { name: "Wróć" })),
       ],
       ["Escape", async (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
-    ] as const)("%s zamyka potwierdzenie bez wołania akcji", async (_name, close) => {
-      const { user } = await openConfirmation()
+    ] as const)(
+      "%s zamyka potwierdzenie bez wołania akcji i oddaje fokus „Anuluj zamówienie”",
+      async (_name, close) => {
+        const { user } = await openConfirmation()
 
-      await close(user)
+        await close(user)
 
-      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
-      expect(changeOrderStatusAction).not.toHaveBeenCalled()
-      expect(router.refresh).not.toHaveBeenCalled()
-    })
+        await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
+        expect(screen.getByRole("button", { name: "Anuluj zamówienie" })).toHaveFocus()
+        expect(changeOrderStatusAction).not.toHaveBeenCalled()
+        expect(router.refresh).not.toHaveBeenCalled()
+      },
+    )
 
     it("dopiero potwierdzające „Anuluj zamówienie” woła akcję ze statusem CANCELLED", async () => {
       changeOrderStatusAction.mockResolvedValue({

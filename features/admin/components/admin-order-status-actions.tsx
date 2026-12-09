@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 
 import {
@@ -35,6 +35,8 @@ export function AdminOrderStatusActions({
   const router = useRouter()
   const [pendingStatus, setPendingStatus] = useState<OrderStatus | null>(null)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
+  // Przycisk nie jest AlertDialogTrigger, więc Radix nie zwróci mu fokusu sam: robi to onCloseAutoFocus.
+  const cancelButtonRef = useRef<HTMLButtonElement>(null)
   const targets = allowedTransitions(status)
 
   async function change(toStatus: OrderStatus) {
@@ -76,6 +78,7 @@ export function AdminOrderStatusActions({
             return (
               <Button
                 key={target}
+                ref={cancel ? cancelButtonRef : undefined}
                 type="button"
                 variant={cancel ? "destructive" : "default"}
                 className="h-11 cursor-pointer px-4 sm:h-9"
@@ -92,7 +95,12 @@ export function AdminOrderStatusActions({
         </div>
       )}
       <AlertDialog open={confirmingCancel} onOpenChange={setConfirmingCancel}>
-        <AlertDialogContent>
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            cancelButtonRef.current?.focus()
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>
               {t("admin.orders.details.statusActions.confirmTitle", { orderNumber })}
