@@ -2,20 +2,23 @@
   "base": "ac332c4e0caced1ed8581cf4d94fdbf0a393ffac",
   "tasks": {
     "1": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T1-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | summary lines wording of R4 (\"Produkty\", \"Kurier 0,00 zł\", \"Razem\") | each line is one text \"{label} {amount}\" (\"Produkty 249,00 zł\", \"Kurier 0,00 zł\", \"Razem 249,00 zł\"), keys under orders.confirmationEmail; the shipping label comes from orders.details.shippingMethods.",
+        "- decision | where the lookup error is handled | sendOrderConfirmation wraps the order lookup too in the R10 try/catch, so it never rejects (it runs inside after() in T2)."
+      ]
     },
     "2": {
       "state": "todo",
