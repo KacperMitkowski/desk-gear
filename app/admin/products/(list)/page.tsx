@@ -1,0 +1,69 @@
+import type { Metadata } from "next"
+import { redirect } from "next/navigation"
+
+import { Pagination } from "@/components/shared/pagination"
+import { AdminProductsEmptyState } from "@/features/admin/components/admin-products-empty-state"
+import { AdminProductsFilters } from "@/features/admin/components/admin-products-filters"
+import { AdminProductsFiltersProvider } from "@/features/admin/components/admin-products-filters-state"
+import { AdminProductsTable } from "@/features/admin/components/admin-products-table"
+import {
+  buildAdminProductsQuery,
+  hasAdminProductFilters,
+  parseAdminProductFilters,
+} from "@/features/products/admin-product-filters"
+import { listProductsForAdmin } from "@/features/products/services/product.service"
+import { t } from "@/i18n/translate"
+import type { SearchParams } from "@/lib/url/search-params"
+
+// Tytuł karty to sam nagłówek strony, bez dopisku „| DeskGear”, jak na liście zamówień.
+export const metadata: Metadata = {
+  title: t("admin.products.title"),
+}
+
+// Lista produktów panelu (R1, R2, R5, R7): async server component czytający serwis bezpośrednio, bez Server Action (D1).
+// Dostęp pilnują proxy i layout panelu. Strona za ostatnią przekierowuje na ostatnią, błędna daje stronę 1.
+export default async function AdminProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>
+}) {
+  const filters = parseAdminProductFilters(await searchParams)
+  const { items, categories, total, page, pageCount } = await listProductsForAdmin(filters)
+  // Szukanie, filtry i sortowanie zostają w adresach stron i przekierowania (R7).
+  const pageHref = (target: number) => buildAdminProductsQuery({ ...filters, page: target })
+  if (page > pageCount) redirect(pageHref(pageCount))
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
+        {t("admin.products.title")}
+      </h1>
+      <AdminProductsFiltersProvider
+        filters={{
+          q: filters.q,
+          category: filters.category,
+          status: filters.status,
+          sort: filters.sort,
+        }}
+      >
+        <AdminProductsFilters categories={categories} />
+        <div>
+          {total === 0 ? (
+            <AdminProductsEmptyState filtered={hasAdminProductFilters(filters)} />
+          ) : (
+            <AdminProductsTable
+              products={items}
+              filters={{
+                q: filters.q,
+                category: filters.category,
+                status: filters.status,
+                sort: filters.sort,
+              }}
+            />
+          )}
+          <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />
+        </div>
+      </AdminProductsFiltersProvider>
+    </div>
+  )
+}

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 // Dashboard jest korzeniem panelu, więc pasuje tylko do /admin; pozostałe sekcje obejmują też podstrony.
 const LINKS = [
   { href: ROUTES.ADMIN, labelKey: "admin.nav.dashboard", exact: true },
-  { href: `${ROUTES.ADMIN}/products`, labelKey: "admin.nav.products", exact: false },
+  { href: ROUTES.ADMIN_PRODUCTS, labelKey: "admin.nav.products", exact: false },
   { href: ROUTES.ADMIN_ORDERS, labelKey: "admin.nav.orders", exact: false },
 ] as const
 

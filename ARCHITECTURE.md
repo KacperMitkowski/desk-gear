@@ -3087,7 +3087,7 @@ Zamknięty 2026-12-03 (#45).
 - [ ] Strona `/checkout/[orderNumber]/thank-you`
 - [ ] Strona `/account/orders` (historia)
 - [ ] Admin: middleware + layout + dashboard
-- [ ] Admin: lista produktów (TanStack Table) + CRUD
+- [ ] Admin: lista produktów (tabela serwerowa, bez TanStack Table, §3.4) + CRUD
 - [ ] Admin: edycja produktu z `FormFieldArray` (discriminated union per kategoria)
 - [ ] Admin: lista zamówień + detail + status change
 - [x] Email potwierdzenia (Resend)
