@@ -10,8 +10,8 @@ Issue: #52
 - T4 - Save an edited product with its variants from an admin action: done 1142122
 - T5 - Link the admin product list to create and edit pages: done 05abc1b
 - T6 - Create a product from the admin create page: done 69c66c7
-- T7 - Switch variant attribute fields on a category change: done
-- T8 - Show server field errors under their form fields: todo
+- T7 - Switch variant attribute fields on a category change: done f52fc1b
+- T8 - Show server field errors under their form fields: done
 - T9 - Edit a product from the admin edit page: todo
 - T10 - Prove an admin-created product reaches the shop end to end: todo
 
@@ -69,6 +69,11 @@ Issue: #52
 ### T7
 
 - decision | "Same type" check | A variant keeps its attributes when its current attributes.categoryType equals the new category's type; otherwise attributes are replaced with blankAttributes(newType).
+
+### T8
+
+- decision | production code for T8 | none changed: AdminProductForm from T6 already maps server fieldErrors (joined path, business code translated) with setError and falls back to a toast without fields; T8 only adds the DoD.2 and DoD.3 tests (DoD.1 test existed). The red run therefore failed only on the harness (5s timeout of the two-variant test, fixed with a 20s timeout and an assertion fix), no assertion went red on missing behaviour.
+- Minor | - | No red run: the red log fails only the SKU test, and on a test-side assertion ("expect(secondSkuAfter!.closest(\"div\")).toContainElement(message)"), not on missing behaviour; the DoD.3 test is skipped there. The production code (features/admin/components/admin-product-form.tsx onSubmit, setError with fieldError.path.join(".") and the toast fallback) already came in T6, so the tests were judged by reading against it
 
 ## Phases
 

@@ -140,7 +140,7 @@
       "open": null,
       "after": [6],
       "extra": [],
-      "sha": null,
+      "sha": "f52fc1be469e0b2bfff15ecedcd066dbd23280a5",
       "fix": null,
       "previous": null,
       "report": "review/T7-2.md",
@@ -150,20 +150,23 @@
       ]
     },
     "8": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [6, 7],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T8-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | production code for T8 | none changed: AdminProductForm from T6 already maps server fieldErrors (joined path, business code translated) with setError and falls back to a toast without fields; T8 only adds the DoD.2 and DoD.3 tests (DoD.1 test existed). The red run therefore failed only on the harness (5s timeout of the two-variant test, fixed with a 20s timeout and an assertion fix), no assertion went red on missing behaviour.",
+        "- Minor | - | No red run: the red log fails only the SKU test, and on a test-side assertion (\"expect(secondSkuAfter!.closest(\\\"div\\\")).toContainElement(message)\"), not on missing behaviour; the DoD.3 test is skipped there. The production code (features/admin/components/admin-product-form.tsx onSubmit, setError with fieldError.path.join(\".\") and the toast fallback) already came in T6, so the tests were judged by reading against it"
+      ]
     },
     "9": {
       "state": "todo",

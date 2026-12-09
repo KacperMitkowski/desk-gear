@@ -1,0 +1,94 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > zajęty SKU z serwera pokazuje się przy polu SKU drugiego wariantu, a nie pierwszego
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > zajęty SKU z serwera pokazuje się przy polu SKU drugiego wariantu, a nie pierwszego
+A component suspended inside an `act` scope, but the `act` call was not awaited. When testing React components that depend on asynchronous data, you must await the result:
+
+await act(() => ...)
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > zajęty SKU z serwera pokazuje się przy polu SKU drugiego wariantu, a nie pierwszego
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > zajęty SKU z serwera pokazuje się przy polu SKU drugiego wariantu, a nie pierwszego
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ❯ |unit| features/admin/components/admin-product-form.test.tsx (13 tests | 1 failed | 12 skipped) 5743ms
+   ↓ AdminProductForm: układ formularza (2)
+     ↓ pokazuje pola w kolejności nazwa, slug, kategoria, marka, opis, Aktywny, z zaznaczonym Aktywny i jednym pustym wariantem, a „Dodaj wariant” dodaje następny
+     ↓ grupuje kategorie-liście pod kategorią nadrzędną
+   ↓ AdminProductForm: slug (1)
+     ↓ podąża za nazwą, dopóki admin nie wpisze czegoś w pole slug, i potem już nie
+   ↓ AdminProductForm: warianty (2)
+     ↓ pokazuje cenę z przyrostkiem „zł” i atrybuty wybranej kategorii: enumy jako selecty z wartościami, wolne jako pola tekstowe
+     ↓ niezapisany wariant ma przycisk usuwania, który usuwa go z formularza
+   ↓ AdminProductForm: zmiana kategorii (2)
+     ↓ zmiana na kategorię innego typu zastępuje atrybuty każdego wariantu pustymi polami nowego typu
+     ↓ zmiana na inny liść tego samego typu zachowuje wpisane atrybuty każdego wariantu
+   ❯ AdminProductForm: zapis (5)
+     ↓ udany zapis woła akcję z wartościami formularza, pokazuje „Produkt utworzony” i przechodzi na edycję zwróconego id
+     ↓ nieudany zapis pokazuje toast błędu z traceId w opisie i zostaje na formularzu
+     ↓ zajęty slug z serwera pokazuje się przy polu slug, bez toastu
+     × zajęty SKU z serwera pokazuje się przy polu SKU drugiego wariantu, a nie pierwszego 5736ms
+     ↓ błąd biznesowy bez pola pokazuje się jako toast, a nie przy żadnym polu
+   ↓ AdminProductNewPage (1)
+     ↓ pokazuje link „Wróć do produktów” do adresu listy z parametru back
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > zajęty SKU z serwera pokazuje się przy polu SKU drugiego wariantu, a nie pierwszego
+Error: [2mexpect([22m[31melement[39m[2m).toContainElement([22m[32melement[39m[2m)[22m
+
+[31m<div
+  class="relative"
+/> does not contain: <p
+  class="text-sm text-destructive"
+  id="variants.1.sku-error"
+/>
+        [39m
+ ❯ features/admin/components/admin-product-form.test.tsx:332:44
+    330|     expect(screen.getAllByText("Ten SKU jest już zajęty")).toHaveLengt…
+    331|     expect(secondSkuAfter).toHaveAttribute("aria-invalid", "true")
+    332|     expect(secondSkuAfter!.closest("div")).toContainElement(message)
+       |                                            ^
+    333|     expect(firstSku).not.toHaveAttribute("aria-invalid", "true")
+    334|     expect(mocks.toastError).not.toHaveBeenCalled()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 skipped (13)
+   Start at  23:24:36
+   Duration  14.26s (transform 985ms, setup 1.24s, import 2.68s, tests 5.74s, environment 4.05s)
+
+exit=1
