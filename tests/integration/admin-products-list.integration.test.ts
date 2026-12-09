@@ -192,8 +192,9 @@ describe("lista produktów admina", () => {
     expect(multi).toContain("249,99")
     expect(markup).toContain(`Strona 1 z ${pageCount}`)
 
-    await expect(render(String(pageCount + 5), { status: "active" })).rejects.toMatchObject({
-      digest: expect.stringContaining(`/admin/products?status=active&page=${pageCount}`),
+    const active = await listProductsForAdmin({ page: 1, status: "active" })
+    await expect(render(String(active.pageCount + 5), { status: "active" })).rejects.toMatchObject({
+      digest: expect.stringContaining(`/admin/products?status=active&page=${active.pageCount}`),
     })
   })
 

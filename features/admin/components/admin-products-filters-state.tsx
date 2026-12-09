@@ -41,7 +41,14 @@ export function AdminProductsFiltersProvider({
   const [intended, setIntended] = useState(filters)
   const [search, setSearch] = useState(filters.q ?? "")
   const [pending, setPending] = useState<string[]>([])
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  function cancelPendingSearch() {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
+  }
+
   const [syncedQuery, setSyncedQuery] = useState(incoming)
+  const [externalSyncs, setExternalSyncs] = useState(0)
   if (syncedQuery !== incoming) {
     setSyncedQuery(incoming)
     const index = pending.indexOf(incoming)
@@ -49,22 +56,25 @@ export function AdminProductsFiltersProvider({
       // Odpowiedź na własną zmianę: nowsze zmiany (filtry, wpisany tekst) zostają.
       setPending(pending.slice(index + 1))
     } else {
+      // Adres z zewnątrz (wstecz, nagłówek sortowania) wygrywa: oczekujące szukanie odwołuje efekt niżej, bo inaczej
+      // nadpisałoby adres, a pole pokazywałoby inny tekst niż wyniki.
+      setExternalSyncs((count) => count + 1)
       setPending([])
       setIntended(filters)
       setSearch(filters.q ?? "")
     }
   }
+  useEffect(() => {
+    if (externalSyncs === 0) return
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
+  }, [externalSyncs])
 
   // Termin zapisu szukania odczytuje najnowsze filtry, żeby kategoria lub status zmienione w międzyczasie nie zginęły.
   const latestIntended = useRef(intended)
   useEffect(() => {
     latestIntended.current = intended
   })
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  function cancelPendingSearch() {
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = null
-  }
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current)

@@ -114,6 +114,18 @@ describe("AdminProductsFilters: szukanie", () => {
     rerender(DEFAULTS)
     expect(search()).toHaveValue("")
   })
+
+  it("nawigacja z zewnątrz w trakcie opóźnienia (np. klik w nagłówek sortowania) odwołuje oczekujące szukanie", () => {
+    const { rerender } = renderFilters({ ...DEFAULTS, q: "stare" })
+
+    fireEvent.change(search(), { target: { value: "nowe" } })
+    act(() => vi.advanceTimersByTime(100))
+    rerender({ ...DEFAULTS, q: "stare", sort: "name-asc" })
+    act(() => vi.advanceTimersByTime(300))
+
+    expect(search()).toHaveValue("stare")
+    expect(router.replace).not.toHaveBeenCalled()
+  })
 })
 
 describe("AdminProductsFilters: kategoria i status", () => {
