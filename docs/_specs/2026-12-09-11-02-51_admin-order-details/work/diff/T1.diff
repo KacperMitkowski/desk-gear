@@ -1,0 +1,37 @@
+diff --git a/prisma/seed.ts b/prisma/seed.ts
+index 16d1346..daf6e1d 100644
+--- a/prisma/seed.ts
++++ b/prisma/seed.ts
+@@ -474,11 +474,13 @@ async function main() {
+         // 8 zamówień: po jednym dla każdego statusu (6) + 2 dodatkowe random.
+         const ORDER_COUNT = 8
+         const SHIPPING_ADDRESS = {
++          fullName: "Administrator DeskGear",
+           line1: "ul. Testowa 1",
+           city: "Warszawa",
+           postalCode: "00-001",
+-          country: "PL",
++          country: "Polska",
+         }
++        const SHIPPING_METHOD = "COURIER"
+ 
+         for (let i = 1; i <= ORDER_COUNT; i++) {
+           // Klucz idempotentności: `orderNumber` (unique w schemacie). Schemat wymaga UUID dla
+@@ -512,7 +514,7 @@ async function main() {
+               subtotal: new Prisma.Decimal(subtotal.toFixed(2)),
+               shipping: new Prisma.Decimal(shipping.toFixed(2)),
+               total: new Prisma.Decimal(total.toFixed(2)),
+-              shippingMethod: "courier",
++              shippingMethod: SHIPPING_METHOD,
+               shippingAddress: SHIPPING_ADDRESS,
+               // Items aktualizujemy strategią delete+create (analogicznie do ProductImage).
+               items: { deleteMany: {}, createMany: { data: items } },
+@@ -525,7 +527,7 @@ async function main() {
+               subtotal: new Prisma.Decimal(subtotal.toFixed(2)),
+               shipping: new Prisma.Decimal(shipping.toFixed(2)),
+               total: new Prisma.Decimal(total.toFixed(2)),
+-              shippingMethod: "courier",
++              shippingMethod: SHIPPING_METHOD,
+               shippingAddress: SHIPPING_ADDRESS,
+               items: { createMany: { data: items } },
+             },
