@@ -4,13 +4,19 @@ Issue: #52
 
 ## Tasks
 
-- T1 - Parse admin product list search, filters, sort and page from URL: todo
+- T1 - Parse admin product list search, filters, sort and page from URL: done
 - T2 - Show admin product table at /admin/products with pagination: todo
 - T3 - Search admin products by name, slug or variant SKU: todo
 - T4 - Filter admin products by leaf category and status: todo
 - T5 - Sort admin products by name, creation date or total stock: todo
 - T6 - Show empty states of the admin product list: todo
 - T7 - Add loading skeleton and error page to admin product list: todo
+
+## Notes
+
+### T1
+
+- decision | URL shape of sort, status, category | `sort` is one value `name|created|stock` + `-asc|-desc` (default `created-desc`); `status` is `all|active|deactivated` (default `all`); `category` is a category uuid (non-uuid ignored, as the column is `@db.Uuid`); search param is `q`. Parsed `status`/`sort` are always set (never undefined); `buildAdminProductsQuery` omits status `all`, sort `created-desc` and page 1.
 
 ## Phases
 

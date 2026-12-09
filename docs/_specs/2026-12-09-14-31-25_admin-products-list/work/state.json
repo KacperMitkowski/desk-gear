@@ -2,20 +2,22 @@
   "base": "f8e7447446e0ff4b2da3d4af6e130104dae3216d",
   "tasks": {
     "1": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T1-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | URL shape of sort, status, category | `sort` is one value `name|created|stock` + `-asc|-desc` (default `created-desc`); `status` is `all|active|deactivated` (default `all`); `category` is a category uuid (non-uuid ignored, as the column is `@db.Uuid`); search param is `q`. Parsed `status`/`sort` are always set (never undefined); `buildAdminProductsQuery` omits status `all`, sort `created-desc` and page 1."
+      ]
     },
     "2": {
       "state": "todo",
