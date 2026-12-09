@@ -143,7 +143,7 @@
       "open": null,
       "after": [3, 4, 5, 6, 7],
       "extra": [],
-      "sha": null,
+      "sha": "286af979389783b593c199d28464c25eedf0c809",
       "fix": null,
       "previous": null,
       "report": "review/T8-2.md",
@@ -156,36 +156,44 @@
       ]
     },
     "9": {
-      "state": "todo",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 2,
+      "open": "T9.review.2",
       "after": [3, 4, 5, 8],
-      "extra": [],
+      "extra": ["app/admin/orders/[number]/page.tsx"],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T9-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | R14 text needs the order number, which the component did not have | added required prop `orderNumber` to AdminOrderStatusActions and passed `order.orderNumber` from app/admin/orders/[number]/page.tsx (one-line edit outside Files).",
+        "- decision | R14 text split | AlertDialogTitle \"Anulować zamówienie {orderNumber}?\" and AlertDialogDescription \"Zamówione produkty wrócą na stan.\" (Radix needs a title; together they are the R14 sentence)."
+      ]
     },
     "10": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2, 5, 8],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T10-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Verify reporter | Ran `npx playwright test tests/e2e/admin-orders.spec.ts --reporter=list`: the default html reporter serves its report and waits after a failing run and writes no `N passed` line to the log; the test set is unchanged.",
+        "- decision | Details heading wait | First assertion on the details heading after the click waits 30 s: the first visit to the details route compiles in dev and exceeded the 5 s default (run 1 failed with the list still shown).",
+        "- decision | Tests field says integration | Seam is the e2e spec, so the only test written is tests/e2e/admin-orders.spec.ts; no integration test added.",
+        "- decision | Log numbering | Logs are blocked/T10.md.1.log (failed on the 5 s timeout) and blocked/T10.md.3.log (passed after the fix); no .2 since the second run was a fix re-run, not an unread one."
+      ]
     }
   },
   "close": {

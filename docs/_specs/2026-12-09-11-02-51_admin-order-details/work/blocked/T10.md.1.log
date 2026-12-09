@@ -1,0 +1,34 @@
+
+Running 1 test using 1 worker
+
+  x  1 [chromium] › tests\e2e\admin-orders.spec.ts:12:5 › admin processes order (20.4s)
+
+
+  1) [chromium] › tests\e2e\admin-orders.spec.ts:12:5 › admin processes order ──────────────────────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByRole('heading', { name: 'Zamówienie DG-2026-0425', exact: true, level: 1 })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 5000ms[22m
+    [2m  - waiting for getByRole('heading', { name: 'Zamówienie DG-2026-0425', exact: true, level: 1 })[22m
+
+
+      28 |   await expect(
+      29 |     page.getByRole("heading", { level: 1, name: `Zamówienie ${orderNumber}`, exact: true }),
+    > 30 |   ).toBeVisible()
+         |     ^
+      31 |
+      32 |   // Status zamówienia w karcie szczegółów i sekcja „Zmień status”.
+      33 |   const status = page
+        at C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\admin-orders.spec.ts:30:5
+
+    Error Context: test-results\admin-orders-admin-processes-order-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\e2e\admin-orders.spec.ts:12:5 › admin processes order ───────────────────────
+exit=1

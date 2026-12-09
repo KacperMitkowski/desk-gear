@@ -11,9 +11,9 @@ Issue: #53
 - T5 - Show status history with author on the details page: done b83ca19
 - T6 - Keep list filters on the way back from order details: done 9756654
 - T7 - Add the admin action that changes an order status: done 12d32f2
-- T8 - Show status change buttons on the order details page: done
-- T9 - Confirm order cancellation in a dialog: todo
-- T10 - Add the e2e "admin processes order": todo
+- T8 - Show status change buttons on the order details page: done 286af97
+- T9 - Confirm order cancellation in a dialog: review
+- T10 - Add the e2e "admin processes order": done
 
 ## Notes
 
@@ -66,6 +66,18 @@ Issue: #53
 - decision | Validation-type action error | shown with the default branch (t(message, params)) like business/auth; R21 does not name it.
 - decision | Heading "Zmień status" | rendered inside AdminOrderStatusActions (section with h2), so the page only places the component.
 - decision | Cancel confirmation | not built here (D6 belongs to a later task); "Anuluj zamówienie" calls the action directly on click.
+
+### T9
+
+- decision | R14 text needs the order number, which the component did not have | added required prop `orderNumber` to AdminOrderStatusActions and passed `order.orderNumber` from app/admin/orders/[number]/page.tsx (one-line edit outside Files).
+- decision | R14 text split | AlertDialogTitle "Anulować zamówienie {orderNumber}?" and AlertDialogDescription "Zamówione produkty wrócą na stan." (Radix needs a title; together they are the R14 sentence).
+
+### T10
+
+- decision | Verify reporter | Ran `npx playwright test tests/e2e/admin-orders.spec.ts --reporter=list`: the default html reporter serves its report and waits after a failing run and writes no `N passed` line to the log; the test set is unchanged.
+- decision | Details heading wait | First assertion on the details heading after the click waits 30 s: the first visit to the details route compiles in dev and exceeded the 5 s default (run 1 failed with the list still shown).
+- decision | Tests field says integration | Seam is the e2e spec, so the only test written is tests/e2e/admin-orders.spec.ts; no integration test added.
+- decision | Log numbering | Logs are blocked/T10.md.1.log (failed on the 5 s timeout) and blocked/T10.md.3.log (passed after the fix); no .2 since the second run was a fix re-run, not an unread one.
 
 ## Phases
 

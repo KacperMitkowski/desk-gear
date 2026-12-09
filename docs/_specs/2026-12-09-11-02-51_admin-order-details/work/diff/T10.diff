@@ -1,0 +1,62 @@
+diff --git a/tests/e2e/admin-orders.spec.ts b/tests/e2e/admin-orders.spec.ts
+new file mode 100644
+index 0000000..e5bd8f7
+--- /dev/null
++++ b/tests/e2e/admin-orders.spec.ts
+@@ -0,0 +1,56 @@
++import { expect, test } from "@playwright/test"
++
++import { placeGuestOrder } from "./helpers/guest-checkout"
++
++// Dane admina z seeda (prisma/seed.ts). Prereq: `npm run db:seed`.
++const ADMIN_EMAIL = process.env.ADMIN_SEED_EMAIL ?? "admin@desk-gear.local"
++const ADMIN_PASSWORD = process.env.ADMIN_SEED_PASSWORD ?? "ChangeMe1234!"
++
++// Gość składa zamówienie (wspólny helper, D5), admin znajduje je na liście panelu i przeprowadza przez
++// PAID -> W realizacji -> Wysłane -> Dostarczone. Każda zmiana pokazuje nowy status (R16), a historia
++// ma trzy wpisy z e-mailem admina jako autorem (R17).
++test("admin processes order", async ({ page }) => {
++  const orderNumber = await placeGuestOrder(page)
++
++  // Logowanie admina z panelu: niezalogowany trafia na /login i wraca na /admin.
++  await page.goto("/admin")
++  await expect(page).toHaveURL(/\/login\?callbackUrl=/)
++  await page.getByLabel("Adres email").fill(ADMIN_EMAIL)
++  await page.getByLabel("Hasło", { exact: true }).fill(ADMIN_PASSWORD)
++  await page.getByRole("button", { name: "Zaloguj się" }).click()
++  await expect(page).toHaveURL(/\/admin$/)
++
++  // Lista panelu: szukanie po numerze i otwarcie zamówienia.
++  await page.goto("/admin/orders")
++  await page.getByLabel("Szukaj po numerze lub e-mailu", { exact: true }).fill(orderNumber)
++  await expect(page).toHaveURL(/[?&]q=/)
++  await page.getByRole("link", { name: orderNumber, exact: true }).click()
++  // Pierwsze wejście na szczegóły w dev kompiluje trasę, stąd dłuższy czas oczekiwania.
++  await expect(
++    page.getByRole("heading", { level: 1, name: `Zamówienie ${orderNumber}`, exact: true }),
++  ).toBeVisible({ timeout: 30_000 })
++
++  // Status zamówienia w karcie szczegółów i sekcja „Zmień status”.
++  const status = page
++    .getByText("Status", { exact: true })
++    .locator("xpath=following-sibling::dd[1]")
++  const actions = page.getByRole("region", { name: "Zmień status", exact: true })
++  await expect(status).toHaveText("Opłacone")
++
++  await actions.getByRole("button", { name: "W realizacji", exact: true }).click()
++  await expect(status).toHaveText("W realizacji")
++  await expect(page.getByText("Status zmieniony", { exact: true }).first()).toBeVisible()
++
++  await actions.getByRole("button", { name: "Wysłane", exact: true }).click()
++  await expect(status).toHaveText("Wysłane")
++
++  await actions.getByRole("button", { name: "Dostarczone", exact: true }).click()
++  await expect(status).toHaveText("Dostarczone")
++
++  // Status końcowy: bez przycisków zmiany, tylko komunikat.
++  await expect(actions.getByRole("button")).toHaveCount(0)
++  await expect(actions.getByText("Brak dostępnych zmian statusu", { exact: true })).toBeVisible()
++
++  // Historia: trzy wpisy z autorem będącym adminem.
++  await expect(page.getByRole("listitem").filter({ hasText: ADMIN_EMAIL })).toHaveCount(3)
++})

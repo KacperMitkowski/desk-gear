@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+[1A[2K[1/1] [chromium] › tests\e2e\admin-orders.spec.ts:12:5 › admin processes order
+[1A[2K  1 passed (25.1s)
+exit=0

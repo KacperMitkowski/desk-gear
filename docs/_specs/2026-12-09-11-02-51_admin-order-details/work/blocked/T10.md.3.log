@@ -1,0 +1,7 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › tests\e2e\admin-orders.spec.ts:12:5 › admin processes order (15.1s)
+
+  1 passed (16.5s)
+exit=0
