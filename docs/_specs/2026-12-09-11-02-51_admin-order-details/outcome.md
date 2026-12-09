@@ -9,9 +9,9 @@ Issue: #53
 - T3 - Show order details page in the admin panel: done 8137a81
 - T4 - Add loading and error states to the order details page: done 19c060b
 - T5 - Show status history with author on the details page: done b83ca19
-- T6 - Keep list filters on the way back from order details: done
+- T6 - Keep list filters on the way back from order details: done 9756654
 - T7 - Add the admin action that changes an order status: done 12d32f2
-- T8 - Show status change buttons on the order details page: todo
+- T8 - Show status change buttons on the order details page: done
 - T9 - Confirm order cancellation in a dialog: todo
 - T10 - Add the e2e "admin processes order": todo
 
@@ -59,6 +59,13 @@ Issue: #53
 - decision | TDD red run | task has only an integration test (no unit/composite), so no red run and no red log.
 - decision | how the action revalidates the details page | it knows the order id, not the number, so it calls revalidatePath("/admin/orders/[number]", "page") next to revalidatePath("/admin/orders").
 - decision | input validation | action validates { orderId: uuid, toStatus: OrderStatus } with an inline zod schema (no schemas file in Files); a malformed id gives a validation error, a well-formed unknown id gives the unexpected error (notFound() from changeStatus is not an AppError).
+
+### T8
+
+- decision | Text "Wystąpił nieoczekiwany błąd" for server errors and thrown exceptions | no such text existed (errors.unexpected reads "Coś poszło nie tak..."), so added admin.orders.details.statusActions.unexpected; error id description is admin.orders.details.statusActions.traceId.
+- decision | Validation-type action error | shown with the default branch (t(message, params)) like business/auth; R21 does not name it.
+- decision | Heading "Zmień status" | rendered inside AdminOrderStatusActions (section with h2), so the page only places the component.
+- decision | Cancel confirmation | not built here (D6 belongs to a later task); "Anuluj zamówienie" calls the action directly on click.
 
 ## Phases
 

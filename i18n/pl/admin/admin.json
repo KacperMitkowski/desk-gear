@@ -36,6 +36,14 @@
       "statusHistory": {
         "system": "System"
       },
+      "statusActions": {
+        "title": "Zmień status",
+        "none": "Brak dostępnych zmian statusu",
+        "cancel": "Anuluj zamówienie",
+        "success": "Status zmieniony",
+        "unexpected": "Wystąpił nieoczekiwany błąd",
+        "traceId": "ID błędu: {traceId}"
+      },
       "error": {
         "message": "Nie udało się wczytać zamówienia.",
         "retry": "Spróbuj ponownie"

@@ -14,3 +14,8 @@ const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
 export function isTransitionAllowed(from: OrderStatus, to: OrderStatus): boolean {
   return ALLOWED_TRANSITIONS[from].includes(to)
 }
+
+// Statusy, do których z `from` wolno przejść (R11): kolejność jak w tabeli, więc anulowanie jest ostatnie.
+export function allowedTransitions(from: OrderStatus): readonly OrderStatus[] {
+  return ALLOWED_TRANSITIONS[from]
+}

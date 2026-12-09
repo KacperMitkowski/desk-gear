@@ -1,0 +1,73 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/transitions.test.ts (43 tests) 18ms
+   ✓ isTransitionAllowed (7)
+     ✓ allows PENDING -> PAID 3ms
+     ✓ allows PENDING -> CANCELLED 0ms
+     ✓ allows PAID -> PROCESSING 0ms
+     ✓ allows PAID -> CANCELLED 0ms
+     ✓ allows PROCESSING -> SHIPPED 0ms
+     ✓ allows PROCESSING -> CANCELLED 0ms
+     ✓ allows SHIPPED -> DELIVERED 0ms
+   ✓ isTransitionAllowed, pary spoza R1 (30)
+     ✓ jest 29 par spoza R1: te same statusy, wyjścia z DELIVERED i CANCELLED, SHIPPED -> CANCELLED i reszta 1ms
+     ✓ odrzuca PENDING -> PENDING 1ms
+     ✓ odrzuca PENDING -> PROCESSING 0ms
+     ✓ odrzuca PENDING -> SHIPPED 0ms
+     ✓ odrzuca PENDING -> DELIVERED 0ms
+     ✓ odrzuca PAID -> PENDING 0ms
+     ✓ odrzuca PAID -> PAID 0ms
+     ✓ odrzuca PAID -> SHIPPED 0ms
+     ✓ odrzuca PAID -> DELIVERED 0ms
+     ✓ odrzuca PROCESSING -> PENDING 0ms
+     ✓ odrzuca PROCESSING -> PAID 0ms
+     ✓ odrzuca PROCESSING -> PROCESSING 0ms
+     ✓ odrzuca PROCESSING -> DELIVERED 0ms
+     ✓ odrzuca SHIPPED -> PENDING 0ms
+     ✓ odrzuca SHIPPED -> PAID 0ms
+     ✓ odrzuca SHIPPED -> PROCESSING 0ms
+     ✓ odrzuca SHIPPED -> SHIPPED 0ms
+     ✓ odrzuca SHIPPED -> CANCELLED 0ms
+     ✓ odrzuca DELIVERED -> PENDING 0ms
+     ✓ odrzuca DELIVERED -> PAID 0ms
+     ✓ odrzuca DELIVERED -> PROCESSING 0ms
+     ✓ odrzuca DELIVERED -> SHIPPED 0ms
+     ✓ odrzuca DELIVERED -> DELIVERED 0ms
+     ✓ odrzuca DELIVERED -> CANCELLED 0ms
+     ✓ odrzuca CANCELLED -> PENDING 0ms
+     ✓ odrzuca CANCELLED -> PAID 0ms
+     ✓ odrzuca CANCELLED -> PROCESSING 0ms
+     ✓ odrzuca CANCELLED -> SHIPPED 0ms
+     ✓ odrzuca CANCELLED -> DELIVERED 0ms
+     ✓ odrzuca CANCELLED -> CANCELLED 0ms
+   ✓ allowedTransitions (6)
+     ✓ z PENDING prowadzi do ["PAID","CANCELLED"] 1ms
+     ✓ z PAID prowadzi do ["PROCESSING","CANCELLED"] 0ms
+     ✓ z PROCESSING prowadzi do ["SHIPPED","CANCELLED"] 0ms
+     ✓ z SHIPPED prowadzi do ["DELIVERED"] 0ms
+     ✓ z DELIVERED prowadzi do [] 0ms
+     ✓ z CANCELLED prowadzi do [] 0ms
+ ✓ |unit| features/admin/components/admin-order-status-actions.test.tsx (14 tests) 789ms
+   ✓ AdminOrderStatusActions (14)
+     ✓ dla statusu PENDING pokazuje po jednym przycisku na przejście, a „Anuluj zamówienie” ostatni 175ms
+     ✓ dla statusu PAID pokazuje po jednym przycisku na przejście, a „Anuluj zamówienie” ostatni 29ms
+     ✓ dla statusu PROCESSING pokazuje po jednym przycisku na przejście, a „Anuluj zamówienie” ostatni 24ms
+     ✓ dla statusu SHIPPED pokazuje po jednym przycisku na przejście, a „Anuluj zamówienie” ostatni 18ms
+     ✓ oznacza „Anuluj zamówienie” jako destrukcyjny, a pozostałe jako zwykłe 20ms
+     ✓ dla statusu końcowego DELIVERED pokazuje komunikat i żadnego przycisku 7ms
+     ✓ dla statusu końcowego CANCELLED pokazuje komunikat i żadnego przycisku 5ms
+     ✓ po kliknięciu woła akcję z id zamówienia i docelowym statusem 79ms
+     ✓ w trakcie zmiany blokuje wszystkie przyciski, a klikniętemu pokazuje spinner 94ms
+     ✓ po sukcesie pokazuje toast „Status zmieniony” i odświeża stronę 65ms
+     ✓ po błędzie biznesowym pokazuje toast z komunikatem i odświeża stronę 58ms
+     ✓ po błędzie autoryzacji pokazuje toast z komunikatem i odświeża stronę 60ms
+     ✓ po błędzie nieoczekiwanym pokazuje toast z komunikatem i odświeża stronę 62ms
+     ✓ po wyjątku z przeglądarki pokazuje toast bez id błędu i odświeża stronę 88ms
+
+ Test Files  2 passed (2)
+      Tests  57 passed (57)
+   Start at  11:35:54
+   Duration  5.59s (transform 487ms, setup 1.77s, import 1.34s, tests 807ms, environment 4.73s)
+
+exit=0

@@ -1,0 +1,361 @@
+diff --git a/app/admin/orders/[number]/page.tsx b/app/admin/orders/[number]/page.tsx
+index d21c37c..dfe7071 100644
+--- a/app/admin/orders/[number]/page.tsx
++++ b/app/admin/orders/[number]/page.tsx
+@@ -1,6 +1,7 @@
+ import type { Metadata } from "next"
+ import Link from "next/link"
+ 
++import { AdminOrderStatusActions } from "@/features/admin/components/admin-order-status-actions"
+ import { AdminOrderStatusHistory } from "@/features/admin/components/admin-order-status-history"
+ import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-entry"
+ import { OrderItems } from "@/features/orders/components/order-items"
+@@ -67,6 +68,8 @@ export default async function AdminOrderDetailsPage({ params, searchParams }: Pa
+         <OrderInvoiceEntry invoice={order.invoice} />
+       </dl>
+ 
++      <AdminOrderStatusActions orderId={order.id} status={order.status} />
++
+       <OrderItems items={order.items} />
+ 
+       <OrderSummary
+diff --git a/features/admin/components/admin-order-status-actions.test.tsx b/features/admin/components/admin-order-status-actions.test.tsx
+new file mode 100644
+index 0000000..85ec2b0
+--- /dev/null
++++ b/features/admin/components/admin-order-status-actions.test.tsx
+@@ -0,0 +1,186 @@
++import { render, screen, waitFor } from "@testing-library/react"
++import userEvent from "@testing-library/user-event"
++import { beforeEach, describe, expect, it, vi } from "vitest"
++
++import type { ActionResult } from "@/lib/actions/action-result"
++import type { OrderStatus } from "@/lib/generated/prisma"
++
++const router = vi.hoisted(() => ({ refresh: vi.fn() }))
++vi.mock("next/navigation", () => ({ useRouter: () => router }))
++
++// Server Action to granica z bazą i sesją (przetestowana osobno), więc mockowana.
++const changeOrderStatusAction = vi.hoisted(() =>
++  vi.fn<(input: unknown) => Promise<ActionResult<{ status: OrderStatus }>>>(),
++)
++vi.mock("@/features/admin/actions/change-order-status.action", () => ({ changeOrderStatusAction }))
++
++import { Toaster } from "@/components/ui/sonner"
++
++import { AdminOrderStatusActions } from "./admin-order-status-actions"
++
++const ORDER_ID = "6f1c1c1e-2d0e-4c1f-9d57-0d3a4f6c8a11"
++
++// Sonner sprawdza matchMedia przy montowaniu; jsdom go nie ma.
++beforeEach(() => {
++  changeOrderStatusAction.mockReset()
++  router.refresh.mockReset()
++  window.matchMedia ??= ((query: string) => ({
++    matches: false,
++    media: query,
++    addEventListener: () => {},
++    removeEventListener: () => {},
++    addListener: () => {},
++    removeListener: () => {},
++    onchange: null,
++    dispatchEvent: () => false,
++  })) as unknown as typeof window.matchMedia
++})
++
++function renderActions(status: OrderStatus) {
++  return render(
++    <>
++      <AdminOrderStatusActions orderId={ORDER_ID} status={status} />
++      <Toaster />
++    </>,
++  )
++}
++
++const buttonNames = () => screen.queryAllByRole("button").map((button) => button.textContent)
++
++describe("AdminOrderStatusActions", () => {
++  it.each([
++    ["PENDING", ["Opłacone", "Anuluj zamówienie"]],
++    ["PAID", ["W realizacji", "Anuluj zamówienie"]],
++    ["PROCESSING", ["Wysłane", "Anuluj zamówienie"]],
++    ["SHIPPED", ["Dostarczone"]],
++  ] as const)(
++    "dla statusu %s pokazuje po jednym przycisku na przejście, a „Anuluj zamówienie” ostatni",
++    (status, labels) => {
++      renderActions(status)
++
++      expect(screen.getByRole("heading", { name: "Zmień status" })).toBeInTheDocument()
++      expect(buttonNames()).toEqual(labels)
++      expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
++      expect(screen.queryByText("Brak dostępnych zmian statusu")).not.toBeInTheDocument()
++    },
++  )
++
++  it("oznacza „Anuluj zamówienie” jako destrukcyjny, a pozostałe jako zwykłe", () => {
++    renderActions("PENDING")
++
++    expect(screen.getByRole("button", { name: "Anuluj zamówienie" })).toHaveAttribute(
++      "data-variant",
++      "destructive",
++    )
++    expect(screen.getByRole("button", { name: "Opłacone" })).not.toHaveAttribute(
++      "data-variant",
++      "destructive",
++    )
++  })
++
++  it.each(["DELIVERED", "CANCELLED"] as const)(
++    "dla statusu końcowego %s pokazuje komunikat i żadnego przycisku",
++    (status) => {
++      renderActions(status)
++
++      expect(screen.getByText("Brak dostępnych zmian statusu")).toBeInTheDocument()
++      expect(screen.queryAllByRole("button")).toHaveLength(0)
++    },
++  )
++
++  it("po kliknięciu woła akcję z id zamówienia i docelowym statusem", async () => {
++    changeOrderStatusAction.mockResolvedValue({ status: "success", data: { status: "PAID" } })
++    const user = userEvent.setup()
++    renderActions("PENDING")
++
++    await user.click(screen.getByRole("button", { name: "Opłacone" }))
++
++    expect(changeOrderStatusAction).toHaveBeenCalledWith({ orderId: ORDER_ID, toStatus: "PAID" })
++  })
++
++  it("w trakcie zmiany blokuje wszystkie przyciski, a klikniętemu pokazuje spinner", async () => {
++    let resolve!: (result: ActionResult<{ status: OrderStatus }>) => void
++    changeOrderStatusAction.mockReturnValue(
++      new Promise((r) => {
++        resolve = r
++      }),
++    )
++    const user = userEvent.setup()
++    renderActions("PENDING")
++
++    await user.click(screen.getByRole("button", { name: "Opłacone" }))
++
++    const clicked = screen.getByRole("button", { name: "Opłacone" })
++    const other = screen.getByRole("button", { name: "Anuluj zamówienie" })
++    expect(clicked).toBeDisabled()
++    expect(other).toBeDisabled()
++    expect(clicked.querySelector("svg.animate-spin")).not.toBeNull()
++    expect(other.querySelector("svg.animate-spin")).toBeNull()
++
++    resolve({ status: "success", data: { status: "PAID" } })
++    await waitFor(() => expect(clicked).toBeEnabled())
++    expect(other).toBeEnabled()
++    expect(clicked.querySelector("svg.animate-spin")).toBeNull()
++  })
++
++  it("po sukcesie pokazuje toast „Status zmieniony” i odświeża stronę", async () => {
++    changeOrderStatusAction.mockResolvedValue({ status: "success", data: { status: "PAID" } })
++    const user = userEvent.setup()
++    renderActions("PENDING")
++
++    await user.click(screen.getByRole("button", { name: "Opłacone" }))
++
++    expect(await screen.findByText("Status zmieniony")).toBeInTheDocument()
++    expect(router.refresh).toHaveBeenCalledTimes(1)
++  })
++
++  it.each([
++    [
++      "biznesowym",
++      { type: "business", message: "errors.ORDER_INVALID_STATUS_TRANSITION" },
++      "Ta zmiana statusu zamówienia jest niedozwolona",
++      null,
++    ],
++    [
++      "autoryzacji",
++      { type: "auth", message: "errors.FORBIDDEN" },
++      "Nie masz uprawnień do tej operacji.",
++      null,
++    ],
++    [
++      "nieoczekiwanym",
++      { type: "server", message: "errors.unexpected", traceId: "abc-123" },
++      "Wystąpił nieoczekiwany błąd",
++      "ID błędu: abc-123",
++    ],
++  ] as const)(
++    "po błędzie %s pokazuje toast z komunikatem i odświeża stronę",
++    async (_case, error, title, description) => {
++      changeOrderStatusAction.mockResolvedValue({ status: "error", error })
++      const user = userEvent.setup()
++      renderActions("PENDING")
++
++      await user.click(screen.getByRole("button", { name: "Opłacone" }))
++
++      expect(await screen.findByText(title)).toBeInTheDocument()
++      if (description) expect(screen.getByText(description)).toBeInTheDocument()
++      else expect(screen.queryByText(/ID błędu/)).not.toBeInTheDocument()
++      expect(screen.queryByText("Status zmieniony")).not.toBeInTheDocument()
++      expect(router.refresh).toHaveBeenCalledTimes(1)
++      expect(screen.getByRole("button", { name: "Opłacone" })).toBeEnabled()
++    },
++  )
++
++  it("po wyjątku z przeglądarki pokazuje toast bez id błędu i odświeża stronę", async () => {
++    changeOrderStatusAction.mockRejectedValue(new Error("Failed to fetch"))
++    const user = userEvent.setup()
++    renderActions("PENDING")
++
++    await user.click(screen.getByRole("button", { name: "Opłacone" }))
++
++    expect(await screen.findByText("Wystąpił nieoczekiwany błąd")).toBeInTheDocument()
++    expect(screen.queryByText(/ID błędu/)).not.toBeInTheDocument()
++    expect(router.refresh).toHaveBeenCalledTimes(1)
++    expect(screen.getByRole("button", { name: "Opłacone" })).toBeEnabled()
++  })
++})
+diff --git a/features/admin/components/admin-order-status-actions.tsx b/features/admin/components/admin-order-status-actions.tsx
+new file mode 100644
+index 0000000..c0d2ca7
+--- /dev/null
++++ b/features/admin/components/admin-order-status-actions.tsx
+@@ -0,0 +1,80 @@
++"use client"
++
++import { Loader2 } from "lucide-react"
++import { useRouter } from "next/navigation"
++import { useState } from "react"
++import { toast } from "sonner"
++
++import { Button } from "@/components/ui/button"
++import { changeOrderStatusAction } from "@/features/admin/actions/change-order-status.action"
++import { allowedTransitions } from "@/features/orders/transitions"
++import { t } from "@/i18n/translate"
++import type { OrderStatus } from "@/lib/generated/prisma"
++
++type AdminOrderStatusActionsProps = { orderId: string; status: OrderStatus }
++
++// Sekcja „Zmień status” (R11-R13, R15, R16, R21): po przycisku na każde dozwolone przejście, anulowanie ostatnie
++// i destrukcyjne; status końcowy pokazuje tylko komunikat. W trakcie zmiany wszystkie przyciski są zablokowane,
++// a kliknięty ma spinner. Po każdym wyniku, także błędzie, strona jest odświeżana, bo status mógł się zmienić gdzie indziej.
++export function AdminOrderStatusActions({ orderId, status }: AdminOrderStatusActionsProps) {
++  const router = useRouter()
++  const [pendingStatus, setPendingStatus] = useState<OrderStatus | null>(null)
++  const targets = allowedTransitions(status)
++
++  async function change(toStatus: OrderStatus) {
++    setPendingStatus(toStatus)
++    try {
++      const result = await changeOrderStatusAction({ orderId, toStatus })
++      if (result.status === "success") {
++        toast.success(t("admin.orders.details.statusActions.success"))
++      } else if (result.error.type === "server") {
++        toast.error(t("admin.orders.details.statusActions.unexpected"), {
++          description: result.error.traceId
++            ? t("admin.orders.details.statusActions.traceId", { traceId: result.error.traceId })
++            : undefined,
++        })
++      } else {
++        toast.error(t(result.error.message, result.error.params))
++      }
++    } catch {
++      toast.error(t("admin.orders.details.statusActions.unexpected"))
++    } finally {
++      setPendingStatus(null)
++      router.refresh()
++    }
++  }
++
++  return (
++    <section className="mt-12" aria-labelledby="admin-order-status-actions-title">
++      <h2 id="admin-order-status-actions-title" className="text-xl font-semibold leading-7">
++        {t("admin.orders.details.statusActions.title")}
++      </h2>
++      {targets.length === 0 ? (
++        <p className="mt-4 text-base leading-6 text-muted-foreground">
++          {t("admin.orders.details.statusActions.none")}
++        </p>
++      ) : (
++        <div className="mt-4 flex flex-wrap gap-3">
++          {targets.map((target) => {
++            const cancel = target === "CANCELLED"
++            return (
++              <Button
++                key={target}
++                type="button"
++                variant={cancel ? "destructive" : "default"}
++                className="h-11 cursor-pointer px-4 sm:h-9"
++                disabled={pendingStatus !== null}
++                onClick={() => void change(target)}
++              >
++                {pendingStatus === target && <Loader2 aria-hidden className="animate-spin" />}
++                {cancel
++                  ? t("admin.orders.details.statusActions.cancel")
++                  : t(`orders.statuses.${target}`)}
++              </Button>
++            )
++          })}
++        </div>
++      )}
++    </section>
++  )
++}
+diff --git a/features/orders/transitions.test.ts b/features/orders/transitions.test.ts
+index b89d468..28dc57d 100644
+--- a/features/orders/transitions.test.ts
++++ b/features/orders/transitions.test.ts
+@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
+ 
+ import type { OrderStatus } from "@/lib/generated/prisma"
+ 
+-import { isTransitionAllowed } from "./transitions"
++import { allowedTransitions, isTransitionAllowed } from "./transitions"
+ 
+ const ALL_STATUSES: OrderStatus[] = [
+   "PENDING",
+@@ -51,3 +51,16 @@ describe("isTransitionAllowed, pary spoza R1", () => {
+     expect(isTransitionAllowed(from, to)).toBe(false)
+   })
+ })
++
++describe("allowedTransitions", () => {
++  it.each([
++    ["PENDING", ["PAID", "CANCELLED"]],
++    ["PAID", ["PROCESSING", "CANCELLED"]],
++    ["PROCESSING", ["SHIPPED", "CANCELLED"]],
++    ["SHIPPED", ["DELIVERED"]],
++    ["DELIVERED", []],
++    ["CANCELLED", []],
++  ] as const)("z %s prowadzi do %j", (from, targets) => {
++    expect(allowedTransitions(from)).toEqual(targets)
++  })
++})
+diff --git a/features/orders/transitions.ts b/features/orders/transitions.ts
+index 3f6a238..ce6b217 100644
+--- a/features/orders/transitions.ts
++++ b/features/orders/transitions.ts
+@@ -14,3 +14,8 @@ const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+ export function isTransitionAllowed(from: OrderStatus, to: OrderStatus): boolean {
+   return ALLOWED_TRANSITIONS[from].includes(to)
+ }
++
++// Statusy, do których z `from` wolno przejść (R11): kolejność jak w tabeli, więc anulowanie jest ostatnie.
++export function allowedTransitions(from: OrderStatus): readonly OrderStatus[] {
++  return ALLOWED_TRANSITIONS[from]
++}
+diff --git a/i18n/pl/admin/admin.json b/i18n/pl/admin/admin.json
+index 9354aec..bdcc7ba 100644
+--- a/i18n/pl/admin/admin.json
++++ b/i18n/pl/admin/admin.json
+@@ -36,6 +36,14 @@
+       "statusHistory": {
+         "system": "System"
+       },
++      "statusActions": {
++        "title": "Zmień status",
++        "none": "Brak dostępnych zmian statusu",
++        "cancel": "Anuluj zamówienie",
++        "success": "Status zmieniony",
++        "unexpected": "Wystąpił nieoczekiwany błąd",
++        "traceId": "ID błędu: {traceId}"
++      },
+       "error": {
+         "message": "Nie udało się wczytać zamówienia.",
+         "retry": "Spróbuj ponownie"

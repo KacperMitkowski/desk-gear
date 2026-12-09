@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { OrderStatus } from "@/lib/generated/prisma"
 
-import { isTransitionAllowed } from "./transitions"
+import { allowedTransitions, isTransitionAllowed } from "./transitions"
 
 const ALL_STATUSES: OrderStatus[] = [
   "PENDING",
@@ -49,5 +49,18 @@ describe("isTransitionAllowed, pary spoza R1", () => {
 
   it.each(REJECTED_PAIRS)("odrzuca %s -> %s", (from, to) => {
     expect(isTransitionAllowed(from, to)).toBe(false)
+  })
+})
+
+describe("allowedTransitions", () => {
+  it.each([
+    ["PENDING", ["PAID", "CANCELLED"]],
+    ["PAID", ["PROCESSING", "CANCELLED"]],
+    ["PROCESSING", ["SHIPPED", "CANCELLED"]],
+    ["SHIPPED", ["DELIVERED"]],
+    ["DELIVERED", []],
+    ["CANCELLED", []],
+  ] as const)("z %s prowadzi do %j", (from, targets) => {
+    expect(allowedTransitions(from)).toEqual(targets)
   })
 })
