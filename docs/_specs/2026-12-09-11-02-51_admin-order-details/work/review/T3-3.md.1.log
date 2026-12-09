@@ -1,0 +1,18 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/admin-order-details.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/admin-order-details.integration.test.ts (3 tests) 2875ms
+   ✓ strona szczegółów zamówienia /admin/orders/[number] (3)
+     ✓ pokazuje od góry: link powrotu do listy, nagłówek, listę danych z „Klient”, pozycje ze snapshotu i podsumowanie  459ms
+     ✓ zamówienie gościa ma „Klient” = „Gość”, a zamówienie bez faktury nie ma wpisu „Faktura” 124ms
+     ✓ czyta zamówienie dla panelu z autorem zmiany statusu i odpowiada 404 dla nieznanego numeru 247ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  11:20:45
+   Duration  4.73s (transform 450ms, setup 536ms, import 1.02s, tests 2.87s, environment 0ms)
+
+exit=0

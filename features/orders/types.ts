@@ -82,6 +82,19 @@ export type OrderView = {
   items: OrderItemView[]
 }
 
+// Wpis historii statusów w panelu admina (D2): jak `OrderStatusEntry` plus e-mail autora zmiany;
+// `null` dla zmiany systemowej i dla usuniętego autora.
+export type AdminOrderStatusEntry = OrderStatusEntry & {
+  authorEmail: string | null
+}
+
+// Zamówienie dla panelu admina (R1, R4, D2): jak `OrderView`, ale zamiast `userId` tylko informacja, czy zamówienie
+// ma konto klienta (`hasAccount`), a historia niesie autorów zmian.
+export type AdminOrderView = Omit<OrderView, "userId" | "statusHistory"> & {
+  hasAccount: boolean
+  statusHistory: AdminOrderStatusEntry[]
+}
+
 // Kto otwiera stronę podziękowania (R17): zalogowany po userId albo gość z numerem z cookie zamówienia.
 export type OrderViewer =
   | { kind: "user"; userId: string }

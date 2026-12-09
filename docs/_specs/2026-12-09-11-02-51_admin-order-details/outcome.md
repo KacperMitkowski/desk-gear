@@ -5,8 +5,8 @@ Issue: #53
 ## Tasks
 
 - T1 - Fix shipping data of the seed orders: done f13c185
-- T2 - Move guest checkout e2e steps to a shared helper: done
-- T3 - Show order details page in the admin panel: todo
+- T2 - Move guest checkout e2e steps to a shared helper: done a2f0238
+- T3 - Show order details page in the admin panel: done
 - T4 - Add loading and error states to the order details page: todo
 - T5 - Show status history with author on the details page: todo
 - T6 - Keep list filters on the way back from order details: todo
@@ -14,6 +14,23 @@ Issue: #53
 - T8 - Show status change buttons on the order details page: todo
 - T9 - Confirm order cancellation in a dialog: todo
 - T10 - Add the e2e "admin processes order": todo
+
+## Notes
+
+### T3
+
+- decision | route param name and page scope | route folder is [number] (R1 wording); page renders back link, heading, data list, items, summary only; "Zmień status" and status history are later tasks. Back link goes to the unfiltered /admin/orders (the `back` param is D1, later).
+- decision | panel read shape | AdminOrderView (types.ts) has hasAccount instead of userId and statusHistory entries carry authorEmail (D2), so the later history component needs no read change; the page does not use history yet.
+- decision | TDD red run | task has only an integration test (no unit/composite), so no red run and no red log.
+- malformed | Critical | tests/integration/admin-order-details.integration.test.ts:425 | Test | The first test asserts what DoD.4, marked "(no test)", delivers and what the page renders: the back link, the heading, the order of the sections, every data list row and the items and summary. Only the "Klient" row serves a clause that needs a test (DoD.3). Quoted:
+  expect(markup).toMatch(/<a[^>]_href="\/admin\/orders"[^>]_>Wróć do zamówień<\/a>/)
+  expect(markup).toMatch(new RegExp(`<h1[^>]*>Zamówienie ${NUMBERS.account}</h1>`))
+  expect(at("Wróć do zamówień")).toBeLessThan(at("<h1"))
+  expect(at("<dl")).toBeLessThan(at("Zamówione produkty"))
+  expect(text).toContain("Razem 39,98 zł") | Drop the assertions on the back link, the heading, the section order, the items, the summary and the data list rows other than "Klient". Keep the "Klient" = "Konto" assertion for DoD.3.
+- malformed | Critical | tests/integration/admin-order-details.integration.test.ts:462 | Test | The guest test asserts a decision of the unchanged component OrderInvoiceEntry ("if (!invoice) return null" in features/orders/components/order-invoice-entry.tsx), which no DoD clause of this task needs. That component's own unit test, features/orders/components/order-invoice-entry.test.tsx, covers this decision at a lower layer. Quoted:
+  expect(entries.map((entry) => entry.term)).not.toContain("Faktura") | Remove this assertion, and keep only the "Klient" = "Gość" assertion (DoD.3).
+- review | returned FAIL with no finding a coder can act on
 
 ## Phases
 

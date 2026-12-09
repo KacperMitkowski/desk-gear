@@ -1,0 +1,477 @@
+diff --git a/app/admin/orders/[number]/page.tsx b/app/admin/orders/[number]/page.tsx
+new file mode 100644
+index 0000000..036c942
+--- /dev/null
++++ b/app/admin/orders/[number]/page.tsx
+@@ -0,0 +1,77 @@
++import type { Metadata } from "next"
++import Link from "next/link"
++
++import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-entry"
++import { OrderItems } from "@/features/orders/components/order-items"
++import { OrderShippingAddress } from "@/features/orders/components/order-shipping-address"
++import { OrderSummary } from "@/features/orders/components/order-summary"
++import { getOrderForAdmin } from "@/features/orders/services/order.service"
++import { t } from "@/i18n/translate"
++import { formatDateTime } from "@/lib/date/format"
++import { ROUTES } from "@/lib/routes"
++
++type PageProps = { params: Promise<{ number: string }> }
++
++// Tytuł karty to sam nagłówek strony (R7), bez dopisku „| DeskGear”, jak na liście panelu.
++export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
++  const { number } = await params
++  return { title: t("orders.details.title", { orderNumber: number }) }
++}
++
++// Szczegóły zamówienia w panelu (R1-R4, R7): czytane po stronie serwera z serwisu, bez Server Action. Dostęp pilnują
++// proxy i layout panelu; nieznany numer to globalne 404. Strona stoi w obszarze treści panelu, bez zewnętrznego
++// kontenera strony konta, a lista danych ma najwyżej 65ch.
++export default async function AdminOrderDetailsPage({ params }: PageProps) {
++  const { number } = await params
++  const order = await getOrderForAdmin(number)
++
++  return (
++    <div>
++      <Link
++        href={ROUTES.ADMIN_ORDERS}
++        className="text-sm leading-5 text-muted-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
++      >
++        {t("admin.orders.details.back")}
++      </Link>
++      <h1 className="mt-4 text-balance text-2xl font-bold leading-8 tracking-tight">
++        {t("orders.details.title", { orderNumber: order.orderNumber })}
++      </h1>
++
++      <dl className="mt-8 grid max-w-[65ch] gap-4 sm:grid-cols-[auto_1fr] sm:gap-x-8">
++        <dt className="text-sm leading-5 text-muted-foreground">
++          {t("orders.details.orderNumber")}
++        </dt>
++        <dd className="text-base font-semibold leading-6">{order.orderNumber}</dd>
++        <dt className="text-sm leading-5 text-muted-foreground">{t("orders.details.createdAt")}</dt>
++        <dd className="text-base leading-6 tabular-nums">{formatDateTime(order.createdAt)}</dd>
++        <dt className="text-sm leading-5 text-muted-foreground">{t("orders.details.status")}</dt>
++        <dd className="text-base font-semibold leading-6">
++          {t(`orders.statuses.${order.status}`)}
++        </dd>
++        <dt className="text-sm leading-5 text-muted-foreground">{t("orders.details.email")}</dt>
++        <dd className="break-all text-base leading-6">{order.email}</dd>
++        <dt className="text-sm leading-5 text-muted-foreground">
++          {t("admin.orders.details.customer")}
++        </dt>
++        <dd className="text-base leading-6">
++          {t(
++            order.hasAccount
++              ? "admin.orders.details.customerAccount"
++              : "admin.orders.details.customerGuest",
++          )}
++        </dd>
++        <OrderShippingAddress address={order.shippingAddress} />
++        <OrderInvoiceEntry invoice={order.invoice} />
++      </dl>
++
++      <OrderItems items={order.items} />
++
++      <OrderSummary
++        subtotal={order.subtotal}
++        shipping={order.shipping}
++        total={order.total}
++        shippingMethod={order.shippingMethod}
++      />
++    </div>
++  )
++}
+diff --git a/features/orders/repositories/order.repository.ts b/features/orders/repositories/order.repository.ts
+index 3c16448..bfb5199 100644
+--- a/features/orders/repositories/order.repository.ts
++++ b/features/orders/repositories/order.repository.ts
+@@ -3,7 +3,13 @@ import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
+ import { toMoney } from "@/lib/money/types"
+ 
+ import { toOrderInvoice } from "../order-invoice"
+-import type { AdminOrderListItem, OrderAddress, OrderListItem, OrderView } from "../types"
++import type {
++  AdminOrderListItem,
++  AdminOrderView,
++  OrderAddress,
++  OrderListItem,
++  OrderView,
++} from "../types"
+ 
+ export type OrderTx = Prisma.TransactionClient
+ 
+@@ -255,6 +261,76 @@ export async function findOrderByNumber(orderNumber: string): Promise<OrderView
+   }
+ }
+ 
++// Zamówienie po numerze dla panelu admina (R1, R4, D2): własna droga odczytu obok `findOrderByNumber`, który zostaje bez zmian.
++// Tylko odczyt, bez sprawdzania, kto pyta: rolę pilnuje panel. Zamiast `userId` zwraca `hasAccount`, a każdy wpis historii
++// niesie e-mail autora zmiany (null dla zmiany systemowej i usuniętego autora); nieznany numer -> null.
++export async function findOrderForAdmin(orderNumber: string): Promise<AdminOrderView | null> {
++  const order = await prisma.order.findUnique({
++    where: { orderNumber },
++    select: {
++      id: true,
++      orderNumber: true,
++      userId: true,
++      email: true,
++      status: true,
++      createdAt: true,
++      shippingMethod: true,
++      shippingAddress: true,
++      billingAddress: true,
++      invoiceRequired: true,
++      vatId: true,
++      subtotal: true,
++      shipping: true,
++      total: true,
++      statusChanges: {
++        orderBy: [{ changedAt: "asc" }, { id: "asc" }],
++        select: { toStatus: true, changedAt: true, changedBy: { select: { email: true } } },
++      },
++      items: {
++        orderBy: { id: "asc" },
++        select: {
++          id: true,
++          quantity: true,
++          unitPrice: true,
++          productNameSnapshot: true,
++          variantAttributesSnapshot: true,
++        },
++      },
++    },
++  })
++  if (!order) return null
++  return {
++    id: order.id,
++    orderNumber: order.orderNumber,
++    hasAccount: order.userId !== null,
++    email: order.email,
++    status: order.status,
++    createdAt: order.createdAt,
++    statusHistory: order.statusChanges.map((change) => ({
++      status: change.toStatus,
++      changedAt: change.changedAt,
++      authorEmail: change.changedBy?.email ?? null,
++    })),
++    shippingMethod: order.shippingMethod,
++    shippingAddress: order.shippingAddress as OrderAddress,
++    invoice: toOrderInvoice({
++      invoiceRequired: order.invoiceRequired,
++      vatId: order.vatId,
++      billingAddress: order.billingAddress as OrderAddress | null,
++    }),
++    subtotal: toMoney(order.subtotal),
++    shipping: toMoney(order.shipping),
++    total: toMoney(order.total),
++    items: order.items.map((item) => ({
++      id: item.id,
++      productName: item.productNameSnapshot,
++      attributes: item.variantAttributesSnapshot as Record<string, unknown>,
++      quantity: item.quantity,
++      unitPrice: toMoney(item.unitPrice),
++    })),
++  }
++}
++
+ // Wycinek zamówień jednego użytkownika, od najnowszego, a przy równym `createdAt` malejąco po numerze (R6):
+ // kolejność jest wtedy jednoznaczna. Tylko zamówienia z tym `userId`: gości (userId null) i cudzych tu nie ma.
+ // `total` to liczba wszystkich zamówień użytkownika (do paginacji, R10). Decimal mapujemy na Money tutaj.
+diff --git a/features/orders/services/order.service.ts b/features/orders/services/order.service.ts
+index 29b515e..03410e7 100644
+--- a/features/orders/services/order.service.ts
++++ b/features/orders/services/order.service.ts
+@@ -13,6 +13,7 @@ import {
+   deleteCart,
+   findCartLines,
+   findOrderByNumber,
++  findOrderForAdmin,
+   findOrderStatus,
+   findOrdersByUserId,
+   findOrdersForAdmin,
+@@ -30,6 +31,7 @@ import { buildOrderNumber } from "./order-number"
+ import type { CartContext } from "@/features/cart/types"
+ import type {
+   AdminOrderListPage,
++  AdminOrderView,
+   ChangeStatusOptions,
+   ChangeStatusOutcome,
+   OrderListPage,
+@@ -163,6 +165,14 @@ export async function getOrderForViewer(
+   return order
+ }
+ 
++// Zamówienie dla strony szczegółów w panelu admina (R1, R2, R4, D2): każde istniejące zamówienie bez względu na to,
++// kto pyta (rolę pilnuje panel); nieznany numer -> notFound(). Obok `getOrderForViewer`, który zostaje bez zmian.
++export async function getOrderForAdmin(orderNumber: string): Promise<AdminOrderView> {
++  const order = await findOrderForAdmin(orderNumber)
++  if (!order) notFound()
++  return order
++}
++
+ // Numer strony z adresu (R11): tak samo jak na liście produktów - nie liczba całkowita >= 1 daje stronę 1.
+ const pageSchema = z.coerce.number().int().min(1).catch(1)
+ 
+diff --git a/features/orders/types.ts b/features/orders/types.ts
+index 8043520..4a8fe83 100644
+--- a/features/orders/types.ts
++++ b/features/orders/types.ts
+@@ -82,6 +82,19 @@ export type OrderView = {
+   items: OrderItemView[]
+ }
+ 
++// Wpis historii statusów w panelu admina (D2): jak `OrderStatusEntry` plus e-mail autora zmiany;
++// `null` dla zmiany systemowej i dla usuniętego autora.
++export type AdminOrderStatusEntry = OrderStatusEntry & {
++  authorEmail: string | null
++}
++
++// Zamówienie dla panelu admina (R1, R4, D2): jak `OrderView`, ale zamiast `userId` tylko informacja, czy zamówienie
++// ma konto klienta (`hasAccount`), a historia niesie autorów zmian.
++export type AdminOrderView = Omit<OrderView, "userId" | "statusHistory"> & {
++  hasAccount: boolean
++  statusHistory: AdminOrderStatusEntry[]
++}
++
+ // Kto otwiera stronę podziękowania (R17): zalogowany po userId albo gość z numerem z cookie zamówienia.
+ export type OrderViewer =
+   | { kind: "user"; userId: string }
+diff --git a/i18n/pl/admin/admin.json b/i18n/pl/admin/admin.json
+index 411bd79..0c915b5 100644
+--- a/i18n/pl/admin/admin.json
++++ b/i18n/pl/admin/admin.json
+@@ -28,6 +28,12 @@
+       "title": "Brak zamówień",
+       "filteredTitle": "Brak zamówień pasujących do filtrów"
+     },
++    "details": {
++      "back": "Wróć do zamówień",
++      "customer": "Klient",
++      "customerAccount": "Konto",
++      "customerGuest": "Gość"
++    },
+     "error": {
+       "message": "Nie udało się wczytać zamówień.",
+       "retry": "Spróbuj ponownie"
+diff --git a/lib/routes.ts b/lib/routes.ts
+index c342b2c..c282557 100644
+--- a/lib/routes.ts
++++ b/lib/routes.ts
+@@ -17,7 +17,7 @@ export const ROUTES = {
+   ACCOUNT_ORDER: (orderNumber: string) => `/account/orders/${orderNumber}`,
+   REGISTER: "/register",
+   ADMIN: "/admin",
+-  // Lista zamówień w panelu i szczegóły zamówienia: `/admin/orders/[orderNumber]` (do fazy P2 odpowiada 404).
++  // Lista zamówień w panelu i szczegóły zamówienia: `/admin/orders/[orderNumber]`.
+   ADMIN_ORDERS: "/admin/orders",
+   ADMIN_ORDER: (orderNumber: string) => `/admin/orders/${orderNumber}`,
+   FORGOT_PASSWORD: "/forgot-password",
+diff --git a/tests/integration/admin-order-details.integration.test.ts b/tests/integration/admin-order-details.integration.test.ts
+new file mode 100644
+index 0000000..3890b85
+--- /dev/null
++++ b/tests/integration/admin-order-details.integration.test.ts
+@@ -0,0 +1,203 @@
++import { renderToStaticMarkup } from "react-dom/server"
++import { afterAll, beforeAll, describe, expect, it } from "vitest"
++
++import AdminOrderDetailsPage from "@/app/admin/orders/[number]/page"
++import { getOrderForAdmin } from "@/features/orders/services/order.service"
++import { prisma } from "@/lib/db/prisma"
++
++// Realna baza (Prisma → DATABASE_URL), bez mockowania Prismy; `notFound()` jest prawdziwe. Strona nie sprawdza roli
++// (pilnują jej proxy i layout panelu), więc test nie potrzebuje sesji.
++const ACCOUNT_EMAIL = "admin-order-details-account@desk-gear.test"
++const AUTHOR_EMAIL = "admin-order-details-author@desk-gear.test"
++const ORDER_EMAIL = "admin-order-details-order@desk-gear.test"
++const PRODUCT_SLUG = "admin-order-details-product"
++const NUMBERS = {
++  account: "DG-9005-0001",
++  guest: "DG-9005-0002",
++  unknown: "DG-9005-9999",
++}
++const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
++const ADDRESS = {
++  fullName: "Jan Kowalski",
++  line1: "ul. Testowa 1",
++  city: "Warszawa",
++  postalCode: "00-001",
++  country: "Polska",
++}
++const INVOICE_ADDRESS = {
++  fullName: "Acme Sp. z o.o.",
++  line1: "ul. Firmowa 5",
++  city: "Kraków",
++  postalCode: "30-001",
++  country: "Polska",
++}
++
++let variantId = ""
++let accountUserId = ""
++
++async function purgeTestData() {
++  await prisma.order.deleteMany({ where: { orderNumber: { in: Object.values(NUMBERS) } } })
++  await prisma.user.deleteMany({ where: { email: { in: [ACCOUNT_EMAIL, AUTHOR_EMAIL] } } })
++  await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
++}
++
++async function createOrder(
++  orderNumber: string,
++  userId: string | null,
++  extra: Record<string, unknown> = {},
++) {
++  await prisma.order.create({
++    data: {
++      orderNumber,
++      userId,
++      email: ORDER_EMAIL,
++      status: "PAID",
++      subtotal: "39.98",
++      shipping: "0.00",
++      total: "39.98",
++      shippingMethod: "COURIER",
++      shippingAddress: ADDRESS,
++      // 12:05 w Warszawie (lato, UTC+2).
++      createdAt: new Date("2026-07-01T10:05:00Z"),
++      items: {
++        create: [
++          {
++            variantId,
++            quantity: 2,
++            unitPrice: "19.99",
++            productNameSnapshot: "Klawiatura ze snapshotu",
++            variantAttributesSnapshot: ATTRS,
++          },
++        ],
++      },
++      ...extra,
++    },
++  })
++}
++
++beforeAll(async () => {
++  await purgeTestData()
++  const account = await prisma.user.create({
++    data: { email: ACCOUNT_EMAIL, passwordHash: "test-not-a-real-hash", role: "CUSTOMER" },
++  })
++  const author = await prisma.user.create({
++    data: { email: AUTHOR_EMAIL, passwordHash: "test-not-a-real-hash", role: "ADMIN" },
++  })
++  accountUserId = account.id
++  const category = await prisma.category.findFirstOrThrow()
++  const product = await prisma.product.create({
++    data: {
++      slug: PRODUCT_SLUG,
++      name: "Produkt bieżący, inny niż w snapshocie",
++      description: "Opis.",
++      categoryId: category.id,
++      variants: {
++        create: [{ sku: "AOD-D", attributes: ATTRS, priceGross: "99.00", stockQuantity: 10 }],
++      },
++    },
++    include: { variants: true },
++  })
++  variantId = product.variants[0]!.id
++  await createOrder(NUMBERS.account, accountUserId, {
++    invoiceRequired: true,
++    vatId: "1234563218",
++    billingAddress: INVOICE_ADDRESS,
++    statusChanges: {
++      create: [
++        { fromStatus: null, toStatus: "PENDING", changedAt: new Date("2026-07-01T10:05:00Z") },
++        {
++          fromStatus: "PENDING",
++          toStatus: "PAID",
++          changedById: author.id,
++          changedAt: new Date("2026-07-02T08:30:00Z"),
++        },
++      ],
++    },
++  })
++  await createOrder(NUMBERS.guest, null)
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.$disconnect()
++})
++
++async function renderPage(number: string) {
++  const element = await AdminOrderDetailsPage({ params: Promise.resolve({ number }) })
++  return renderToStaticMarkup(element)
++}
++
++// Tekst widoczny na stronie: bez znaczników, spacje twarde jako zwykłe, białe znaki zwinięte.
++function textOf(markup: string) {
++  return markup
++    .replace(/<[^>]+>/g, " ")
++    .replace(/ /g, " ")
++    .replace(/\s+/g, " ")
++    .trim()
++}
++
++// Terminy (dt) i opisy (dd) pierwszej listy szczegółów zamówienia, tekst bez znaczników.
++function detailsOf(markup: string) {
++  const list = markup.match(/<dl[^>]*>([\s\S]*?)<\/dl>/)?.[1] ?? ""
++  return [...list.matchAll(/<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/g)].map(
++    ([, term = "", description = ""]) => ({
++      term: textOf(term),
++      description: textOf(description),
++    }),
++  )
++}
++
++describe("strona szczegółów zamówienia /admin/orders/[number]", () => {
++  it("pokazuje od góry: link powrotu do listy, nagłówek, listę danych z „Klient”, pozycje ze snapshotu i podsumowanie", async () => {
++    const markup = await renderPage(NUMBERS.account)
++
++    expect(markup).toMatch(/<a[^>]*href="\/admin\/orders"[^>]*>Wróć do zamówień<\/a>/)
++    expect(markup).toMatch(new RegExp(`<h1[^>]*>Zamówienie ${NUMBERS.account}</h1>`))
++    const at = (needle: string) => markup.indexOf(needle)
++    expect(at("Wróć do zamówień")).toBeLessThan(at("<h1"))
++    expect(at("<h1")).toBeLessThan(at("<dl"))
++    expect(at("<dl")).toBeLessThan(at("Zamówione produkty"))
++    expect(at("Zamówione produkty")).toBeLessThan(at("Podsumowanie"))
++
++    expect(detailsOf(markup)).toEqual([
++      { term: "Numer zamówienia", description: NUMBERS.account },
++      { term: "Data złożenia", description: "01.07.2026, 12:05" },
++      { term: "Status", description: "Opłacone" },
++      { term: "E-mail", description: ORDER_EMAIL },
++      { term: "Klient", description: "Konto" },
++      {
++        term: "Adres dostawy",
++        description: "Jan Kowalski ul. Testowa 1 00-001 Warszawa Polska",
++      },
++      {
++        term: "Faktura",
++        description: "Acme Sp. z o.o. NIP: 1234563218 ul. Firmowa 5 30-001 Kraków Polska",
++      },
++    ])
++
++    const text = textOf(markup)
++    expect(text).toContain("Klawiatura ze snapshotu")
++    expect(text).toContain("Ilość: 2")
++    expect(text).toContain("Razem 39,98 zł")
++  })
++
++  it("zamówienie gościa ma „Klient” = „Gość”, a zamówienie bez faktury nie ma wpisu „Faktura”", async () => {
++    const entries = detailsOf(await renderPage(NUMBERS.guest))
++
++    expect(entries.find((entry) => entry.term === "Klient")!.description).toBe("Gość")
++    expect(entries.map((entry) => entry.term)).not.toContain("Faktura")
++  })
++
++  it("czyta zamówienie dla panelu z autorem zmiany statusu i odpowiada 404 dla nieznanego numeru", async () => {
++    const order = await getOrderForAdmin(NUMBERS.account)
++    expect(order.hasAccount).toBe(true)
++    expect(order.statusHistory.map((entry) => [entry.status, entry.authorEmail])).toEqual([
++      ["PENDING", null],
++      ["PAID", AUTHOR_EMAIL],
++    ])
++
++    const expected = { digest: expect.stringContaining("NEXT_HTTP_ERROR_FALLBACK;404") }
++    await expect(getOrderForAdmin(NUMBERS.unknown)).rejects.toMatchObject(expected)
++    await expect(renderPage(NUMBERS.unknown)).rejects.toMatchObject(expected)
++  })
++})

@@ -28,6 +28,12 @@
       "title": "Brak zamówień",
       "filteredTitle": "Brak zamówień pasujących do filtrów"
     },
+    "details": {
+      "back": "Wróć do zamówień",
+      "customer": "Klient",
+      "customerAccount": "Konto",
+      "customerGuest": "Gość"
+    },
     "error": {
       "message": "Nie udało się wczytać zamówień.",
       "retry": "Spróbuj ponownie"
