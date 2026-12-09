@@ -1,0 +1,505 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/products/schemas.test.ts (87 tests | 41 failed) 104ms
+   ✓ variantAttributesSchema — happy paths (10)
+     ✓ akceptuje poprawne atrybuty dla categoryType=keyboard 3ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=mouse 1ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=headphones 1ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=microphone 1ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=monitor 1ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=drive 1ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=cable 1ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=chair 1ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=deskAccessories 1ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=apparel 1ms
+   ✓ variantAttributesSchema — discriminator (2)
+     ✓ odrzuca nieznany categoryType (poza unią) 1ms
+     ✓ odrzuca brak pola categoryType (discriminator wymagany) 0ms
+   ✓ variantAttributesSchema — rejection per variant (13)
+     ✓ keyboard: odrzuca nieznany layout 1ms
+     ✓ mouse: odrzuca nieznane connectivity (np. 'bluetooth') 1ms
+     ✓ headphones: odrzuca nieznany driverSize 1ms
+     ✓ microphone: odrzuca nieznany pattern 1ms
+     ✓ monitor: odrzuca diagonal niezgodny z regex (litery) 1ms
+     ✓ monitor: akceptuje diagonal z kropką (regex `^\d+(\.\d+)?$`) 1ms
+     ✓ drive: odrzuca nieznaną capacity (np. '8TB') 1ms
+     ✓ cable: odrzuca nieznaną length 1ms
+     ✓ cable: akceptuje dowolny `standard` (string, nie enum) 1ms
+     ✓ chair: odrzuca nieznane armrests 1ms
+     ✓ deskAccessories: odrzuca nieznany type 1ms
+     ✓ apparel: odrzuca nieznany size 1ms
+     ✓ odrzuca pusty color (z.string().min(1)) 2ms
+   ✓ CATEGORY_TYPE_TO_SLUG i CATEGORY_SLUG_TO_TYPE (4)
+     ✓ CATEGORY_TYPE_TO_SLUG ma wpis dla każdego wariantu schematu 2ms
+     ✓ CATEGORY_TYPE_TO_SLUG nie ma duplikatów po stronie slug 1ms
+     ✓ CATEGORY_SLUG_TO_TYPE jest dokładną odwrotnością CATEGORY_TYPE_TO_SLUG 1ms
+     ✓ slugi są kebab-case lowercase (zgodne z URL convention z ADR-014) 2ms
+   ❯ productFormSchema — pola produktu (R9) (12)
+     ✓ akceptuje poprawny produkt 6ms
+     × nazwa 2 znaki daje błąd przy swoim polu 16ms
+     × nazwa 121 znaków daje błąd przy swoim polu 2ms
+     × brak kategorii daje błąd przy swoim polu 1ms
+     × marka 61 znaków daje błąd przy swoim polu 1ms
+     × opis 19 znaków daje błąd przy swoim polu 1ms
+     × opis 5001 znaków daje błąd przy swoim polu 1ms
+     ✓ nazwa 3 znaki przechodzi 0ms
+     ✓ nazwa 120 znaków przechodzi 0ms
+     ✓ marka 60 znaków przechodzi 0ms
+     ✓ opis 20 znaków przechodzi 0ms
+     ✓ opis 5000 znaków przechodzi 0ms
+   ❯ productFormSchema — slug (R12) (12)
+     × odrzuca slug "Abc" 1ms
+     × odrzuca slug "-abc" 1ms
+     × odrzuca slug "abc-" 1ms
+     × odrzuca slug "ab--cd" 1ms
+     × odrzuca slug "ab" 1ms
+     × odrzuca slug "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" 1ms
+     × odrzuca slug "ab c" 1ms
+     × odrzuca slug "zażółć" 1ms
+     ✓ akceptuje slug "abc" 0ms
+     ✓ akceptuje slug "a-b-c" 0ms
+     ✓ akceptuje slug "a1-2b" 0ms
+     ✓ akceptuje slug "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" 0ms
+   ❯ productFormSchema — marka (R31) (3)
+     × pusta marka "" zapisuje się jako null 1ms
+     × pusta marka "   " zapisuje się jako null 1ms
+     × obcina spacje wokół marki 2ms
+   ❯ productFormSchema — warianty (R14-R16) (10)
+     × odrzuca produkt bez wariantu 1ms
+     × SKU: małe litery daje błąd przy variants.0.sku 1ms
+     × SKU: spacja daje błąd przy variants.0.sku 1ms
+     × SKU: 2 znaki daje błąd przy variants.0.sku 1ms
+     × SKU: 41 znaków daje błąd przy variants.0.sku 1ms
+     ✓ akceptuje SKU "KB-001" 0ms
+     ✓ akceptuje SKU "ABC" 0ms
+     ✓ akceptuje SKU "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" 0ms
+     × powtórzone SKU daje błąd przy drugim i każdym kolejnym wystąpieniu, nie przy pierwszym 1ms
+     ✓ wariant może nieść id zapisanego wariantu 0ms
+   ❯ productFormSchema — cena (R17, R18) (13)
+     × cena "99,99" zapisuje się jako "99.99" 1ms
+     ✓ cena "99.99" zapisuje się jako "99.99" 0ms
+     × cena "99999,99" zapisuje się jako "99999.99" 1ms
+     × cena "5" zapisuje się jako "5.00" 1ms
+     × cena "0,5" zapisuje się jako "0.50" 1ms
+     × odrzuca cenę "0" przy variants.0.price 1ms
+     × odrzuca cenę "0,00" przy variants.0.price 1ms
+     × odrzuca cenę "1,999" przy variants.0.price 1ms
+     × odrzuca cenę "100000" przy variants.0.price 1ms
+     × odrzuca cenę "abc" przy variants.0.price 1ms
+     × odrzuca cenę "" przy variants.0.price 1ms
+     × odrzuca cenę "-5" przy variants.0.price 1ms
+     × odrzuca cenę "99999,995" przy variants.0.price 1ms
+   ❯ productFormSchema — stan magazynowy (R19) (6)
+     × odrzuca stan -1 przy variants.0.stock 1ms
+     × odrzuca stan 1.5 przy variants.0.stock 1ms
+     × odrzuca stan 100000 przy variants.0.stock 1ms
+     × odrzuca stan null przy variants.0.stock 1ms
+     ✓ akceptuje stan 0 0ms
+     ✓ akceptuje stan 99999 0ms
+   ❯ productFormSchema — atrybuty wariantu (R20) (2)
+     × brakujący atrybut daje błąd pod variants.0.attributes 2ms
+     × średnica monitora 27a daje błąd pod variants.0.attributes 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 41 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — pola produktu (R9) > nazwa 2 znaki daje błąd przy swoim polu
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — pola produktu (R9) > nazwa 121 znaków daje błąd przy swoim polu
+AssertionError: expected [] to deeply equal [ 'name' ]
+
+- Expected
++ Received
+
+- [
+-   "name",
+- ]
++ []
+
+ ❯ features/products/schemas.test.ts:266:35
+    264|     ["opis 5001 znaków", { description: "a".repeat(5001) }, "descripti…
+    265|   ])("%s daje błąd przy swoim polu", (_label, overrides, path) => {
+    266|     expect(errorPaths(overrides)).toEqual([path])
+       |                                   ^
+    267|   })
+    268|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — pola produktu (R9) > brak kategorii daje błąd przy swoim polu
+AssertionError: expected [] to deeply equal [ 'categoryId' ]
+
+- Expected
++ Received
+
+- [
+-   "categoryId",
+- ]
++ []
+
+ ❯ features/products/schemas.test.ts:266:35
+    264|     ["opis 5001 znaków", { description: "a".repeat(5001) }, "descripti…
+    265|   ])("%s daje błąd przy swoim polu", (_label, overrides, path) => {
+    266|     expect(errorPaths(overrides)).toEqual([path])
+       |                                   ^
+    267|   })
+    268|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — pola produktu (R9) > marka 61 znaków daje błąd przy swoim polu
+AssertionError: expected [] to deeply equal [ 'brand' ]
+
+- Expected
++ Received
+
+- [
+-   "brand",
+- ]
++ []
+
+ ❯ features/products/schemas.test.ts:266:35
+    264|     ["opis 5001 znaków", { description: "a".repeat(5001) }, "descripti…
+    265|   ])("%s daje błąd przy swoim polu", (_label, overrides, path) => {
+    266|     expect(errorPaths(overrides)).toEqual([path])
+       |                                   ^
+    267|   })
+    268|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — pola produktu (R9) > opis 19 znaków daje błąd przy swoim polu
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — pola produktu (R9) > opis 5001 znaków daje błąd przy swoim polu
+AssertionError: expected [] to deeply equal [ 'description' ]
+
+- Expected
++ Received
+
+- [
+-   "description",
+- ]
++ []
+
+ ❯ features/products/schemas.test.ts:266:35
+    264|     ["opis 5001 znaków", { description: "a".repeat(5001) }, "descripti…
+    265|   ])("%s daje błąd przy swoim polu", (_label, overrides, path) => {
+    266|     expect(errorPaths(overrides)).toEqual([path])
+       |                                   ^
+    267|   })
+    268|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — slug (R12) > odrzuca slug "Abc"
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — slug (R12) > odrzuca slug "-abc"
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — slug (R12) > odrzuca slug "abc-"
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — slug (R12) > odrzuca slug "ab--cd"
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — slug (R12) > odrzuca slug "ab"
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — slug (R12) > odrzuca slug "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — slug (R12) > odrzuca slug "ab c"
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — slug (R12) > odrzuca slug "zażółć"
+AssertionError: expected [] to deeply equal [ 'slug' ]
+
+- Expected
++ Received
+
+- [
+-   "slug",
+- ]
++ []
+
+ ❯ features/products/schemas.test.ts:284:36
+    282|     "odrzuca slug %j",
+    283|     (slug) => {
+    284|       expect(errorPaths({ slug })).toEqual(["slug"])
+       |                                    ^
+    285|     },
+    286|   )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — marka (R31) > pusta marka "" zapisuje się jako null
+AssertionError: expected '' to be null
+
+- Expected:
+null
+
++ Received:
+""
+
+ ❯ features/products/schemas.test.ts:296:49
+    294|   it.each(["", "   "])("pusta marka %j zapisuje się jako null", (brand…
+    295|     const result = productFormSchema.safeParse({ ...validProduct, bran…
+    296|     expect(result.success && result.data.brand).toBeNull()
+       |                                                 ^
+    297|   })
+    298|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — marka (R31) > pusta marka "   " zapisuje się jako null
+AssertionError: expected '   ' to be null
+
+- Expected:
+null
+
++ Received:
+"   "
+
+ ❯ features/products/schemas.test.ts:296:49
+    294|   it.each(["", "   "])("pusta marka %j zapisuje się jako null", (brand…
+    295|     const result = productFormSchema.safeParse({ ...validProduct, bran…
+    296|     expect(result.success && result.data.brand).toBeNull()
+       |                                                 ^
+    297|   })
+    298|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — marka (R31) > obcina spacje wokół marki
+AssertionError: expected '  Keychron ' to be 'Keychron' // Object.is equality
+
+Expected: "Keychron"
+Received: "  Keychron "
+
+ ❯ features/products/schemas.test.ts:301:49
+    299|   it("obcina spacje wokół marki", () => {
+    300|     const result = productFormSchema.safeParse({ ...validProduct, bran…
+    301|     expect(result.success && result.data.brand).toBe("Keychron")
+       |                                                 ^
+    302|   })
+    303| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — warianty (R14-R16) > odrzuca produkt bez wariantu
+AssertionError: expected [] to deeply equal [ 'variants' ]
+
+- Expected
++ Received
+
+- [
+-   "variants",
+- ]
++ []
+
+ ❯ features/products/schemas.test.ts:307:42
+    305| describe("productFormSchema — warianty (R14-R16)", () => {
+    306|   it("odrzuca produkt bez wariantu", () => {
+    307|     expect(errorPaths({ variants: [] })).toEqual(["variants"])
+       |                                          ^
+    308|   })
+    309|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — warianty (R14-R16) > SKU: małe litery daje błąd przy variants.0.sku
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — warianty (R14-R16) > SKU: spacja daje błąd przy variants.0.sku
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — warianty (R14-R16) > SKU: 2 znaki daje błąd przy variants.0.sku
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — warianty (R14-R16) > SKU: 41 znaków daje błąd przy variants.0.sku
+AssertionError: expected [] to deeply equal [ 'variants.0.sku' ]
+
+- Expected
++ Received
+
+- [
+-   "variants.0.sku",
+- ]
++ []
+
+ ❯ features/products/schemas.test.ts:316:46
+    314|     ["41 znaków", "A".repeat(41)],
+    315|   ])("SKU: %s daje błąd przy variants.0.sku", (_label, sku) => {
+    316|     expect(errorPaths(withVariant({ sku }))).toEqual(["variants.0.sku"…
+       |                                              ^
+    317|   })
+    318|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — warianty (R14-R16) > powtórzone SKU daje błąd przy drugim i każdym kolejnym wystąpieniu, nie przy pierwszym
+AssertionError: expected [] to deeply equal [ 'variants.2.sku', 'variants.3.sku' ]
+
+- Expected
++ Received
+
+- [
+-   "variants.2.sku",
+-   "variants.3.sku",
+- ]
++ []
+
+ ❯ features/products/schemas.test.ts:330:38
+    328|       { ...validVariant, sku: "DUP-1" },
+    329|     ]
+    330|     expect(errorPaths({ variants })).toEqual(["variants.2.sku", "varia…
+       |                                      ^
+    331|   })
+    332|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — cena (R17, R18) > cena "99,99" zapisuje się jako "99.99"
+AssertionError: expected '99,99' to be '99.99' // Object.is equality
+
+Expected: "99.99"
+Received: "99,99"
+
+ ❯ features/products/schemas.test.ts:351:61
+    349|   ])("cena %j zapisuje się jako %j", (price, canonical) => {
+    350|     const result = productFormSchema.safeParse({ ...validProduct, ...w…
+    351|     expect(result.success && result.data.variants[0].price).toBe(canon…
+       |                                                             ^
+    352|   })
+    353|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — cena (R17, R18) > cena "99999,99" zapisuje się jako "99999.99"
+AssertionError: expected '99999,99' to be '99999.99' // Object.is equality
+
+Expected: "99999.99"
+Received: "99999,99"
+
+ ❯ features/products/schemas.test.ts:351:61
+    349|   ])("cena %j zapisuje się jako %j", (price, canonical) => {
+    350|     const result = productFormSchema.safeParse({ ...validProduct, ...w…
+    351|     expect(result.success && result.data.variants[0].price).toBe(canon…
+       |                                                             ^
+    352|   })
+    353|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — cena (R17, R18) > cena "5" zapisuje się jako "5.00"
+AssertionError: expected '5' to be '5.00' // Object.is equality
+
+Expected: "5.00"
+Received: "5"
+
+ ❯ features/products/schemas.test.ts:351:61
+    349|   ])("cena %j zapisuje się jako %j", (price, canonical) => {
+    350|     const result = productFormSchema.safeParse({ ...validProduct, ...w…
+    351|     expect(result.success && result.data.variants[0].price).toBe(canon…
+       |                                                             ^
+    352|   })
+    353|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — cena (R17, R18) > cena "0,5" zapisuje się jako "0.50"
+AssertionError: expected '0,5' to be '0.50' // Object.is equality
+
+Expected: "0.50"
+Received: "0,5"
+
+ ❯ features/products/schemas.test.ts:351:61
+    349|   ])("cena %j zapisuje się jako %j", (price, canonical) => {
+    350|     const result = productFormSchema.safeParse({ ...validProduct, ...w…
+    351|     expect(result.success && result.data.variants[0].price).toBe(canon…
+       |                                                             ^
+    352|   })
+    353|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — cena (R17, R18) > odrzuca cenę "0" przy variants.0.price
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — cena (R17, R18) > odrzuca cenę "0,00" przy variants.0.price
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — cena (R17, R18) > odrzuca cenę "1,999" przy variants.0.price
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — cena (R17, R18) > odrzuca cenę "100000" przy variants.0.price
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — cena (R17, R18) > odrzuca cenę "abc" przy variants.0.price
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — cena (R17, R18) > odrzuca cenę "" przy variants.0.price
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — cena (R17, R18) > odrzuca cenę "-5" przy variants.0.price
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — cena (R17, R18) > odrzuca cenę "99999,995" przy variants.0.price
+AssertionError: expected [] to deeply equal [ 'variants.0.price' ]
+
+- Expected
++ Received
+
+- [
+-   "variants.0.price",
+- ]
++ []
+
+ ❯ features/products/schemas.test.ts:357:50
+    355|     "odrzuca cenę %j przy variants.0.price",
+    356|     (price) => {
+    357|       expect(errorPaths(withVariant({ price }))).toEqual(["variants.0.…
+       |                                                  ^
+    358|     },
+    359|   )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — stan magazynowy (R19) > odrzuca stan -1 przy variants.0.stock
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — stan magazynowy (R19) > odrzuca stan 1.5 przy variants.0.stock
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — stan magazynowy (R19) > odrzuca stan 100000 przy variants.0.stock
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — stan magazynowy (R19) > odrzuca stan null przy variants.0.stock
+AssertionError: expected [] to deeply equal [ 'variants.0.stock' ]
+
+- Expected
++ Received
+
+- [
+-   "variants.0.stock",
+- ]
++ []
+
+ ❯ features/products/schemas.test.ts:364:48
+    362| describe("productFormSchema — stan magazynowy (R19)", () => {
+    363|   it.each([-1, 1.5, 100000, Number.NaN])("odrzuca stan %j przy variant…
+    364|     expect(errorPaths(withVariant({ stock }))).toEqual(["variants.0.st…
+       |                                                ^
+    365|   })
+    366|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — atrybuty wariantu (R20) > brakujący atrybut daje błąd pod variants.0.attributes
+AssertionError: expected [] to deeply equal [ 'variants.0.attributes.layout' ]
+
+- Expected
++ Received
+
+- [
+-   "variants.0.attributes.layout",
+- ]
++ []
+
+ ❯ features/products/schemas.test.ts:375:65
+    373|   it("brakujący atrybut daje błąd pod variants.0.attributes", () => {
+    374|     const { layout: _layout, ...incomplete } = VALID_PAYLOADS.keyboard…
+    375|     expect(errorPaths(withVariant({ attributes: incomplete }))).toEqua…
+       |                                                                 ^
+    376|       "variants.0.attributes.layout",
+    377|     ])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/41]⎯
+
+ FAIL  |unit| features/products/schemas.test.ts > productFormSchema — atrybuty wariantu (R20) > średnica monitora 27a daje błąd pod variants.0.attributes
+AssertionError: expected [] to deeply equal [ 'variants.0.attributes.diagonal' ]
+
+- Expected
++ Received
+
+- [
+-   "variants.0.attributes.diagonal",
+- ]
++ []
+
+ ❯ features/products/schemas.test.ts:382:53
+    380|   it("średnica monitora 27a daje błąd pod variants.0.attributes", () =…
+    381|     const attributes = { ...VALID_PAYLOADS.monitor, diagonal: "27a" }
+    382|     expect(errorPaths(withVariant({ attributes }))).toEqual(["variants…
+       |                                                     ^
+    383|   })
+    384| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/41]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  41 failed | 46 passed (87)
+   Start at  22:54:08
+   Duration  4.93s (transform 104ms, setup 813ms, import 309ms, tests 104ms, environment 2.87s)
+
+exit=1

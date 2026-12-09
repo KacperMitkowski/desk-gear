@@ -4,11 +4,11 @@ Issue: #52
 
 ## Tasks
 
-- T1 - Add the product and variant form schema: review
+- T1 - Add the product and variant form schema: done
 - T2 - Add the reusable FormFieldArray form component: done 162e7e4
 - T3 - Save a new product with its variants from an admin action: todo
 - T4 - Save an edited product with its variants from an admin action: todo
-- T5 - Link the admin product list to create and edit pages: done
+- T5 - Link the admin product list to create and edit pages: done 05abc1b
 - T6 - Create a product from the admin create page: todo
 - T7 - Switch variant attribute fields on a category change: todo
 - T8 - Show server field errors under their form fields: todo

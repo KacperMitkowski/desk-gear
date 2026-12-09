@@ -4,6 +4,7 @@ import {
   CATEGORY_SLUG_TO_TYPE,
   CATEGORY_TYPE_TO_SLUG,
   type CategoryType,
+  productFormSchema,
   type VariantAttributes,
   variantAttributesSchema,
 } from "./schemas"
@@ -214,5 +215,162 @@ describe("CATEGORY_TYPE_TO_SLUG i CATEGORY_SLUG_TO_TYPE", () => {
     for (const slug of Object.values(CATEGORY_TYPE_TO_SLUG)) {
       expect(slug).toMatch(/^[a-z]+(-[a-z]+)*$/)
     }
+  })
+})
+
+// --- productFormSchema (formularz produktu admina) ---
+
+const CATEGORY_ID = "0190b5c0-1a2b-7c3d-8e4f-5a6b7c8d9e0f"
+
+const validVariant = {
+  sku: "KB-001",
+  price: "99,99",
+  stock: 5,
+  attributes: VALID_PAYLOADS.keyboard,
+}
+
+const validProduct = {
+  name: "Klawiatura mechaniczna",
+  slug: "klawiatura-mechaniczna",
+  categoryId: CATEGORY_ID,
+  brand: "Keychron",
+  description: "Klawiatura mechaniczna w układzie 75% z przełącznikami brązowymi.",
+  isActive: true,
+  variants: [validVariant],
+}
+
+// Zwraca ścieżki błędów (kropkowane) dla produktu z nadpisanymi polami.
+function errorPaths(overrides: Record<string, unknown>): string[] {
+  const result = productFormSchema.safeParse({ ...validProduct, ...overrides })
+  return result.success ? [] : result.error.issues.map((issue) => issue.path.join("."))
+}
+
+function withVariant(overrides: Record<string, unknown>): Record<string, unknown> {
+  return { variants: [{ ...validVariant, ...overrides }] }
+}
+
+describe("productFormSchema — pola produktu (R9)", () => {
+  it("akceptuje poprawny produkt", () => {
+    expect(errorPaths({})).toEqual([])
+  })
+
+  it.each([
+    ["nazwa 2 znaki", { name: "ab" }, "name"],
+    ["nazwa 121 znaków", { name: "a".repeat(121) }, "name"],
+    ["brak kategorii", { categoryId: "" }, "categoryId"],
+    ["marka 61 znaków", { brand: "a".repeat(61) }, "brand"],
+    ["opis 19 znaków", { description: "a".repeat(19) }, "description"],
+    ["opis 5001 znaków", { description: "a".repeat(5001) }, "description"],
+  ])("%s daje błąd przy swoim polu", (_label, overrides, path) => {
+    expect(errorPaths(overrides)).toEqual([path])
+  })
+
+  it.each([
+    ["nazwa 3 znaki", { name: "abc" }],
+    ["nazwa 120 znaków", { name: "a".repeat(120) }],
+    ["marka 60 znaków", { brand: "a".repeat(60) }],
+    ["opis 20 znaków", { description: "a".repeat(20) }],
+    ["opis 5000 znaków", { description: "a".repeat(5000) }],
+  ])("%s przechodzi", (_label, overrides) => {
+    expect(errorPaths(overrides)).toEqual([])
+  })
+})
+
+describe("productFormSchema — slug (R12)", () => {
+  it.each(["Abc", "-abc", "abc-", "ab--cd", "ab", "a".repeat(121), "ab c", "zażółć"])(
+    "odrzuca slug %j",
+    (slug) => {
+      expect(errorPaths({ slug })).toEqual(["slug"])
+    },
+  )
+
+  it.each(["abc", "a-b-c", "a1-2b", "a".repeat(120)])("akceptuje slug %j", (slug) => {
+    expect(errorPaths({ slug })).toEqual([])
+  })
+})
+
+describe("productFormSchema — marka (R31)", () => {
+  it.each(["", "   "])("pusta marka %j zapisuje się jako null", (brand) => {
+    const result = productFormSchema.safeParse({ ...validProduct, brand })
+    expect(result.success && result.data.brand).toBeNull()
+  })
+
+  it("obcina spacje wokół marki", () => {
+    const result = productFormSchema.safeParse({ ...validProduct, brand: "  Keychron " })
+    expect(result.success && result.data.brand).toBe("Keychron")
+  })
+})
+
+describe("productFormSchema — warianty (R14-R16)", () => {
+  it("odrzuca produkt bez wariantu", () => {
+    expect(errorPaths({ variants: [] })).toEqual(["variants"])
+  })
+
+  it.each([
+    ["małe litery", "kb-001"],
+    ["spacja", "KB 001"],
+    ["2 znaki", "KB"],
+    ["41 znaków", "A".repeat(41)],
+  ])("SKU: %s daje błąd przy variants.0.sku", (_label, sku) => {
+    expect(errorPaths(withVariant({ sku }))).toEqual(["variants.0.sku"])
+  })
+
+  it.each(["KB-001", "ABC", "A".repeat(40)])("akceptuje SKU %j", (sku) => {
+    expect(errorPaths(withVariant({ sku }))).toEqual([])
+  })
+
+  it("powtórzone SKU daje błąd przy drugim i każdym kolejnym wystąpieniu, nie przy pierwszym", () => {
+    const variants = [
+      { ...validVariant, sku: "DUP-1" },
+      { ...validVariant, sku: "OTHER-1" },
+      { ...validVariant, sku: "DUP-1" },
+      { ...validVariant, sku: "DUP-1" },
+    ]
+    expect(errorPaths({ variants })).toEqual(["variants.2.sku", "variants.3.sku"])
+  })
+})
+
+describe("productFormSchema — cena (R17, R18)", () => {
+  it.each([
+    ["99,99", "99.99"],
+    ["99.99", "99.99"],
+    ["99999,99", "99999.99"],
+    ["5", "5.00"],
+    ["0,5", "0.50"],
+  ])("cena %j zapisuje się jako %j", (price, canonical) => {
+    const result = productFormSchema.safeParse({ ...validProduct, ...withVariant({ price }) })
+    expect(result.success && result.data.variants[0].price).toBe(canonical)
+  })
+
+  it.each(["0", "0,00", "1,999", "100000", "abc", "", "-5", "99999,995"])(
+    "odrzuca cenę %j przy variants.0.price",
+    (price) => {
+      expect(errorPaths(withVariant({ price }))).toEqual(["variants.0.price"])
+    },
+  )
+})
+
+describe("productFormSchema — stan magazynowy (R19)", () => {
+  it.each([-1, 1.5, 100000, Number.NaN])("odrzuca stan %j przy variants.0.stock", (stock) => {
+    expect(errorPaths(withVariant({ stock }))).toEqual(["variants.0.stock"])
+  })
+
+  it.each([0, 99999])("akceptuje stan %j", (stock) => {
+    expect(errorPaths(withVariant({ stock }))).toEqual([])
+  })
+})
+
+describe("productFormSchema — atrybuty wariantu (R20)", () => {
+  it("brakujący atrybut daje błąd pod variants.0.attributes", () => {
+    const incomplete: Record<string, unknown> = { ...VALID_PAYLOADS.keyboard }
+    delete incomplete.layout
+    expect(errorPaths(withVariant({ attributes: incomplete }))).toEqual([
+      "variants.0.attributes.layout",
+    ])
+  })
+
+  it("średnica monitora 27a daje błąd pod variants.0.attributes", () => {
+    const attributes = { ...VALID_PAYLOADS.monitor, diagonal: "27a" }
+    expect(errorPaths(withVariant({ attributes }))).toEqual(["variants.0.attributes.diagonal"])
   })
 })
