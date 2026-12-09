@@ -2,12 +2,12 @@
   "base": "30eb2a30579272af14bd984ec7d31763642aed9e",
   "tasks": {
     "1": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T1.coder.1",
       "after": [],
       "extra": [],
       "sha": null,
@@ -18,20 +18,24 @@
       "notes": []
     },
     "2": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T2-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Array-level error message resolution fieldType | resolved as \"string\" like the other form components; default i18n `too_small.string` says \"znaków\", so callers must pass `errorMessages={{ too_small: \"...\" }}` for the min-1 variants error.",
+        "- decision | Where the array-level error renders | below the add button (under the list); read from `errors[name].root.message` (zod resolver) or `errors[name].message` (setError).",
+        "- decision | Removability API | `isRemovable(index, row)` receives the useFieldArray row (with default values of the row, e.g. a saved flag); default is every row removable."
+      ]
     },
     "3": {
       "state": "todo",
@@ -66,20 +70,23 @@
       "notes": []
     },
     "5": {
-      "state": "todo",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 2,
+      "open": "T5.review.2",
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T5-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | how the table gets the page for `back` (its `filters` prop has no page) | new required prop `listHref` (list URL with page, built by the page via `pageHref(page)`), as AdminOrdersTable does; sort header links still drop the page.",
+        "- decision | where the \"Dodaj produkt\" button sits | next to the h1, always shown (also on the empty list), `back` built from the same list URL."
+      ]
     },
     "6": {
       "state": "todo",

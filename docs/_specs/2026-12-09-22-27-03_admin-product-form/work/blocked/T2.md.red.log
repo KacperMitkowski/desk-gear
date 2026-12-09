@@ -1,0 +1,231 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| components/form/form-field-array.test.tsx (4 tests | 4 failed) 295ms
+   ❯ FormFieldArray (4)
+     × przycisk dodawania dopisuje wiersz zbudowany z pustej wartości 222ms
+     × przycisk usuwania wycina dokładnie ten wiersz z wartości formularza 28ms
+     × wiersz oznaczony jako nieusuwalny nie ma przycisku usuwania 24ms
+     × błąd całej listy pojawia się pod listą z komunikatem z nadpisania 15ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| components/form/form-field-array.test.tsx > FormFieldArray > przycisk dodawania dopisuje wiersz zbudowany z pustej wartości
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Dodaj wariant"
+
+Here are the accessible roles:
+
+  button:
+
+  Name "Zapisz":
+  [36m<button[39m
+    [33mtype[39m=[32m"submit"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  [36m<output[39m
+    [33mdata-testid[39m=[32m"values"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<form>[39m
+      [36m<button[39m
+        [33mtype[39m=[32m"submit"[39m
+      [36m>[39m
+        [0mZapisz[0m
+      [36m</button>[39m
+      [36m<output[39m
+        [33mdata-testid[39m=[32m"values"[39m
+      [36m>[39m
+        [0m[{"sku":"A-1","saved":true}][0m
+      [36m</output>[39m
+    [36m</form>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/form/form-field-array.test.tsx:62:29
+     60|     renderArray([{ sku: "A-1", saved: true }])
+     61|
+     62|     await user.click(screen.getByRole("button", { name: "Dodaj wariant…
+       |                             ^
+     63|
+     64|     expect(values()).toEqual([
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |unit| components/form/form-field-array.test.tsx > FormFieldArray > przycisk usuwania wycina dokładnie ten wiersz z wartości formularza
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Usuń wariant 2"
+
+Here are the accessible roles:
+
+  button:
+
+  Name "Zapisz":
+  [36m<button[39m
+    [33mtype[39m=[32m"submit"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  [36m<output[39m
+    [33mdata-testid[39m=[32m"values"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<form>[39m
+      [36m<button[39m
+        [33mtype[39m=[32m"submit"[39m
+      [36m>[39m
+        [0mZapisz[0m
+      [36m</button>[39m
+      [36m<output[39m
+        [33mdata-testid[39m=[32m"values"[39m
+      [36m>[39m
+        [0m[{"sku":"X-1","saved":false},{"sku":"X-2","saved":false},{"sku":"X-3","saved":false}][0m
+      [36m</output>[39m
+    [36m</form>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/form/form-field-array.test.tsx:79:29
+     77|     ])
+     78|
+     79|     await user.click(screen.getByRole("button", { name: "Usuń wariant …
+       |                             ^
+     80|
+     81|     expect(values().map((row) => row.sku)).toEqual(["X-1", "X-3"])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |unit| components/form/form-field-array.test.tsx > FormFieldArray > wiersz oznaczony jako nieusuwalny nie ma przycisku usuwania
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Usuń wariant 2"
+
+Here are the accessible roles:
+
+  button:
+
+  Name "Zapisz":
+  [36m<button[39m
+    [33mtype[39m=[32m"submit"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  [36m<output[39m
+    [33mdata-testid[39m=[32m"values"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<form>[39m
+      [36m<button[39m
+        [33mtype[39m=[32m"submit"[39m
+      [36m>[39m
+        [0mZapisz[0m
+      [36m</button>[39m
+      [36m<output[39m
+        [33mdata-testid[39m=[32m"values"[39m
+      [36m>[39m
+        [0m[{"sku":"S-1","saved":true},{"sku":"N-1","saved":false}][0m
+      [36m</output>[39m
+    [36m</form>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/form/form-field-array.test.tsx:92:19
+     90|
+     91|     expect(screen.queryByRole("button", { name: "Usuń wariant 1" })).t…
+     92|     expect(screen.getByRole("button", { name: "Usuń wariant 2" })).toB…
+       |                   ^
+     93|   })
+     94|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |unit| components/form/form-field-array.test.tsx > FormFieldArray > błąd całej listy pojawia się pod listą z komunikatem z nadpisania
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Usuń wariant 1"
+
+Here are the accessible roles:
+
+  button:
+
+  Name "Zapisz":
+  [36m<button[39m
+    [33mtype[39m=[32m"submit"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  [36m<output[39m
+    [33mdata-testid[39m=[32m"values"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<form>[39m
+      [36m<button[39m
+        [33mtype[39m=[32m"submit"[39m
+      [36m>[39m
+        [0mZapisz[0m
+      [36m</button>[39m
+      [36m<output[39m
+        [33mdata-testid[39m=[32m"values"[39m
+      [36m>[39m
+        [0m[{"sku":"X-1","saved":false}][0m
+      [36m</output>[39m
+    [36m</form>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/form/form-field-array.test.tsx:99:29
+     97|     renderArray([{ sku: "X-1", saved: false }])
+     98|
+     99|     await user.click(screen.getByRole("button", { name: "Usuń wariant …
+       |                             ^
+    100|     await user.click(screen.getByRole("button", { name: "Zapisz" }))
+    101|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed (4)
+   Start at  22:53:24
+   Duration  9.73s (transform 345ms, setup 1.13s, import 1.39s, tests 295ms, environment 6.47s)
+
+exit=1

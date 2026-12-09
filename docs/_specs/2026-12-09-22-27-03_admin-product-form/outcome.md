@@ -4,16 +4,29 @@ Issue: #52
 
 ## Tasks
 
-- T1 - Add the product and variant form schema: todo
-- T2 - Add the reusable FormFieldArray form component: todo
+- T1 - Add the product and variant form schema: coder
+- T2 - Add the reusable FormFieldArray form component: done
 - T3 - Save a new product with its variants from an admin action: todo
 - T4 - Save an edited product with its variants from an admin action: todo
-- T5 - Link the admin product list to create and edit pages: todo
+- T5 - Link the admin product list to create and edit pages: review
 - T6 - Create a product from the admin create page: todo
 - T7 - Switch variant attribute fields on a category change: todo
 - T8 - Show server field errors under their form fields: todo
 - T9 - Edit a product from the admin edit page: todo
 - T10 - Prove an admin-created product reaches the shop end to end: todo
+
+## Notes
+
+### T2
+
+- decision | Array-level error message resolution fieldType | resolved as "string" like the other form components; default i18n `too_small.string` says "znaków", so callers must pass `errorMessages={{ too_small: "..." }}` for the min-1 variants error.
+- decision | Where the array-level error renders | below the add button (under the list); read from `errors[name].root.message` (zod resolver) or `errors[name].message` (setError).
+- decision | Removability API | `isRemovable(index, row)` receives the useFieldArray row (with default values of the row, e.g. a saved flag); default is every row removable.
+
+### T5
+
+- decision | how the table gets the page for `back` (its `filters` prop has no page) | new required prop `listHref` (list URL with page, built by the page via `pageHref(page)`), as AdminOrdersTable does; sort header links still drop the page.
+- decision | where the "Dodaj produkt" button sits | next to the h1, always shown (also on the empty list), `back` built from the same list URL.
 
 ## Phases
 

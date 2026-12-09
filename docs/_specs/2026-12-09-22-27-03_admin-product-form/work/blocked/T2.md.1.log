@@ -1,0 +1,16 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| components/form/form-field-array.test.tsx (4 tests) 539ms
+   ✓ FormFieldArray (4)
+     ✓ przycisk dodawania dopisuje wiersz zbudowany z pustej wartości 281ms
+     ✓ przycisk usuwania wycina dokładnie ten wiersz z wartości formularza 89ms
+     ✓ wiersz oznaczony jako nieusuwalny nie ma przycisku usuwania 25ms
+     ✓ błąd całej listy pojawia się pod listą z komunikatem z nadpisania 141ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  22:53:50
+   Duration  5.48s (transform 314ms, setup 774ms, import 1.08s, tests 539ms, environment 2.78s)
+
+exit=0
