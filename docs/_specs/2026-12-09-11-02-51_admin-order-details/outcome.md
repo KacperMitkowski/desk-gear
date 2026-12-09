@@ -4,8 +4,8 @@ Issue: #53
 
 ## Tasks
 
-- T1 - Fix shipping data of the seed orders: done
-- T2 - Move guest checkout e2e steps to a shared helper: review
+- T1 - Fix shipping data of the seed orders: done f13c185
+- T2 - Move guest checkout e2e steps to a shared helper: done
 - T3 - Show order details page in the admin panel: todo
 - T4 - Add loading and error states to the order details page: todo
 - T5 - Show status history with author on the details page: todo
