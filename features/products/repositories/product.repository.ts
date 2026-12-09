@@ -197,3 +197,65 @@ export async function findBySlug(slug: string): Promise<ProductDetail | null> {
     images: product.images.map((i) => ({ path: i.path, alt: i.alt })),
   }
 }
+
+// Wiersz listy produktów w panelu admina (R2): kategoria, marka, liczba wariantów, najniższa i najwyższa cena brutto
+// wariantu (Money; null dla produktu bez wariantów), suma stanów wariantów i status.
+export type AdminProductListItem = {
+  id: string
+  name: string
+  category: string
+  brand: string | null
+  variantCount: number
+  priceFrom: Money | null
+  priceTo: Money | null
+  stock: number
+  isActive: boolean
+}
+
+// Strona listy admina: wszystkie produkty, także wyłączone i bez wariantów (w odróżnieniu od PLP), od najnowszego;
+// `id` rozstrzyga remisy `createdAt`, żeby produkty nie powtarzały się między stronami.
+export async function findManyForAdmin(options: {
+  skip: number
+  take: number
+}): Promise<{ items: AdminProductListItem[]; total: number }> {
+  const [rows, total] = await Promise.all([
+    prisma.product.findMany({
+      select: {
+        id: true,
+        name: true,
+        brand: true,
+        isActive: true,
+        category: { select: { name: true } },
+        variants: { select: { priceGross: true, stockQuantity: true } },
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      skip: options.skip,
+      take: options.take,
+    }),
+    prisma.product.count(),
+  ])
+
+  const items = rows.map((p): AdminProductListItem => {
+    // Ceny mają 2 miejsca, więc porównanie po Number jest bezpieczne (jak „cena od” na PLP); do `toMoney` idzie Decimal.
+    const cheapest = p.variants.reduce<(typeof p.variants)[number] | null>(
+      (min, v) => (!min || Number(v.priceGross) < Number(min.priceGross) ? v : min),
+      null,
+    )
+    const dearest = p.variants.reduce<(typeof p.variants)[number] | null>(
+      (max, v) => (!max || Number(v.priceGross) > Number(max.priceGross) ? v : max),
+      null,
+    )
+    return {
+      id: p.id,
+      name: p.name,
+      category: p.category.name,
+      brand: p.brand,
+      variantCount: p.variants.length,
+      priceFrom: cheapest ? toMoney(cheapest.priceGross) : null,
+      priceTo: dearest ? toMoney(dearest.priceGross) : null,
+      stock: p.variants.reduce((sum, v) => sum + v.stockQuantity, 0),
+      isActive: p.isActive,
+    }
+  })
+  return { items, total }
+}

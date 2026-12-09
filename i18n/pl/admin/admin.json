@@ -58,6 +58,24 @@
       "retry": "Spróbuj ponownie"
     }
   },
+  "products": {
+    "title": "Produkty",
+    "tableLabel": "Lista produktów",
+    "columns": {
+      "name": "Nazwa",
+      "category": "Kategoria",
+      "brand": "Marka",
+      "variants": "Warianty",
+      "price": "Cena od-do",
+      "stock": "Stan magazynowy",
+      "status": "Status"
+    },
+    "noPrice": "—",
+    "statuses": {
+      "active": "Aktywny",
+      "deactivated": "Wyłączony"
+    }
+  },
   "dashboard": {
     "title": "Panel administracyjny",
     "ordersToday": "Zamówienia dziś",

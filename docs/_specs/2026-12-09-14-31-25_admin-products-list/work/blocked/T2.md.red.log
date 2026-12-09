@@ -1,0 +1,111 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/admin/components/admin-products-table.test.tsx (5 tests | 4 failed) 126ms
+   ❯ AdminProductsTable (5)
+     × pokazuje kolumny listy produktów jako nagłówki tabeli 105ms
+     × pokazuje produkt w wierszu: nazwę, kategorię, markę, liczbę wariantów, zakres cen, stan i status 6ms
+     ✓ nazwa produktu jest zwykłym tekstem, bez linku 3ms
+     × pokazuje wyłączony produkt bez marki z pustą komórką marki i statusem „Wyłączony” 5ms
+     × pokazuje produkt bez wariantów z myślnikiem zamiast zakresu cen 4ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/admin/components/admin-products-table.test.tsx > AdminProductsTable > pokazuje kolumny listy produktów jako nagłówki tabeli
+TestingLibraryElementError: Unable to find an accessible element with the role "columnheader"
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:109:15
+ ❯ features/admin/components/admin-products-table.test.tsx:38:28
+     36|     render(<AdminProductsTable products={[keyboard]} />)
+     37|
+     38|     const headers = screen.getAllByRole("columnheader").map((header) =…
+       |                            ^
+     39|     expect(headers).toEqual([
+     40|       "Nazwa",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |unit| features/admin/components/admin-products-table.test.tsx > AdminProductsTable > pokazuje produkt w wierszu: nazwę, kategorię, markę, liczbę wariantów, zakres cen, stan i status
+TestingLibraryElementError: Unable to find an accessible element with the role "row" and name `/Klawiatura Alfa/`
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-products-table.test.tsx:54:24
+     52|     render(<AdminProductsTable products={[keyboard]} />)
+     53|
+     54|     const row = screen.getByRole("row", { name: /Klawiatura Alfa/ })
+       |                        ^
+     55|     const cells = within(row).getAllByRole("cell")
+     56|     expect(within(row).getByRole("rowheader")).toHaveTextContent("Klaw…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |unit| features/admin/components/admin-products-table.test.tsx > AdminProductsTable > pokazuje wyłączony produkt bez marki z pustą komórką marki i statusem „Wyłączony”
+TestingLibraryElementError: Unable to find an accessible element with the role "row" and name `/Mysz Beta/`
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-products-table.test.tsx:76:24
+     74|     render(<AdminProductsTable products={[mouse]} />)
+     75|
+     76|     const row = screen.getByRole("row", { name: /Mysz Beta/ })
+       |                        ^
+     77|     const cells = within(row).getAllByRole("cell")
+     78|     expect(cells[1]).toBeEmptyDOMElement()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |unit| features/admin/components/admin-products-table.test.tsx > AdminProductsTable > pokazuje produkt bez wariantów z myślnikiem zamiast zakresu cen
+TestingLibraryElementError: Unable to find an accessible element with the role "row" and name `/Mysz Beta/`
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-products-table.test.tsx:89:24
+     87|     )
+     88|
+     89|     const row = screen.getByRole("row", { name: /Mysz Beta/ })
+       |                        ^
+     90|     expect(within(row).getAllByRole("cell")[3]).toHaveTextContent("—")
+     91|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 1 passed (5)
+   Start at  14:53:57
+   Duration  2.94s (transform 60ms, setup 608ms, import 40ms, tests 126ms, environment 1.88s)
+
+exit=1

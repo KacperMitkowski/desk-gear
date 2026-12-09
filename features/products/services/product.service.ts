@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 
-import { PAGINATION_SIZE } from "../constants"
+import { ADMIN_PRODUCTS_PAGE_SIZE, PAGINATION_SIZE } from "../constants"
 import { type ListProductsFilters } from "../schemas"
 import * as productRepository from "../repositories/product.repository"
 
@@ -32,4 +32,29 @@ export async function getBySlug(slug: string): Promise<productRepository.Product
   const product = await productRepository.findBySlug(slug)
   if (!product || !product.isActive || product.variants.length === 0) notFound()
   return product
+}
+
+// Strona listy produktów w panelu admina (R2, R4, R7): wszystkie produkty, od najnowszego, po 20. `filters.page` jest już
+// zwalidowane (parseAdminProductFilters). Strona za ostatnią zwraca `page > pageCount` i puste pozycje: przekierowanie
+// na ostatnią stronę robi wołący (R7).
+export type AdminProductListPage = {
+  items: productRepository.AdminProductListItem[]
+  total: number
+  page: number
+  pageCount: number
+}
+
+export async function listProductsForAdmin(filters: {
+  page: number
+}): Promise<AdminProductListPage> {
+  const { items, total } = await productRepository.findManyForAdmin({
+    skip: (filters.page - 1) * ADMIN_PRODUCTS_PAGE_SIZE,
+    take: ADMIN_PRODUCTS_PAGE_SIZE,
+  })
+  return {
+    items,
+    total,
+    page: filters.page,
+    pageCount: Math.max(1, Math.ceil(total / ADMIN_PRODUCTS_PAGE_SIZE)),
+  }
 }

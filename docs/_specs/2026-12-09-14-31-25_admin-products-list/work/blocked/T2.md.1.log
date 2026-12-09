@@ -1,0 +1,27 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/admin/components/admin-products-table.test.tsx (5 tests) 281ms
+   ✓ AdminProductsTable (5)
+     ✓ pokazuje kolumny listy produktów jako nagłówki tabeli 173ms
+     ✓ pokazuje produkt w wierszu: nazwę, kategorię, markę, liczbę wariantów, zakres cen, stan i status 41ms
+     ✓ nazwa produktu jest zwykłym tekstem, bez linku 6ms
+     ✓ pokazuje wyłączony produkt bez marki z pustą komórką marki i statusem „Wyłączony” 30ms
+     ✓ pokazuje produkt bez wariantów z myślnikiem zamiast zakresu cen 28ms
+ ✓ |unit| app/admin/products/(list)/page.test.tsx (1 test) 121ms
+   ✓ AdminProductsPage (1)
+     ✓ przy braku produktów zostaje na stronie 1 bez przekierowania 118ms
+stdout | tests/integration/admin-products-list.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ override existing { override: true }
+
+ ✓ |integration| tests/integration/admin-products-list.integration.test.ts (2 tests) 5385ms
+   ✓ lista produktów admina (2)
+     ✓ zwraca aktywne i wyłączone produkty od najnowszego, przy równym czasie rosnąco po id, po 20 na stronie, z kategorią, marką, liczbą wariantów, zakresem cen i sumą stanów  443ms
+     ✓ pokazuje na stronie /admin/products produkty z bazy w tabeli z paginacją, a stronę za ostatnią przekierowuje na ostatnią z zachowanym filtrem 281ms
+
+ Test Files  3 passed (3)
+      Tests  8 passed (8)
+   Start at  14:59:17
+   Duration  10.83s (transform 651ms, setup 1.73s, import 1.99s, tests 5.79s, environment 4.00s)
+
+exit=0

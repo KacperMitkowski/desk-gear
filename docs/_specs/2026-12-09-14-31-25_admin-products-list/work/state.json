@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "0fd81e9763e8003c55053add390adaef05f57494",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -20,20 +20,27 @@
       ]
     },
     "2": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 0,
+      "seq": 5,
       "open": null,
       "after": [1],
-      "extra": [],
+      "extra": ["app/admin/products/(list)/page.test.tsx"],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T2-1.md",
+      "previous": "fix/T2-1.md",
+      "report": "review/T2-5.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Product without variants in the admin list | shown (admin lists all products); price range is null in the DTO and the cell shows \"—\" (`admin.products.noPrice`).",
+        "- decision | Price range when lowest equals highest | always rendered as \"from – to\" (literal R2), not collapsed to one price.",
+        "- decision | Zero results on page 1 | the page renders heading only (no table, no pagination); the empty state belongs to R10 (a later task). Past-last page redirects via `page > pageCount` like the orders list, so zero results with page 3 goes to page 1.",
+        "- decision | listProductsForAdmin input | takes only `{ page }`; search, category, status and sort from T1's filters are parsed and kept in page/redirect URLs but not yet applied by the query (R3-R5 are other tasks); the default order (createdAt desc, id asc) is always used.",
+        "- malformed | Critical | tests/integration/admin-products-list.integration.test.ts:175 | Test | An integration test asserts a decision in the page logic, the past-last redirect `if (page > pageCount) redirect(pageHref(pageCount))`:\n    await expect(render(String(pageCount + 5), { status: \"active\" })).rejects.toMatchObject({\n      digest: expect.stringContaining(`/admin/products?status=active&page=${pageCount}`),\n  integration-tests.md: \"Never for a decision in the logic\" | Prove the redirect, with search, filters and sort kept, in a composite test of the page with listProductsForAdmin mocked to return page > pageCount. Drop the assertion from the integration test",
+        "- decision | Where the zero-results test (fix T2-1 #1) lives | new composite test app/admin/products/(list)/page.test.tsx (outside Files), repository mocked, service and page real; it is run beside Verify by adding app/admin/products/ to the vitest command."
+      ]
     },
     "3": {
       "state": "todo",

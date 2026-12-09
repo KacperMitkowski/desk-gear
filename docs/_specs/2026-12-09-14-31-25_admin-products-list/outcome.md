@@ -4,8 +4,8 @@ Issue: #52
 
 ## Tasks
 
-- T1 - Parse admin product list search, filters, sort and page from URL: done
-- T2 - Show admin product table at /admin/products with pagination: todo
+- T1 - Parse admin product list search, filters, sort and page from URL: done 0fd81e9
+- T2 - Show admin product table at /admin/products with pagination: done
 - T3 - Search admin products by name, slug or variant SKU: todo
 - T4 - Filter admin products by leaf category and status: todo
 - T5 - Sort admin products by name, creation date or total stock: todo
@@ -17,6 +17,18 @@ Issue: #52
 ### T1
 
 - decision | URL shape of sort, status, category | `sort` is one value `name|created|stock` + `-asc|-desc` (default `created-desc`); `status` is `all|active|deactivated` (default `all`); `category` is a category uuid (non-uuid ignored, as the column is `@db.Uuid`); search param is `q`. Parsed `status`/`sort` are always set (never undefined); `buildAdminProductsQuery` omits status `all`, sort `created-desc` and page 1.
+
+### T2
+
+- decision | Product without variants in the admin list | shown (admin lists all products); price range is null in the DTO and the cell shows "—" (`admin.products.noPrice`).
+- decision | Price range when lowest equals highest | always rendered as "from – to" (literal R2), not collapsed to one price.
+- decision | Zero results on page 1 | the page renders heading only (no table, no pagination); the empty state belongs to R10 (a later task). Past-last page redirects via `page > pageCount` like the orders list, so zero results with page 3 goes to page 1.
+- decision | listProductsForAdmin input | takes only `{ page }`; search, category, status and sort from T1's filters are parsed and kept in page/redirect URLs but not yet applied by the query (R3-R5 are other tasks); the default order (createdAt desc, id asc) is always used.
+- malformed | Critical | tests/integration/admin-products-list.integration.test.ts:175 | Test | An integration test asserts a decision in the page logic, the past-last redirect `if (page > pageCount) redirect(pageHref(pageCount))`:
+  await expect(render(String(pageCount + 5), { status: "active" })).rejects.toMatchObject({
+  digest: expect.stringContaining(`/admin/products?status=active&page=${pageCount}`),
+  integration-tests.md: "Never for a decision in the logic" | Prove the redirect, with search, filters and sort kept, in a composite test of the page with listProductsForAdmin mocked to return page > pageCount. Drop the assertion from the integration test
+- decision | Where the zero-results test (fix T2-1 #1) lives | new composite test app/admin/products/(list)/page.test.tsx (outside Files), repository mocked, service and page real; it is run beside Verify by adding app/admin/products/ to the vitest command.
 
 ## Phases
 
