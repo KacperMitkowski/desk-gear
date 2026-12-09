@@ -1,0 +1,339 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index ac2fd86..564c8b3 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -108,7 +108,8 @@ jobs:
+       ADMIN_SEED_EMAIL: admin@desk-gear.local
+       ADMIN_SEED_PASSWORD: ChangeMe1234!
+       # Placeholdery pary Resend dla `npm run build` / `npm run start` (NODE_ENV=production).
+-      # E2E wysyła reset tylko dla emaila bez konta, więc Resend nigdy nie jest wołany.
++      # E2E woła Resend z tym placeholderem przy każdym zamówieniu (mail potwierdzenia) i dostaje 401, który jest
++      # logowany; to nieszkodliwe, bo wysyłka idzie przez after(), już po odpowiedzi akcji (R11).
+       RESEND_API_KEY: re_ci_placeholder
+       EMAIL_FROM: "Desk Gear <onboarding@resend.dev>"
+     steps:
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index d6809f9..de698fe 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -3090,7 +3090,7 @@ Zamknięty 2026-12-03 (#45).
+ - [ ] Admin: lista produktów (TanStack Table) + CRUD
+ - [ ] Admin: edycja produktu z `FormFieldArray` (discriminated union per kategoria)
+ - [ ] Admin: lista zamówień + detail + status change
+-- [ ] Email potwierdzenia (Resend)
++- [x] Email potwierdzenia (Resend)
+ - [ ] **Neon preview branches per PR** (sekcja 15.3)
+ - [ ] **Gate**: e2e "guest checkout" + "admin processes order" zielone
+ 
+diff --git a/README.md b/README.md
+index 18c7def..7d7cfc0 100644
+--- a/README.md
++++ b/README.md
+@@ -99,7 +99,7 @@ Migracje wjeżdżają automatycznie przy każdym deploy. Brak migracji do zaapli
+    | `AUTH_URL`            | `https://<projekt>.vercel.app` (uzupełnij po pierwszym deploy)                                                            |
+    | `ADMIN_SEED_EMAIL`    | email admina (opcjonalne — tylko na czas pierwszego seedu)                                                                |
+    | `ADMIN_SEED_PASSWORD` | silne hasło ≥ 12 znaków (opcjonalne — tylko na czas pierwszego seedu)                                                     |
+-   | `RESEND_API_KEY`      | klucz Resend z uprawnieniem **Sending access** (wysyłka maila z linkiem do resetu hasła)                                  |
++   | `RESEND_API_KEY`      | klucz Resend z uprawnieniem **Sending access** (wysyłka maili: reset hasła i potwierdzenie zamówienia)                    |
+    | `EMAIL_FROM`          | `Desk Gear <onboarding@resend.dev>` — bez zweryfikowanej własnej domeny dostarcza tylko na adres właściciela konta Resend |
+ 
+    `ADMIN_SEED_EMAIL` i `ADMIN_SEED_PASSWORD` muszą być ustawione razem (env.ts to wymusza).
+diff --git a/features/orders/CLAUDE.md b/features/orders/CLAUDE.md
+index 0fca6e4..46837ed 100644
+--- a/features/orders/CLAUDE.md
++++ b/features/orders/CLAUDE.md
+@@ -6,7 +6,7 @@
+ - `placeOrder` writes the order, items, history rows, stock decrement and cart deletion in one transaction and passes that transaction to `changeStatus` for the PENDING -> PAID step.
+ - `placeOrder` locks the cart row first (an `updatedAt` write, as the cart's touch does), then the variant rows with `SELECT ... FOR UPDATE` in ascending id order; a concurrent second call with the same cart waits, finds no cart and throws `CART_EMPTY`. Keep this lock order to avoid deadlocks.
+ - The order number is built by the pure `buildOrderNumber` (Europe/Warsaw year) from the next `order_number_seq` value; `ORD-` seed numbers are never touched.
+-- `placeOrderAction` validates the input (`placeOrderSchema`) and, for a guest, clears the guest cart cookie and sets the order cookie; it fixes country "Polska" (also on the invoice address) and shipping `COURIER` at 0.00. With the invoice option on (`invoiceRequired: true`) it saves the normalized 10-digit NIP as `vatId` and the invoice address as `billingAddress`, `fullName` = company name, copied from the shipping address when `billingSameAsShipping` is not `false`; without the option the invoice fields are neither validated nor saved (`invoiceRequired: false`).
++- `placeOrderAction` validates the input (`placeOrderSchema`) and, for a guest, clears the guest cart cookie and sets the order cookie; it fixes country "Polska" (also on the invoice address) and shipping `COURIER` at 0.00. With the invoice option on (`invoiceRequired: true`) it saves the normalized 10-digit NIP as `vatId` and the invoice address as `billingAddress`, `fullName` = company name, copied from the shipping address when `billingSameAsShipping` is not `false`; without the option the invoice fields are neither validated nor saved (`invoiceRequired: false`). After a successful `placeOrder` it schedules `sendOrderConfirmation(orderNumber)` with `after()` from `next/server`, so the confirmation email goes out after the response and a send failure is only logged, never changing the returned thank-you URL; tests that call the action mock `after`.
+ - The order cookie (`lib/orders/order-cookie.ts`) holds only the latest order number for 24 hours: a second guest order overwrites it, so the earlier order's thank-you page is no longer authorized. Its value is `{number}.{expiry}.{HMAC}` signed with `AUTH_SECRET` (`order-cookie-signature.ts`); read it only through `readOrderCookie`, never the raw cookie, because order numbers are sequential and guessable.
+ - Thank-you access (`getOrderForViewer`, used by `app/checkout/[orderNumber]/thank-you/page.tsx`): a logged-in user sees an order only when its `userId` equals theirs; a guest only when the order cookie holds this order number; everything else (unknown number, someone else's order, a logged-in user on a guest order, no or other cookie) is the same `notFound()` 404.
+ - The account details page (`app/account/orders/[orderNumber]/page.tsx`) calls `getOrderForViewer` with the `user` viewer only, never a guest viewer: the order cookie never grants access there, and a session without a user id redirects to the login page. `findOrderByNumber` also returns `createdAt` and `statusHistory` (new status and change time, oldest first); the thank-you page ignores them.
+diff --git a/features/orders/actions/place-order.action.ts b/features/orders/actions/place-order.action.ts
+index 7b8468d..b327f4c 100644
+--- a/features/orders/actions/place-order.action.ts
++++ b/features/orders/actions/place-order.action.ts
+@@ -1,9 +1,11 @@
+ "use server"
+ 
+ import { revalidatePath } from "next/cache"
++import { after } from "next/server"
+ 
+ import { getCartContext } from "@/features/cart/context"
+ import { placeOrderSchema, type PlaceOrderInput } from "@/features/orders/schemas"
++import { sendOrderConfirmation } from "@/features/orders/services/order-confirmation.service"
+ import { placeOrder } from "@/features/orders/services/order.service"
+ import type { ActionResult } from "@/lib/actions/action-result"
+ import { toActionResult } from "@/lib/actions/to-action-result"
+@@ -19,7 +21,8 @@ const SHIPPING_COST = toMoney("0.00")
+ 
+ // Złożenie zamówienia z koszyka gościa albo zalogowanego (R1, R10): kontekst, walidacja, serwis (transakcja),
+ // po sukcesie cookie gościa: koszyk skasowany (R12), numer zamówienia na 24 h (R13); odświeżenie layoutu,
+-// żeby badge w headerze pokazał 0 (R14). Zwraca URL podziękowania, bez redirectu (R15).
++// żeby badge w headerze pokazał 0 (R14). Mail z potwierdzeniem idzie przez `after()`, już po odpowiedzi (R1, R2);
++// jego porażka jest tylko logowana w serwisie i nie rusza zamówienia (R10). Zwraca URL podziękowania, bez redirectu (R15).
+ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionResult<string>> {
+   return toActionResult(async () => {
+     const ctx = await getCartContext()
+@@ -45,6 +48,7 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
+     }
+ 
+     revalidatePath(ROUTES.HOME, "layout")
++    after(() => sendOrderConfirmation(orderNumber))
+     return ROUTES.CHECKOUT_THANK_YOU(orderNumber)
+   })
+ }
+diff --git a/tests/integration/checkout-place-order-email.integration.test.ts b/tests/integration/checkout-place-order-email.integration.test.ts
+new file mode 100644
+index 0000000..69c1e17
+--- /dev/null
++++ b/tests/integration/checkout-place-order-email.integration.test.ts
+@@ -0,0 +1,220 @@
++import { http, HttpResponse } from "msw"
++import {
++  afterAll,
++  afterEach,
++  beforeAll,
++  beforeEach,
++  describe,
++  expect,
++  it,
++  vi,
++  type MockInstance,
++} from "vitest"
++
++// Realna baza (Prisma → DATABASE_URL), Resend odpowiada MSW (tests/mocks/handlers.ts). Sesja, cookies,
++// revalidatePath i after() są mockowane: next/headers i next/server nie działają w node-owym Vitest.
++// after() zbiera callbacki, a test uruchamia je sam, żeby sprawdzić, że mail idzie dopiero po odpowiedzi akcji.
++const session = vi.hoisted(() => ({ userId: null as string | null }))
++vi.mock("@/lib/auth/auth", () => ({
++  auth: vi.fn(async () => (session.userId ? { user: { id: session.userId } } : null)),
++  signIn: vi.fn(),
++  signOut: vi.fn(),
++}))
++
++const cookieJar = vi.hoisted(() => ({ guestToken: undefined as string | undefined }))
++vi.mock("next/headers", () => ({
++  cookies: vi.fn(async () => ({
++    get: (name: string) =>
++      name === "__dg_guest_cart" && cookieJar.guestToken !== undefined
++        ? { name, value: cookieJar.guestToken }
++        : undefined,
++    set: vi.fn(),
++    delete: vi.fn(),
++  })),
++}))
++
++vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
++
++const scheduled = vi.hoisted(() => ({ callbacks: [] as Array<() => unknown> }))
++vi.mock("next/server", () => ({
++  after: vi.fn((callback: () => unknown) => {
++    scheduled.callbacks.push(callback)
++  }),
++}))
++
++// env.ts waliduje process.env raz, przy imporcie — testy włączają Resend przez nakładkę na env.
++const envOverrides = vi.hoisted(() => ({}) as Record<string, string | undefined>)
++vi.mock("@/env", async (importOriginal) => {
++  const actual = await importOriginal<typeof import("@/env")>()
++  const env = new Proxy(actual.env, {
++    get: (target, key: string) => (key in envOverrides ? envOverrides[key] : target[key as never]),
++  })
++  return { env }
++})
++
++import { placeOrderAction } from "@/features/orders/actions/place-order.action"
++import { prisma } from "@/lib/db/prisma"
++import { server } from "../mocks/server"
++
++const CUSTOMER_EMAIL = "checkout-email-customer@desk-gear.test"
++const ORDER_EMAIL = "checkout-email-order@desk-gear.test"
++const PRODUCT_SLUG = "checkout-email-product"
++const GUEST_TOKEN = "checkout-email-guest"
++const RESEND_URL = "https://api.resend.com/emails"
++const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
++
++const VALID_INPUT = {
++  email: ORDER_EMAIL,
++  shippingAddress: {
++    fullName: "Jan Kowalski",
++    line1: "ul. Testowa 1",
++    city: "Warszawa",
++    postalCode: "00-001",
++  },
++}
++
++let customerId = ""
++let variantId = ""
++
++async function purgeTestData() {
++  await prisma.order.deleteMany({ where: { email: { in: [ORDER_EMAIL, CUSTOMER_EMAIL] } } })
++  await prisma.cart.deleteMany({
++    where: {
++      OR: [
++        { guestToken: GUEST_TOKEN },
++        { user: { email: CUSTOMER_EMAIL } },
++        { items: { some: { variant: { product: { slug: PRODUCT_SLUG } } } } },
++      ],
++    },
++  })
++  await prisma.user.deleteMany({ where: { email: CUSTOMER_EMAIL } })
++  await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
++}
++
++beforeAll(async () => {
++  await purgeTestData()
++  const customer = await prisma.user.create({
++    data: { email: CUSTOMER_EMAIL, passwordHash: "test-not-a-real-hash", role: "CUSTOMER" },
++  })
++  customerId = customer.id
++  const category = await prisma.category.findFirstOrThrow()
++  const product = await prisma.product.create({
++    data: {
++      slug: PRODUCT_SLUG,
++      name: "Klawiatura mail",
++      description: "Opis.",
++      categoryId: category.id,
++      variants: {
++        create: [{ sku: "CHK-EML-A", attributes: ATTRS, priceGross: "19.99", stockQuantity: 50 }],
++      },
++    },
++    include: { variants: true },
++  })
++  variantId = product.variants[0]!.id
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.$disconnect()
++})
++
++let resendRequests: Request[] = []
++let consoleError: MockInstance<typeof console.error>
++
++beforeEach(async () => {
++  session.userId = null
++  cookieJar.guestToken = undefined
++  scheduled.callbacks = []
++  for (const key of Object.keys(envOverrides)) delete envOverrides[key]
++  envOverrides.RESEND_API_KEY = "re_test_key"
++  envOverrides.EMAIL_FROM = "Desk Gear <onboarding@resend.dev>"
++  envOverrides.AUTH_URL = "https://deskgear.test"
++  resendRequests = []
++  server.events.on("request:match", ({ request }) => {
++    if (request.url === RESEND_URL) resendRequests.push(request.clone())
++  })
++  consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
++  await prisma.order.deleteMany({ where: { email: { in: [ORDER_EMAIL, CUSTOMER_EMAIL] } } })
++  await prisma.cart.deleteMany({
++    where: { OR: [{ guestToken: GUEST_TOKEN }, { userId: customerId }] },
++  })
++})
++
++afterEach(() => {
++  server.events.removeAllListeners()
++  vi.restoreAllMocks()
++})
++
++async function runScheduled() {
++  for (const callback of scheduled.callbacks) await callback()
++}
++
++describe("placeOrderAction: mail z potwierdzeniem", () => {
++  it("gość: planuje wysyłkę przez after(), przed jego uruchomieniem nie woła Resend, a po nim wysyła jeden mail na adres z zamówienia", async () => {
++    await prisma.cart.create({
++      data: { guestToken: GUEST_TOKEN, items: { create: [{ variantId, quantity: 1 }] } },
++    })
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const result = await placeOrderAction(VALID_INPUT)
++
++    const order = await prisma.order.findFirstOrThrow({ where: { email: ORDER_EMAIL } })
++    expect(result).toEqual({
++      status: "success",
++      data: `/checkout/${order.orderNumber}/thank-you`,
++    })
++    expect(scheduled.callbacks).toHaveLength(1)
++    expect(resendRequests).toHaveLength(0)
++
++    await runScheduled()
++
++    expect(resendRequests).toHaveLength(1)
++    const body = (await resendRequests[0]!.json()) as { to: string | string[]; subject: string }
++    expect([body.to].flat()).toEqual([ORDER_EMAIL])
++    expect(body.subject).toBe(`Potwierdzenie zamówienia ${order.orderNumber}`)
++  })
++
++  it("zalogowany klient: wysyła jeden mail na adres z formularza zamówienia", async () => {
++    await prisma.cart.create({
++      data: { userId: customerId, items: { create: [{ variantId, quantity: 2 }] } },
++    })
++    session.userId = customerId
++
++    const result = await placeOrderAction(VALID_INPUT)
++
++    expect(result.status).toBe("success")
++    expect(scheduled.callbacks).toHaveLength(1)
++    expect(resendRequests).toHaveLength(0)
++
++    await runScheduled()
++
++    expect(resendRequests).toHaveLength(1)
++    const body = (await resendRequests[0]!.json()) as { to: string | string[] }
++    expect([body.to].flat()).toEqual([ORDER_EMAIL])
++  })
++
++  it("gdy Resend odpowiada 500, zamówienie zostaje zapisane, akcja zwraca sukces z URL podziękowania, a błąd jest logowany", async () => {
++    server.use(
++      http.post(RESEND_URL, () =>
++        HttpResponse.json({ name: "application_error", message: "boom" }, { status: 500 }),
++      ),
++    )
++    await prisma.cart.create({
++      data: { guestToken: GUEST_TOKEN, items: { create: [{ variantId, quantity: 1 }] } },
++    })
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const result = await placeOrderAction(VALID_INPUT)
++    await expect(runScheduled()).resolves.toBeUndefined()
++
++    const order = await prisma.order.findFirstOrThrow({ where: { email: ORDER_EMAIL } })
++    expect(result).toEqual({
++      status: "success",
++      data: `/checkout/${order.orderNumber}/thank-you`,
++    })
++    expect(consoleError).toHaveBeenCalledWith("[order-confirmation] Nie udało się wysłać maila", {
++      orderNumber: order.orderNumber,
++      error: expect.any(Error),
++    })
++  })
++})
+diff --git a/tests/integration/checkout-place-order-invoice.integration.test.ts b/tests/integration/checkout-place-order-invoice.integration.test.ts
+index d9d0478..635e42c 100644
+--- a/tests/integration/checkout-place-order-invoice.integration.test.ts
++++ b/tests/integration/checkout-place-order-invoice.integration.test.ts
+@@ -21,6 +21,8 @@ vi.mock("next/headers", () => ({
+ }))
+ 
+ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
++// after() działa tylko w żądaniu Next.js; tu nic nie uruchamia (mail potwierdzenia ma własny test).
++vi.mock("next/server", () => ({ after: vi.fn() }))
+ 
+ import { placeOrderAction } from "@/features/orders/actions/place-order.action"
+ import { prisma } from "@/lib/db/prisma"
+diff --git a/tests/integration/checkout-place-order.integration.test.ts b/tests/integration/checkout-place-order.integration.test.ts
+index 7f4edd7..416fe87 100644
+--- a/tests/integration/checkout-place-order.integration.test.ts
++++ b/tests/integration/checkout-place-order.integration.test.ts
+@@ -25,6 +25,8 @@ vi.mock("next/headers", () => ({
+ 
+ const revalidatePath = vi.hoisted(() => vi.fn())
+ vi.mock("next/cache", () => ({ revalidatePath }))
++// after() działa tylko w żądaniu Next.js; tu nic nie uruchamia (mail potwierdzenia ma własny test).
++vi.mock("next/server", () => ({ after: vi.fn() }))
+ 
+ import { placeOrderAction } from "@/features/orders/actions/place-order.action"
+ import { prisma } from "@/lib/db/prisma"

@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "00c8162a0f31922e93b5d98aaee1c46dd89796e5",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -21,20 +21,22 @@
       ]
     },
     "2": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 3,
       "open": null,
       "after": [1],
       "extra": [],
       "sha": null,
-      "fix": null,
+      "fix": "fix/T2-check.md",
       "previous": null,
-      "report": null,
+      "report": "review/T2-3.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- Minor | - | No red run: the red log blocked/T2.md.red.log does not exist; the tests of the diff are integration tests only and were judged by reading against features/orders/actions/place-order.action.ts:51 `after(() => sendOrderConfirmation(orderNumber))`"
+      ]
     }
   },
   "close": {

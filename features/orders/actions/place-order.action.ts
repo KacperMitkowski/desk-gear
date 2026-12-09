@@ -1,9 +1,11 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
 
 import { getCartContext } from "@/features/cart/context"
 import { placeOrderSchema, type PlaceOrderInput } from "@/features/orders/schemas"
+import { sendOrderConfirmation } from "@/features/orders/services/order-confirmation.service"
 import { placeOrder } from "@/features/orders/services/order.service"
 import type { ActionResult } from "@/lib/actions/action-result"
 import { toActionResult } from "@/lib/actions/to-action-result"
@@ -19,7 +21,8 @@ const SHIPPING_COST = toMoney("0.00")
 
 // Złożenie zamówienia z koszyka gościa albo zalogowanego (R1, R10): kontekst, walidacja, serwis (transakcja),
 // po sukcesie cookie gościa: koszyk skasowany (R12), numer zamówienia na 24 h (R13); odświeżenie layoutu,
-// żeby badge w headerze pokazał 0 (R14). Zwraca URL podziękowania, bez redirectu (R15).
+// żeby badge w headerze pokazał 0 (R14). Mail z potwierdzeniem idzie przez `after()`, już po odpowiedzi (R1, R2);
+// jego porażka jest tylko logowana w serwisie i nie rusza zamówienia (R10). Zwraca URL podziękowania, bez redirectu (R15).
 export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionResult<string>> {
   return toActionResult(async () => {
     const ctx = await getCartContext()
@@ -45,6 +48,7 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
     }
 
     revalidatePath(ROUTES.HOME, "layout")
+    after(() => sendOrderConfirmation(orderNumber))
     return ROUTES.CHECKOUT_THANK_YOU(orderNumber)
   })
 }

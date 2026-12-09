@@ -4,8 +4,8 @@ Issue: #50
 
 ## Tasks
 
-- T1 - Add sendOrderConfirmation with the order confirmation email: done
-- T2 - Send the confirmation email after placing an order: todo
+- T1 - Add sendOrderConfirmation with the order confirmation email: done 00c8162
+- T2 - Send the confirmation email after placing an order: done
 
 ## Notes
 
@@ -13,3 +13,7 @@ Issue: #50
 
 - decision | summary lines wording of R4 ("Produkty", "Kurier 0,00 zł", "Razem") | each line is one text "{label} {amount}" ("Produkty 249,00 zł", "Kurier 0,00 zł", "Razem 249,00 zł"), keys under orders.confirmationEmail; the shipping label comes from orders.details.shippingMethods.
 - decision | where the lookup error is handled | sendOrderConfirmation wraps the order lookup too in the R10 try/catch, so it never rejects (it runs inside after() in T2).
+
+### T2
+
+- Minor | - | No red run: the red log blocked/T2.md.red.log does not exist; the tests of the diff are integration tests only and were judged by reading against features/orders/actions/place-order.action.ts:51 `after(() => sendOrderConfirmation(orderNumber))`

@@ -3090,7 +3090,7 @@ Zamknięty 2026-12-03 (#45).
 - [ ] Admin: lista produktów (TanStack Table) + CRUD
 - [ ] Admin: edycja produktu z `FormFieldArray` (discriminated union per kategoria)
 - [ ] Admin: lista zamówień + detail + status change
-- [ ] Email potwierdzenia (Resend)
+- [x] Email potwierdzenia (Resend)
 - [ ] **Neon preview branches per PR** (sekcja 15.3)
 - [ ] **Gate**: e2e "guest checkout" + "admin processes order" zielone
 

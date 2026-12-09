@@ -99,7 +99,7 @@ Migracje wjeżdżają automatycznie przy każdym deploy. Brak migracji do zaapli
    | `AUTH_URL`            | `https://<projekt>.vercel.app` (uzupełnij po pierwszym deploy)                                                            |
    | `ADMIN_SEED_EMAIL`    | email admina (opcjonalne — tylko na czas pierwszego seedu)                                                                |
    | `ADMIN_SEED_PASSWORD` | silne hasło ≥ 12 znaków (opcjonalne — tylko na czas pierwszego seedu)                                                     |
-   | `RESEND_API_KEY`      | klucz Resend z uprawnieniem **Sending access** (wysyłka maila z linkiem do resetu hasła)                                  |
+   | `RESEND_API_KEY`      | klucz Resend z uprawnieniem **Sending access** (wysyłka maili: reset hasła i potwierdzenie zamówienia)                    |
    | `EMAIL_FROM`          | `Desk Gear <onboarding@resend.dev>` — bez zweryfikowanej własnej domeny dostarcza tylko na adres właściciela konta Resend |
 
    `ADMIN_SEED_EMAIL` i `ADMIN_SEED_PASSWORD` muszą być ustawione razem (env.ts to wymusza).

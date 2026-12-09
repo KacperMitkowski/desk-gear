@@ -21,6 +21,8 @@ vi.mock("next/headers", () => ({
 }))
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
+// after() działa tylko w żądaniu Next.js; tu nic nie uruchamia (mail potwierdzenia ma własny test).
+vi.mock("next/server", () => ({ after: vi.fn() }))
 
 import { placeOrderAction } from "@/features/orders/actions/place-order.action"
 import { prisma } from "@/lib/db/prisma"

@@ -1,0 +1,33 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/checkout-place-order.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/checkout-place-order.integration.test.ts (4 tests) 9035ms
+   ✓ placeOrderAction (4)
+     ✓ gość: składa opłacone zamówienie z kurierem za 0,00 i krajem Polska, czyści cookie koszyka, ustawia cookie zamówienia na 24 h, odświeża layout i zwraca URL podziękowania; drugie zamówienie nadpisuje cookie  2433ms
+     ✓ zalogowany klient i admin: zamówienie z koszyka użytkownika zapisane z jego userId, bez sprawdzania roli i bez cookie zamówienia  3636ms
+     ✓ kod pocztowy w złym formacie daje validation z fieldErrors po zagnieżdżonej ścieżce; brak zamówienia, koszyk bez zmian  887ms
+     ✓ pusty koszyk daje CART_EMPTY, a pozycja ponad stan ORDER_ITEM_UNAVAILABLE z params; brak zamówienia i stan bez zmian  956ms
+stdout | tests/integration/checkout-place-order-invoice.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/checkout-place-order-invoice.integration.test.ts (1 test) 3663ms
+   ✓ placeOrderAction: faktura (1)
+     ✓ zapisuje fakturę z NIP i adresem: kopią adresu dostawy przy „taki sam”, osobnym adresem bez niego; bez faktury zamówienie nie ma jej danych  2598ms
+stdout | tests/integration/checkout-place-order-email.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ✓ |integration| tests/integration/checkout-place-order-email.integration.test.ts (3 tests) 4039ms
+   ✓ placeOrderAction: mail z potwierdzeniem (3)
+     ✓ gość: planuje wysyłkę przez after(), przed jego uruchomieniem nie woła Resend, a po nim wysyła jeden mail na adres z zamówienia  1282ms
+     ✓ zalogowany klient: wysyła jeden mail na adres z formularza zamówienia  858ms
+     ✓ gdy Resend odpowiada 500, zamówienie zostaje zapisane, akcja zwraca sukces z URL podziękowania, a błąd jest logowany  939ms
+
+ Test Files  3 passed (3)
+      Tests  8 passed (8)
+   Start at  13:18:41
+   Duration  22.15s (transform 531ms, setup 1.37s, import 3.28s, tests 16.74s, environment 0ms)
+
+exit=0
