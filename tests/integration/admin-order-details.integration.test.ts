@@ -9,11 +9,13 @@ import { prisma } from "@/lib/db/prisma"
 // (pilnują jej proxy i layout panelu), więc test nie potrzebuje sesji.
 const ACCOUNT_EMAIL = "admin-order-details-account@desk-gear.test"
 const AUTHOR_EMAIL = "admin-order-details-author@desk-gear.test"
+const DELETED_AUTHOR_EMAIL = "admin-order-details-deleted@desk-gear.test"
 const ORDER_EMAIL = "admin-order-details-order@desk-gear.test"
 const PRODUCT_SLUG = "admin-order-details-product"
 const NUMBERS = {
   account: "DG-9005-0001",
   guest: "DG-9005-0002",
+  deletedAuthor: "DG-9005-0003",
   unknown: "DG-9005-9999",
 }
 const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
@@ -37,7 +39,9 @@ let accountUserId = ""
 
 async function purgeTestData() {
   await prisma.order.deleteMany({ where: { orderNumber: { in: Object.values(NUMBERS) } } })
-  await prisma.user.deleteMany({ where: { email: { in: [ACCOUNT_EMAIL, AUTHOR_EMAIL] } } })
+  await prisma.user.deleteMany({
+    where: { email: { in: [ACCOUNT_EMAIL, AUTHOR_EMAIL, DELETED_AUTHOR_EMAIL] } },
+  })
   await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
 }
 
@@ -195,6 +199,19 @@ describe("strona szczegółów zamówienia /admin/orders/[number]", () => {
       ["PENDING", null],
       ["PAID", AUTHOR_EMAIL],
     ])
+
+    // Usunięty autor (FK SetNull) wygląda w odczycie jak wpis systemowy.
+    const deletedAuthor = await prisma.user.create({
+      data: { email: DELETED_AUTHOR_EMAIL, passwordHash: "test-not-a-real-hash", role: "ADMIN" },
+    })
+    await createOrder(NUMBERS.deletedAuthor, null, {
+      statusChanges: {
+        create: [{ fromStatus: null, toStatus: "PAID", changedById: deletedAuthor.id }],
+      },
+    })
+    await prisma.user.delete({ where: { id: deletedAuthor.id } })
+    const orphaned = await getOrderForAdmin(NUMBERS.deletedAuthor)
+    expect(orphaned.statusHistory.map((entry) => entry.authorEmail)).toEqual([null])
 
     const expected = { digest: expect.stringContaining("NEXT_HTTP_ERROR_FALLBACK;404") }
     await expect(getOrderForAdmin(NUMBERS.unknown)).rejects.toMatchObject(expected)

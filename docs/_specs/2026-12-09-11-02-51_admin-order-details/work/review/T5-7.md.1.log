@@ -1,0 +1,22 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/admin/components/admin-order-status-history.test.tsx (2 tests) 164ms
+   ✓ AdminOrderStatusHistory (2)
+     ✓ lists each change in the given order with the status label, the Warsaw time and the author's e-mail, or System without an author 152ms
+     ✓ keeps the heading and shows the empty text and no list when the order has no status changes 9ms
+stdout | tests/integration/admin-order-details.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/admin-order-details.integration.test.ts (3 tests) 3283ms
+   ✓ strona szczegółów zamówienia /admin/orders/[number] (3)
+     ✓ pokazuje od góry: link powrotu do listy, nagłówek, listę danych z „Klient”, pozycje ze snapshotu i podsumowanie  478ms
+     ✓ zamówienie gościa ma „Klient” = „Gość”, a zamówienie bez faktury nie ma wpisu „Faktura” 170ms
+     ✓ czyta zamówienie dla panelu z autorem zmiany statusu i odpowiada 404 dla nieznanego numeru  879ms
+
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Start at  11:30:08
+   Duration  8.26s (transform 587ms, setup 1.05s, import 1.16s, tests 3.45s, environment 2.09s)
+
+exit=0

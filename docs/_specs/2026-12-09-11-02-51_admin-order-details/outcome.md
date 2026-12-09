@@ -8,9 +8,9 @@ Issue: #53
 - T2 - Move guest checkout e2e steps to a shared helper: done a2f0238
 - T3 - Show order details page in the admin panel: done 8137a81
 - T4 - Add loading and error states to the order details page: done 19c060b
-- T5 - Show status history with author on the details page: todo
+- T5 - Show status history with author on the details page: done
 - T6 - Keep list filters on the way back from order details: todo
-- T7 - Add the admin action that changes an order status: done
+- T7 - Add the admin action that changes an order status: done 12d32f2
 - T8 - Show status change buttons on the order details page: todo
 - T9 - Confirm order cancellation in a dialog: todo
 - T10 - Add the e2e "admin processes order": todo
@@ -35,6 +35,18 @@ Issue: #53
 ### T4
 
 - decision | i18n key location for the details error texts | admin.orders.details.error.{message,retry} (beside the other details keys), not the list's admin.orders.error.\*.
+
+### T5
+
+- decision | Where the types and repository author-email read live | already built in T3 (AdminOrderView, findOrderForAdmin with changedBy email); T5 only extended its integration test with the deleted-author case, no change to types.ts or order.repository.ts
+- decision | Texts of heading and empty state | reuse orders.details.statusHistory.\* (identical to the customer view, R10); only "System" added as admin.orders.details.statusHistory.system
+- malformed | Critical | tests/integration/admin-order-details.integration.test.ts:187 | Test | The integration test repeats what the component unit test of the diff already proves: the status labels, the Warsaw time and the "System" fallback (admin-order-status-history.test.tsx:23-26 `"Oczekuje na płatność01.07.2026, 12:05System"`). Its `endsWith` also checks that the history comes last, which is DoD.4 (no test). Quote:
+  expect(
+  text.endsWith(
+  `Historia statusów Oczekuje na płatność 01.07.2026, 12:05 System Opłacone 02.07.2026, 10:30 ${AUTHOR_EMAIL}`,
+  ),
+  ).toBe(true)
+  | Remove this assertion. The author e-mail coming from the database is already proven by the getOrderForAdmin test (`["PAID", AUTHOR_EMAIL]` and the deleted-author case), and the rendering by the component test.
 
 ### T7
 

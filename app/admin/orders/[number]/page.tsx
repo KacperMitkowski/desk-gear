@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { AdminOrderStatusHistory } from "@/features/admin/components/admin-order-status-history"
 import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-entry"
 import { OrderItems } from "@/features/orders/components/order-items"
 import { OrderShippingAddress } from "@/features/orders/components/order-shipping-address"
@@ -72,6 +73,8 @@ export default async function AdminOrderDetailsPage({ params }: PageProps) {
         total={order.total}
         shippingMethod={order.shippingMethod}
       />
+
+      <AdminOrderStatusHistory history={order.statusHistory} />
     </div>
   )
 }

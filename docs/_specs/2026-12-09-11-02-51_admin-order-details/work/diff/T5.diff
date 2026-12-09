@@ -1,0 +1,172 @@
+diff --git a/app/admin/orders/[number]/page.tsx b/app/admin/orders/[number]/page.tsx
+index 036c942..a8795f3 100644
+--- a/app/admin/orders/[number]/page.tsx
++++ b/app/admin/orders/[number]/page.tsx
+@@ -1,6 +1,7 @@
+ import type { Metadata } from "next"
+ import Link from "next/link"
+ 
++import { AdminOrderStatusHistory } from "@/features/admin/components/admin-order-status-history"
+ import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-entry"
+ import { OrderItems } from "@/features/orders/components/order-items"
+ import { OrderShippingAddress } from "@/features/orders/components/order-shipping-address"
+@@ -72,6 +73,8 @@ export default async function AdminOrderDetailsPage({ params }: PageProps) {
+         total={order.total}
+         shippingMethod={order.shippingMethod}
+       />
++
++      <AdminOrderStatusHistory history={order.statusHistory} />
+     </div>
+   )
+ }
+diff --git a/features/admin/components/admin-order-status-history.test.tsx b/features/admin/components/admin-order-status-history.test.tsx
+new file mode 100644
+index 0000000..38a0d2b
+--- /dev/null
++++ b/features/admin/components/admin-order-status-history.test.tsx
+@@ -0,0 +1,37 @@
++import { render, screen, within } from "@testing-library/react"
++import { describe, expect, it } from "vitest"
++
++import type { AdminOrderStatusEntry } from "@/features/orders/types"
++
++import { AdminOrderStatusHistory } from "./admin-order-status-history"
++
++describe("AdminOrderStatusHistory", () => {
++  it("lists each change in the given order with the status label, the Warsaw time and the author's e-mail, or System without an author", () => {
++    const history: AdminOrderStatusEntry[] = [
++      { status: "PENDING", changedAt: new Date("2026-07-01T10:05:00Z"), authorEmail: null },
++      {
++        status: "PAID",
++        changedAt: new Date("2026-12-08T09:30:00Z"),
++        authorEmail: "admin@desk-gear.test",
++      },
++    ]
++    render(<AdminOrderStatusHistory history={history} />)
++
++    expect(screen.getByRole("heading", { name: "Historia statusów" })).toBeInTheDocument()
++    expect(screen.getByRole("list").tagName).toBe("OL")
++    const entries = within(screen.getByRole("list")).getAllByRole("listitem")
++    expect(entries.map((entry) => entry.textContent)).toEqual([
++      "Oczekuje na płatność01.07.2026, 12:05System",
++      "Opłacone08.12.2026, 10:30admin@desk-gear.test",
++    ])
++    expect(screen.queryByText("Brak historii statusów")).not.toBeInTheDocument()
++  })
++
++  it("keeps the heading and shows the empty text and no list when the order has no status changes", () => {
++    render(<AdminOrderStatusHistory history={[]} />)
++
++    expect(screen.getByRole("heading", { name: "Historia statusów" })).toBeInTheDocument()
++    expect(screen.getByText("Brak historii statusów")).toBeInTheDocument()
++    expect(screen.queryByRole("list")).not.toBeInTheDocument()
++  })
++})
+diff --git a/features/admin/components/admin-order-status-history.tsx b/features/admin/components/admin-order-status-history.tsx
+new file mode 100644
+index 0000000..bbd2941
+--- /dev/null
++++ b/features/admin/components/admin-order-status-history.tsx
+@@ -0,0 +1,39 @@
++import type { AdminOrderStatusEntry } from "@/features/orders/types"
++import { t } from "@/i18n/translate"
++import { formatDateTime } from "@/lib/date/format"
++
++// Historia statusów zamówienia w panelu (R9, R10, D2): jak widok klienta, ale każdy wpis niesie jeszcze autora zmiany,
++// czyli jego e-mail albo „System” dla wpisu bez autora. Bez wpisów sekcja zostaje z nagłówkiem i tekstem widoku klienta (D9).
++export function AdminOrderStatusHistory({ history }: { history: AdminOrderStatusEntry[] }) {
++  return (
++    <>
++      <h2 className="mt-12 text-xl font-semibold leading-7">
++        {t("orders.details.statusHistory.title")}
++      </h2>
++      {history.length === 0 ? (
++        <p className="mt-4 text-base leading-6 text-muted-foreground">
++          {t("orders.details.statusHistory.empty")}
++        </p>
++      ) : (
++        <ol className="mt-4 divide-y border-y">
++          {history.map((entry, index) => (
++            <li
++              key={index}
++              className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
++            >
++              <span className="text-base font-medium leading-6">
++                {t(`orders.statuses.${entry.status}`)}
++              </span>
++              <span className="flex flex-col gap-1 text-sm leading-5 text-muted-foreground sm:flex-row sm:gap-4">
++                <span className="tabular-nums">{formatDateTime(entry.changedAt)}</span>
++                <span className="break-all">
++                  {entry.authorEmail ?? t("admin.orders.details.statusHistory.system")}
++                </span>
++              </span>
++            </li>
++          ))}
++        </ol>
++      )}
++    </>
++  )
++}
+diff --git a/i18n/pl/admin/admin.json b/i18n/pl/admin/admin.json
+index 41b245f..9354aec 100644
+--- a/i18n/pl/admin/admin.json
++++ b/i18n/pl/admin/admin.json
+@@ -33,6 +33,9 @@
+       "customer": "Klient",
+       "customerAccount": "Konto",
+       "customerGuest": "Gość",
++      "statusHistory": {
++        "system": "System"
++      },
+       "error": {
+         "message": "Nie udało się wczytać zamówienia.",
+         "retry": "Spróbuj ponownie"
+diff --git a/tests/integration/admin-order-details.integration.test.ts b/tests/integration/admin-order-details.integration.test.ts
+index 3890b85..353db35 100644
+--- a/tests/integration/admin-order-details.integration.test.ts
++++ b/tests/integration/admin-order-details.integration.test.ts
+@@ -9,11 +9,13 @@ import { prisma } from "@/lib/db/prisma"
+ // (pilnują jej proxy i layout panelu), więc test nie potrzebuje sesji.
+ const ACCOUNT_EMAIL = "admin-order-details-account@desk-gear.test"
+ const AUTHOR_EMAIL = "admin-order-details-author@desk-gear.test"
++const DELETED_AUTHOR_EMAIL = "admin-order-details-deleted@desk-gear.test"
+ const ORDER_EMAIL = "admin-order-details-order@desk-gear.test"
+ const PRODUCT_SLUG = "admin-order-details-product"
+ const NUMBERS = {
+   account: "DG-9005-0001",
+   guest: "DG-9005-0002",
++  deletedAuthor: "DG-9005-0003",
+   unknown: "DG-9005-9999",
+ }
+ const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
+@@ -37,7 +39,9 @@ let accountUserId = ""
+ 
+ async function purgeTestData() {
+   await prisma.order.deleteMany({ where: { orderNumber: { in: Object.values(NUMBERS) } } })
+-  await prisma.user.deleteMany({ where: { email: { in: [ACCOUNT_EMAIL, AUTHOR_EMAIL] } } })
++  await prisma.user.deleteMany({
++    where: { email: { in: [ACCOUNT_EMAIL, AUTHOR_EMAIL, DELETED_AUTHOR_EMAIL] } },
++  })
+   await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
+ }
+ 
+@@ -196,6 +200,19 @@ describe("strona szczegółów zamówienia /admin/orders/[number]", () => {
+       ["PAID", AUTHOR_EMAIL],
+     ])
+ 
++    // Usunięty autor (FK SetNull) wygląda w odczycie jak wpis systemowy.
++    const deletedAuthor = await prisma.user.create({
++      data: { email: DELETED_AUTHOR_EMAIL, passwordHash: "test-not-a-real-hash", role: "ADMIN" },
++    })
++    await createOrder(NUMBERS.deletedAuthor, null, {
++      statusChanges: {
++        create: [{ fromStatus: null, toStatus: "PAID", changedById: deletedAuthor.id }],
++      },
++    })
++    await prisma.user.delete({ where: { id: deletedAuthor.id } })
++    const orphaned = await getOrderForAdmin(NUMBERS.deletedAuthor)
++    expect(orphaned.statusHistory.map((entry) => entry.authorEmail)).toEqual([null])
++
+     const expected = { digest: expect.stringContaining("NEXT_HTTP_ERROR_FALLBACK;404") }
+     await expect(getOrderForAdmin(NUMBERS.unknown)).rejects.toMatchObject(expected)
+     await expect(renderPage(NUMBERS.unknown)).rejects.toMatchObject(expected)

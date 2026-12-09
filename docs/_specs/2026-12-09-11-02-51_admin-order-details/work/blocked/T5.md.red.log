@@ -1,0 +1,63 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/admin/components/admin-order-status-history.test.tsx (2 tests | 2 failed) 165ms
+   ❯ AdminOrderStatusHistory (2)
+     × lists each change in the given order with the status label, the Warsaw time and the author's e-mail, or System without an author 150ms
+     × keeps the heading and shows the empty text and no list when the order has no status changes 11ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/admin/components/admin-order-status-history.test.tsx > AdminOrderStatusHistory > lists each change in the given order with the status label, the Warsaw time and the author's e-mail, or System without an author
+TestingLibraryElementError: Unable to find an accessible element with the role "heading" and name "Historia statusów"
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-order-status-history.test.tsx:20:19
+     18|     render(<AdminOrderStatusHistory history={history} />)
+     19|
+     20|     expect(screen.getByRole("heading", { name: "Historia statusów" }))…
+       |                   ^
+     21|     expect(screen.getByRole("list").tagName).toBe("OL")
+     22|     const entries = within(screen.getByRole("list")).getAllByRole("lis…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| features/admin/components/admin-order-status-history.test.tsx > AdminOrderStatusHistory > keeps the heading and shows the empty text and no list when the order has no status changes
+TestingLibraryElementError: Unable to find an accessible element with the role "heading" and name "Historia statusów"
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-order-status-history.test.tsx:33:19
+     31|     render(<AdminOrderStatusHistory history={[]} />)
+     32|
+     33|     expect(screen.getByRole("heading", { name: "Historia statusów" }))…
+       |                   ^
+     34|     expect(screen.getByText("Brak historii statusów")).toBeInTheDocume…
+     35|     expect(screen.queryByRole("list")).not.toBeInTheDocument()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  11:25:11
+   Duration  3.41s (transform 77ms, setup 624ms, import 53ms, tests 165ms, environment 2.27s)
+
+exit=1

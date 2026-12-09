@@ -75,20 +75,24 @@
       ]
     },
     "5": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 2,
       "lost": 0,
-      "seq": 0,
+      "seq": 7,
       "open": null,
       "after": [3, 4],
       "extra": [],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T5-2.md",
+      "previous": "fix/T5-2.md",
+      "report": "review/T5-7.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Where the types and repository author-email read live | already built in T3 (AdminOrderView, findOrderForAdmin with changedBy email); T5 only extended its integration test with the deleted-author case, no change to types.ts or order.repository.ts",
+        "- decision | Texts of heading and empty state | reuse orders.details.statusHistory.* (identical to the customer view, R10); only \"System\" added as admin.orders.details.statusHistory.system",
+        "- malformed | Critical | tests/integration/admin-order-details.integration.test.ts:187 | Test | The integration test repeats what the component unit test of the diff already proves: the status labels, the Warsaw time and the \"System\" fallback (admin-order-status-history.test.tsx:23-26 `\"Oczekuje na płatność01.07.2026, 12:05System\"`). Its `endsWith` also checks that the history comes last, which is DoD.4 (no test). Quote:\n    expect(\n      text.endsWith(\n        `Historia statusów Oczekuje na płatność 01.07.2026, 12:05 System Opłacone 02.07.2026, 10:30 ${AUTHOR_EMAIL}`,\n      ),\n    ).toBe(true)\n  | Remove this assertion. The author e-mail coming from the database is already proven by the getOrderForAdmin test (`[\"PAID\", AUTHOR_EMAIL]` and the deleted-author case), and the rendering by the component test."
+      ]
     },
     "6": {
       "state": "todo",
@@ -115,7 +119,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "12d32f2e491ba0c820b2bd6342ad5acf8d087b0c",
       "fix": null,
       "previous": null,
       "report": "review/T7-2.md",
