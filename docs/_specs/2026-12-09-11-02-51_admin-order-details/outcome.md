@@ -7,10 +7,10 @@ Issue: #53
 - T1 - Fix shipping data of the seed orders: done f13c185
 - T2 - Move guest checkout e2e steps to a shared helper: done a2f0238
 - T3 - Show order details page in the admin panel: done 8137a81
-- T4 - Add loading and error states to the order details page: done
+- T4 - Add loading and error states to the order details page: done 19c060b
 - T5 - Show status history with author on the details page: todo
 - T6 - Keep list filters on the way back from order details: todo
-- T7 - Add the admin action that changes an order status: review
+- T7 - Add the admin action that changes an order status: done
 - T8 - Show status change buttons on the order details page: todo
 - T9 - Confirm order cancellation in a dialog: todo
 - T10 - Add the e2e "admin processes order": todo
