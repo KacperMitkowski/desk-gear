@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 // Realna baza (Prisma → DATABASE_URL), bez mockowania. Strona /admin nie czyta sesji (pilnuje jej layout),
 // więc render samej strony nie wymaga mocka auth.
-import AdminPage from "@/app/admin/page"
+import AdminPage from "@/app/admin/(dashboard)/page"
 import { getDashboardData } from "@/features/admin/dashboard.data"
 import { prisma } from "@/lib/db/prisma"
 

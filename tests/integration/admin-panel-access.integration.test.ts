@@ -24,7 +24,7 @@ vi.mock("next/headers", () => ({
 import { notFound } from "next/navigation"
 
 import AdminLayout from "@/app/admin/layout"
-import AdminPage from "@/app/admin/page"
+import AdminPage from "@/app/admin/(dashboard)/page"
 
 async function renderPanel() {
   return renderToStaticMarkup(await AdminLayout({ children: await AdminPage() }))

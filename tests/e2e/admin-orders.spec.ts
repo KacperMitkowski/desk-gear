@@ -52,3 +52,17 @@ test("admin processes order", async ({ page }) => {
   // Historia: trzy wpisy z autorem będącym adminem.
   await expect(page.getByRole("listitem").filter({ hasText: ADMIN_EMAIL })).toHaveCount(3)
 })
+
+// Nieznany numer odpowiada prawdziwym HTTP 404 (R2): nad [number] nie może być loading.tsx,
+// bo strumieniowanie wysyła 200, zanim notFound() ustawi status.
+test("unknown order number answers 404", async ({ page }) => {
+  await page.goto("/login")
+  await page.getByLabel("Adres email").fill(ADMIN_EMAIL)
+  await page.getByLabel("Hasło", { exact: true }).fill(ADMIN_PASSWORD)
+  await page.getByRole("button", { name: "Zaloguj się" }).click()
+  await expect(page).not.toHaveURL(/\/login/)
+
+  const response = await page.goto("/admin/orders/ORD-999999")
+  expect(response?.status()).toBe(404)
+  await expect(page.getByRole("heading", { name: "Nie znaleźliśmy tej strony" })).toBeVisible()
+})

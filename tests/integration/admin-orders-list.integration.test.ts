@@ -7,7 +7,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useRouter: () => ({ replace: vi.fn() }),
 }))
 
-import AdminOrdersPage from "@/app/admin/orders/page"
+import AdminOrdersPage from "@/app/admin/orders/(list)/page"
 import { listOrdersForAdmin } from "@/features/orders/services/order.service"
 import { prisma } from "@/lib/db/prisma"
 
