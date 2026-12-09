@@ -14,15 +14,19 @@ const SEARCH_DEBOUNCE_MS = 300
 type Filters = Omit<AdminProductFilters, "page">
 
 type AdminProductsFiltersState = {
+  // Filtry, do których prowadzą ostatnie zmiany, także te, których nawigacja jeszcze trwa.
+  filters: Filters
   search: string
   changeSearch: (value: string) => void
+  changeFilters: (patch: Partial<Filters>) => void
 }
 
 const AdminProductsFiltersContext = createContext<AdminProductsFiltersState | null>(null)
 
-// Stan szukania listy produktów admina. Zapis do adresu scala wpisany tekst z filtrami z adresu (kategoria, status,
-// sortowanie) i pomija stronę, więc zmiana szukania wraca na stronę 1. Adres z serwera nadpisuje pole tylko przy
-// nawigacji z zewnątrz (np. wstecz), a nie w odpowiedzi na własną zmianę.
+// Stan szukania i filtrów listy produktów admina. Każda zmiana (tekst, kategoria, status) scala się z filtrami docelowymi
+// od razu, więc szybkie zmiany przed końcem nawigacji się nie gubią, a zapis do adresu pomija stronę, więc zmiana
+// wraca na stronę 1. Adres z serwera nadpisuje stan tylko przy nawigacji z zewnątrz (np. wstecz), a nie w odpowiedzi
+// na własną zmianę.
 export function AdminProductsFiltersProvider({
   filters,
   children,
@@ -32,6 +36,7 @@ export function AdminProductsFiltersProvider({
 }) {
   const router = useRouter()
   const incoming = buildAdminProductsQuery(filters)
+  const [intended, setIntended] = useState(filters)
   const [search, setSearch] = useState(filters.q ?? "")
   const [pending, setPending] = useState<string[]>([])
   const [syncedQuery, setSyncedQuery] = useState(incoming)
@@ -39,18 +44,19 @@ export function AdminProductsFiltersProvider({
     setSyncedQuery(incoming)
     const index = pending.indexOf(incoming)
     if (index >= 0) {
-      // Odpowiedź na własną zmianę: nowszy wpisany tekst zostaje.
+      // Odpowiedź na własną zmianę: nowsze zmiany (filtry, wpisany tekst) zostają.
       setPending(pending.slice(index + 1))
     } else {
       setPending([])
+      setIntended(filters)
       setSearch(filters.q ?? "")
     }
   }
 
-  // Termin zapisu czyta najnowsze filtry z adresu, żeby nie zgubić zmian, które przyszły w międzyczasie.
-  const latestFilters = useRef(filters)
+  // Termin zapisu szukania odczytuje najnowsze filtry, żeby kategoria lub status zmienione w międzyczasie nie zginęły.
+  const latestIntended = useRef(intended)
   useEffect(() => {
-    latestFilters.current = filters
+    latestIntended.current = intended
   })
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(
@@ -60,20 +66,27 @@ export function AdminProductsFiltersProvider({
     [],
   )
 
+  function navigate(next: Filters) {
+    const query = buildAdminProductsQuery(next)
+    latestIntended.current = next
+    setIntended(next)
+    setPending((queries) => [...queries, query])
+    router.replace(query, { scroll: false })
+  }
+
   const state: AdminProductsFiltersState = {
+    filters: intended,
     search,
     changeSearch(value) {
       setSearch(value)
       if (timer.current) clearTimeout(timer.current)
       timer.current = setTimeout(() => {
         timer.current = null
-        const query = buildAdminProductsQuery({
-          ...latestFilters.current,
-          q: value.trim() || undefined,
-        })
-        setPending((queries) => [...queries, query])
-        router.replace(query, { scroll: false })
+        navigate({ ...latestIntended.current, q: value.trim() || undefined })
       }, SEARCH_DEBOUNCE_MS)
+    },
+    changeFilters(patch) {
+      navigate({ ...latestIntended.current, ...patch })
     },
   }
 

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 
+import type { AdminProductStatus } from "../admin-product-filters"
 import { ADMIN_PRODUCTS_PAGE_SIZE, PAGINATION_SIZE } from "../constants"
 import { type ListProductsFilters } from "../schemas"
 import * as productRepository from "../repositories/product.repository"
@@ -39,20 +40,35 @@ export async function getBySlug(slug: string): Promise<productRepository.Product
 // na ostatnią stronę robi wołący (R7).
 export type AdminProductListPage = {
   items: productRepository.AdminProductListItem[]
+  // Opcje filtra kategorii (R5): liście, czyli kategorie z typem.
+  categories: { id: string; name: string }[]
   total: number
   page: number
   pageCount: number
 }
 
+// `category` i `status` zawężają listę (R5): status „all” nie zawęża, „active” i „deactivated” zostawiają produkty
+// aktywne albo wyłączone.
 export async function listProductsForAdmin(filters: {
+  q?: string
+  category?: string
+  status?: AdminProductStatus
   page: number
 }): Promise<AdminProductListPage> {
-  const { items, total } = await productRepository.findManyForAdmin({
-    skip: (filters.page - 1) * ADMIN_PRODUCTS_PAGE_SIZE,
-    take: ADMIN_PRODUCTS_PAGE_SIZE,
-  })
+  const [{ items, total }, categories] = await Promise.all([
+    productRepository.findManyForAdmin({
+      skip: (filters.page - 1) * ADMIN_PRODUCTS_PAGE_SIZE,
+      take: ADMIN_PRODUCTS_PAGE_SIZE,
+      search: filters.q,
+      categoryId: filters.category,
+      isActive:
+        filters.status === "active" ? true : filters.status === "deactivated" ? false : undefined,
+    }),
+    productRepository.findLeafCategories(),
+  ])
   return {
     items,
+    categories,
     total,
     page: filters.page,
     pageCount: Math.max(1, Math.ceil(total / ADMIN_PRODUCTS_PAGE_SIZE)),

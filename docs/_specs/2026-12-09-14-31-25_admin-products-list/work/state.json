@@ -51,7 +51,7 @@
       "open": null,
       "after": [2],
       "extra": ["app/admin/products/(list)/page.test.tsx"],
-      "sha": null,
+      "sha": "d72fef616ae2673205bb485f528640dbd4584186",
       "fix": null,
       "previous": null,
       "report": "review/T3-2.md",
@@ -63,20 +63,23 @@
       ]
     },
     "4": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 0,
+      "seq": 4,
       "open": null,
       "after": [2, 3],
-      "extra": [],
+      "extra": ["app/admin/products/(list)/page.test.tsx"],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T4-1.md",
+      "previous": "fix/T4-1.md",
+      "report": "review/T4-4.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Leaf categories (\"those with a type\") | categories whose slug is a value of CATEGORY_TYPE_TO_SLUG (keys of CATEGORY_SLUG_TO_TYPE), ordered by name, including those with no products; the schema has no type column or hierarchy flag.",
+        "- decision | Where category options come from | listProductsForAdmin returns `categories: {id, name}[]` beside items (the seam's only entry); the page passes them to `AdminProductsFilters categories={...}`; service widened to `{ q?, category?, status?, page }`, repository takes `categoryId` and `isActive`."
+      ]
     },
     "5": {
       "state": "todo",

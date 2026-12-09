@@ -1,0 +1,32 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/admin/components/admin-products-filters.test.tsx (10 tests) 1512ms
+   ✓ AdminProductsFilters: szukanie (6)
+     ✓ zapisuje przycięty tekst w adresie 300 ms po ostatnim znaku, a nie wcześniej 202ms
+     ✓ kolejny znak przesuwa termin: do adresu trafia tylko ostateczny tekst 75ms
+     ✓ zachowuje kategorię, status i sortowanie, a nie niesie strony 58ms
+     ✓ pokazuje wartość z adresu, a skasowanie tekstu usuwa q z adresu 49ms
+     ✓ odpowiedź na wcześniejsze szukanie nie nadpisuje nowszego tekstu 81ms
+     ✓ nawigacja z zewnątrz (np. wstecz) ustawia pole na tekst z adresu 51ms
+   ✓ AdminProductsFilters: kategoria i status (4)
+     ✓ wybór kategorii zapisuje jej id w adresie, zachowuje szukanie, status i sortowanie, a nie niesie strony 179ms
+     ✓ wybór statusu zapisuje go w adresie i zachowuje szukanie, kategorię i sortowanie 158ms
+     ✓ „Wszystkie kategorie” i „Wszystkie” usuwają kategorię i status z adresu  311ms
+     ✓ dwie zmiany przed odpowiedzią serwera obie trafiają do adresu  344ms
+stdout | tests/integration/admin-products-list.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌁ auth for agents [www.vestauth.com]
+
+ ✓ |integration| tests/integration/admin-products-list.integration.test.ts (4 tests) 7706ms
+   ✓ lista produktów admina (4)
+     ✓ zwraca aktywne i wyłączone produkty od najnowszego, przy równym czasie rosnąco po id, po 20 na stronie, z kategorią, marką, liczbą wariantów, zakresem cen i sumą stanów  506ms
+     ✓ pokazuje na stronie /admin/products produkty z bazy w tabeli z paginacją, a stronę za ostatnią przekierowuje na ostatnią z zachowanym filtrem 263ms
+     ✓ szuka po nazwie, slugu i SKU wariantu bez względu na wielkość liter, a „%”, „_” i „” dopasowuje dosłownie  616ms
+     ✓ filtruje po kategorii i po statusie (osobno i razem) oraz oferuje jako kategorie tylko liście z typem  735ms
+
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+   Start at  15:10:28
+   Duration  14.73s (transform 637ms, setup 1.06s, import 2.03s, tests 9.22s, environment 1.95s)
+
+exit=0

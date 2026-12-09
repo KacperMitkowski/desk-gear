@@ -15,6 +15,9 @@ import { prisma } from "@/lib/db/prisma"
 // z zarezerwowanym prefiksem sluga i datami w 2099, przez które leżą na szczycie listy. Bez bezwzględnych liczb.
 const SLUG = "t2-admin-list-"
 const CATEGORY_SLUG = "t2-admin-list-category"
+const OTHER_CATEGORY_SLUG = "t2-admin-list-category-other"
+// Kategoria z typem (liść) jest w seedzie; test tylko się upewnia, że istnieje, i jej nie usuwa.
+const LEAF_SLUG = "mice"
 const slug = (n: number) => `${SLUG}${String(n).padStart(2, "0")}`
 const name = (n: number) => `Produkt T2 ${String(n).padStart(2, "0")}`
 // Jawne id, żeby remis `createdAt` rozstrzygał znany porządek (id rosnąco).
@@ -22,7 +25,9 @@ const id = (n: number) => `00000000-0000-7000-8000-0000000002${String(n).padStar
 
 async function purgeTestData() {
   await prisma.product.deleteMany({ where: { slug: { startsWith: SLUG } } })
-  await prisma.category.deleteMany({ where: { slug: CATEGORY_SLUG } })
+  await prisma.category.deleteMany({
+    where: { slug: { in: [CATEGORY_SLUG, OTHER_CATEGORY_SLUG] } },
+  })
 }
 
 async function createProduct(
@@ -68,6 +73,9 @@ const render = async (page?: string, extra: Record<string, string> = {}) =>
   )
 const rowOf = (markup: string, n: number) => markup.split("<tr").find((r) => r.includes(name(n)))!
 
+let categoryId: string
+let otherCategoryId: string
+
 beforeAll(async () => {
   await purgeTestData()
   const category = await prisma.category.create({
@@ -100,6 +108,14 @@ beforeAll(async () => {
     sku: "T2AL-ZEBRA-27",
   })
   await createProduct(28, "2001-01-04T10:00:00Z", category.id, { name: "Zestaw axb ab 1000 UX" })
+  // Produkty 29 (aktywny) i 30 (wyłączony) w innej kategorii, do filtrów.
+  const other = await prisma.category.create({
+    data: { slug: OTHER_CATEGORY_SLUG, name: "Kategoria T4" },
+  })
+  await createProduct(29, "2001-02-01T10:00:00Z", other.id)
+  await createProduct(30, "2001-02-02T10:00:00Z", other.id, { isActive: false })
+  otherCategoryId = other.id
+  categoryId = category.id
 })
 
 afterAll(async () => {
@@ -195,5 +211,48 @@ describe("lista produktów admina", () => {
     const markup = await render(undefined, { q: "zebra-27" })
     expect(markup.match(/scope="row"/g)).toHaveLength(1)
     expect(markup).toContain("Klawiatura a")
+  })
+
+  it("filtruje po kategorii i po statusie (osobno i razem) oraz oferuje jako kategorie tylko liście z typem", async () => {
+    const names = async (filters: {
+      category?: string
+      status?: "all" | "active" | "deactivated"
+    }) => (await listProductsForAdmin({ page: 1, ...filters })).items.map((item) => item.name)
+
+    expect(await names({ category: otherCategoryId })).toEqual([name(30), name(29)])
+    expect(await names({ category: otherCategoryId, status: "active" })).toEqual([name(29)])
+    expect(await names({ category: otherCategoryId, status: "deactivated" })).toEqual([name(30)])
+    expect(await names({ category: otherCategoryId, status: "all" })).toHaveLength(2)
+
+    const activeOnly = await listProductsForAdmin({
+      page: 1,
+      category: categoryId,
+      status: "active",
+    })
+    expect(activeOnly.items.every((item) => item.isActive)).toBe(true)
+    expect(activeOnly.items.map((item) => item.name)).toContain(name(23))
+    expect(activeOnly.items.map((item) => item.name)).not.toContain(name(24))
+    const deactivated = await listProductsForAdmin({
+      page: 1,
+      category: categoryId,
+      status: "deactivated",
+    })
+    expect(deactivated.items.map((item) => item.name)).toEqual([name(24), name(22)])
+    expect(deactivated.total).toBe(2)
+
+    const leaf = await prisma.category.upsert({
+      where: { slug: LEAF_SLUG },
+      update: {},
+      create: { slug: LEAF_SLUG, name: "Myszki" },
+    })
+    const { categories } = await listProductsForAdmin({ page: 1 })
+    expect(categories.map((category) => category.id)).toContain(leaf.id)
+    expect(categories.map((category) => category.id)).not.toContain(categoryId)
+    expect(categories.map((category) => category.id)).not.toContain(otherCategoryId)
+
+    const markup = await render(undefined, { category: otherCategoryId, status: "active" })
+    expect(markup.match(/scope="row"/g)).toHaveLength(1)
+    expect(markup).toContain(name(29))
+    expect(markup).not.toContain(name(30))
   })
 })

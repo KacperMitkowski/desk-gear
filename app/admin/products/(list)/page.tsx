@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   title: t("admin.products.title"),
 }
 
-// Lista produktów panelu (R1, R2, R7): async server component czytający serwis bezpośrednio, bez Server Action (D1).
+// Lista produktów panelu (R1, R2, R5, R7): async server component czytający serwis bezpośrednio, bez Server Action (D1).
 // Dostęp pilnują proxy i layout panelu. Strona za ostatnią przekierowuje na ostatnią, błędna daje stronę 1.
 export default async function AdminProductsPage({
   searchParams,
@@ -26,7 +26,7 @@ export default async function AdminProductsPage({
   searchParams: Promise<SearchParams>
 }) {
   const filters = parseAdminProductFilters(await searchParams)
-  const { items, total, page, pageCount } = await listProductsForAdmin(filters)
+  const { items, categories, total, page, pageCount } = await listProductsForAdmin(filters)
   // Szukanie, filtry i sortowanie zostają w adresach stron i przekierowania (R7).
   const pageHref = (target: number) => buildAdminProductsQuery({ ...filters, page: target })
   if (page > pageCount) redirect(pageHref(pageCount))
@@ -44,7 +44,7 @@ export default async function AdminProductsPage({
           sort: filters.sort,
         }}
       >
-        <AdminProductsFilters />
+        <AdminProductsFilters categories={categories} />
         <div>
           {total > 0 && <AdminProductsTable products={items} />}
           <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />

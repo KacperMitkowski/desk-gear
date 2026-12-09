@@ -72,7 +72,15 @@
     },
     "filters": {
       "label": "Filtry produktów",
-      "search": "Szukaj po nazwie, slugu lub SKU"
+      "search": "Szukaj po nazwie, slugu lub SKU",
+      "category": "Kategoria",
+      "allCategories": "Wszystkie kategorie",
+      "status": "Status",
+      "statuses": {
+        "all": "Wszystkie",
+        "active": "Aktywne",
+        "deactivated": "Wyłączone"
+      }
     },
     "noPrice": "—",
     "statuses": {

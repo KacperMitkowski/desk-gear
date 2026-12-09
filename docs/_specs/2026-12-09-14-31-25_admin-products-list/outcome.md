@@ -6,8 +6,8 @@ Issue: #52
 
 - T1 - Parse admin product list search, filters, sort and page from URL: done 0fd81e9
 - T2 - Show admin product table at /admin/products with pagination: done 3447669
-- T3 - Search admin products by name, slug or variant SKU: done
-- T4 - Filter admin products by leaf category and status: todo
+- T3 - Search admin products by name, slug or variant SKU: done d72fef6
+- T4 - Filter admin products by leaf category and status: done
 - T5 - Sort admin products by name, creation date or total stock: todo
 - T6 - Show empty states of the admin product list: todo
 - T7 - Add loading skeleton and error page to admin product list: todo
@@ -35,6 +35,11 @@ Issue: #52
 - conflict | features/products/services/product.service.ts | in Files of T4, left out of the commit of T3
 - decision | Provider scope | AdminProductsFiltersProvider carries only search for now (changeSearch); it receives the full URL filters (q, category, status, sort) so the debounced write keeps category, status and sort and drops page. Category/status/sort controls, clear and empty state belong to later tasks.
 - decision | listProductsForAdmin input | service signature widened to `{ q?, page }` (product.service.ts is outside Files, smallest edit needed for DoD.1); repository takes `search`, applied to both findMany and count.
+
+### T4
+
+- decision | Leaf categories ("those with a type") | categories whose slug is a value of CATEGORY_TYPE_TO_SLUG (keys of CATEGORY_SLUG_TO_TYPE), ordered by name, including those with no products; the schema has no type column or hierarchy flag.
+- decision | Where category options come from | listProductsForAdmin returns `categories: {id, name}[]` beside items (the seam's only entry); the page passes them to `AdminProductsFilters categories={...}`; service widened to `{ q?, category?, status?, page }`, repository takes `categoryId` and `isActive`.
 
 ## Phases
 

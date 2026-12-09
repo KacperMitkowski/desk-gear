@@ -10,6 +10,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 // Repozytorium to granica z bazą; serwis listy i strona działają naprawdę.
 vi.mock("@/features/products/repositories/product.repository", () => ({
   findManyForAdmin: vi.fn(),
+  findLeafCategories: vi.fn(),
 }))
 
 import * as productRepository from "@/features/products/repositories/product.repository"
@@ -22,6 +23,7 @@ const mockFindManyForAdmin = vi.mocked(productRepository.findManyForAdmin)
 describe("AdminProductsPage", () => {
   it("przy braku produktów zostaje na stronie 1 bez przekierowania", async () => {
     mockFindManyForAdmin.mockResolvedValue({ items: [], total: 0 })
+    vi.mocked(productRepository.findLeafCategories).mockResolvedValue([])
 
     expect(await listProductsForAdmin({ page: 1 })).toMatchObject({ page: 1, pageCount: 1 })
     render(await AdminProductsPage({ searchParams: Promise.resolve({}) }))

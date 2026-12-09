@@ -4,6 +4,7 @@ import { toMoney, type Money } from "@/lib/money/types"
 
 import { PAGINATION_SIZE } from "../constants"
 import {
+  CATEGORY_SLUG_TO_TYPE,
   type ListProductsFilters,
   type VariantAttributes,
   variantAttributesSchema,
@@ -221,25 +222,22 @@ function escapeLikePattern(text: string): string {
 // Strona listy admina: wszystkie produkty, także wyłączone i bez wariantów (w odróżnieniu od PLP), od najnowszego;
 // `id` rozstrzyga remisy `createdAt`, żeby produkty nie powtarzały się między stronami. `search` zawęża do produktów,
 // których nazwa, slug lub SKU któregokolwiek wariantu zawiera ten tekst, bez względu na wielkość liter (R3, D2);
-// `total` liczy tylko pasujące produkty.
+// `categoryId` zostawia produkty tej kategorii, `isActive` tylko aktywne albo tylko wyłączone (R5); filtry się
+// łączą (AND), a `total` liczy tylko pasujące produkty.
 export async function findManyForAdmin(options: {
   skip: number
   take: number
   search?: string
+  categoryId?: string
+  isActive?: boolean
 }): Promise<{ items: AdminProductListItem[]; total: number }> {
-  const where: Prisma.ProductWhereInput = options.search
-    ? {
-        OR: [
-          { name: { contains: escapeLikePattern(options.search), mode: "insensitive" } },
-          { slug: { contains: escapeLikePattern(options.search), mode: "insensitive" } },
-          {
-            variants: {
-              some: { sku: { contains: escapeLikePattern(options.search), mode: "insensitive" } },
-            },
-          },
-        ],
-      }
-    : {}
+  const where: Prisma.ProductWhereInput = {}
+  if (options.search) {
+    const contains = { contains: escapeLikePattern(options.search), mode: "insensitive" } as const
+    where.OR = [{ name: contains }, { slug: contains }, { variants: { some: { sku: contains } } }]
+  }
+  if (options.categoryId) where.categoryId = options.categoryId
+  if (options.isActive !== undefined) where.isActive = options.isActive
   const [rows, total] = await Promise.all([
     prisma.product.findMany({
       where,
@@ -281,4 +279,14 @@ export async function findManyForAdmin(options: {
     }
   })
   return { items, total }
+}
+
+// Kategorie do filtra listy admina (R5): tylko liście, czyli kategorie z typem (slug z `CATEGORY_SLUG_TO_TYPE`), a nie
+// działy nadrzędne; od A do Z. Także te bez produktów, bo admin może filtrować po pustej kategorii.
+export async function findLeafCategories(): Promise<{ id: string; name: string }[]> {
+  return prisma.category.findMany({
+    where: { slug: { in: Object.keys(CATEGORY_SLUG_TO_TYPE) } },
+    select: { id: true, name: true },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+  })
 }
