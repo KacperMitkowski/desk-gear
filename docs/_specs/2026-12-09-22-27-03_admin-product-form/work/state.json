@@ -50,7 +50,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "5c37a683cad8d3ac9bb16fffb3b470a21b82db61",
       "fix": "fix/T3-check.md",
       "previous": null,
       "report": "review/T3-3.md",
@@ -66,20 +66,25 @@
       ]
     },
     "4": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [3],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T4-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | signature of the update action | `updateProductAction(id, input)` returning `{ id }`; `id` is checked with `z.uuid()`, a malformed id is a validation error.",
+        "- decision | unknown product id or a variant `id` that belongs to another product | the repository returns `not-found` and the service calls `notFound()`; inside `toActionResult` that surfaces as a server error (no AppError code exists for it and errors.json is not in Files).",
+        "- decision | SKU taken on edit | a SKU is taken only when another variant than the one sent with that `id` holds it; slug error has priority, else the error is at the first variant (lowest index) carrying a taken SKU, as on create. Swapping SKUs between two saved variants in one edit is reported as taken (sequential updates would hit the unique index).",
+        "- decision | test layers | Seam is the integration test only, so there is no unit/composite test and no red run."
+      ]
     },
     "5": {
       "state": "done",

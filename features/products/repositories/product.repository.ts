@@ -380,3 +380,87 @@ export async function createWithVariants(values: ProductFormValues): Promise<Cre
     return { status: "conflict", ...taken }
   }
 }
+
+// Wynik zapisu edycji produktu: zapisany, konflikt z unikalnością (R24, D11) albo brak produktu (lub wariantu spoza
+// tego produktu), o który prosi formularz.
+export type UpdateProductResult =
+  | { status: "updated" }
+  | { status: "conflict"; slugTaken: boolean; takenSkus: string[] }
+  | { status: "not-found" }
+
+// Slug zajęty przez inny produkt i SKU z formularza zajęte przez inny wariant: wariant wysłany z własnym `id` może
+// zachować własny SKU, więc SKU tego samego wariantu nie jest zajęte.
+async function findTakenByOthers(
+  client: Pick<Prisma.TransactionClient, "product" | "productVariant">,
+  productId: string,
+  values: ProductFormValues,
+): Promise<{ slugTaken: boolean; takenSkus: string[] }> {
+  const [product, variants] = await Promise.all([
+    client.product.findFirst({
+      where: { slug: values.slug, id: { not: productId } },
+      select: { id: true },
+    }),
+    client.productVariant.findMany({
+      where: { sku: { in: values.variants.map((v) => v.sku) } },
+      select: { id: true, sku: true },
+    }),
+  ])
+  const ownSku = new Set(values.variants.flatMap((v) => (v.id ? [`${v.id}:${v.sku}`] : [])))
+  return {
+    slugTaken: product !== null,
+    takenSkus: variants.filter((v) => !ownSku.has(`${v.id}:${v.sku}`)).map((v) => v.sku),
+  }
+}
+
+// Zapisuje edycję produktu w jednej transakcji (R23): pola produktu bez `isFeatured` (R10), warianty z `id` są
+// aktualizowane, bez `id` dodawane, a żaden zapisany wariant nie jest usuwany (D9). Zajęty slug albo SKU kończy się
+// konfliktem i niczym w bazie (R24); P2002 wyprzedzone przez równoległy zapis traktujemy jak create.
+export async function updateWithVariants(
+  id: string,
+  values: ProductFormValues,
+): Promise<UpdateProductResult> {
+  try {
+    return await prisma.$transaction(async (tx): Promise<UpdateProductResult> => {
+      const existing = await tx.product.findUnique({
+        where: { id },
+        select: { variants: { select: { id: true } } },
+      })
+      if (!existing) return { status: "not-found" }
+      const ownIds = new Set(existing.variants.map((v) => v.id))
+      if (values.variants.some((v) => v.id !== undefined && !ownIds.has(v.id))) {
+        return { status: "not-found" }
+      }
+
+      const taken = await findTakenByOthers(tx, id, values)
+      if (taken.slugTaken || taken.takenSkus.length > 0) return { status: "conflict", ...taken }
+
+      await tx.product.update({
+        where: { id },
+        data: {
+          slug: values.slug,
+          name: values.name,
+          description: values.description,
+          brand: values.brand,
+          categoryId: values.categoryId,
+          isActive: values.isActive,
+        },
+      })
+      for (const v of values.variants) {
+        const data = {
+          sku: v.sku,
+          priceGross: v.price,
+          stockQuantity: v.stock,
+          attributes: v.attributes,
+        }
+        if (v.id) await tx.productVariant.update({ where: { id: v.id }, data })
+        else await tx.productVariant.create({ data: { ...data, productId: id } })
+      }
+      return { status: "updated" }
+    })
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error
+    const taken = await findTakenByOthers(prisma, id, values)
+    if (!taken.slugTaken && taken.takenSkus.length === 0) throw error
+    return { status: "conflict", ...taken }
+  }
+}

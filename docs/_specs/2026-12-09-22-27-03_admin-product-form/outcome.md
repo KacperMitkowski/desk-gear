@@ -6,8 +6,8 @@ Issue: #52
 
 - T1 - Add the product and variant form schema: done dc19595
 - T2 - Add the reusable FormFieldArray form component: done 162e7e4
-- T3 - Save a new product with its variants from an admin action: done
-- T4 - Save an edited product with its variants from an admin action: todo
+- T3 - Save a new product with its variants from an admin action: done 5c37a68
+- T4 - Save an edited product with its variants from an admin action: done
 - T5 - Link the admin product list to create and edit pages: done 05abc1b
 - T6 - Create a product from the admin create page: todo
 - T7 - Switch variant attribute fields on a category change: todo
@@ -41,6 +41,13 @@ Issue: #52
   expect(errors.VARIANT_SKU_TAKEN).toBe("Ten SKU jest już zajęty")
   | Delete lines 138-139 and the `import errors from "@/i18n/pl/common/errors.json"` at line 18
 - review | returned FAIL with no finding a coder can act on
+
+### T4
+
+- decision | signature of the update action | `updateProductAction(id, input)` returning `{ id }`; `id` is checked with `z.uuid()`, a malformed id is a validation error.
+- decision | unknown product id or a variant `id` that belongs to another product | the repository returns `not-found` and the service calls `notFound()`; inside `toActionResult` that surfaces as a server error (no AppError code exists for it and errors.json is not in Files).
+- decision | SKU taken on edit | a SKU is taken only when another variant than the one sent with that `id` holds it; slug error has priority, else the error is at the first variant (lowest index) carrying a taken SKU, as on create. Swapping SKUs between two saved variants in one edit is reported as taken (sequential updates would hit the unique index).
+- decision | test layers | Seam is the integration test only, so there is no unit/composite test and no red run.
 
 ### T5
 

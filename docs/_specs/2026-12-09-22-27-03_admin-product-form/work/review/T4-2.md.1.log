@@ -1,0 +1,23 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/admin-save-product.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/admin-save-product.integration.test.ts (7 tests) 4905ms
+   ✓ createProductAction (3)
+     ✓ zapisuje produkt ze wszystkimi wariantami, zwraca jego id, zapisuje pustą markę jako null i odświeża layout  350ms
+     ✓ zajęty slug daje PRODUCT_SLUG_TAKEN przy slug, a zajęty SKU VARIANT_SKU_TAKEN przy wariancie, który go niesie, i nic nie zostaje zapisane  691ms
+     ✓ bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i nic nie zapisuje 134ms
+   ✓ updateProductAction (4)
+     ✓ aktualizuje pola produktu i warianty z id, dodaje wariant bez id, nie usuwa niewysłanego, zachowuje isFeatured, zapisuje pustą markę jako null i odświeża layout  973ms
+     ✓ produkt wyłączony przez edycję znika z zapytania PLP  601ms
+     ✓ slug lub SKU zajęty przez inny produkt daje błąd pola, a SKU własnego wariantu nie koliduje; nic z edycji nie zostaje zapisane  1089ms
+     ✓ bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i produkt się nie zmienia  326ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  23:05:54
+   Duration  6.75s (transform 373ms, setup 699ms, import 771ms, tests 4.91s, environment 0ms)
+
+exit=0

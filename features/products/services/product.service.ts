@@ -88,3 +88,17 @@ export async function createProduct(values: ProductFormValues): Promise<{ id: st
   const index = values.variants.findIndex((v) => result.takenSkus.includes(v.sku))
   throw AppErrors.variantSkuTaken(index)
 }
+
+// Zapisuje edycję produktu o danym id (R23, R24, D11): konflikt jak przy tworzeniu (slug ma pierwszeństwo, SKU przy
+// pierwszym wariancie, który go niesie), nic nie zostaje zapisane. Brak produktu (albo wariantu spoza niego) to `notFound()`.
+export async function updateProduct(
+  id: string,
+  values: ProductFormValues,
+): Promise<{ id: string }> {
+  const result = await productRepository.updateWithVariants(id, values)
+  if (result.status === "not-found") notFound()
+  if (result.status === "updated") return { id }
+  if (result.slugTaken) throw AppErrors.productSlugTaken()
+  const index = values.variants.findIndex((v) => result.takenSkus.includes(v.sku))
+  throw AppErrors.variantSkuTaken(index)
+}
