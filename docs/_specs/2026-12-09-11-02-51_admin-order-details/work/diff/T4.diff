@@ -1,0 +1,120 @@
+diff --git a/app/admin/orders/[number]/error.test.tsx b/app/admin/orders/[number]/error.test.tsx
+new file mode 100644
+index 0000000..a7fe23a
+--- /dev/null
++++ b/app/admin/orders/[number]/error.test.tsx
+@@ -0,0 +1,22 @@
++import { render, screen } from "@testing-library/react"
++import userEvent from "@testing-library/user-event"
++import { describe, expect, it, vi } from "vitest"
++
++import AdminOrderDetailsError from "./error"
++
++describe("AdminOrderDetailsError", () => {
++  it("shows the load failure message", () => {
++    render(<AdminOrderDetailsError error={new Error("boom")} unstable_retry={vi.fn()} />)
++
++    expect(screen.getByText("Nie udało się wczytać zamówienia.")).toBeInTheDocument()
++  })
++
++  it("calls unstable_retry once when the retry button is clicked", async () => {
++    const retry = vi.fn()
++    render(<AdminOrderDetailsError error={new Error("boom")} unstable_retry={retry} />)
++
++    await userEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }))
++
++    expect(retry).toHaveBeenCalledTimes(1)
++  })
++})
+diff --git a/app/admin/orders/[number]/error.tsx b/app/admin/orders/[number]/error.tsx
+new file mode 100644
+index 0000000..c6d4614
+--- /dev/null
++++ b/app/admin/orders/[number]/error.tsx
+@@ -0,0 +1,24 @@
++"use client"
++
++import { Button } from "@/components/ui/button"
++import { t } from "@/i18n/translate"
++
++// Błąd odczytu szczegółów zamówienia zostaje w obszarze strony, z ponowieniem (R8); layout i menu panelu działają dalej.
++export default function AdminOrderDetailsError({
++  unstable_retry,
++}: {
++  error: Error
++  unstable_retry: () => void
++}) {
++  return (
++    <div
++      role="alert"
++      className="mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center"
++    >
++      <h2 className="text-lg font-semibold">{t("admin.orders.details.error.message")}</h2>
++      <Button onClick={() => unstable_retry()} variant="outline">
++        {t("admin.orders.details.error.retry")}
++      </Button>
++    </div>
++  )
++}
+diff --git a/app/admin/orders/[number]/loading.tsx b/app/admin/orders/[number]/loading.tsx
+new file mode 100644
+index 0000000..cb4b89f
+--- /dev/null
++++ b/app/admin/orders/[number]/loading.tsx
+@@ -0,0 +1,39 @@
++import { Skeleton } from "@/components/ui/skeleton"
++
++// Szkielet szczegółów zamówienia w panelu (R8): link powrotu, nagłówek, lista danych, pozycje i podsumowanie,
++// o wymiarach strony, żeby układ nie skakał po wczytaniu danych.
++export default function AdminOrderDetailsLoading() {
++  return (
++    <div>
++      <Skeleton className="h-5 w-36" />
++      <Skeleton className="mt-4 h-8 w-64" />
++
++      <div className="mt-8 grid max-w-[65ch] gap-4 sm:grid-cols-[auto_1fr] sm:gap-x-8">
++        {Array.from({ length: 6 }).map((_, i) => (
++          <div key={i} className="contents">
++            <Skeleton className="h-5 w-28" />
++            <Skeleton className="h-6 w-48" />
++          </div>
++        ))}
++      </div>
++
++      <Skeleton className="mt-12 h-7 w-32" />
++      <div className="mt-4 divide-y border-y">
++        {Array.from({ length: 3 }).map((_, i) => (
++          <div key={i} className="flex flex-col gap-2 py-6">
++            <Skeleton className="h-6 w-56" />
++            <Skeleton className="h-5 w-40" />
++            <Skeleton className="h-5 w-24" />
++            <Skeleton className="h-5 w-32" />
++          </div>
++        ))}
++      </div>
++
++      <div className="mt-8 flex max-w-[65ch] flex-col gap-3">
++        <Skeleton className="h-5 w-full" />
++        <Skeleton className="h-5 w-full" />
++        <Skeleton className="h-6 w-full" />
++      </div>
++    </div>
++  )
++}
+diff --git a/i18n/pl/admin/admin.json b/i18n/pl/admin/admin.json
+index 0c915b5..41b245f 100644
+--- a/i18n/pl/admin/admin.json
++++ b/i18n/pl/admin/admin.json
+@@ -32,7 +32,11 @@
+       "back": "Wróć do zamówień",
+       "customer": "Klient",
+       "customerAccount": "Konto",
+-      "customerGuest": "Gość"
++      "customerGuest": "Gość",
++      "error": {
++        "message": "Nie udało się wczytać zamówienia.",
++        "retry": "Spróbuj ponownie"
++      }
+     },
+     "error": {
+       "message": "Nie udało się wczytać zamówień.",

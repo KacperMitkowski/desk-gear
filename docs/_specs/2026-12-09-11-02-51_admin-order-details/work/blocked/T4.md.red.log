@@ -1,0 +1,61 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| app/admin/orders/[number]/error.test.tsx (2 tests | 2 failed) 263ms
+   ❯ AdminOrderDetailsError (2)
+     × shows the load failure message 46ms
+     × calls unstable_retry once when the retry button is clicked 212ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| app/admin/orders/[number]/error.test.tsx > AdminOrderDetailsError > shows the load failure message
+TestingLibraryElementError: Unable to find an element with the text: Nie udało się wczytać zamówienia.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/admin/orders/[number]/error.test.tsx:11:19
+      9|     render(<AdminOrderDetailsError error={new Error("boom")} unstable_…
+     10|
+     11|     expect(screen.getByText("Nie udało się wczytać zamówienia.")).toBe…
+       |                   ^
+     12|   })
+     13|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| app/admin/orders/[number]/error.test.tsx > AdminOrderDetailsError > calls unstable_retry once when the retry button is clicked
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Spróbuj ponownie"
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/admin/orders/[number]/error.test.tsx:18:34
+     16|     render(<AdminOrderDetailsError error={new Error("boom")} unstable_…
+     17|
+     18|     await userEvent.click(screen.getByRole("button", { name: "Spróbuj …
+       |                                  ^
+     19|
+     20|     expect(retry).toHaveBeenCalledTimes(1)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  11:22:34
+   Duration  6.41s (transform 74ms, setup 852ms, import 338ms, tests 263ms, environment 4.60s)
+
+exit=1

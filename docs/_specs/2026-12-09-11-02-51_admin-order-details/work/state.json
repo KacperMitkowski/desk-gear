@@ -42,7 +42,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "8137a81dc9c824d17e3438658fdb8d38ce9af504",
       "fix": "fix/T3-check.md",
       "previous": null,
       "report": "review/T3-3.md",
@@ -57,20 +57,22 @@
       ]
     },
     "4": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [3],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T4-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | i18n key location for the details error texts | admin.orders.details.error.{message,retry} (beside the other details keys), not the list's admin.orders.error.*."
+      ]
     },
     "5": {
       "state": "todo",
@@ -105,20 +107,24 @@
       "notes": []
     },
     "7": {
-      "state": "todo",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 2,
+      "open": "T7.review.2",
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T7-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | TDD red run | task has only an integration test (no unit/composite), so no red run and no red log.",
+        "- decision | how the action revalidates the details page | it knows the order id, not the number, so it calls revalidatePath(\"/admin/orders/[number]\", \"page\") next to revalidatePath(\"/admin/orders\").",
+        "- decision | input validation | action validates { orderId: uuid, toStatus: OrderStatus } with an inline zod schema (no schemas file in Files); a malformed id gives a validation error, a well-formed unknown id gives the unexpected error (notFound() from changeStatus is not an AppError)."
+      ]
     },
     "8": {
       "state": "todo",

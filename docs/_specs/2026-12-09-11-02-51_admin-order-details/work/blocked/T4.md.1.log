@@ -1,0 +1,14 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/admin/orders/[number]/error.test.tsx (2 tests) 302ms
+   ✓ AdminOrderDetailsError (2)
+     ✓ shows the load failure message 69ms
+     ✓ calls unstable_retry once when the retry button is clicked 226ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  11:23:07
+   Duration  4.68s (transform 275ms, setup 682ms, import 962ms, tests 302ms, environment 2.44s)
+
+exit=0

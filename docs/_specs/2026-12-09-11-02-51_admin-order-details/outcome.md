@@ -6,11 +6,11 @@ Issue: #53
 
 - T1 - Fix shipping data of the seed orders: done f13c185
 - T2 - Move guest checkout e2e steps to a shared helper: done a2f0238
-- T3 - Show order details page in the admin panel: done
-- T4 - Add loading and error states to the order details page: todo
+- T3 - Show order details page in the admin panel: done 8137a81
+- T4 - Add loading and error states to the order details page: done
 - T5 - Show status history with author on the details page: todo
 - T6 - Keep list filters on the way back from order details: todo
-- T7 - Add the admin action that changes an order status: todo
+- T7 - Add the admin action that changes an order status: review
 - T8 - Show status change buttons on the order details page: todo
 - T9 - Confirm order cancellation in a dialog: todo
 - T10 - Add the e2e "admin processes order": todo
@@ -31,6 +31,16 @@ Issue: #53
 - malformed | Critical | tests/integration/admin-order-details.integration.test.ts:462 | Test | The guest test asserts a decision of the unchanged component OrderInvoiceEntry ("if (!invoice) return null" in features/orders/components/order-invoice-entry.tsx), which no DoD clause of this task needs. That component's own unit test, features/orders/components/order-invoice-entry.test.tsx, covers this decision at a lower layer. Quoted:
   expect(entries.map((entry) => entry.term)).not.toContain("Faktura") | Remove this assertion, and keep only the "Klient" = "Gość" assertion (DoD.3).
 - review | returned FAIL with no finding a coder can act on
+
+### T4
+
+- decision | i18n key location for the details error texts | admin.orders.details.error.{message,retry} (beside the other details keys), not the list's admin.orders.error.\*.
+
+### T7
+
+- decision | TDD red run | task has only an integration test (no unit/composite), so no red run and no red log.
+- decision | how the action revalidates the details page | it knows the order id, not the number, so it calls revalidatePath("/admin/orders/[number]", "page") next to revalidatePath("/admin/orders").
+- decision | input validation | action validates { orderId: uuid, toStatus: OrderStatus } with an inline zod schema (no schemas file in Files); a malformed id gives a validation error, a well-formed unknown id gives the unexpected error (notFound() from changeStatus is not an AppError).
 
 ## Phases
 

@@ -32,7 +32,11 @@
       "back": "Wróć do zamówień",
       "customer": "Klient",
       "customerAccount": "Konto",
-      "customerGuest": "Gość"
+      "customerGuest": "Gość",
+      "error": {
+        "message": "Nie udało się wczytać zamówienia.",
+        "retry": "Spróbuj ponownie"
+      }
     },
     "error": {
       "message": "Nie udało się wczytać zamówień.",
