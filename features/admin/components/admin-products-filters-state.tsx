@@ -19,11 +19,13 @@ type AdminProductsFiltersState = {
   search: string
   changeSearch: (value: string) => void
   changeFilters: (patch: Partial<Filters>) => void
+  clear: () => void
 }
 
 const AdminProductsFiltersContext = createContext<AdminProductsFiltersState | null>(null)
 
-// Stan szukania i filtrów listy produktów admina. Każda zmiana (tekst, kategoria, status) scala się z filtrami docelowymi
+// Wspólny stan szukania i filtrów listy produktów admina dla pola filtrów i stanu pustego: jedno czyszczenie odwołuje
+// oczekujące szukanie. Każda zmiana (tekst, kategoria, status) scala się z filtrami docelowymi
 // od razu, więc szybkie zmiany przed końcem nawigacji się nie gubią, a zapis do adresu pomija stronę, więc zmiana
 // wraca na stronę 1. Adres z serwera nadpisuje stan tylko przy nawigacji z zewnątrz (np. wstecz), a nie w odpowiedzi
 // na własną zmianę.
@@ -59,6 +61,10 @@ export function AdminProductsFiltersProvider({
     latestIntended.current = intended
   })
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  function cancelPendingSearch() {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
+  }
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current)
@@ -79,7 +85,7 @@ export function AdminProductsFiltersProvider({
     search,
     changeSearch(value) {
       setSearch(value)
-      if (timer.current) clearTimeout(timer.current)
+      cancelPendingSearch()
       timer.current = setTimeout(() => {
         timer.current = null
         navigate({ ...latestIntended.current, q: value.trim() || undefined })
@@ -87,6 +93,12 @@ export function AdminProductsFiltersProvider({
     },
     changeFilters(patch) {
       navigate({ ...latestIntended.current, ...patch })
+    },
+    // Czyści szukanie, kategorię i status; sortowanie nie jest filtrem i zostaje.
+    clear() {
+      cancelPendingSearch()
+      setSearch("")
+      navigate({ status: "all", sort: latestIntended.current.sort })
     },
   }
 

@@ -90,7 +90,7 @@
       "open": null,
       "after": [2, 3, 4],
       "extra": ["features/products/services/product.service.ts"],
-      "sha": null,
+      "sha": "4f618a8bc338d07dadda6780c4dd018e63d52307",
       "fix": null,
       "previous": null,
       "report": "review/T5-2.md",
@@ -103,20 +103,22 @@
       ]
     },
     "6": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2, 3, 4, 5],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T6-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Does \"Wyczyść filtry\" keep the sort? | It clears search, category and status (what hasAdminProductFilters counts as filters) and keeps the sort, since sort is no filter; so the URL after clearing is `/admin/products` or `/admin/products?sort=...`. It stays on the list without `page`."
+      ]
     },
     "7": {
       "state": "todo",

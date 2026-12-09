@@ -81,7 +81,12 @@
         "all": "Wszystkie",
         "active": "Aktywne",
         "deactivated": "Wyłączone"
-      }
+      },
+      "clear": "Wyczyść filtry"
+    },
+    "empty": {
+      "title": "Brak produktów",
+      "filteredTitle": "Brak produktów pasujących do filtrów"
     },
     "noPrice": "—",
     "statuses": {

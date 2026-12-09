@@ -2,11 +2,13 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
 import { Pagination } from "@/components/shared/pagination"
+import { AdminProductsEmptyState } from "@/features/admin/components/admin-products-empty-state"
 import { AdminProductsFilters } from "@/features/admin/components/admin-products-filters"
 import { AdminProductsFiltersProvider } from "@/features/admin/components/admin-products-filters-state"
 import { AdminProductsTable } from "@/features/admin/components/admin-products-table"
 import {
   buildAdminProductsQuery,
+  hasAdminProductFilters,
   parseAdminProductFilters,
 } from "@/features/products/admin-product-filters"
 import { listProductsForAdmin } from "@/features/products/services/product.service"
@@ -46,7 +48,9 @@ export default async function AdminProductsPage({
       >
         <AdminProductsFilters categories={categories} />
         <div>
-          {total > 0 && (
+          {total === 0 ? (
+            <AdminProductsEmptyState filtered={hasAdminProductFilters(filters)} />
+          ) : (
             <AdminProductsTable
               products={items}
               filters={{

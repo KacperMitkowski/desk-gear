@@ -8,8 +8,8 @@ Issue: #52
 - T2 - Show admin product table at /admin/products with pagination: done 3447669
 - T3 - Search admin products by name, slug or variant SKU: done d72fef6
 - T4 - Filter admin products by leaf category and status: done bc7cf85
-- T5 - Sort admin products by name, creation date or total stock: done
-- T6 - Show empty states of the admin product list: todo
+- T5 - Sort admin products by name, creation date or total stock: done 4f618a8
+- T6 - Show empty states of the admin product list: done
 - T7 - Add loading skeleton and error page to admin product list: todo
 
 ## Notes
@@ -47,6 +47,10 @@ Issue: #52
 - decision | Direction of the first click on an inactive column | ascending for all three columns; the active column toggles asc/desc; toggling created back to desc gives the default, so no `sort` param in the URL.
 - decision | Total stock sort | Prisma cannot order by a relation sum, so for stock-asc/desc the repository fetches all matching products, sorts in memory (id asc tiebreak) and slices the page; name/created use native orderBy plus id asc.
 - decision | Table props | AdminProductsTable takes `filters` (q, category, status, sort) from the URL-parsed filters on the server page; header links are plain next/link built with buildAdminProductsQuery without `page`.
+
+### T6
+
+- decision | Does "Wyczyść filtry" keep the sort? | It clears search, category and status (what hasAdminProductFilters counts as filters) and keeps the sort, since sort is no filter; so the URL after clearing is `/admin/products` or `/admin/products?sort=...`. It stays on the list without `page`.
 
 ## Phases
 
