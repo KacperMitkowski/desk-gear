@@ -1,6 +1,12 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
+// Filtry to komponent kliencki z useRouter; render strony nie ma zamontowanego routera.
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ replace: vi.fn() }),
+}))
+
 // Repozytorium to granica z bazą; serwis listy i strona działają naprawdę.
 vi.mock("@/features/products/repositories/product.repository", () => ({
   findManyForAdmin: vi.fn(),

@@ -1,0 +1,29 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/admin/products/(list)/page.test.tsx (1 test) 143ms
+   ✓ AdminProductsPage (1)
+     ✓ przy braku produktów zostaje na stronie 1 bez przekierowania 140ms
+ ✓ |unit| features/admin/components/admin-products-filters.test.tsx (6 tests) 227ms
+   ✓ AdminProductsFilters: szukanie (6)
+     ✓ zapisuje przycięty tekst w adresie 300 ms po ostatnim znaku, a nie wcześniej 145ms
+     ✓ kolejny znak przesuwa termin: do adresu trafia tylko ostateczny tekst 22ms
+     ✓ zachowuje kategorię, status i sortowanie, a nie niesie strony 11ms
+     ✓ pokazuje wartość z adresu, a skasowanie tekstu usuwa q z adresu 12ms
+     ✓ odpowiedź na wcześniejsze szukanie nie nadpisuje nowszego tekstu 22ms
+     ✓ nawigacja z zewnątrz (np. wstecz) ustawia pole na tekst z adresu 13ms
+stdout | tests/integration/admin-products-list.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+ ✓ |integration| tests/integration/admin-products-list.integration.test.ts (3 tests) 6686ms
+   ✓ lista produktów admina (3)
+     ✓ zwraca aktywne i wyłączone produkty od najnowszego, przy równym czasie rosnąco po id, po 20 na stronie, z kategorią, marką, liczbą wariantów, zakresem cen i sumą stanów  487ms
+     ✓ pokazuje na stronie /admin/products produkty z bazy w tabeli z paginacją, a stronę za ostatnią przekierowuje na ostatnią z zachowanym filtrem 255ms
+     ✓ szuka po nazwie, slugu i SKU wariantu bez względu na wielkość liter, a „%”, „_” i „” dopasowuje dosłownie  620ms
+
+ Test Files  3 passed (3)
+      Tests  10 passed (10)
+   Start at  15:03:40
+   Duration  12.18s (transform 655ms, setup 1.68s, import 2.47s, tests 7.06s, environment 3.95s)
+
+exit=0

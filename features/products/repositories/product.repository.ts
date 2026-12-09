@@ -212,14 +212,37 @@ export type AdminProductListItem = {
   isActive: boolean
 }
 
+// Prisma buduje z `contains` wzorzec ILIKE, w którym „%” i „_” są znakami wieloznacznymi, a „\” znakiem ucieczki:
+// poprzedzamy je „\”, żeby szukany tekst znaczył dokładnie siebie (jak na liście zamówień admina).
+function escapeLikePattern(text: string): string {
+  return text.replace(/[\\%_]/g, "\\$&")
+}
+
 // Strona listy admina: wszystkie produkty, także wyłączone i bez wariantów (w odróżnieniu od PLP), od najnowszego;
-// `id` rozstrzyga remisy `createdAt`, żeby produkty nie powtarzały się między stronami.
+// `id` rozstrzyga remisy `createdAt`, żeby produkty nie powtarzały się między stronami. `search` zawęża do produktów,
+// których nazwa, slug lub SKU któregokolwiek wariantu zawiera ten tekst, bez względu na wielkość liter (R3, D2);
+// `total` liczy tylko pasujące produkty.
 export async function findManyForAdmin(options: {
   skip: number
   take: number
+  search?: string
 }): Promise<{ items: AdminProductListItem[]; total: number }> {
+  const where: Prisma.ProductWhereInput = options.search
+    ? {
+        OR: [
+          { name: { contains: escapeLikePattern(options.search), mode: "insensitive" } },
+          { slug: { contains: escapeLikePattern(options.search), mode: "insensitive" } },
+          {
+            variants: {
+              some: { sku: { contains: escapeLikePattern(options.search), mode: "insensitive" } },
+            },
+          },
+        ],
+      }
+    : {}
   const [rows, total] = await Promise.all([
     prisma.product.findMany({
+      where,
       select: {
         id: true,
         name: true,
@@ -232,7 +255,7 @@ export async function findManyForAdmin(options: {
       skip: options.skip,
       take: options.take,
     }),
-    prisma.product.count(),
+    prisma.product.count({ where }),
   ])
 
   const items = rows.map((p): AdminProductListItem => {

@@ -5,8 +5,8 @@ Issue: #52
 ## Tasks
 
 - T1 - Parse admin product list search, filters, sort and page from URL: done 0fd81e9
-- T2 - Show admin product table at /admin/products with pagination: done
-- T3 - Search admin products by name, slug or variant SKU: todo
+- T2 - Show admin product table at /admin/products with pagination: done 3447669
+- T3 - Search admin products by name, slug or variant SKU: done
 - T4 - Filter admin products by leaf category and status: todo
 - T5 - Sort admin products by name, creation date or total stock: todo
 - T6 - Show empty states of the admin product list: todo
@@ -29,6 +29,12 @@ Issue: #52
   digest: expect.stringContaining(`/admin/products?status=active&page=${pageCount}`),
   integration-tests.md: "Never for a decision in the logic" | Prove the redirect, with search, filters and sort kept, in a composite test of the page with listProductsForAdmin mocked to return page > pageCount. Drop the assertion from the integration test
 - decision | Where the zero-results test (fix T2-1 #1) lives | new composite test app/admin/products/(list)/page.test.tsx (outside Files), repository mocked, service and page real; it is run beside Verify by adding app/admin/products/ to the vitest command.
+
+### T3
+
+- conflict | features/products/services/product.service.ts | in Files of T4, left out of the commit of T3
+- decision | Provider scope | AdminProductsFiltersProvider carries only search for now (changeSearch); it receives the full URL filters (q, category, status, sort) so the debounced write keeps category, status and sort and drops page. Category/status/sort controls, clear and empty state belong to later tasks.
+- decision | listProductsForAdmin input | service signature widened to `{ q?, page }` (product.service.ts is outside Files, smallest edit needed for DoD.1); repository takes `search`, applied to both findMany and count.
 
 ## Phases
 

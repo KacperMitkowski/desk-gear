@@ -1,5 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
+
+// Filtry to komponent kliencki z useRouter; renderToStaticMarkup nie ma zamontowanego routera.
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ replace: vi.fn() }),
+}))
 
 import AdminProductsPage from "@/app/admin/products/(list)/page"
 import { listProductsForAdmin } from "@/features/products/services/product.service"
@@ -26,6 +32,8 @@ async function createProduct(
   options: {
     isActive?: boolean
     brand?: string | null
+    name?: string
+    sku?: string
     variants?: { price: string; stock: number }[]
   } = {},
 ) {
@@ -34,7 +42,7 @@ async function createProduct(
     data: {
       id: id(n),
       slug: slug(n),
-      name: name(n),
+      name: options.name ?? name(n),
       description: "Opis produktu testowego listy admina.",
       brand: options.brand === undefined ? "MarkaT2" : options.brand,
       categoryId,
@@ -42,7 +50,7 @@ async function createProduct(
       createdAt: new Date(createdAt),
       variants: {
         create: variants.map((v, i) => ({
-          sku: `T2AL-${n}-${i}`,
+          sku: options.sku ?? `T2AL-${n}-${i}`,
           attributes: {},
           priceGross: v.price,
           stockQuantity: v.stock,
@@ -83,6 +91,15 @@ beforeAll(async () => {
       { price: "100.50", stock: 0 },
     ],
   })
+  // Produkty 25-28 do szukania, z datą w 2001, żeby nie przesuwały kolejności listy. 28 to wabik: dopasowałby się,
+  // gdyby „%”, „_” albo „\” działały jak znaki specjalne wzorca.
+  await createProduct(25, "2001-01-01T10:00:00Z", category.id, { name: "Wilgotnosc 100% UX" })
+  await createProduct(26, "2001-01-02T10:00:00Z", category.id, { name: "Podkladka a_b" })
+  await createProduct(27, "2001-01-03T10:00:00Z", category.id, {
+    name: "Klawiatura a\\b",
+    sku: "T2AL-ZEBRA-27",
+  })
+  await createProduct(28, "2001-01-04T10:00:00Z", category.id, { name: "Zestaw axb ab 1000 UX" })
 })
 
 afterAll(async () => {
@@ -158,5 +175,25 @@ describe("lista produktów admina", () => {
     await expect(render(String(pageCount + 5), { status: "active" })).rejects.toMatchObject({
       digest: expect.stringContaining(`/admin/products?status=active&page=${pageCount}`),
     })
+  })
+
+  it("szuka po nazwie, slugu i SKU wariantu bez względu na wielkość liter, a „%”, „_” i „\” dopasowuje dosłownie", async () => {
+    const names = async (q: string) =>
+      (await listProductsForAdmin({ page: 1, q })).items.map((item) => item.name)
+
+    expect(await names("PODKLADKA")).toEqual(["Podkladka a_b"])
+    expect(await names("T2-ADMIN-LIST-26")).toEqual(["Podkladka a_b"])
+    expect(await names("zebra-27")).toEqual(["Klawiatura a\\b"])
+    expect(await names("100%")).toEqual(["Wilgotnosc 100% UX"])
+    expect(await names("a_b")).toEqual(["Podkladka a_b"])
+    expect(await names("a\\b")).toEqual(["Klawiatura a\\b"])
+    expect(await names("t2al-nie-ma-takiego")).toEqual([])
+
+    const matched = await listProductsForAdmin({ page: 1, q: "zebra-27" })
+    expect(matched).toMatchObject({ total: 1, page: 1, pageCount: 1 })
+
+    const markup = await render(undefined, { q: "zebra-27" })
+    expect(markup.match(/scope="row"/g)).toHaveLength(1)
+    expect(markup).toContain("Klawiatura a")
   })
 })

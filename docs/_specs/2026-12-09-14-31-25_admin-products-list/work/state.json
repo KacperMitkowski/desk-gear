@@ -28,7 +28,7 @@
       "open": null,
       "after": [1],
       "extra": ["app/admin/products/(list)/page.test.tsx"],
-      "sha": null,
+      "sha": "3447669169ac37896c7d56ed3eb51c54f3f1446f",
       "fix": "fix/T2-1.md",
       "previous": "fix/T2-1.md",
       "report": "review/T2-5.md",
@@ -43,20 +43,24 @@
       ]
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2],
-      "extra": [],
+      "extra": ["app/admin/products/(list)/page.test.tsx"],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T3-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- conflict | features/products/services/product.service.ts | in Files of T4, left out of the commit of T3",
+        "- decision | Provider scope | AdminProductsFiltersProvider carries only search for now (changeSearch); it receives the full URL filters (q, category, status, sort) so the debounced write keeps category, status and sort and drops page. Category/status/sort controls, clear and empty state belong to later tasks.",
+        "- decision | listProductsForAdmin input | service signature widened to `{ q?, page }` (product.service.ts is outside Files, smallest edit needed for DoD.1); repository takes `search`, applied to both findMany and count."
+      ]
     },
     "4": {
       "state": "todo",

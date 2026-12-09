@@ -70,6 +70,10 @@
       "stock": "Stan magazynowy",
       "status": "Status"
     },
+    "filters": {
+      "label": "Filtry produktów",
+      "search": "Szukaj po nazwie, slugu lub SKU"
+    },
     "noPrice": "—",
     "statuses": {
       "active": "Aktywny",

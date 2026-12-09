@@ -2,6 +2,8 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
 import { Pagination } from "@/components/shared/pagination"
+import { AdminProductsFilters } from "@/features/admin/components/admin-products-filters"
+import { AdminProductsFiltersProvider } from "@/features/admin/components/admin-products-filters-state"
 import { AdminProductsTable } from "@/features/admin/components/admin-products-table"
 import {
   buildAdminProductsQuery,
@@ -34,10 +36,20 @@ export default async function AdminProductsPage({
       <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
         {t("admin.products.title")}
       </h1>
-      <div>
-        {total > 0 && <AdminProductsTable products={items} />}
-        <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />
-      </div>
+      <AdminProductsFiltersProvider
+        filters={{
+          q: filters.q,
+          category: filters.category,
+          status: filters.status,
+          sort: filters.sort,
+        }}
+      >
+        <AdminProductsFilters />
+        <div>
+          {total > 0 && <AdminProductsTable products={items} />}
+          <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />
+        </div>
+      </AdminProductsFiltersProvider>
     </div>
   )
 }
