@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 
-import type { AdminProductStatus } from "../admin-product-filters"
+import type { AdminProductSort, AdminProductStatus } from "../admin-product-filters"
 import { ADMIN_PRODUCTS_PAGE_SIZE, PAGINATION_SIZE } from "../constants"
 import { type ListProductsFilters } from "../schemas"
 import * as productRepository from "../repositories/product.repository"
@@ -53,6 +53,7 @@ export async function listProductsForAdmin(filters: {
   q?: string
   category?: string
   status?: AdminProductStatus
+  sort?: AdminProductSort
   page: number
 }): Promise<AdminProductListPage> {
   const [{ items, total }, categories] = await Promise.all([
@@ -61,6 +62,7 @@ export async function listProductsForAdmin(filters: {
       take: ADMIN_PRODUCTS_PAGE_SIZE,
       search: filters.q,
       categoryId: filters.category,
+      sort: filters.sort,
       isActive:
         filters.status === "active" ? true : filters.status === "deactivated" ? false : undefined,
     }),

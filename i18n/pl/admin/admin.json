@@ -68,7 +68,8 @@
       "variants": "Warianty",
       "price": "Cena od-do",
       "stock": "Stan magazynowy",
-      "status": "Status"
+      "status": "Status",
+      "createdAt": "Data utworzenia"
     },
     "filters": {
       "label": "Filtry produktów",

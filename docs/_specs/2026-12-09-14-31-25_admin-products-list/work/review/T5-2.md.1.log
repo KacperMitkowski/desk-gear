@@ -1,0 +1,31 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/admin/components/admin-products-table.test.tsx (9 tests) 434ms
+   ✓ AdminProductsTable (9)
+     ✓ pokazuje kolumny listy produktów jako nagłówki tabeli 179ms
+     ✓ pokazuje produkt w wierszu: nazwę, kategorię, markę, liczbę wariantów, zakres cen, stan, status i datę utworzenia 75ms
+     ✓ nazwa produktu jest zwykłym tekstem, bez linku 20ms
+     ✓ pokazuje wyłączony produkt bez marki z pustą komórką marki i statusem „Wyłączony” 37ms
+     ✓ pokazuje produkt bez wariantów z myślnikiem zamiast zakresu cen 33ms
+     ✓ nagłówki nazwy, stanu magazynowego i daty utworzenia są linkami do listy posortowanej rosnąco po tej kolumnie, gdy żadna z nich nie jest aktywna 19ms
+     ✓ nagłówek aktywnej kolumny odwraca kierunek sortowania i oznacza go przez aria-sort 41ms
+     ✓ odwrócenie daty utworzenia do domyślnego sortowania (malejąco) nie dopisuje sortowania do adresu 13ms
+     ✓ linki sortowania zachowują szukanie, kategorię i status 14ms
+stdout | tests/integration/admin-products-list.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ✓ |integration| tests/integration/admin-products-list.integration.test.ts (5 tests) 8770ms
+   ✓ lista produktów admina (5)
+     ✓ zwraca aktywne i wyłączone produkty od najnowszego, przy równym czasie rosnąco po id, po 20 na stronie, z kategorią, marką, liczbą wariantów, zakresem cen i sumą stanów  462ms
+     ✓ pokazuje na stronie /admin/products produkty z bazy w tabeli z paginacją, a stronę za ostatnią przekierowuje na ostatnią z zachowanym filtrem 249ms
+     ✓ szuka po nazwie, slugu i SKU wariantu bez względu na wielkość liter, a „%”, „_” i „” dopasowuje dosłownie  631ms
+     ✓ filtruje po kategorii i po statusie (osobno i razem) oraz oferuje jako kategorie tylko liście z typem  758ms
+     ✓ sortuje po nazwie, dacie utworzenia i łącznym stanie w obu kierunkach, z remisem po id, bez powtórzeń między stronami  1050ms
+
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+   Start at  15:15:17
+   Duration  14.71s (transform 652ms, setup 1.13s, import 1.85s, tests 9.20s, environment 2.01s)
+
+exit=0

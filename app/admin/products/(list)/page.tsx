@@ -46,7 +46,17 @@ export default async function AdminProductsPage({
       >
         <AdminProductsFilters categories={categories} />
         <div>
-          {total > 0 && <AdminProductsTable products={items} />}
+          {total > 0 && (
+            <AdminProductsTable
+              products={items}
+              filters={{
+                q: filters.q,
+                category: filters.category,
+                status: filters.status,
+                sort: filters.sort,
+              }}
+            />
+          )}
           <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />
         </div>
       </AdminProductsFiltersProvider>

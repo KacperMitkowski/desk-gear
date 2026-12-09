@@ -71,7 +71,7 @@
       "open": null,
       "after": [2, 3],
       "extra": ["app/admin/products/(list)/page.test.tsx"],
-      "sha": null,
+      "sha": "bc7cf85c1cdf7fc46171182c9e8587861033cd78",
       "fix": "fix/T4-1.md",
       "previous": "fix/T4-1.md",
       "report": "review/T4-4.md",
@@ -82,20 +82,25 @@
       ]
     },
     "5": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2, 3, 4],
-      "extra": [],
+      "extra": ["features/products/services/product.service.ts"],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T5-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | R2 has no creation date column, yet DoD.2 needs a creation date header | added a last column \"Data utworzenia\" (dd.MM.yyyy, Europe/Warsaw) and `createdAt: Date` on AdminProductListItem; the existing header/cell tests of the table were updated to include it.",
+        "- decision | Direction of the first click on an inactive column | ascending for all three columns; the active column toggles asc/desc; toggling created back to desc gives the default, so no `sort` param in the URL.",
+        "- decision | Total stock sort | Prisma cannot order by a relation sum, so for stock-asc/desc the repository fetches all matching products, sorts in memory (id asc tiebreak) and slices the page; name/created use native orderBy plus id asc.",
+        "- decision | Table props | AdminProductsTable takes `filters` (q, category, status, sort) from the URL-parsed filters on the server page; header links are plain next/link built with buildAdminProductsQuery without `page`."
+      ]
     },
     "6": {
       "state": "todo",

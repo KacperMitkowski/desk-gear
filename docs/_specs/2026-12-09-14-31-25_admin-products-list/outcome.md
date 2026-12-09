@@ -7,8 +7,8 @@ Issue: #52
 - T1 - Parse admin product list search, filters, sort and page from URL: done 0fd81e9
 - T2 - Show admin product table at /admin/products with pagination: done 3447669
 - T3 - Search admin products by name, slug or variant SKU: done d72fef6
-- T4 - Filter admin products by leaf category and status: done
-- T5 - Sort admin products by name, creation date or total stock: todo
+- T4 - Filter admin products by leaf category and status: done bc7cf85
+- T5 - Sort admin products by name, creation date or total stock: done
 - T6 - Show empty states of the admin product list: todo
 - T7 - Add loading skeleton and error page to admin product list: todo
 
@@ -40,6 +40,13 @@ Issue: #52
 
 - decision | Leaf categories ("those with a type") | categories whose slug is a value of CATEGORY_TYPE_TO_SLUG (keys of CATEGORY_SLUG_TO_TYPE), ordered by name, including those with no products; the schema has no type column or hierarchy flag.
 - decision | Where category options come from | listProductsForAdmin returns `categories: {id, name}[]` beside items (the seam's only entry); the page passes them to `AdminProductsFilters categories={...}`; service widened to `{ q?, category?, status?, page }`, repository takes `categoryId` and `isActive`.
+
+### T5
+
+- decision | R2 has no creation date column, yet DoD.2 needs a creation date header | added a last column "Data utworzenia" (dd.MM.yyyy, Europe/Warsaw) and `createdAt: Date` on AdminProductListItem; the existing header/cell tests of the table were updated to include it.
+- decision | Direction of the first click on an inactive column | ascending for all three columns; the active column toggles asc/desc; toggling created back to desc gives the default, so no `sort` param in the URL.
+- decision | Total stock sort | Prisma cannot order by a relation sum, so for stock-asc/desc the repository fetches all matching products, sorts in memory (id asc tiebreak) and slices the page; name/created use native orderBy plus id asc.
+- decision | Table props | AdminProductsTable takes `filters` (q, category, status, sort) from the URL-parsed filters on the server page; header links are plain next/link built with buildAdminProductsQuery without `page`.
 
 ## Phases
 

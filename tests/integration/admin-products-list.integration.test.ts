@@ -8,6 +8,10 @@ vi.mock("next/navigation", async (importOriginal) => ({
 }))
 
 import AdminProductsPage from "@/app/admin/products/(list)/page"
+import {
+  ADMIN_PRODUCT_SORTS,
+  type AdminProductSort,
+} from "@/features/products/admin-product-filters"
 import { listProductsForAdmin } from "@/features/products/services/product.service"
 import { prisma } from "@/lib/db/prisma"
 
@@ -254,5 +258,38 @@ describe("lista produktów admina", () => {
     expect(markup.match(/scope="row"/g)).toHaveLength(1)
     expect(markup).toContain(name(29))
     expect(markup).not.toContain(name(30))
+  })
+
+  it("sortuje po nazwie, dacie utworzenia i łącznym stanie w obu kierunkach, z remisem po id, bez powtórzeń między stronami", async () => {
+    // Kategoria testowa ma produkty 1-28 (22 bez wariantów, więc ze stanem 0). Stany: 24 → 7, 23 → 4, reszta 1.
+    const ids = async (sort: AdminProductSort, page: number) =>
+      (await listProductsForAdmin({ page, category: categoryId, sort })).items.map(
+        (item) => item.id,
+      )
+    const range = (from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, i) => from + i)
+    const expected = (order: number[], page: number) =>
+      order.slice((page - 1) * 20, page * 20).map(id)
+
+    const orders: Record<AdminProductSort, number[]> = {
+      "name-asc": [27, 26, ...range(1, 24), 25, 28],
+      "name-desc": [28, 25, ...range(1, 24).reverse(), 26, 27],
+      "created-asc": [25, 26, 27, 28, ...range(1, 24)],
+      "created-desc": [23, 24, 22, ...range(1, 21).reverse(), 28, 27, 26, 25],
+      "stock-asc": [22, ...range(1, 21), 25, 26, 27, 28, 23, 24],
+      "stock-desc": [24, 23, ...range(1, 21), 25, 26, 27, 28, 22],
+    }
+    for (const sort of ADMIN_PRODUCT_SORTS) {
+      expect(await ids(sort, 1), sort).toEqual(expected(orders[sort], 1))
+      expect(await ids(sort, 2), sort).toEqual(expected(orders[sort], 2))
+    }
+    expect(
+      (await listProductsForAdmin({ page: 1, category: categoryId, sort: "stock-desc" })).total,
+    ).toBe(28)
+
+    const markup = await render(undefined, { category: categoryId, sort: "stock-desc" })
+    expect(markup.indexOf(name(24))).toBeLessThan(markup.indexOf(name(23)))
+    expect(markup).toContain(`category=${categoryId}&amp;sort=stock-asc`)
+    expect(markup).toContain(`category=${categoryId}&amp;sort=stock-desc&amp;page=2`)
   })
 })

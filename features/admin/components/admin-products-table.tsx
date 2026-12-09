@@ -1,22 +1,75 @@
+import { ArrowDown, ArrowUp } from "lucide-react"
+import Link from "next/link"
+
+import {
+  buildAdminProductsQuery,
+  type AdminProductFilters,
+  type AdminProductSort,
+} from "@/features/products/admin-product-filters"
 import type { AdminProductListItem } from "@/features/products/repositories/product.repository"
 import { t } from "@/i18n/translate"
+import { formatDate } from "@/lib/date/format"
 import { formatMoney } from "@/lib/money/format"
 
 const HEADER = "px-4 py-3 text-sm font-medium leading-5 text-muted-foreground"
 const CELL = "whitespace-nowrap px-4 py-4 text-base leading-6"
 
+type SortColumn = "name" | "stock" | "created"
+
+// Nagłówek sortowalnej kolumny (R4, R6): link do listy posortowanej po tej kolumnie, rosnąco; w aktywnej kolumnie
+// odwraca kierunek. Szukanie i filtry zostają w adresie, strona nie (zmiana sortowania wraca na stronę 1).
+function SortableHeader({
+  column,
+  label,
+  filters,
+  align,
+}: {
+  column: SortColumn
+  label: string
+  filters: Omit<AdminProductFilters, "page">
+  align?: "right"
+}) {
+  const active = filters.sort.startsWith(`${column}-`)
+  const direction = active ? (filters.sort.endsWith("-asc") ? "asc" : "desc") : null
+  const next = `${column}-${direction === "asc" ? "desc" : "asc"}` as AdminProductSort
+  const Icon = direction === "asc" ? ArrowUp : ArrowDown
+  return (
+    <th
+      scope="col"
+      aria-sort={direction ? (direction === "asc" ? "ascending" : "descending") : undefined}
+      className={`${HEADER} ${align === "right" ? "text-right" : ""}`}
+    >
+      <Link
+        href={buildAdminProductsQuery({ ...filters, sort: next })}
+        className={`inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${direction ? "text-foreground" : ""}`}
+      >
+        {label}
+        {direction && <Icon aria-hidden="true" className="size-4" />}
+      </Link>
+    </th>
+  )
+}
+
 // Lista produktów panelu jako semantyczna tabela (R2, D1), jak lista zamówień: wąski ekran przewija ją poziomo w
 // opakowaniu. Nazwa to zwykły tekst, bez linku; marka może być pusta.
-export function AdminProductsTable({ products }: { products: AdminProductListItem[] }) {
+export function AdminProductsTable({
+  products,
+  filters,
+}: {
+  products: AdminProductListItem[]
+  filters: Omit<AdminProductFilters, "page">
+}) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[56rem] border-collapse text-left">
+      <table className="w-full min-w-[64rem] border-collapse text-left">
         <caption className="sr-only">{t("admin.products.tableLabel")}</caption>
         <thead>
           <tr className="border-b">
-            <th scope="col" className={HEADER}>
-              {t("admin.products.columns.name")}
-            </th>
+            <SortableHeader
+              column="name"
+              label={t("admin.products.columns.name")}
+              filters={filters}
+            />
             <th scope="col" className={HEADER}>
               {t("admin.products.columns.category")}
             </th>
@@ -29,12 +82,20 @@ export function AdminProductsTable({ products }: { products: AdminProductListIte
             <th scope="col" className={`${HEADER} text-right`}>
               {t("admin.products.columns.price")}
             </th>
-            <th scope="col" className={`${HEADER} text-right`}>
-              {t("admin.products.columns.stock")}
-            </th>
+            <SortableHeader
+              column="stock"
+              label={t("admin.products.columns.stock")}
+              filters={filters}
+              align="right"
+            />
             <th scope="col" className={HEADER}>
               {t("admin.products.columns.status")}
             </th>
+            <SortableHeader
+              column="created"
+              label={t("admin.products.columns.createdAt")}
+              filters={filters}
+            />
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -59,6 +120,7 @@ export function AdminProductsTable({ products }: { products: AdminProductListIte
                     : "admin.products.statuses.deactivated",
                 )}
               </td>
+              <td className={`${CELL} tabular-nums`}>{formatDate(product.createdAt)}</td>
             </tr>
           ))}
         </tbody>

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db/prisma"
 import type { Prisma } from "@/lib/generated/prisma"
 import { toMoney, type Money } from "@/lib/money/types"
 
+import { DEFAULT_ADMIN_PRODUCT_SORT, type AdminProductSort } from "../admin-product-filters"
 import { PAGINATION_SIZE } from "../constants"
 import {
   CATEGORY_SLUG_TO_TYPE,
@@ -211,6 +212,7 @@ export type AdminProductListItem = {
   priceTo: Money | null
   stock: number
   isActive: boolean
+  createdAt: Date
 }
 
 // Prisma buduje z `contains` wzorzec ILIKE, w którym „%” i „_” są znakami wieloznacznymi, a „\” znakiem ucieczki:
@@ -223,13 +225,17 @@ function escapeLikePattern(text: string): string {
 // `id` rozstrzyga remisy `createdAt`, żeby produkty nie powtarzały się między stronami. `search` zawęża do produktów,
 // których nazwa, slug lub SKU któregokolwiek wariantu zawiera ten tekst, bez względu na wielkość liter (R3, D2);
 // `categoryId` zostawia produkty tej kategorii, `isActive` tylko aktywne albo tylko wyłączone (R5); filtry się
-// łączą (AND), a `total` liczy tylko pasujące produkty.
+// łączą (AND), a `total` liczy tylko pasujące produkty. `sort` (R4, D3) to kolumna i kierunek: po nazwie i dacie
+// utworzenia sortuje baza, po łącznym stanie (suma stanów wariantów, której Prisma nie umie sortować) pobieramy
+// pasujące produkty i sortujemy w pamięci, jak PLP po cenie; `id` rosnąco rozstrzyga remisy, więc produkty nie
+// powtarzają się między stronami. Bez `sort` najnowsze najpierw.
 export async function findManyForAdmin(options: {
   skip: number
   take: number
   search?: string
   categoryId?: string
   isActive?: boolean
+  sort?: AdminProductSort
 }): Promise<{ items: AdminProductListItem[]; total: number }> {
   const where: Prisma.ProductWhereInput = {}
   if (options.search) {
@@ -238,23 +244,43 @@ export async function findManyForAdmin(options: {
   }
   if (options.categoryId) where.categoryId = options.categoryId
   if (options.isActive !== undefined) where.isActive = options.isActive
-  const [rows, total] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      select: {
-        id: true,
-        name: true,
-        brand: true,
-        isActive: true,
-        category: { select: { name: true } },
-        variants: { select: { priceGross: true, stockQuantity: true } },
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      skip: options.skip,
-      take: options.take,
-    }),
-    prisma.product.count({ where }),
-  ])
+  const sort = options.sort ?? DEFAULT_ADMIN_PRODUCT_SORT
+  const select = {
+    id: true,
+    name: true,
+    brand: true,
+    isActive: true,
+    createdAt: true,
+    category: { select: { name: true } },
+    variants: { select: { priceGross: true, stockQuantity: true } },
+  } satisfies Prisma.ProductSelect
+  const stockSort = sort === "stock-asc" || sort === "stock-desc"
+  let rows: Prisma.ProductGetPayload<{ select: typeof select }>[]
+  let total: number
+  if (stockSort) {
+    const all = await prisma.product.findMany({ where, select })
+    const stockOf = (p: (typeof all)[number]) =>
+      p.variants.reduce((sum, v) => sum + v.stockQuantity, 0)
+    const direction = sort === "stock-asc" ? 1 : -1
+    all.sort(
+      (a, b) => direction * (stockOf(a) - stockOf(b)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    )
+    rows = all.slice(options.skip, options.skip + options.take)
+    total = all.length
+  } else {
+    const direction = sort.endsWith("-asc") ? "asc" : "desc"
+    const column = sort.startsWith("name") ? "name" : "createdAt"
+    ;[rows, total] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        select,
+        orderBy: [{ [column]: direction }, { id: "asc" }],
+        skip: options.skip,
+        take: options.take,
+      }),
+      prisma.product.count({ where }),
+    ])
+  }
 
   const items = rows.map((p): AdminProductListItem => {
     // Ceny mają 2 miejsca, więc porównanie po Number jest bezpieczne (jak „cena od” na PLP); do `toMoney` idzie Decimal.
@@ -276,6 +302,7 @@ export async function findManyForAdmin(options: {
       priceTo: dearest ? toMoney(dearest.priceGross) : null,
       stock: p.variants.reduce((sum, v) => sum + v.stockQuantity, 0),
       isActive: p.isActive,
+      createdAt: p.createdAt,
     }
   })
   return { items, total }
