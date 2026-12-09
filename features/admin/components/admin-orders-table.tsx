@@ -1,17 +1,23 @@
 import Link from "next/link"
 
+import { buildAdminOrderHref } from "@/features/orders/admin-order-back"
 import type { AdminOrderListItem } from "@/features/orders/types"
 import { t } from "@/i18n/translate"
 import { formatDateTime } from "@/lib/date/format"
 import { formatMoney } from "@/lib/money/format"
-import { ROUTES } from "@/lib/routes"
 
 const HEADER = "px-4 py-3 text-sm font-medium leading-5 text-muted-foreground"
 const CELL = "whitespace-nowrap px-4 py-4 text-base leading-6"
 
 // Lista zamówień panelu jako semantyczna tabela (R2, D1), jak lista klienta: wąski ekran przewija ją poziomo w
-// opakowaniu. Numer to link do szczegółów, które do fazy P2 odpowiadają 404; data w Europe/Warsaw.
-export function AdminOrdersTable({ orders }: { orders: AdminOrderListItem[] }) {
+// opakowaniu. Numer to link do szczegółów z adresem bieżącej listy w `back` (R5); data w Europe/Warsaw.
+export function AdminOrdersTable({
+  orders,
+  listHref,
+}: {
+  orders: AdminOrderListItem[]
+  listHref: string
+}) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[40rem] border-collapse text-left">
@@ -40,7 +46,7 @@ export function AdminOrdersTable({ orders }: { orders: AdminOrderListItem[] }) {
             <tr key={order.orderNumber}>
               <th scope="row" className={`${CELL} font-medium`}>
                 <Link
-                  href={ROUTES.ADMIN_ORDER(order.orderNumber)}
+                  href={buildAdminOrderHref(order.orderNumber, listHref)}
                   className="underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {order.orderNumber}

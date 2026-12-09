@@ -42,6 +42,8 @@
   "CART_EMPTY": "Twój koszyk jest pusty",
   "ORDER_INVALID_STATUS_TRANSITION": "Ta zmiana statusu zamówienia jest niedozwolona",
   "ORDER_ITEM_UNAVAILABLE": "Produkt {productName} jest niedostępny w zamówionej ilości (dostępne: {available} szt., w koszyku: {requested})",
+  "UNAUTHORIZED": "Sesja wygasła. Zaloguj się ponownie.",
+  "FORBIDDEN": "Nie masz uprawnień do tej operacji.",
   "INVALID_POSTAL_CODE": "Podaj kod pocztowy w formacie 00-000",
   "INVALID_NIP_LENGTH": "NIP musi mieć 10 cyfr",
   "INVALID_NIP": "Nieprawidłowy NIP",

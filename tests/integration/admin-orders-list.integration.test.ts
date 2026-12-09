@@ -7,7 +7,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useRouter: () => ({ replace: vi.fn() }),
 }))
 
-import AdminOrdersPage from "@/app/admin/orders/page"
+import AdminOrdersPage from "@/app/admin/orders/(list)/page"
 import { listOrdersForAdmin } from "@/features/orders/services/order.service"
 import { prisma } from "@/lib/db/prisma"
 
@@ -69,7 +69,7 @@ const render = async (page?: string, status?: string, from?: string, to?: string
     }),
   )
 const listed = (markup: string) =>
-  [...markup.matchAll(/href="\/admin\/orders\/([^"]+)"/g)].map((m) => m[1])
+  [...markup.matchAll(/href="\/admin\/orders\/([^"?]+)[^"]*"/g)].map((m) => m[1])
 
 beforeAll(async () => {
   await purgeTestData()

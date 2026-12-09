@@ -3,7 +3,13 @@ import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
 import { toMoney } from "@/lib/money/types"
 
 import { toOrderInvoice } from "../order-invoice"
-import type { AdminOrderListItem, OrderAddress, OrderListItem, OrderView } from "../types"
+import type {
+  AdminOrderListItem,
+  AdminOrderView,
+  OrderAddress,
+  OrderListItem,
+  OrderView,
+} from "../types"
 
 export type OrderTx = Prisma.TransactionClient
 
@@ -234,6 +240,76 @@ export async function findOrderByNumber(orderNumber: string): Promise<OrderView 
     statusHistory: order.statusChanges.map((change) => ({
       status: change.toStatus,
       changedAt: change.changedAt,
+    })),
+    shippingMethod: order.shippingMethod,
+    shippingAddress: order.shippingAddress as OrderAddress,
+    invoice: toOrderInvoice({
+      invoiceRequired: order.invoiceRequired,
+      vatId: order.vatId,
+      billingAddress: order.billingAddress as OrderAddress | null,
+    }),
+    subtotal: toMoney(order.subtotal),
+    shipping: toMoney(order.shipping),
+    total: toMoney(order.total),
+    items: order.items.map((item) => ({
+      id: item.id,
+      productName: item.productNameSnapshot,
+      attributes: item.variantAttributesSnapshot as Record<string, unknown>,
+      quantity: item.quantity,
+      unitPrice: toMoney(item.unitPrice),
+    })),
+  }
+}
+
+// Zamówienie po numerze dla panelu admina (R1, R4, D2): własna droga odczytu obok `findOrderByNumber`, który zostaje bez zmian.
+// Tylko odczyt, bez sprawdzania, kto pyta: rolę pilnuje panel. Zamiast `userId` zwraca `hasAccount`, a każdy wpis historii
+// niesie e-mail autora zmiany (null dla zmiany systemowej i usuniętego autora); nieznany numer -> null.
+export async function findOrderForAdmin(orderNumber: string): Promise<AdminOrderView | null> {
+  const order = await prisma.order.findUnique({
+    where: { orderNumber },
+    select: {
+      id: true,
+      orderNumber: true,
+      userId: true,
+      email: true,
+      status: true,
+      createdAt: true,
+      shippingMethod: true,
+      shippingAddress: true,
+      billingAddress: true,
+      invoiceRequired: true,
+      vatId: true,
+      subtotal: true,
+      shipping: true,
+      total: true,
+      statusChanges: {
+        orderBy: [{ changedAt: "asc" }, { id: "asc" }],
+        select: { toStatus: true, changedAt: true, changedBy: { select: { email: true } } },
+      },
+      items: {
+        orderBy: { id: "asc" },
+        select: {
+          id: true,
+          quantity: true,
+          unitPrice: true,
+          productNameSnapshot: true,
+          variantAttributesSnapshot: true,
+        },
+      },
+    },
+  })
+  if (!order) return null
+  return {
+    id: order.id,
+    orderNumber: order.orderNumber,
+    hasAccount: order.userId !== null,
+    email: order.email,
+    status: order.status,
+    createdAt: order.createdAt,
+    statusHistory: order.statusChanges.map((change) => ({
+      status: change.toStatus,
+      changedAt: change.changedAt,
+      authorEmail: change.changedBy?.email ?? null,
     })),
     shippingMethod: order.shippingMethod,
     shippingAddress: order.shippingAddress as OrderAddress,

@@ -28,6 +28,31 @@
       "title": "Brak zamówień",
       "filteredTitle": "Brak zamówień pasujących do filtrów"
     },
+    "details": {
+      "back": "Wróć do zamówień",
+      "customer": "Klient",
+      "customerAccount": "Konto",
+      "customerGuest": "Gość",
+      "statusHistory": {
+        "system": "System"
+      },
+      "statusActions": {
+        "title": "Zmień status",
+        "none": "Brak dostępnych zmian statusu",
+        "cancel": "Anuluj zamówienie",
+        "confirmTitle": "Anulować zamówienie {orderNumber}?",
+        "confirmDescription": "Zamówione produkty wrócą na stan.",
+        "confirmCancel": "Anuluj zamówienie",
+        "confirmBack": "Wróć",
+        "success": "Status zmieniony",
+        "unexpected": "Wystąpił nieoczekiwany błąd",
+        "traceId": "ID błędu: {traceId}"
+      },
+      "error": {
+        "message": "Nie udało się wczytać zamówienia.",
+        "retry": "Spróbuj ponownie"
+      }
+    },
     "error": {
       "message": "Nie udało się wczytać zamówień.",
       "retry": "Spróbuj ponownie"

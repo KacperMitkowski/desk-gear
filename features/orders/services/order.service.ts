@@ -13,6 +13,7 @@ import {
   deleteCart,
   findCartLines,
   findOrderByNumber,
+  findOrderForAdmin,
   findOrderStatus,
   findOrdersByUserId,
   findOrdersForAdmin,
@@ -30,6 +31,7 @@ import { buildOrderNumber } from "./order-number"
 import type { CartContext } from "@/features/cart/types"
 import type {
   AdminOrderListPage,
+  AdminOrderView,
   ChangeStatusOptions,
   ChangeStatusOutcome,
   OrderListPage,
@@ -160,6 +162,14 @@ export async function getOrderForViewer(
   const order = await findOrderByNumber(orderNumber)
   if (!order) notFound()
   if (viewer.kind === "user" && order.userId !== viewer.userId) notFound()
+  return order
+}
+
+// Zamówienie dla strony szczegółów w panelu admina (R1, R2, R4, D2): każde istniejące zamówienie bez względu na to,
+// kto pyta (rolę pilnuje panel); nieznany numer -> notFound(). Obok `getOrderForViewer`, który zostaje bez zmian.
+export async function getOrderForAdmin(orderNumber: string): Promise<AdminOrderView> {
+  const order = await findOrderForAdmin(orderNumber)
+  if (!order) notFound()
   return order
 }
 
