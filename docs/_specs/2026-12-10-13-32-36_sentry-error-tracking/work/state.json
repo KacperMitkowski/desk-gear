@@ -100,7 +100,7 @@
       "open": null,
       "after": [4],
       "extra": [],
-      "sha": null,
+      "sha": "a048c4ae5ea1cfec3362b94fcde52265cde5d465",
       "fix": null,
       "previous": null,
       "report": "review/T6-2.md",
@@ -110,12 +110,12 @@
       ]
     },
     "7": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T7.review.2",
+      "open": null,
       "after": [4],
       "extra": [],
       "sha": null,
@@ -124,7 +124,8 @@
       "report": "review/T7-2.md",
       "why": "",
       "notes": [
-        "- decision | Sentry tag for the cart merge failure | `reportError(error, { source: \"cart-merge\" })`, awaited after the existing `console.error` (same label as the log prefix)."
+        "- decision | Sentry tag for the cart merge failure | `reportError(error, { source: \"cart-merge\" })`, awaited after the existing `console.error` (same label as the log prefix).",
+        "- Minor | features/auth/actions.test.ts:69 | Leftover: the test \"po udanym scaleniu nic nie raportuje\" proves no DoD clause (DoD.1 is the failure path, DoD.2's success result is already asserted at line 65) and it passes in the red log without the code: \"✓ po udanym scaleniu nic nie raportuje 1ms\""
       ]
     },
     "8": {

@@ -1,0 +1,14 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/auth/actions.test.ts (2 tests) 10ms
+   ✓ loginAction: scalanie koszyka gościa (2)
+     ✓ gdy scalenie koszyka gościa rzuca, raportuje błąd do Sentry, loguje go i kończy logowanie sukcesem 6ms
+     ✓ po udanym scaleniu nic nie raportuje 1ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  13:56:14
+   Duration  3.35s (transform 120ms, setup 661ms, import 267ms, tests 10ms, environment 2.16s)
+
+exit=0

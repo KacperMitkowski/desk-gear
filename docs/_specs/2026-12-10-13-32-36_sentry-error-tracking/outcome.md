@@ -9,8 +9,8 @@ Issue: #72
 - T3 - Report RSC render and Route Handler errors via onRequestError: done c8ba33a
 - T4 - Report unexpected Server Action errors with the traceId tag: done ee19437
 - T5 - Report the swallowed password-reset email failure: done 58eaea0
-- T6 - Report swallowed order-confirmation failures: done
-- T7 - Report the swallowed guest cart merge failure after login: review
+- T6 - Report swallowed order-confirmation failures: done a048c4a
+- T7 - Report the swallowed guest cart merge failure after login: done
 - T8 - Report the swallowed header cart read failure: done cd4a5a2
 
 ## Notes
@@ -38,6 +38,7 @@ Issue: #72
 ### T7
 
 - decision | Sentry tag for the cart merge failure | `reportError(error, { source: "cart-merge" })`, awaited after the existing `console.error` (same label as the log prefix).
+- Minor | features/auth/actions.test.ts:69 | Leftover: the test "po udanym scaleniu nic nie raportuje" proves no DoD clause (DoD.1 is the failure path, DoD.2's success result is already asserted at line 65) and it passes in the red log without the code: "✓ po udanym scaleniu nic nie raportuje 1ms"
 
 ### T8
 
