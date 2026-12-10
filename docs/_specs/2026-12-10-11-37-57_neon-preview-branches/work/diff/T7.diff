@@ -1,0 +1,173 @@
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index f0a656c..f98fb05 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -2488,9 +2488,9 @@ Preview branches dodajemy w fazie 2, gdy:
+ ```
+ main branch (production)        ←── prawdziwe dane użytkowników
+   │
+-  ├── preview/pr-142 (snapshot z main, kopia)  ← otwierasz PR #142
+-  ├── preview/pr-145 (snapshot z main)         ← otwierasz PR #145
+-  └── preview/pr-148 (snapshot z main)         ← otwierasz PR #148
++  ├── preview/feature/task.142 (snapshot z main)  ← PR z gałęzi feature/task.142
++  ├── preview/feature/task.145 (snapshot z main)  ← PR z gałęzi feature/task.145
++  └── preview/feature/task.148 (snapshot z main)  ← PR z gałęzi feature/task.148
+ ```
+ 
+ Każdy branch ma własny connection string. Modyfikacje na branchu **nie wpływają na main**.
+@@ -2520,70 +2520,47 @@ git push origin feature/task.142
+ # ↓ tu zaczyna się magia Neon + Vercel ↓
+ ```
+ 
+-W tym momencie automat (GitHub Action + Neon integration) robi:
++Od pierwszego pusha na gałąź Vercel buduje preview, a Neon-Managed integration robi:
+ 
+ ```
+-GitHub PR opened (preview)
++Vercel: push na feature/task.142 → build preview
+        │
+        ▼
+-Neon: utwórz branch "preview/pr-{number}" z main
++Neon: utwórz branch "preview/feature/task.142" z main
+        │ (3 sekundy — copy-on-write z prawdziwych danych)
+        ▼
+-Generuje DATABASE_URL dla tego brancha
++Integracja wstrzykuje DATABASE_URL i DATABASE_URL_UNPOOLED tego brancha do env preview
+        │
+        ▼
+-Vercel: deploy preview z tym DATABASE_URL
+-       │
+-       ▼
+-CI/CD: prisma migrate deploy (na NEON BRANCH, nie na main!)
++Build: prisma migrate deploy && next build (migracja na BRANCHU, nie na main!)
+        │  ← dodaje kolumnę `tags` na kopii prod-danych
+        ▼
+-✅ Preview deployment dostępny pod https://pr-142-desk-gear.vercel.app
++✅ Preview dostępny pod stabilnym URL gałęzi (VERCEL_BRANCH_URL)
+ ```
+ 
+ **Teraz**:
+ 
+-- Reviewer klika link, widzi działający feature z prawdziwymi danymi (oczywiście anonimizowanymi/seedowanymi do testowania)
++- Reviewer klika link, widzi działający feature z prawdziwymi danymi (kopia produkcji: to dane klientów, dlatego preview jest chroniony Vercel Deployment Protection i nie wysyła maili, §15.4)
+ - Mogę przetestować migrację na realnej skali (czy `ALTER TABLE` na 500k produktach nie zablokuje bazy)
+-- Jeśli migracja jest zła → naprawiam, push, automat odtwarza branch
+-- Po merge PR-a → Neon kasuje preview branch (auto-cleanup)
++- Jeśli migracja jest zła → naprawiam, pushuję; kolejny build migruje ten sam branch Neon
++- Po merge PR-a i usunięciu gałęzi git → Neon kasuje branch preview (auto-cleanup)
+ 
+ **Kluczowa zaleta**: testujemy migrację w warunkach 1:1 z prod **bez ryzyka dla prod**. To jest game-changer w stosunku do klasycznego "mam staging który już od pół roku odbiega od prod-a".
+ 
+ #### Konfiguracja (faza 2)
+ 
+-```yaml
+-# .github/workflows/preview-db.yml (pseudocode)
+-on:
+-  pull_request:
+-    types: [opened, reopened, synchronize, closed]
++Branche tworzy **Neon-Managed integration** z Vercel, a nie workflow GitHub Actions. Dlaczego:
+ 
+-jobs:
+-  create-preview-branch:
+-    if: github.event.action != 'closed'
+-    steps:
+-      - name: Create Neon branch
+-        uses: neondatabase/create-branch-action@v5
+-        with:
+-          project_id: ${{ secrets.NEON_PROJECT_ID }}
+-          parent: main
+-          branch_name: preview/pr-${{ github.event.pull_request.number }}
+-          api_key: ${{ secrets.NEON_API_KEY }}
+-        id: branch
+-      - name: Run migrations on branch
+-        run: npx prisma migrate deploy
+-        env:
+-          DATABASE_URL: ${{ steps.branch.outputs.db_url }}
+-      - name: Set Vercel env for this PR
+-        run: vercel env add DATABASE_URL preview ${{ github.head_ref }}
++- Vercel buduje preview przy pushu niezależnie od Actions, więc zmienna z URL-em bazy mogłaby dotrzeć po starcie builda. Obejście (deploy preview z Actions tokenem Vercel) komplikuje pipeline.
++- Integracji native z Vercel Marketplace nie wybrano: obie nie mogą współistnieć w jednym projekcie Vercel. Baza zostaje na istniejącym koncie Neon.
+ 
+-  delete-preview-branch:
+-    if: github.event.action == 'closed'
+-    steps:
+-      - uses: neondatabase/delete-branch-action@v3
+-        with:
+-          branch_name: preview/pr-${{ github.event.pull_request.number }}
+-```
++Ustawienia w integracji: parent = Neon `main`, automatyczne usuwanie branchy włączone; na GitHubie włączone „automatically delete head branches”. Instalacja krok po kroku: README, sekcja „Preview deployments (Neon branch per PR)”.
++
++Zachowanie:
++
++- Preview nie dostaje seeda: kopia `main` zawiera prawdziwych klientów i ich zamówienia.
++- Prisma CLI czyta `DATABASE_URL_UNPOOLED` przed `DATABASE_URL`. Integracja nie ustawia `DIRECT_DATABASE_URL`, a ręczne ustawienie w Preview nie działa, bo URL brancha zmienia się per PR.
++- Produkcja: `prisma migrate deploy` zostaje w buildzie; migracje są najpierw sprawdzane na preview branchu danego PR-a.
+ 
+ #### Limity (free tier Neon)
+ 
+@@ -2595,10 +2572,12 @@ jobs:
+ ```
+ # DB
+ DATABASE_URL=
++DATABASE_URL_UNPOOLED=  # opcjonalny URL; w preview wstrzykiwany przez Neon-Managed integration; Prisma CLI czyta go przed DATABASE_URL (R5, R6)
+ 
+ # Auth (NextAuth / Auth.js v5)
+ AUTH_SECRET=            # openssl rand -base64 32
+-AUTH_URL=               # http://localhost:3000 (dev) lub https://desk-gear.vercel.app (prod)
++AUTH_URL=               # dev: http://localhost:3000; prod: https://desk-gear.vercel.app
++                        # preview: opcjonalny; nieustawiony → https://${VERCEL_BRANCH_URL}; ustawiony wygrywa; poza preview wymagany (R7-R10)
+ AUTH_TRUST_HOST=true    # dla Vercel deployment
+ 
+ # Seed (admin)
+@@ -2606,16 +2585,19 @@ ADMIN_SEED_EMAIL=
+ ADMIN_SEED_PASSWORD=
+ 
+ # Email (faza 1 — reset hasła):
+-RESEND_API_KEY=
+-EMAIL_FROM=
++RESEND_API_KEY=         # preview: nie wymagany, bez niego preview nie wysyła maili; poza preview wymagany (R11, R13)
++EMAIL_FROM=             # RESEND_API_KEY i EMAIL_FROM ustawiane razem albo wcale (R12)
++
++# Vercel (system env vars, nie ustawiamy ręcznie):
++VERCEL_ENV=             # production | preview | development
++VERCEL_BRANCH_URL=      # stabilny URL gałęzi; fallback AUTH_URL w preview
+ 
+ # Faza 2:
+ STRIPE_SECRET_KEY=
+ STRIPE_WEBHOOK_SECRET=
+-NEON_API_KEY=          # tylko CI
+ 
+ # Faza 3:
+-SENTRY_DSN=
++SENTRY_DSN=SENTRY_DSN=
+ ```
+ 
+ Validacja przez `zod` na starcie aplikacji (`env.ts` z `@t3-oss/env-nextjs`).
+@@ -3081,17 +3063,17 @@ Zamknięty 2026-12-03 (#45).
+ ### Faza 2 — Checkout + Admin podstawowy (3-4 tyg.)
+ 
+ - [x] Stepper checkout (1 form RHF, conditional steps)
+-- [ ] Order, OrderItem, OrderStatusChange + state machine
+-- [ ] Order creation z transakcją + decrement stock (`SELECT FOR UPDATE`)
+-- [ ] "Fake PAID" status po submit
+-- [ ] Strona `/checkout/[orderNumber]/thank-you`
+-- [ ] Strona `/account/orders` (historia)
+-- [ ] Admin: middleware + layout + dashboard
+-- [ ] Admin: lista produktów (tabela serwerowa, bez TanStack Table, §3.4) + CRUD
+-- [ ] Admin: edycja produktu z `FormFieldArray` (discriminated union per kategoria)
+-- [ ] Admin: lista zamówień + detail + status change
++- [x] Order, OrderItem, OrderStatusChange + state machine
++- [x] Order creation z transakcją + decrement stock (`SELECT FOR UPDATE`)
++- [x] "Fake PAID" status po submit
++- [x] Strona `/checkout/[orderNumber]/thank-you`
++- [x] Strona `/account/orders` (historia)
++- [x] Admin: middleware + layout + dashboard
++- [x] Admin: lista produktów (tabela serwerowa, bez TanStack Table, §3.4) + CRUD
++- [x] Admin: edycja produktu z `FormFieldArray` (discriminated union per kategoria)
++- [x] Admin: lista zamówień + detail + status change
+ - [x] Email potwierdzenia (Resend)
+-- [ ] **Neon preview branches per PR** (sekcja 15.3)
++- [x] **Neon preview branches per PR** (sekcja 15.3)
+ - [ ] **Gate**: e2e "guest checkout" + "admin processes order" zielone
+ 
+ ### Faza 3 — Stripe + Observability + EN + UploadThing (open scope)
