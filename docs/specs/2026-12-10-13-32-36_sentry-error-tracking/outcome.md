@@ -2,6 +2,13 @@
 
 Issue: #72
 
+## Summary
+
+Delivered: All 8 tasks are done (R1-R11). Unexpected server errors are reported to Sentry with the `traceId` tag and logged with `console.error("[Server Action]", ...)` (R1, R2). Validation and `AppError` results are unchanged and not reported (R3). `onRequestError` reports RSC and Route Handler errors (R4). The four swallowed errors are reported and stay swallowed (R5). `@sentry/nextjs` is initialised for the Node.js and edge runtimes from `register()` (R6). `NEXT_PUBLIC_SENTRY_DSN` is an optional URL in the env schema, and without it nothing is sent (R7, R8). The event setup covers `environment`, `user.id` and role (R9, R10). The docs cover README, ARCHITECTURE §14 and §15.4, and `.env.example` (R11).
+Not delivered: none
+Spec drift: none
+Next: The test run was skipped (facts: `tests: SKIP`), so the suite has no verdict from this run. Three Minor review findings are left standing, all in ARCHITECTURE.md. Line 2452 (§14.2) still lists sampled performance tracing, against D6. Line 1253 (§6.5) shows the `toActionResult` sample without `reportError`. Line 66 and the roadmap at line 2642 still mark Sentry as Phase 3. One Minor leftover in features/auth/actions.test.ts:69 is a test that proves no requirement. Two caveats to consider: `reportError` does no `Sentry.flush`, so on serverless an event can be lost if the function freezes first. Errors before `register()` runs are dropped by `onRequestError`. Manual steps for the user: create the Sentry project and set `NEXT_PUBLIC_SENTRY_DSN` in Vercel for Production and Preview. P2 (browser Sentry) is still to do.
+
 ## Tasks
 
 - T1 - Add optional NEXT_PUBLIC_SENTRY_DSN to the env schema: done 04d16cf
@@ -44,6 +51,12 @@ Issue: #72
 
 - decision | tag for the header report | `reportError(error, { source: "site-header" })`, awaited after the kept console.error; the test asserts only the error argument and a tags object.
 
+### Close
+
+- final review | Minor | ARCHITECTURE.md:2452 | §14.2 "Co śledzimy w Sentry" still lists "- Performance: TTFB na PDP, PLP (samplowane)", which contradicts D6 and the shipped `tracesSampleRate: 0` (sentry.server.config.ts:10, sentry.edge.config.ts:9) and the new §14.1a.
+- final review | Minor | ARCHITECTURE.md:1253 | The §6.5 reference sample of `toActionResult` ends with `console.error("[Server Action]", { traceId, err })` and no `reportError(err, { traceId })`, so it no longer matches lib/actions/to-action-result.ts:54-55.
+- final review | Minor | ARCHITECTURE.md:66 | §1.2 still lists "Sentry / observability | Faza 3 — najpierw stabilny core." as deferred, and the roadmap table at ARCHITECTURE.md:2642 still marks "Sentry | (Faza 3)", although server-side Sentry now ships.
+
 ## Phases
 
 Shared by the phases:
@@ -56,7 +69,7 @@ Shared by the phases:
 - Tests: unit tests with `vi.mock("@sentry/nextjs")`; no real Sentry in tests or CI (I22).
 - Out of scope: Vercel Analytics, uptime monitoring, Axiom, PostHog, performance tracing, staging (I24).
 
-### P1 - Sentry on the server
+### P1 - Sentry on the server (built)
 
 - `@sentry/nextjs` initialised for the server and edge runtimes from `instrumentation.ts` `register()`, which keeps importing `zod-error-map`.
 - `NEXT_PUBLIC_SENTRY_DSN` optional URL in env.ts (`client`).
