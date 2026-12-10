@@ -1,0 +1,14 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/auth/services/request-password-reset.service.test.ts (2 tests) 10ms
+   ✓ requestPasswordReset (2)
+     ✓ gdy sendEmail rzuca, raportuje błąd do Sentry 5ms
+     ✓ gdy sendEmail rzuca, nie rzuca dalej i zachowuje console.error 2ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  13:55:21
+   Duration  4.20s (transform 103ms, setup 891ms, import 82ms, tests 10ms, environment 2.86s)
+
+exit=0

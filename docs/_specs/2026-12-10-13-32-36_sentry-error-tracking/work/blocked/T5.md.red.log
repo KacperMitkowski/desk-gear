@@ -1,0 +1,32 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/auth/services/request-password-reset.service.test.ts (2 tests | 1 failed) 12ms
+   ❯ requestPasswordReset (2)
+     × gdy sendEmail rzuca, raportuje błąd do Sentry 7ms
+     ✓ gdy sendEmail rzuca, nie rzuca dalej i zachowuje console.error 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/auth/services/request-password-reset.service.test.ts > requestPasswordReset > gdy sendEmail rzuca, raportuje błąd do Sentry
+AssertionError: expected "vi.fn()" to be called with arguments: [ Error: resend down, Any<Object> ]
+
+Number of calls: 0
+
+ ❯ features/auth/services/request-password-reset.service.test.ts:36:25
+     34|     await requestPasswordReset("jan@example.com")
+     35|
+     36|     expect(reportError).toHaveBeenCalledWith(failure, expect.any(Objec…
+       |                         ^
+     37|   })
+     38|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  13:54:57
+   Duration  3.30s (transform 102ms, setup 723ms, import 79ms, tests 12ms, environment 2.23s)
+
+exit=1

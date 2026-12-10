@@ -1,0 +1,72 @@
+diff --git a/features/auth/services/request-password-reset.service.test.ts b/features/auth/services/request-password-reset.service.test.ts
+new file mode 100644
+index 0000000..201500c
+--- /dev/null
++++ b/features/auth/services/request-password-reset.service.test.ts
+@@ -0,0 +1,47 @@
++import { beforeEach, describe, expect, it, vi } from "vitest"
++
++import { isEmailEnabled, sendEmail } from "@/lib/email/resend"
++import { reportError } from "@/lib/observability/report-error"
++
++import { requestPasswordReset } from "./request-password-reset.service"
++
++vi.mock("@/env", () => ({ env: { AUTH_URL: "https://shop.test", NODE_ENV: "production" } }))
++vi.mock("@/i18n/translate", () => ({ t: (key: string) => key }))
++vi.mock("@/lib/db/prisma", () => ({
++  prisma: {
++    user: { findUnique: vi.fn().mockResolvedValue({ id: "user-1" }) },
++    passwordResetToken: { deleteMany: vi.fn(), create: vi.fn() },
++    $transaction: vi.fn().mockResolvedValue([]),
++  },
++}))
++vi.mock("@/lib/email/resend", () => ({ isEmailEnabled: vi.fn(), sendEmail: vi.fn() }))
++vi.mock("@/lib/email/templates/reset-password", () => ({ ResetPasswordEmail: vi.fn() }))
++vi.mock("@/lib/observability/report-error", () => ({ reportError: vi.fn() }))
++
++describe("requestPasswordReset", () => {
++  beforeEach(() => {
++    vi.mocked(isEmailEnabled).mockReturnValue(true)
++    vi.mocked(sendEmail).mockReset()
++    vi.mocked(reportError).mockReset()
++    vi.mocked(reportError).mockResolvedValue(undefined)
++    vi.spyOn(console, "error").mockImplementation(() => {})
++  })
++
++  it("gdy sendEmail rzuca, raportuje błąd do Sentry", async () => {
++    const failure = new Error("resend down")
++    vi.mocked(sendEmail).mockRejectedValue(failure)
++
++    await requestPasswordReset("jan@example.com")
++
++    expect(reportError).toHaveBeenCalledWith(failure, expect.any(Object))
++  })
++
++  it("gdy sendEmail rzuca, nie rzuca dalej i zachowuje console.error", async () => {
++    const failure = new Error("resend down")
++    vi.mocked(sendEmail).mockRejectedValue(failure)
++
++    await expect(requestPasswordReset("jan@example.com")).resolves.toBeUndefined()
++
++    expect(console.error).toHaveBeenCalledWith(expect.any(String), failure)
++  })
++})
+diff --git a/features/auth/services/request-password-reset.service.ts b/features/auth/services/request-password-reset.service.ts
+index d88c4d2..6c72d75 100644
+--- a/features/auth/services/request-password-reset.service.ts
++++ b/features/auth/services/request-password-reset.service.ts
+@@ -5,6 +5,7 @@ import { t } from "@/i18n/translate"
+ import { prisma } from "@/lib/db/prisma"
+ import { isEmailEnabled, sendEmail } from "@/lib/email/resend"
+ import { ResetPasswordEmail } from "@/lib/email/templates/reset-password"
++import { reportError } from "@/lib/observability/report-error"
+ import { ROUTES } from "@/lib/routes"
+ 
+ // Token ważny 60 minut (ARCHITECTURE.md §7.6).
+@@ -43,5 +44,6 @@ export async function requestPasswordReset(email: string) {
+     })
+   } catch (error) {
+     console.error("[password-reset] Nie udało się wysłać maila z linkiem do resetu hasła", error)
++    await reportError(error, { source: "password-reset-email" })
+   }
+ }
