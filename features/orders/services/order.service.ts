@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db/prisma"
 import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
 import { warsawDayRange } from "@/lib/date/warsaw-day-week-start"
 import { AppErrors } from "@/lib/errors/app-error"
+import { toMoney } from "@/lib/money/types"
 
 import {
   createPendingOrder,
@@ -78,8 +79,10 @@ async function applyStatusChange(
 }
 
 // Składa zamówienie z koszyka ctx w jednej transakcji (R1): blokada koszyka (R12), blokada wariantów
-// w rosnącej kolejności id (R13), zamówienie PENDING z historią (R4), `changeStatus` do PAID w tej samej
-// transakcji (D3), zmniejszenie stanów i usunięcie koszyka (R11). Każdy błąd wycofuje całość.
+// w rosnącej kolejności id (R13), zamówienie PENDING z historią (R4), zmniejszenie stanów i usunięcie
+// koszyka (R11). Każdy błąd wycofuje całość.
+// #73: zamówienie zostaje PENDING — płatność potwierdza webhook Stripe (PAID/CANCELLED),
+// nigdy nie ustawiamy PAID przy złożeniu („Fake PAID” usunięty).
 // Bez roli i bez walidacji danych wejściowych: to robią akcje checkoutu (D1).
 export async function placeOrder(
   ctx: CartContext,
@@ -127,13 +130,14 @@ export async function placeOrder(
     const createdAt = new Date()
     const orderNumber = buildOrderNumber(createdAt, await nextOrderSequenceValue(tx))
 
+    const total = subtotal.plus(shipping)
     const orderId = await createPendingOrder(tx, {
       orderNumber,
       userId: ctx.kind === "user" ? ctx.userId : null,
       email: input.email,
       subtotal,
       shipping,
-      total: subtotal.plus(shipping),
+      total,
       shippingMethod: input.shippingMethod,
       shippingAddress: input.shippingAddress,
       billingAddress: input.billingAddress,
@@ -142,10 +146,9 @@ export async function placeOrder(
       createdAt,
       items,
     })
-    await changeStatus(orderId, "PAID", { tx, reason: "fake payment" })
     for (const item of items) await decrementStock(tx, item.variantId, item.quantity)
     await deleteCart(tx, cartId)
-    return { orderId, orderNumber }
+    return { orderId, orderNumber, total: toMoney(total), currency: "PLN" }
   })
 }
 

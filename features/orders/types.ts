@@ -35,10 +35,13 @@ export type PlaceOrderInput = {
   vatId?: string
 }
 
-// Wynik `placeOrder` (D2): tylko to, czego potrzebuje przekierowanie na podziękowanie.
+// Wynik `placeOrder` (D2): numer zamówienia potrzebny do cookie i przekierowania;
+// `total`/`currency` do utworzenia sesji Stripe Checkout (#73).
 export type PlaceOrderResult = {
   orderId: string
   orderNumber: string
+  total: Money
+  currency: string
 }
 
 // Pozycja zamówienia ze snapshotów (R16, D5): nazwa i atrybuty z chwili zakupu, nie z bieżącego produktu.

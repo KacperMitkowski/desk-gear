@@ -7,6 +7,7 @@ import { getCartContext } from "@/features/cart/context"
 import { placeOrderSchema, type PlaceOrderInput } from "@/features/orders/schemas"
 import { sendOrderConfirmation } from "@/features/orders/services/order-confirmation.service"
 import { placeOrder } from "@/features/orders/services/order.service"
+import { createStripeCheckoutForOrder, getStripe } from "@/features/payments/services/stripe-checkout.service"
 import type { ActionResult } from "@/lib/actions/action-result"
 import { toActionResult } from "@/lib/actions/to-action-result"
 import { clearGuestCartCookie } from "@/lib/cart/guest-cookie"
@@ -28,7 +29,7 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
     const ctx = await getCartContext()
     const data = placeOrderSchema.parse(input)
 
-    const { orderNumber } = await placeOrder(ctx, {
+    const { orderId, orderNumber, total, currency } = await placeOrder(ctx, {
       email: data.email,
       shippingMethod: SHIPPING_METHOD,
       shippingCost: SHIPPING_COST,
@@ -49,6 +50,19 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
 
     revalidatePath(ROUTES.HOME, "layout")
     after(() => sendOrderConfirmation(orderNumber))
+
+    // #73 (P1): zamówienie zostaje PENDING; klient płaci na Stripe Checkout.
+    // Sukces/anulowanie rozstrzyga webhook, nie ten redirect. Bez skonfigurowanego
+    // Stripe wracamy na stronę podziękowania (dev bez kluczy).
+    if (getStripe()) {
+      const { url } = await createStripeCheckoutForOrder({
+        orderId,
+        orderNumber,
+        totalGross: total,
+        currency,
+      })
+      return url
+    }
     return ROUTES.CHECKOUT_THANK_YOU(orderNumber)
   })
 }

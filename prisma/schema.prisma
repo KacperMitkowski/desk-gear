@@ -231,10 +231,36 @@ model Order {
   user          User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   items         OrderItem[]
   statusChanges OrderStatusChange[]
+  // #73: sesja Stripe Checkout przypięta do zamówienia (1:1, nullable do czasu utworzenia sesji).
+  stripeCheckoutSession StripeCheckoutSession?
 
   @@index([userId, status])
   @@index([status, createdAt])
   @@map("order")
+}
+
+// #73: Stripe Checkout Session dla zamówienia. sessionId jest kluczem webhooka
+// (checkout.session.completed/expired niosą session id + metadata.orderNumber).
+model StripeCheckoutSession {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  orderId   String   @unique @map("order_id") @db.Uuid
+  sessionId String   @unique @map("session_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("stripe_checkout_session")
+}
+
+// #73: każde zdarzenie Stripe przetwarzane dokładnie raz — unique stripeEventId
+// jest bramką idempotencji webhooka (osobna tabela, wg ARCHITECTURE §16 Faza 3).
+model StripeWebhookEvent {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  stripeEventId String @unique @map("stripe_event_id")
+  type        String
+  receivedAt  DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  @@map("stripe_webhook_event")
 }
 
 model OrderItem {
