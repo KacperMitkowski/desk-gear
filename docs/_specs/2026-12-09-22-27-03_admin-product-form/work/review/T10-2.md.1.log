@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+[1A[2K[1/1] [chromium] › tests\e2e\admin-products.spec.ts:33:5 › admin tworzy produkt
+[1A[2K  1 passed (27.9s)
+exit=0

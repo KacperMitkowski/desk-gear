@@ -12,8 +12,8 @@ Issue: #52
 - T6 - Create a product from the admin create page: done 69c66c7
 - T7 - Switch variant attribute fields on a category change: done f52fc1b
 - T8 - Show server field errors under their form fields: done 5ea17f2
-- T9 - Edit a product from the admin edit page: done
-- T10 - Prove an admin-created product reaches the shop end to end: todo
+- T9 - Edit a product from the admin edit page: done c69e6d9
+- T10 - Prove an admin-created product reaches the shop end to end: done
 
 ## Notes
 
@@ -81,6 +81,11 @@ Issue: #52
 - decision | what marks a saved variant | `isRemovable={(index) => index >= product.variants.length}`: saved variants always precede variants added on the page. The variant `id` itself stays in the form values (react-hook-form keeps it), proven by the DoD.4 test.
 - decision | product shape and variant order | `AdminProductDetail` = id, slug, name, brand, description, isActive, `category: {id, name}`, variants (id, sku, price Money, stock, attributes) ordered by SKU; `getProductForAdmin` calls `notFound()` for a non-UUID id before the repository (so Postgres never sees it) and for an unknown id.
 - decision | page title in the tab | static `admin.products.edit.title` ("Edytuj produkt"), not the product name: no second query.
+
+### T10
+
+- decision | Time limit of the e2e test, the dev routes compile on first visit | test.setTimeout(120_000) inside the test; the expects that wait on a new route use 30_000
+- decision | Description check on the PDP, which must show it as plain text | getByText with exact match on the raw string containing `**` and `_`, so markdown rendering would fail the test
 
 ## Phases
 

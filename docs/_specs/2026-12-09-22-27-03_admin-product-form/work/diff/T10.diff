@@ -1,0 +1,88 @@
+diff --git a/tests/e2e/admin-products.spec.ts b/tests/e2e/admin-products.spec.ts
+new file mode 100644
+index 0000000..9c2ebb6
+--- /dev/null
++++ b/tests/e2e/admin-products.spec.ts
+@@ -0,0 +1,82 @@
++import { PrismaPg } from "@prisma/adapter-pg"
++import { expect, test } from "@playwright/test"
++import { config } from "dotenv"
++
++import { normalizeSslMode } from "@/lib/db/normalize-ssl-mode"
++import { PrismaClient } from "@/lib/generated/prisma/client"
++
++// Admin tworzy produkt w panelu i znajduje go w sklepie (PLP i PDP). Prereq: `npm run db:seed`.
++// Playwright nie ładuje env do process.env w specu — DATABASE_URL bierzemy jak user-journey.spec.ts.
++config({ path: [".env.local", ".env"], quiet: true })
++
++const prisma = new PrismaClient({
++  adapter: new PrismaPg({ connectionString: normalizeSslMode(process.env.DATABASE_URL ?? "") }),
++})
++
++// Dane admina z seeda (prisma/seed.ts), jak w admin-orders.spec.ts.
++const ADMIN_EMAIL = process.env.ADMIN_SEED_EMAIL ?? "admin@desk-gear.local"
++const ADMIN_PASSWORD = process.env.ADMIN_SEED_PASSWORD ?? "ChangeMe1234!"
++
++// Unikalne per run: nazwa, slug i SKU (SKU to wielkie litery, cyfry i myślniki, R15).
++const RUN = Date.now().toString(36).toUpperCase()
++const NAME = `E2E admin ${RUN}`
++const SLUG = `e2e-admin-${RUN.toLowerCase()}`
++const SKU = `E2E-${RUN}`
++const DESCRIPTION = "Opis z **pogrubieniem** i _kursywą_, który ma zostać zwykłym tekstem w sklepie."
++
++// Produkt z testu usuwany po nim samym (D14); kaskada sprząta jego warianty.
++test.afterAll(async () => {
++  await prisma.product.deleteMany({ where: { slug: SLUG } })
++  await prisma.$disconnect()
++})
++
++test("admin tworzy produkt", async ({ page }) => {
++  // Pierwsze wejścia w dev kompilują trasy, stąd dłuższy limit całego testu.
++  test.setTimeout(120_000)
++
++  // Logowanie admina: niezalogowany trafia na /login i wraca na /admin.
++  await page.goto("/admin")
++  await expect(page).toHaveURL(/\/login\?callbackUrl=/)
++  await page.getByLabel("Adres email").fill(ADMIN_EMAIL)
++  await page.getByLabel("Hasło", { exact: true }).fill(ADMIN_PASSWORD)
++  await page.getByRole("button", { name: "Zaloguj się" }).click()
++  await expect(page).toHaveURL(/\/admin$/)
++
++  // Lista produktów: przycisk „Dodaj produkt” prowadzi na stronę dodawania (R1).
++  await page.goto("/admin/products")
++  await page.getByRole("link", { name: "Dodaj produkt", exact: true }).click()
++  await expect(page).toHaveURL(/\/admin\/products\/new/, { timeout: 30_000 })
++  await expect(page.getByRole("heading", { level: 1, name: "Dodaj produkt" })).toBeVisible()
++
++  // Dane produktu: nazwa, slug (wpisany wprost, nie z nazwy) i kategoria „Klawiatury”.
++  await page.getByLabel("Nazwa").fill(NAME)
++  await page.getByLabel("Slug").fill(SLUG)
++  await page.getByLabel("Kategoria").click()
++  await page.getByRole("option", { name: "Klawiatury", exact: true }).click()
++  await page.getByLabel("Opis").fill(DESCRIPTION)
++
++  // Pierwszy wariant: SKU, cena z przecinkiem, stan i atrybuty kategorii klawiatury.
++  await page.getByLabel("SKU").fill(SKU)
++  await page.getByLabel("Cena brutto").fill("149,90")
++  await page.getByLabel("Stan magazynowy").fill("5")
++  await page.getByLabel("Układ").click()
++  await page.getByRole("option", { name: "TKL", exact: true }).click()
++  await page.getByLabel("Przełącznik").click()
++  await page.getByRole("option", { name: "Brown", exact: true }).click()
++  await page.getByLabel("Kolor").fill("Czarny")
++
++  // Zapis: toast „Produkt utworzony” i przejście na stronę edycji nowego produktu (R27).
++  await page.getByRole("button", { name: "Zapisz produkt", exact: true }).click()
++  await expect(page.getByText("Produkt utworzony", { exact: true })).toBeVisible()
++  await expect(page).toHaveURL(/\/admin\/products\/(?!new(\?|$))[^/?]+/, { timeout: 30_000 })
++  await expect(page.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible()
++
++  // Sklep: produkt jest na liście (najnowsze są pierwsze) i jego PDP pokazuje opis jako zwykły tekst (R29, R30).
++  await page.goto("/products")
++  const card = page.locator(`a[href="/products/${SLUG}"]`)
++  await expect(card).toBeVisible({ timeout: 30_000 })
++  await card.click()
++  await expect(page).toHaveURL(new RegExp(`/products/${SLUG}$`))
++  await expect(page.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible()
++  await expect(page.getByText(DESCRIPTION, { exact: true })).toBeVisible()
++})

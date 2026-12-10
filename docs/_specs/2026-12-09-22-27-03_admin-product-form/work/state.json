@@ -177,7 +177,7 @@
       "open": null,
       "after": [3, 4, 5, 6, 7, 8],
       "extra": [],
-      "sha": null,
+      "sha": "c69e6d9ca9210125e09af35c0a15df429d5c90bc",
       "fix": "fix/T9-1.md",
       "previous": "fix/T9-1.md",
       "report": "review/T9-6.md",
@@ -190,20 +190,23 @@
       ]
     },
     "10": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [5, 6, 9],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T10-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Time limit of the e2e test, the dev routes compile on first visit | test.setTimeout(120_000) inside the test; the expects that wait on a new route use 30_000",
+        "- decision | Description check on the PDP, which must show it as plain text | getByText with exact match on the raw string containing `**` and `_`, so markdown rendering would fail the test"
+      ]
     }
   },
   "close": {
