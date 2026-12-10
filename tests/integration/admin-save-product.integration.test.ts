@@ -1,0 +1,379 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+
+// Realna baza (Prisma → DATABASE_URL). Sesja (auth) i revalidatePath są mockowane jak w admin-change-order-status:
+// next-auth i next/cache nie działają w node-owym Vitest.
+type MockSession = { user: { id: string; role: "ADMIN" | "CUSTOMER" } } | null
+const session = vi.hoisted(() => ({ value: null as MockSession }))
+vi.mock("@/lib/auth/auth", () => ({
+  auth: vi.fn(async () => session.value),
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+}))
+
+const revalidatePath = vi.hoisted(() => vi.fn())
+vi.mock("next/cache", () => ({ revalidatePath }))
+
+import { createProductAction } from "@/features/admin/actions/create-product.action"
+import { updateProductAction } from "@/features/admin/actions/update-product.action"
+import {
+  findByIdForAdmin,
+  findLeafCategories,
+  findMany,
+} from "@/features/products/repositories/product.repository"
+import { listProductsSchema, type ProductFormInput } from "@/features/products/schemas"
+import { getBySlug, getProductForAdmin } from "@/features/products/services/product.service"
+import errors from "@/i18n/pl/common/errors.json"
+import { prisma } from "@/lib/db/prisma"
+
+const ADMIN_EMAIL = "admin-save-product-admin@desk-gear.test"
+const CUSTOMER_EMAIL = "admin-save-product-customer@desk-gear.test"
+const SLUG_PREFIX = "admin-save-product-"
+const SKU_PREFIX = "ASP-"
+
+let adminId: string
+let customerId: string
+let categoryId: string
+
+function keyboard(sku: string, price = "199,9") {
+  return {
+    sku: `${SKU_PREFIX}${sku}`,
+    price,
+    stock: 5,
+    attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" },
+  } as const
+}
+
+function form(
+  slug: string,
+  variants: ProductFormInput["variants"],
+  brand = "Acme",
+): ProductFormInput {
+  return {
+    name: "Klawiatura testowa",
+    slug: `${SLUG_PREFIX}${slug}`,
+    categoryId,
+    brand,
+    description: "Opis klawiatury testowej do zapisu.",
+    isActive: true,
+    variants,
+  }
+}
+
+async function purgeTestData() {
+  await prisma.product.deleteMany({ where: { slug: { startsWith: SLUG_PREFIX } } })
+  await prisma.user.deleteMany({ where: { email: { in: [ADMIN_EMAIL, CUSTOMER_EMAIL] } } })
+}
+
+async function storedBySlugPrefix() {
+  return prisma.product.findMany({
+    where: { slug: { startsWith: SLUG_PREFIX } },
+    include: { variants: true },
+    orderBy: { slug: "asc" },
+  })
+}
+
+beforeAll(async () => {
+  await purgeTestData()
+  const admin = await prisma.user.create({
+    data: { email: ADMIN_EMAIL, passwordHash: "test-not-a-real-hash", role: "ADMIN" },
+  })
+  const customer = await prisma.user.create({
+    data: { email: CUSTOMER_EMAIL, passwordHash: "test-not-a-real-hash" },
+  })
+  adminId = admin.id
+  customerId = customer.id
+  categoryId = (await prisma.category.findFirstOrThrow({ where: { slug: "keyboards" } })).id
+})
+
+beforeEach(() => {
+  session.value = { user: { id: adminId, role: "ADMIN" } }
+  revalidatePath.mockClear()
+})
+
+afterAll(async () => {
+  await purgeTestData()
+  await prisma.$disconnect()
+})
+
+describe("createProductAction", () => {
+  it("zapisuje produkt ze wszystkimi wariantami, zwraca jego id, zapisuje pustą markę jako null i odświeża layout", async () => {
+    const result = await createProductAction(
+      form("ok", [keyboard("OK-1"), keyboard("OK-2", "250")], "   "),
+    )
+
+    expect(result.status).toBe("success")
+    if (result.status !== "success") return
+    const [product] = await storedBySlugPrefix()
+    expect(product).toMatchObject({
+      id: result.data.id,
+      slug: `${SLUG_PREFIX}ok`,
+      brand: null,
+      categoryId,
+      isActive: true,
+    })
+    expect(product!.variants.map((v) => v.sku).sort()).toEqual([
+      `${SKU_PREFIX}OK-1`,
+      `${SKU_PREFIX}OK-2`,
+    ])
+    const first = product!.variants.find((v) => v.sku === `${SKU_PREFIX}OK-1`)!
+    expect(first.priceGross.toFixed(2)).toBe("199.90")
+    expect(first.stockQuantity).toBe(5)
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
+  })
+
+  it("zajęty slug daje PRODUCT_SLUG_TAKEN przy slug, a zajęty SKU VARIANT_SKU_TAKEN przy wariancie, który go niesie, i nic nie zostaje zapisane", async () => {
+    await createProductAction(form("taken", [keyboard("TAKEN-1")]))
+    const before = await storedBySlugPrefix()
+
+    const slugTaken = await createProductAction(form("taken", [keyboard("SLUG-NEW")]))
+    const skuTaken = await createProductAction(
+      form("sku-new", [keyboard("SKU-NEW"), keyboard("TAKEN-1")]),
+    )
+
+    expect(slugTaken).toMatchObject({
+      status: "error",
+      error: {
+        type: "business",
+        message: "errors.PRODUCT_SLUG_TAKEN",
+        fieldErrors: [{ code: "PRODUCT_SLUG_TAKEN", path: ["slug"] }],
+      },
+    })
+    expect(skuTaken).toMatchObject({
+      status: "error",
+      error: {
+        type: "business",
+        message: "errors.VARIANT_SKU_TAKEN",
+        fieldErrors: [{ code: "VARIANT_SKU_TAKEN", path: ["variants.1.sku"] }],
+      },
+    })
+    expect(errors.PRODUCT_SLUG_TAKEN).toBe("Ten slug jest już zajęty")
+    expect(errors.VARIANT_SKU_TAKEN).toBe("Ten SKU jest już zajęty")
+    expect(await storedBySlugPrefix()).toEqual(before)
+    expect(await prisma.productVariant.count({ where: { sku: `${SKU_PREFIX}SLUG-NEW` } })).toBe(0)
+    expect(await prisma.productVariant.count({ where: { sku: `${SKU_PREFIX}SKU-NEW` } })).toBe(0)
+  })
+
+  it("bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i nic nie zapisuje", async () => {
+    const before = await storedBySlugPrefix()
+
+    session.value = null
+    const guest = await createProductAction(form("guest", [keyboard("GUEST-1")]))
+    session.value = { user: { id: customerId, role: "CUSTOMER" } }
+    const customer = await createProductAction(form("customer", [keyboard("CUST-1")]))
+
+    expect(guest).toMatchObject({
+      status: "error",
+      error: { type: "auth", message: "errors.UNAUTHORIZED" },
+    })
+    expect(customer).toMatchObject({
+      status: "error",
+      error: { type: "auth", message: "errors.FORBIDDEN" },
+    })
+    expect(await storedBySlugPrefix()).toEqual(before)
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+})
+
+// Produkt zapisany wprost w bazie, z `isFeatured` (R10), z trzema wariantami o stanie 5; edycja ma go zmienić przez akcję.
+const BRAND_PLP = "AspPlpBrand"
+
+async function seedProduct(slug: string, options: { brand?: string; skus: string[] }) {
+  return prisma.product.create({
+    data: {
+      slug: `${SLUG_PREFIX}${slug}`,
+      name: "Klawiatura do edycji",
+      description: "Opis klawiatury do edycji w teście.",
+      brand: options.brand ?? "Stara marka",
+      categoryId,
+      isActive: true,
+      isFeatured: true,
+      variants: {
+        create: options.skus.map((sku) => ({
+          sku: `${SKU_PREFIX}${sku}`,
+          priceGross: "100.00",
+          stockQuantity: 5,
+          attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" },
+        })),
+      },
+    },
+    include: { variants: { orderBy: { sku: "asc" } } },
+  })
+}
+
+async function storedById(id: string) {
+  return prisma.product.findUniqueOrThrow({
+    where: { id },
+    include: { variants: { orderBy: { sku: "asc" } } },
+  })
+}
+
+describe("updateProductAction", () => {
+  it("aktualizuje pola produktu i warianty z id, dodaje wariant bez id, nie usuwa niewysłanego, zachowuje isFeatured, zapisuje pustą markę jako null i odświeża layout", async () => {
+    const product = await seedProduct("edit-ok", { skus: ["EDIT-1", "EDIT-2", "EDIT-3"] })
+    const [v1, v2, v3] = product.variants
+    const oldSlug = product.slug
+
+    const result = await updateProductAction(product.id, {
+      ...form("edit-ok-renamed", [
+        { id: v1!.id, ...keyboard("EDIT-1-NEW", "249,5"), stock: 0 },
+        { id: v2!.id, ...keyboard("EDIT-2") },
+        keyboard("EDIT-4", "75"),
+      ]),
+      name: "Klawiatura po edycji",
+      brand: "   ",
+      isActive: true,
+    })
+
+    expect(result).toEqual({ status: "success", data: { id: product.id } })
+    const stored = await storedById(product.id)
+    expect(stored).toMatchObject({
+      slug: `${SLUG_PREFIX}edit-ok-renamed`,
+      name: "Klawiatura po edycji",
+      brand: null,
+      isFeatured: true,
+    })
+    const bySku = new Map(stored.variants.map((v) => [v.sku, v]))
+    expect([...bySku.keys()].sort()).toEqual([
+      `${SKU_PREFIX}EDIT-1-NEW`,
+      `${SKU_PREFIX}EDIT-2`,
+      `${SKU_PREFIX}EDIT-3`,
+      `${SKU_PREFIX}EDIT-4`,
+    ])
+    const updated = bySku.get(`${SKU_PREFIX}EDIT-1-NEW`)!
+    expect(updated.id).toBe(v1!.id)
+    expect(updated.priceGross.toFixed(2)).toBe("249.50")
+    expect(updated.stockQuantity).toBe(0)
+    expect(bySku.get(`${SKU_PREFIX}EDIT-2`)!.id).toBe(v2!.id)
+    expect(bySku.get(`${SKU_PREFIX}EDIT-3`)!.id).toBe(v3!.id)
+    const added = bySku.get(`${SKU_PREFIX}EDIT-4`)!
+    expect(added.productId).toBe(product.id)
+    expect(added.priceGross.toFixed(2)).toBe("75.00")
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
+
+    await expect(getBySlug(oldSlug)).rejects.toMatchObject({
+      digest: expect.stringContaining("NEXT_HTTP_ERROR_FALLBACK;404"),
+    })
+    await expect(getBySlug(stored.slug)).resolves.toMatchObject({ slug: stored.slug })
+  })
+
+  it("produkt wyłączony przez edycję znika z zapytania PLP", async () => {
+    const product = await seedProduct("edit-plp", { brand: BRAND_PLP, skus: ["PLP-1"] })
+    const plp = () => findMany({ ...listProductsSchema.parse({}), brand: [BRAND_PLP] })
+    expect((await plp()).items.map((i) => i.id)).toEqual([product.id])
+
+    const result = await updateProductAction(product.id, {
+      ...form("edit-plp", [{ id: product.variants[0]!.id, ...keyboard("PLP-1") }], BRAND_PLP),
+      isActive: false,
+    })
+
+    expect(result.status).toBe("success")
+    expect((await plp()).items).toEqual([])
+  })
+
+  it("slug lub SKU zajęty przez inny produkt daje błąd pola, a SKU własnego wariantu nie koliduje; nic z edycji nie zostaje zapisane", async () => {
+    const other = await seedProduct("edit-other", { skus: ["OTHER-1"] })
+    const product = await seedProduct("edit-taken", { skus: ["MINE-1", "MINE-2"] })
+    const [m1, m2] = product.variants
+    const before = await storedById(product.id)
+    const otherBefore = await storedById(other.id)
+
+    const slugTaken = await updateProductAction(product.id, {
+      ...form("edit-other", [{ id: m1!.id, ...keyboard("MINE-1-NEW") }]),
+      name: "Nie powinno się zapisać",
+    })
+    const skuTaken = await updateProductAction(product.id, {
+      ...form("edit-taken-new", [
+        { id: m1!.id, ...keyboard("MINE-1-NEW") },
+        { id: m2!.id, ...keyboard("OTHER-1") },
+      ]),
+      name: "Nie powinno się zapisać",
+    })
+
+    expect(slugTaken).toMatchObject({
+      status: "error",
+      error: {
+        type: "business",
+        message: "errors.PRODUCT_SLUG_TAKEN",
+        fieldErrors: [{ code: "PRODUCT_SLUG_TAKEN", path: ["slug"] }],
+      },
+    })
+    expect(skuTaken).toMatchObject({
+      status: "error",
+      error: {
+        type: "business",
+        message: "errors.VARIANT_SKU_TAKEN",
+        fieldErrors: [{ code: "VARIANT_SKU_TAKEN", path: ["variants.1.sku"] }],
+      },
+    })
+    expect(await storedById(product.id)).toEqual(before)
+    expect(await storedById(other.id)).toEqual(otherBefore)
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i produkt się nie zmienia", async () => {
+    const product = await seedProduct("edit-auth", { skus: ["AUTH-1"] })
+    const before = await storedById(product.id)
+    const input = {
+      ...form("edit-auth-renamed", [{ id: product.variants[0]!.id, ...keyboard("AUTH-1") }]),
+      name: "Nie powinno się zapisać",
+    }
+
+    session.value = null
+    const guest = await updateProductAction(product.id, input)
+    session.value = { user: { id: customerId, role: "CUSTOMER" } }
+    const customer = await updateProductAction(product.id, input)
+
+    expect(guest).toMatchObject({
+      status: "error",
+      error: { type: "auth", message: "errors.UNAUTHORIZED" },
+    })
+    expect(customer).toMatchObject({
+      status: "error",
+      error: { type: "auth", message: "errors.FORBIDDEN" },
+    })
+    expect(await storedById(product.id)).toEqual(before)
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+})
+
+describe("getProductForAdmin", () => {
+  it("zwraca produkt z kategorią i wariantami (id, SKU, cena jako Money, stan, atrybuty), także wyłączony, a dla nieznanego id repozytorium zwraca null", async () => {
+    const product = await seedProduct("get-by-id", { skus: ["GET-1", "GET-2"] })
+    await prisma.product.update({ where: { id: product.id }, data: { isActive: false } })
+
+    const detail = await getProductForAdmin(product.id)
+
+    expect(detail).toEqual({
+      id: product.id,
+      slug: `${SLUG_PREFIX}get-by-id`,
+      name: "Klawiatura do edycji",
+      brand: "Stara marka",
+      description: "Opis klawiatury do edycji w teście.",
+      isActive: false,
+      category: { id: categoryId, name: "Klawiatury" },
+      variants: product.variants.map((v) => ({
+        id: v.id,
+        sku: v.sku,
+        price: "100.00",
+        stock: 5,
+        attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" },
+      })),
+    })
+    expect(await findByIdForAdmin("0a1b2c3d-0000-4000-8000-0000000000ff")).toBeNull()
+  })
+})
+
+describe("findLeafCategories", () => {
+  it("zwraca każdą kategorię-liść z kategorią nadrzędną, bez działów nadrzędnych", async () => {
+    const leaves = await findLeafCategories()
+
+    const keyboards = leaves.find((leaf) => leaf.id === categoryId)
+    expect(keyboards).toMatchObject({
+      name: "Klawiatury",
+      slug: "keyboards",
+      parent: { name: "Peryferia" },
+    })
+    expect(leaves.every((leaf) => leaf.parent !== null)).toBe(true)
+    expect(leaves.map((leaf) => leaf.name)).not.toContain("Peryferia")
+  })
+})

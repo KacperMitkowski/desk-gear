@@ -20,8 +20,10 @@ export const ROUTES = {
   // Lista zamówień w panelu i szczegóły zamówienia: `/admin/orders/[orderNumber]`.
   ADMIN_ORDERS: "/admin/orders",
   ADMIN_ORDER: (orderNumber: string) => `/admin/orders/${orderNumber}`,
-  // Lista produktów w panelu.
+  // Lista produktów w panelu, strona dodawania produktu i edycji po id: `/admin/products/[id]`.
   ADMIN_PRODUCTS: "/admin/products",
+  ADMIN_PRODUCT_NEW: "/admin/products/new",
+  ADMIN_PRODUCT: (id: string) => `/admin/products/${id}`,
   FORGOT_PASSWORD: "/forgot-password",
   RESET_PASSWORD: "/reset-password",
   TERMS: "/terms",

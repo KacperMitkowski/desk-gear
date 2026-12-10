@@ -1,11 +1,14 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { redirect } from "next/navigation"
 
 import { Pagination } from "@/components/shared/pagination"
+import { Button } from "@/components/ui/button"
 import { AdminProductsEmptyState } from "@/features/admin/components/admin-products-empty-state"
 import { AdminProductsFilters } from "@/features/admin/components/admin-products-filters"
 import { AdminProductsFiltersProvider } from "@/features/admin/components/admin-products-filters-state"
 import { AdminProductsTable } from "@/features/admin/components/admin-products-table"
+import { buildAdminProductNewHref } from "@/features/products/admin-product-back"
 import {
   buildAdminProductsQuery,
   hasAdminProductFilters,
@@ -33,11 +36,19 @@ export default async function AdminProductsPage({
   const pageHref = (target: number) => buildAdminProductsQuery({ ...filters, page: target })
   if (page > pageCount) redirect(pageHref(pageCount))
 
+  // Adres bieżącej listy (ze stroną) jedzie w `back` do dodawania i edycji produktu (R1, R2, D1).
+  const listHref = pageHref(page)
+
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
-        {t("admin.products.title")}
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
+          {t("admin.products.title")}
+        </h1>
+        <Button asChild>
+          <Link href={buildAdminProductNewHref(listHref)}>{t("admin.products.add")}</Link>
+        </Button>
+      </div>
       <AdminProductsFiltersProvider
         filters={{
           q: filters.q,
@@ -59,6 +70,7 @@ export default async function AdminProductsPage({
                 status: filters.status,
                 sort: filters.sort,
               }}
+              listHref={listHref}
             />
           )}
           <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />

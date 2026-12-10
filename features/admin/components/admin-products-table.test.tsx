@@ -38,8 +38,18 @@ const mouse: AdminProductListItem = {
 
 type TableFilters = Omit<AdminProductFilters, "page">
 const defaultFilters: TableFilters = { status: "all", sort: "created-desc" }
-const renderTable = (products: AdminProductListItem[], filters: Partial<TableFilters> = {}) =>
-  render(<AdminProductsTable products={products} filters={{ ...defaultFilters, ...filters }} />)
+const renderTable = (
+  products: AdminProductListItem[],
+  filters: Partial<TableFilters> = {},
+  listHref = "/admin/products",
+) =>
+  render(
+    <AdminProductsTable
+      products={products}
+      filters={{ ...defaultFilters, ...filters }}
+      listHref={listHref}
+    />,
+  )
 
 describe("AdminProductsTable", () => {
   it("pokazuje kolumny listy produktów jako nagłówki tabeli", () => {
@@ -76,11 +86,26 @@ describe("AdminProductsTable", () => {
     ])
   })
 
-  it("nazwa produktu jest zwykłym tekstem, bez linku", () => {
+  it("nazwa produktu jest linkiem do edycji bez back, gdy lista nie ma filtra ani strony", () => {
     renderTable([keyboard, mouse])
 
-    const body = screen.getAllByRole("rowgroup")[1]!
-    expect(within(body).queryByRole("link")).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Klawiatura Alfa" })).toHaveAttribute(
+      "href",
+      "/admin/products/p1",
+    )
+    expect(screen.getByRole("link", { name: "Mysz Beta" })).toHaveAttribute(
+      "href",
+      "/admin/products/p2",
+    )
+  })
+
+  it("link nazwy produktu niesie adres bieżącej listy w parametrze back", () => {
+    renderTable([keyboard], {}, "/admin/products?status=active&page=2")
+
+    expect(screen.getByRole("link", { name: "Klawiatura Alfa" })).toHaveAttribute(
+      "href",
+      "/admin/products/p1?back=%2Fadmin%2Fproducts%3Fstatus%3Dactive%26page%3D2",
+    )
   })
 
   it("pokazuje wyłączony produkt bez marki z pustą komórką marki i statusem „Wyłączony”", () => {
@@ -114,7 +139,7 @@ describe("AdminProductsTable", () => {
       "href",
       "/admin/products?sort=created-asc",
     )
-    expect(screen.getAllByRole("link")).toHaveLength(3)
+    expect(screen.getAllByRole("link")).toHaveLength(4)
   })
 
   it("nagłówek aktywnej kolumny odwraca kierunek sortowania i oznacza go przez aria-sort", () => {

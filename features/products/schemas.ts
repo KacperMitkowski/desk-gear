@@ -151,3 +151,72 @@ export const CATEGORY_TYPE_TO_SLUG: Record<CategoryType, string> = {
 export const CATEGORY_SLUG_TO_TYPE = Object.fromEntries(
   Object.entries(CATEGORY_TYPE_TO_SLUG).map(([type, slug]) => [slug, type as CategoryType]),
 ) as Record<string, CategoryType>
+
+// --- Formularz produktu admina (R9, R12, R14-R20, R31) ---
+
+const MAX_PRICE = 99999.99
+
+// Cena brutto jako tekst z przecinkiem lub kropką (D8), do 2 miejsc po przecinku; wynik to kanoniczny
+// ciąg z kropką i dwoma miejscami ("99,9" → "99.90"), tak jak trafia do kolumny Decimal(10,2) (R17, R18).
+export const priceSchema = z
+  .string()
+  .trim()
+  .regex(/^\d+([.,]\d{1,2})?$/)
+  .transform((value) => Number(value.replace(",", ".")).toFixed(2))
+  .pipe(
+    z.string().superRefine((value, ctx) => {
+      const amount = Number(value)
+      if (amount <= 0 || amount > MAX_PRICE) ctx.addIssue({ code: "custom" })
+    }),
+  )
+
+// Wariant z formularza. `id` niesie tylko wariant już zapisany (edycja); atrybuty niosą własny
+// `categoryType` (dyskryminator), więc walidacja per typ kategorii zostaje w `variantAttributesSchema`.
+export const productVariantFormSchema = z.object({
+  id: z.uuid().optional(),
+  sku: z
+    .string()
+    .min(3)
+    .max(40)
+    .regex(/^[A-Z0-9-]+$/),
+  price: priceSchema,
+  stock: z.number().int().min(0).max(99999),
+  attributes: variantAttributesSchema,
+})
+
+// Własny kod błędu (POZIOM 2 kaskady), ten sam co zajęty SKU w bazie (D11). Powtórzony SKU w formularzu: błąd przy drugim i każdym kolejnym wystąpieniu, nie przy pierwszym (R16).
+const DUPLICATE_SKU_MESSAGE = JSON.stringify({ code: "VARIANT_SKU_TAKEN" })
+
+export const productFormSchema = z.object({
+  name: z.string().trim().min(3).max(120),
+  slug: z
+    .string()
+    .min(3)
+    .max(120)
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  categoryId: z.uuid(),
+  // Pusta marka (także z samych spacji) zapisuje się jako null (R31).
+  brand: z
+    .string()
+    .trim()
+    .max(60)
+    .nullish()
+    .transform((value) => value || null),
+  description: z.string().trim().min(20).max(5000),
+  isActive: z.boolean(),
+  variants: z
+    .array(productVariantFormSchema)
+    .min(1)
+    .superRefine((variants, ctx) => {
+      const seen = new Set<string>()
+      variants.forEach((variant, index) => {
+        if (seen.has(variant.sku)) {
+          ctx.addIssue({ code: "custom", path: [index, "sku"], message: DUPLICATE_SKU_MESSAGE })
+        }
+        seen.add(variant.sku)
+      })
+    }),
+})
+
+export type ProductFormInput = z.input<typeof productFormSchema>
+export type ProductFormValues = z.output<typeof productFormSchema>

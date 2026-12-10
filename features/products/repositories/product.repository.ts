@@ -7,6 +7,7 @@ import { PAGINATION_SIZE } from "../constants"
 import {
   CATEGORY_SLUG_TO_TYPE,
   type ListProductsFilters,
+  type ProductFormValues,
   type VariantAttributes,
   variantAttributesSchema,
 } from "../schemas"
@@ -308,12 +309,219 @@ export async function findManyForAdmin(options: {
   return { items, total }
 }
 
-// Kategorie do filtra listy admina (R5): tylko liście, czyli kategorie z typem (slug z `CATEGORY_SLUG_TO_TYPE`), a nie
-// działy nadrzędne; od A do Z. Także te bez produktów, bo admin może filtrować po pustej kategorii.
-export async function findLeafCategories(): Promise<{ id: string; name: string }[]> {
+// Kategoria-liść z kategorią nadrzędną (R9): `slug` wskazuje typ atrybutów wariantu, `parent` grupę w polu kategorii.
+export type LeafCategory = {
+  id: string
+  name: string
+  slug: string
+  parent: { id: string; name: string } | null
+}
+
+// Kategorie do filtra listy admina (R5) i do formularza produktu (R9): tylko liście, czyli kategorie z typem (slug
+// z `CATEGORY_SLUG_TO_TYPE`), a nie działy nadrzędne, każda z kategorią nadrzędną; od A do Z. Także te bez produktów,
+// bo admin może filtrować po pustej kategorii i dodać do niej produkt.
+export async function findLeafCategories(): Promise<LeafCategory[]> {
   return prisma.category.findMany({
     where: { slug: { in: Object.keys(CATEGORY_SLUG_TO_TYPE) } },
-    select: { id: true, name: true },
+    select: { id: true, name: true, slug: true, parent: { select: { id: true, name: true } } },
     orderBy: [{ name: "asc" }, { id: "asc" }],
   })
+}
+
+// Produkt do formularza edycji w panelu (R4, R13, R18): kategoria i warianty (id, SKU, cena jako Money, stan i atrybuty
+// sparsowane przez `variantAttributesSchema`), także dla produktu wyłączonego i bez wariantów.
+export type AdminProductDetail = {
+  id: string
+  slug: string
+  name: string
+  brand: string | null
+  description: string
+  isActive: boolean
+  category: { id: string; name: string }
+  variants: {
+    id: string
+    sku: string
+    price: Money
+    stock: number
+    attributes: VariantAttributes
+  }[]
+}
+
+// Produkt o danym id albo null, gdy takiego id nie ma. `attributes` wariantu niezgodne ze schematem to błąd danych:
+// `parse` rzuca, a strona pokazuje wspólny error.tsx panelu (R5). Warianty od SKU A do Z, żeby kolejność była stała.
+export async function findByIdForAdmin(id: string): Promise<AdminProductDetail | null> {
+  const product = await prisma.product.findUnique({
+    where: { id },
+    include: {
+      category: { select: { id: true, name: true } },
+      variants: {
+        select: { id: true, sku: true, stockQuantity: true, priceGross: true, attributes: true },
+        orderBy: [{ sku: "asc" }, { id: "asc" }],
+      },
+    },
+  })
+  if (!product) return null
+
+  return {
+    id: product.id,
+    slug: product.slug,
+    name: product.name,
+    brand: product.brand,
+    description: product.description,
+    isActive: product.isActive,
+    category: product.category,
+    variants: product.variants.map((v) => ({
+      id: v.id,
+      sku: v.sku,
+      price: toMoney(v.priceGross),
+      stock: v.stockQuantity,
+      attributes: variantAttributesSchema.parse(v.attributes),
+    })),
+  }
+}
+
+// Wynik zapisu produktu przez admina: utworzony (id) albo konflikt z unikalnością w bazie (R24, D11). `takenSkus`
+// to SKU z formularza, które już są w bazie.
+export type CreateProductResult =
+  | { status: "created"; id: string }
+  | { status: "conflict"; slugTaken: boolean; takenSkus: string[] }
+
+// Slug i SKU z formularza, które już istnieją w bazie. `client` to transakcja albo sam `prisma`.
+async function findTaken(
+  client: Pick<Prisma.TransactionClient, "product" | "productVariant">,
+  slug: string,
+  skus: string[],
+): Promise<{ slugTaken: boolean; takenSkus: string[] }> {
+  const [product, variants] = await Promise.all([
+    client.product.findUnique({ where: { slug }, select: { id: true } }),
+    client.productVariant.findMany({ where: { sku: { in: skus } }, select: { sku: true } }),
+  ])
+  return { slugTaken: product !== null, takenSkus: variants.map((v) => v.sku) }
+}
+
+// Kod P2002 sprawdzany po polu `code` (jak w cart.service), bo instanceof bywa zawodny pod HMR.
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "P2002"
+}
+
+// Tworzy produkt razem z wariantami w jednej transakcji (R23): zajęty slug albo SKU kończy się konfliktem i niczym
+// w bazie (R24). Zajętość sprawdzamy przed zapisem; gdy kolizję wyprzedzi równoległy zapis (P2002), sprawdzamy ją
+// ponownie i zwracamy konflikt, a nierozpoznany P2002 przepuszczamy dalej.
+export async function createWithVariants(values: ProductFormValues): Promise<CreateProductResult> {
+  const skus = values.variants.map((v) => v.sku)
+  try {
+    return await prisma.$transaction(async (tx): Promise<CreateProductResult> => {
+      const taken = await findTaken(tx, values.slug, skus)
+      if (taken.slugTaken || taken.takenSkus.length > 0) return { status: "conflict", ...taken }
+      const product = await tx.product.create({
+        data: {
+          slug: values.slug,
+          name: values.name,
+          description: values.description,
+          brand: values.brand,
+          categoryId: values.categoryId,
+          isActive: values.isActive,
+          variants: {
+            create: values.variants.map((v) => ({
+              sku: v.sku,
+              priceGross: v.price,
+              stockQuantity: v.stock,
+              attributes: v.attributes,
+            })),
+          },
+        },
+        select: { id: true },
+      })
+      return { status: "created", id: product.id }
+    })
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error
+    const taken = await findTaken(prisma, values.slug, skus)
+    if (!taken.slugTaken && taken.takenSkus.length === 0) throw error
+    return { status: "conflict", ...taken }
+  }
+}
+
+// Wynik zapisu edycji produktu: zapisany, konflikt z unikalnością (R24, D11) albo brak produktu (lub wariantu spoza
+// tego produktu), o który prosi formularz.
+export type UpdateProductResult =
+  | { status: "updated" }
+  | { status: "conflict"; slugTaken: boolean; takenSkus: string[] }
+  | { status: "not-found" }
+
+// Slug zajęty przez inny produkt i SKU z formularza zajęte przez inny wariant: wariant wysłany z własnym `id` może
+// zachować własny SKU, więc SKU tego samego wariantu nie jest zajęte.
+async function findTakenByOthers(
+  client: Pick<Prisma.TransactionClient, "product" | "productVariant">,
+  productId: string,
+  values: ProductFormValues,
+): Promise<{ slugTaken: boolean; takenSkus: string[] }> {
+  const [product, variants] = await Promise.all([
+    client.product.findFirst({
+      where: { slug: values.slug, id: { not: productId } },
+      select: { id: true },
+    }),
+    client.productVariant.findMany({
+      where: { sku: { in: values.variants.map((v) => v.sku) } },
+      select: { id: true, sku: true },
+    }),
+  ])
+  const ownSku = new Set(values.variants.flatMap((v) => (v.id ? [`${v.id}:${v.sku}`] : [])))
+  return {
+    slugTaken: product !== null,
+    takenSkus: variants.filter((v) => !ownSku.has(`${v.id}:${v.sku}`)).map((v) => v.sku),
+  }
+}
+
+// Zapisuje edycję produktu w jednej transakcji (R23): pola produktu bez `isFeatured` (R10), warianty z `id` są
+// aktualizowane, bez `id` dodawane, a żaden zapisany wariant nie jest usuwany (D9). Zajęty slug albo SKU kończy się
+// konfliktem i niczym w bazie (R24); P2002 wyprzedzone przez równoległy zapis traktujemy jak create.
+export async function updateWithVariants(
+  id: string,
+  values: ProductFormValues,
+): Promise<UpdateProductResult> {
+  try {
+    return await prisma.$transaction(async (tx): Promise<UpdateProductResult> => {
+      const existing = await tx.product.findUnique({
+        where: { id },
+        select: { variants: { select: { id: true } } },
+      })
+      if (!existing) return { status: "not-found" }
+      const ownIds = new Set(existing.variants.map((v) => v.id))
+      if (values.variants.some((v) => v.id !== undefined && !ownIds.has(v.id))) {
+        return { status: "not-found" }
+      }
+
+      const taken = await findTakenByOthers(tx, id, values)
+      if (taken.slugTaken || taken.takenSkus.length > 0) return { status: "conflict", ...taken }
+
+      await tx.product.update({
+        where: { id },
+        data: {
+          slug: values.slug,
+          name: values.name,
+          description: values.description,
+          brand: values.brand,
+          categoryId: values.categoryId,
+          isActive: values.isActive,
+        },
+      })
+      for (const v of values.variants) {
+        const data = {
+          sku: v.sku,
+          priceGross: v.price,
+          stockQuantity: v.stock,
+          attributes: v.attributes,
+        }
+        if (v.id) await tx.productVariant.update({ where: { id: v.id }, data })
+        else await tx.productVariant.create({ data: { ...data, productId: id } })
+      }
+      return { status: "updated" }
+    })
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error
+    const taken = await findTakenByOthers(prisma, id, values)
+    if (!taken.slugTaken && taken.takenSkus.length === 0) throw error
+    return { status: "conflict", ...taken }
+  }
 }

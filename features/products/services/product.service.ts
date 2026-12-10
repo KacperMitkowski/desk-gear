@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation"
+import * as z from "zod"
+
+import { AppErrors } from "@/lib/errors/app-error"
 
 import type { AdminProductSort, AdminProductStatus } from "../admin-product-filters"
 import { ADMIN_PRODUCTS_PAGE_SIZE, PAGINATION_SIZE } from "../constants"
-import { type ListProductsFilters } from "../schemas"
+import { type ListProductsFilters, type ProductFormValues } from "../schemas"
 import * as productRepository from "../repositories/product.repository"
 
 // Wynik listy gotowy do renderu w RSC: pozycje strony + metadane paginacji.
@@ -75,4 +78,44 @@ export async function listProductsForAdmin(filters: {
     page: filters.page,
     pageCount: Math.max(1, Math.ceil(total / ADMIN_PRODUCTS_PAGE_SIZE)),
   }
+}
+
+// Kategorie-liście z kategorią nadrzędną do pola kategorii formularza produktu (R9).
+export async function listLeafCategories(): Promise<productRepository.LeafCategory[]> {
+  return productRepository.findLeafCategories()
+}
+
+// Produkt do strony edycji w panelu (R4): `get*` rzuca `notFound()` dla nieznanego id i dla id, które nie jest UUID
+// (baza nie dostaje wtedy zapytania), RSC bez try/catch.
+export async function getProductForAdmin(
+  id: string,
+): Promise<productRepository.AdminProductDetail> {
+  if (!z.uuid().safeParse(id).success) notFound()
+  const product = await productRepository.findByIdForAdmin(id)
+  if (!product) notFound()
+  return product
+}
+
+// Tworzy produkt z wariantami (R23, R24, D11): zajęty slug to błąd przy `slug` (ma pierwszeństwo), inaczej zajęty SKU
+// to błąd przy pierwszym wariancie, który go niesie; w obu przypadkach nic nie zostaje zapisane. Zwraca id produktu (R27).
+export async function createProduct(values: ProductFormValues): Promise<{ id: string }> {
+  const result = await productRepository.createWithVariants(values)
+  if (result.status === "created") return { id: result.id }
+  if (result.slugTaken) throw AppErrors.productSlugTaken()
+  const index = values.variants.findIndex((v) => result.takenSkus.includes(v.sku))
+  throw AppErrors.variantSkuTaken(index)
+}
+
+// Zapisuje edycję produktu o danym id (R23, R24, D11): konflikt jak przy tworzeniu (slug ma pierwszeństwo, SKU przy
+// pierwszym wariancie, który go niesie), nic nie zostaje zapisane. Brak produktu (albo wariantu spoza niego) to `notFound()`.
+export async function updateProduct(
+  id: string,
+  values: ProductFormValues,
+): Promise<{ id: string }> {
+  const result = await productRepository.updateWithVariants(id, values)
+  if (result.status === "not-found") notFound()
+  if (result.status === "updated") return { id }
+  if (result.slugTaken) throw AppErrors.productSlugTaken()
+  const index = values.variants.findIndex((v) => result.takenSkus.includes(v.sku))
+  throw AppErrors.variantSkuTaken(index)
 }

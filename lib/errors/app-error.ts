@@ -12,6 +12,8 @@ export type AppErrorCode =
   | "ORDER_CANNOT_BE_CANCELLED"
   | "ORDER_INVALID_STATUS_TRANSITION"
   | "ORDER_ITEM_UNAVAILABLE"
+  | "PRODUCT_SLUG_TAKEN"
+  | "VARIANT_SKU_TAKEN"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "INTERNAL_ERROR"
@@ -48,4 +50,8 @@ export const AppErrors = {
   // `available` to 0 dla nieaktywnego produktu, inaczej stan wariantu (R10, D11).
   orderItemUnavailable: (productName: string, available: number, requested: number) =>
     new AppError("ORDER_ITEM_UNAVAILABLE", { productName, available, requested }),
+  // Zapis produktu przez admina (R24, D11): zajęty slug i zajęty SKU wariantu o indeksie `index` to błędy przy swoim polu.
+  productSlugTaken: () => new AppError("PRODUCT_SLUG_TAKEN", {}, "slug"),
+  variantSkuTaken: (index: number) =>
+    new AppError("VARIANT_SKU_TAKEN", {}, `variants.${index}.sku`),
 }

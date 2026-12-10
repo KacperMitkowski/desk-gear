@@ -1,0 +1,30 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+import * as z from "zod"
+
+import { productFormSchema, type ProductFormInput } from "@/features/products/schemas"
+import { updateProduct } from "@/features/products/services/product.service"
+import type { ActionResult } from "@/lib/actions/action-result"
+import { toActionResult } from "@/lib/actions/to-action-result"
+import { requireRole } from "@/lib/auth/require-role"
+
+// Edycja produktu z wariantami przez administratora (R23, R26): rola ADMIN przed wszystkim (R26), potem walidacja
+// formularza (R31: pusta marka -> null), zapis w jednej transakcji bez ruszania `isFeatured` (R10) i odświeżenie całego
+// layoutu, żeby PLP, PDP i lista admina pokazały zmianę (R29). Zajęty slug lub SKU wraca jako błąd pola (R24).
+// Warianty z `id` są aktualizowane, bez `id` dodawane; zapisany wariant nigdy nie jest usuwany (D9).
+export async function updateProductAction(
+  id: string,
+  input: ProductFormInput,
+): Promise<ActionResult<{ id: string }>> {
+  return toActionResult(async () => {
+    await requireRole(["ADMIN"])
+    const productId = z.uuid().parse(id)
+    const values = productFormSchema.parse(input)
+
+    const result = await updateProduct(productId, values)
+
+    revalidatePath("/", "layout")
+    return result
+  })
+}
