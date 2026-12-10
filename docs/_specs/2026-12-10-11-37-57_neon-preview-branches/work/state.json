@@ -61,7 +61,7 @@
       "open": null,
       "after": [2, 3],
       "extra": [],
-      "sha": null,
+      "sha": "373d685ca2cbe87056d35a5e464f8fba6fa836c3",
       "fix": null,
       "previous": null,
       "report": "review/T4-2.md",
@@ -71,20 +71,22 @@
       ]
     },
     "5": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [4],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T5-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | The task names an \"exported send-or-log decision\" but none existed | added pure `decideResetLinkDelivery({ nodeEnv, vercelEnv, emailEnabled })` returning `{ sendEmail, logLink }`; `logLink` is true outside production or when `VERCEL_ENV=preview`, `sendEmail` follows `emailEnabled` (a preview with both Resend vars set still sends, as R11 only covers neither set); the service reads `process.env.VERCEL_ENV` directly, as env.ts does."
+      ]
     },
     "6": {
       "state": "done",

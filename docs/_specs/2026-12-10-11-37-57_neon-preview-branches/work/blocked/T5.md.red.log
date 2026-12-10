@@ -1,0 +1,40 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/auth/services/request-password-reset.service.test.ts (3 tests | 1 failed) 10ms
+   ❯ decideResetLinkDelivery (3)
+     × w podglądzie Vercela (NODE_ENV=production) bez Resend nie wysyła maila i loguje link 6ms
+     ✓ na produkcji (VERCEL_ENV unset) z wyłączonym mailem nie loguje linku 0ms
+     ✓ na produkcji (VERCEL_ENV production) z wyłączonym mailem nie loguje linku 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/auth/services/request-password-reset.service.test.ts > decideResetLinkDelivery > w podglądzie Vercela (NODE_ENV=production) bez Resend nie wysyła maila i loguje link
+AssertionError: expected { sendEmail: false, logLink: false } to deeply equal { sendEmail: false, logLink: true }
+
+- Expected
++ Received
+
+  {
+-   "logLink": true,
++   "logLink": false,
+    "sendEmail": false,
+  }
+
+ ❯ features/auth/services/request-password-reset.service.test.ts:14:7
+     12|     expect(
+     13|       decideResetLinkDelivery({ nodeEnv: "production", vercelEnv: "pre…
+     14|     ).toEqual({ sendEmail: false, logLink: true })
+       |       ^
+     15|   })
+     16|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+   Start at  12:00:14
+   Duration  4.23s (transform 202ms, setup 619ms, import 1.33s, tests 10ms, environment 2.01s)
+
+exit=1

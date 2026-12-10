@@ -7,8 +7,8 @@ Issue: #56
 - T1 - Prisma CLI falls back to DATABASE_URL_UNPOOLED: done 4568575
 - T2 - Env validation accepts optional DATABASE_URL_UNPOOLED: done e11d87c
 - T3 - AUTH_URL falls back to the branch URL in Vercel preview: done 7ab44b4
-- T4 - Resend pair is optional in Vercel preview: done
-- T5 - Preview logs the reset link and sends no email: todo
+- T4 - Resend pair is optional in Vercel preview: done 373d685
+- T5 - Preview logs the reset link and sends no email: done
 - T6 - README: preview deployments with a Neon branch per PR: done cf0d937
 - T7 - ARCHITECTURE: Neon-Managed previews, env vars, Phase 2 list: done ea26d01
 
@@ -22,6 +22,10 @@ Issue: #56
 ### T4
 
 - decision | Where the preview check lives | the pair rule in env.ts createFinalSchema reads process.env.VERCEL_ENV directly (not in the schema, as in T3); preview skips only the production-required part, the "both or neither" rule and its message stay.
+
+### T5
+
+- decision | The task names an "exported send-or-log decision" but none existed | added pure `decideResetLinkDelivery({ nodeEnv, vercelEnv, emailEnabled })` returning `{ sendEmail, logLink }`; `logLink` is true outside production or when `VERCEL_ENV=preview`, `sendEmail` follows `emailEnabled` (a preview with both Resend vars set still sends, as R11 only covers neither set); the service reads `process.env.VERCEL_ENV` directly, as env.ts does.
 
 ### T6
 
