@@ -1,0 +1,48 @@
+# Outcome: Sentry error tracking on the server, with the traceId as a tag (P1)
+
+Issue: #72
+
+## Tasks
+
+- T1 - Add optional NEXT_PUBLIC_SENTRY_DSN to the env schema: todo
+- T2 - Initialise Sentry for the server and edge runtimes: todo
+- T3 - Report RSC render and Route Handler errors via onRequestError: todo
+- T4 - Report unexpected Server Action errors with the traceId tag: todo
+- T5 - Report the swallowed password-reset email failure: todo
+- T6 - Report swallowed order-confirmation failures: todo
+- T7 - Report the swallowed guest cart merge failure after login: todo
+- T8 - Report the swallowed header cart read failure: todo
+
+## Phases
+
+Shared by the phases:
+
+- Package `@sentry/nextjs`; one optional variable `NEXT_PUBLIC_SENTRY_DSN` (decision I14); without it nothing is sent and dev, tests and CI work as today.
+- Events get `environment` from `VERCEL_ENV`; DSN set in Vercel for Production and Preview (I16).
+- `sendDefaultPii: false`, only `user.id` and role (I17).
+- No tracing, no Session Replay, no tunnel route (I18, I19).
+- Not reported: validation (`ZodError`), `AppError` business and auth errors (I11).
+- Tests: unit tests with `vi.mock("@sentry/nextjs")`; no real Sentry in tests or CI (I22).
+- Out of scope: Vercel Analytics, uptime monitoring, Axiom, PostHog, performance tracing, staging (I24).
+
+### P1 - Sentry on the server
+
+- `@sentry/nextjs` initialised for the server and edge runtimes from `instrumentation.ts` `register()`, which keeps importing `zod-error-map`.
+- `NEXT_PUBLIC_SENTRY_DSN` optional URL in env.ts (`client`).
+- `environment` from `VERCEL_ENV`; `user.id` and role from the session, no PII.
+- `toActionResult` server branch reports with tag `traceId` and always `console.error("[Server Action]", { traceId, err })`.
+- `onRequestError` reports RSC render and Route Handler errors.
+- The four swallowed errors (password-reset email, order-confirmation email, cart merge after login, header cart read) are reported, stay swallowed, keep their `console.error`.
+- Docs of `NEXT_PUBLIC_SENTRY_DSN`: README, ARCHITECTURE §14 and §15.4 (replacing `SENTRY_DSN=`), `.env.example`.
+- Tests: `toActionResult` reports and logs unknown errors, does not report validation, business, auth; each swallowed error is reported.
+
+### P2 - Sentry in the browser
+
+- Client init in `instrumentation-client.ts`, which keeps importing `zod-error-map`.
+- New `app/global-error.tsx`: reports the error and shows "ID błędu: <digest>".
+- The 8 existing `error.tsx` boundaries (app/admin/error.tsx, app/admin/orders/error.tsx, app/admin/orders/[number]/error.tsx, app/admin/products/(list)/error.tsx, app/account/orders/error.tsx, app/account/orders/[orderNumber]/error.tsx, app/cart/error.tsx, app/products/error.tsx) report the error to Sentry with tag `digest` and show "ID błędu: <digest>" when a digest is present. Today they take `error` but never read it and show only a translated message and a retry button. Decision (user, Q8); rejected: screens unchanged, report only. Reason: a customer's report can be found in Sentry, consistent with the toasts.
+- `withSentryConfig` in `next.config.ts` uploads source maps only when `SENTRY_AUTH_TOKEN` is present at build; without it local and CI builds work as today. Decision (user, Q7); rejected: no source map upload. Reason: browser stack traces would be minified.
+- Docs: `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` in README as optional, set in Vercel.
+- Accepted consequence of no tunnel: some browser errors from ad-block users are lost.
+- Tests: a boundary shows the digest and reports the error.
+- Manual step for the user: create the source-map auth token in Sentry and set the three variables in Vercel.
