@@ -1,13 +1,15 @@
 "use client"
 
+import { ErrorReport } from "@/components/shared/error-report"
 import { Button } from "@/components/ui/button"
 import { t } from "@/i18n/translate"
 
 // Błąd odczytu listy zamówień zostaje w sekcji zamówień, z ponowieniem (R15, D8, D11); nagłówek i menu działają dalej.
 export default function AccountOrdersError({
+  error,
   unstable_retry,
 }: {
-  error: Error
+  error: Error & { digest?: string }
   unstable_retry: () => void
 }) {
   return (
@@ -19,6 +21,7 @@ export default function AccountOrdersError({
       <Button onClick={() => unstable_retry()} variant="outline">
         {t("orders.error.retry")}
       </Button>
+      <ErrorReport error={error} />
     </div>
   )
 }

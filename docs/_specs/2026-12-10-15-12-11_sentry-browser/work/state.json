@@ -20,20 +20,23 @@
       ]
     },
     "2": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T2.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [1],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T2-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | placement of the ID line in the 8 screens | rendered after the retry button, inside the existing container (ErrorReport renders its own muted `<p>`); message, button and layout otherwise unchanged",
+        "- decision | tests for retry on the 4 new test files | added one retry test each (unstable_retry; `reset` for products) to cover DoD.4 for screens that had no test; they pass on the red run by design (behaviour that stays)"
+      ]
     },
     "3": {
       "state": "done",
@@ -44,7 +47,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "81353ccf915645f5802bc360dadc4315d4a378d1",
       "fix": null,
       "previous": null,
       "report": "review/T3-2.md",

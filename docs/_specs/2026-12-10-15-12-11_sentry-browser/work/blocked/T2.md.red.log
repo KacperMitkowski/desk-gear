@@ -1,0 +1,470 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| app/account/orders/error.test.tsx (3 tests | 2 failed) 626ms
+   ❯ AccountOrdersError (3)
+     ✓ calls unstable_retry once when the retry button is clicked  557ms
+     × shows the error ID and reports the error with the digest tag when the error has a digest 40ms
+     × reports the error without the digest tag and shows no error ID when the error has no digest 21ms
+ ❯ |unit| app/admin/orders/[number]/error.test.tsx (4 tests | 2 failed) 658ms
+   ❯ AdminOrderDetailsError (4)
+     ✓ shows the load failure message 128ms
+     ✓ calls unstable_retry once when the retry button is clicked  465ms
+     × shows the error ID and reports the error with the digest tag when the error has a digest 36ms
+     × reports the error without the digest tag and shows no error ID when the error has no digest 18ms
+ ❯ |unit| app/cart/error.test.tsx (3 tests | 2 failed) 656ms
+   ❯ CartError (3)
+     ✓ calls unstable_retry once when the retry button is clicked  581ms
+     × shows the error ID and reports the error with the digest tag when the error has a digest 42ms
+     × reports the error without the digest tag and shows no error ID when the error has no digest 22ms
+ ❯ |unit| app/admin/orders/error.test.tsx (4 tests | 2 failed) 688ms
+   ❯ AdminOrdersError (4)
+     ✓ shows the load failure message 124ms
+     ✓ calls unstable_retry once when the retry button is clicked  503ms
+     × shows the error ID and reports the error with the digest tag when the error has a digest 35ms
+     × reports the error without the digest tag and shows no error ID when the error has no digest 16ms
+ ❯ |unit| app/account/orders/[orderNumber]/error.test.tsx (3 tests | 2 failed) 612ms
+   ❯ AccountOrderDetailsError (3)
+     ✓ calls unstable_retry once when the retry button is clicked  558ms
+     × shows the error ID and reports the error with the digest tag when the error has a digest 33ms
+     × reports the error without the digest tag and shows no error ID when the error has no digest 13ms
+ ❯ |unit| app/admin/error.test.tsx (3 tests | 2 failed) 608ms
+   ❯ AdminError (3)
+     ✓ calls unstable_retry once when the retry button is clicked  553ms
+     × shows the error ID and reports the error with the digest tag when the error has a digest 31ms
+     × reports the error without the digest tag and shows no error ID when the error has no digest 16ms
+ ❯ |unit| app/admin/products/(list)/error.test.tsx (4 tests | 2 failed) 598ms
+   ❯ AdminProductsError (4)
+     ✓ shows the load failure message 123ms
+     ✓ calls unstable_retry once when the retry button is clicked  426ms
+     × shows the error ID and reports the error with the digest tag when the error has a digest 28ms
+     × reports the error without the digest tag and shows no error ID when the error has no digest 13ms
+ ❯ |unit| app/products/error.test.tsx (3 tests | 2 failed) 524ms
+   ❯ ProductsError (3)
+     ✓ calls reset once when the retry button is clicked  463ms
+     × shows the error ID and reports the error with the digest tag when the error has a digest 39ms
+     × reports the error without the digest tag and shows no error ID when the error has no digest 14ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 16 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| app/admin/error.test.tsx > AdminError > shows the error ID and reports the error with the digest tag when the error has a digest
+TestingLibraryElementError: Unable to find an element with the text: ID błędu: abc123. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center"[39m
+      [33mrole[39m=[32m"alert"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-lg font-semibold"[39m
+      [36m>[39m
+        [0mNie udało się wczytać danych panelu.[0m
+      [36m</h2>[39m
+      [36m<button[39m
+        [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+        [33mdata-size[39m=[32m"default"[39m
+        [33mdata-slot[39m=[32m"button"[39m
+        [33mdata-variant[39m=[32m"outline"[39m
+      [36m>[39m
+        [0mSpróbuj ponownie[0m
+      [36m</button>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/admin/error.test.tsx:33:19
+     31|     render(<AdminError error={error} unstable_retry={vi.fn()} />)
+     32|
+     33|     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+       |                   ^
+     34|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+     35|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/16]⎯
+
+ FAIL  |unit| app/admin/error.test.tsx > AdminError > reports the error without the digest tag and shows no error ID when the error has no digest
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ app/admin/error.test.tsx:46:37
+     44|
+     45|     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     46|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+       |                                     ^
+     47|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+     48|     expect(sentError).toBe(error)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/16]⎯
+
+ FAIL  |unit| app/cart/error.test.tsx > CartError > shows the error ID and reports the error with the digest tag when the error has a digest
+TestingLibraryElementError: Unable to find an element with the text: ID błędu: abc123. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-lg font-semibold"[39m
+      [36m>[39m
+        [0mCoś poszło nie tak. Spróbuj ponownie.[0m
+      [36m</h2>[39m
+      [36m<button[39m
+        [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+        [33mdata-size[39m=[32m"default"[39m
+        [33mdata-slot[39m=[32m"button"[39m
+        [33mdata-variant[39m=[32m"outline"[39m
+      [36m>[39m
+        [0mSpróbuj ponownie[0m
+      [36m</button>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/cart/error.test.tsx:33:19
+     31|     render(<CartError error={error} unstable_retry={vi.fn()} />)
+     32|
+     33|     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+       |                   ^
+     34|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+     35|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/16]⎯
+
+ FAIL  |unit| app/cart/error.test.tsx > CartError > reports the error without the digest tag and shows no error ID when the error has no digest
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ app/cart/error.test.tsx:46:37
+     44|
+     45|     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     46|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+       |                                     ^
+     47|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+     48|     expect(sentError).toBe(error)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/16]⎯
+
+ FAIL  |unit| app/products/error.test.tsx > ProductsError > shows the error ID and reports the error with the digest tag when the error has a digest
+TestingLibraryElementError: Unable to find an element with the text: ID błędu: abc123. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-lg font-semibold"[39m
+      [36m>[39m
+        [0mCoś poszło nie tak. Spróbuj ponownie.[0m
+      [36m</h2>[39m
+      [36m<button[39m
+        [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+        [33mdata-size[39m=[32m"default"[39m
+        [33mdata-slot[39m=[32m"button"[39m
+        [33mdata-variant[39m=[32m"outline"[39m
+      [36m>[39m
+        [0mSpróbuj ponownie[0m
+      [36m</button>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/products/error.test.tsx:33:19
+     31|     render(<ProductsError error={error} reset={vi.fn()} />)
+     32|
+     33|     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+       |                   ^
+     34|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+     35|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/16]⎯
+
+ FAIL  |unit| app/products/error.test.tsx > ProductsError > reports the error without the digest tag and shows no error ID when the error has no digest
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ app/products/error.test.tsx:46:37
+     44|
+     45|     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     46|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+       |                                     ^
+     47|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+     48|     expect(sentError).toBe(error)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/16]⎯
+
+ FAIL  |unit| app/admin/orders/error.test.tsx > AdminOrdersError > shows the error ID and reports the error with the digest tag when the error has a digest
+TestingLibraryElementError: Unable to find an element with the text: ID błędu: abc123. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center"[39m
+      [33mrole[39m=[32m"alert"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-lg font-semibold"[39m
+      [36m>[39m
+        [0mNie udało się wczytać zamówień.[0m
+      [36m</h2>[39m
+      [36m<button[39m
+        [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+        [33mdata-size[39m=[32m"default"[39m
+        [33mdata-slot[39m=[32m"button"[39m
+        [33mdata-variant[39m=[32m"outline"[39m
+      [36m>[39m
+        [0mSpróbuj ponownie[0m
+      [36m</button>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/admin/orders/error.test.tsx:39:19
+     37|     render(<AdminOrdersError error={error} unstable_retry={vi.fn()} />)
+     38|
+     39|     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+       |                   ^
+     40|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+     41|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/16]⎯
+
+ FAIL  |unit| app/admin/orders/error.test.tsx > AdminOrdersError > reports the error without the digest tag and shows no error ID when the error has no digest
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ app/admin/orders/error.test.tsx:52:37
+     50|
+     51|     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     52|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+       |                                     ^
+     53|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+     54|     expect(sentError).toBe(error)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/16]⎯
+
+ FAIL  |unit| app/account/orders/error.test.tsx > AccountOrdersError > shows the error ID and reports the error with the digest tag when the error has a digest
+TestingLibraryElementError: Unable to find an element with the text: ID błędu: abc123. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center"[39m
+      [33mrole[39m=[32m"alert"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-lg font-semibold"[39m
+      [36m>[39m
+        [0mNie udało się wczytać zamówień.[0m
+      [36m</h2>[39m
+      [36m<button[39m
+        [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+        [33mdata-size[39m=[32m"default"[39m
+        [33mdata-slot[39m=[32m"button"[39m
+        [33mdata-variant[39m=[32m"outline"[39m
+      [36m>[39m
+        [0mSpróbuj ponownie[0m
+      [36m</button>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/account/orders/error.test.tsx:33:19
+     31|     render(<AccountOrdersError error={error} unstable_retry={vi.fn()} …
+     32|
+     33|     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+       |                   ^
+     34|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+     35|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/16]⎯
+
+ FAIL  |unit| app/account/orders/error.test.tsx > AccountOrdersError > reports the error without the digest tag and shows no error ID when the error has no digest
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ app/account/orders/error.test.tsx:46:37
+     44|
+     45|     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     46|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+       |                                     ^
+     47|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+     48|     expect(sentError).toBe(error)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/16]⎯
+
+ FAIL  |unit| app/admin/products/(list)/error.test.tsx > AdminProductsError > shows the error ID and reports the error with the digest tag when the error has a digest
+TestingLibraryElementError: Unable to find an element with the text: ID błędu: abc123. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center"[39m
+      [33mrole[39m=[32m"alert"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-lg font-semibold"[39m
+      [36m>[39m
+        [0mNie udało się wczytać produktów.[0m
+      [36m</h2>[39m
+      [36m<button[39m
+        [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+        [33mdata-size[39m=[32m"default"[39m
+        [33mdata-slot[39m=[32m"button"[39m
+        [33mdata-variant[39m=[32m"outline"[39m
+      [36m>[39m
+        [0mSpróbuj ponownie[0m
+      [36m</button>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/admin/products/(list)/error.test.tsx:39:19
+     37|     render(<AdminProductsError error={error} unstable_retry={vi.fn()} …
+     38|
+     39|     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+       |                   ^
+     40|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+     41|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/16]⎯
+
+ FAIL  |unit| app/admin/products/(list)/error.test.tsx > AdminProductsError > reports the error without the digest tag and shows no error ID when the error has no digest
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ app/admin/products/(list)/error.test.tsx:52:37
+     50|
+     51|     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     52|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+       |                                     ^
+     53|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+     54|     expect(sentError).toBe(error)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/16]⎯
+
+ FAIL  |unit| app/account/orders/[orderNumber]/error.test.tsx > AccountOrderDetailsError > shows the error ID and reports the error with the digest tag when the error has a digest
+TestingLibraryElementError: Unable to find an element with the text: ID błędu: abc123. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center"[39m
+      [33mrole[39m=[32m"alert"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-lg font-semibold"[39m
+      [36m>[39m
+        [0mNie udało się wczytać zamówienia.[0m
+      [36m</h2>[39m
+      [36m<button[39m
+        [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+        [33mdata-size[39m=[32m"default"[39m
+        [33mdata-slot[39m=[32m"button"[39m
+        [33mdata-variant[39m=[32m"outline"[39m
+      [36m>[39m
+        [0mSpróbuj ponownie[0m
+      [36m</button>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/account/orders/[orderNumber]/error.test.tsx:33:19
+     31|     render(<AccountOrderDetailsError error={error} unstable_retry={vi.…
+     32|
+     33|     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+       |                   ^
+     34|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+     35|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/16]⎯
+
+ FAIL  |unit| app/account/orders/[orderNumber]/error.test.tsx > AccountOrderDetailsError > reports the error without the digest tag and shows no error ID when the error has no digest
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ app/account/orders/[orderNumber]/error.test.tsx:46:37
+     44|
+     45|     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     46|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+       |                                     ^
+     47|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+     48|     expect(sentError).toBe(error)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/16]⎯
+
+ FAIL  |unit| app/admin/orders/[number]/error.test.tsx > AdminOrderDetailsError > shows the error ID and reports the error with the digest tag when the error has a digest
+TestingLibraryElementError: Unable to find an element with the text: ID błędu: abc123. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center"[39m
+      [33mrole[39m=[32m"alert"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-lg font-semibold"[39m
+      [36m>[39m
+        [0mNie udało się wczytać zamówienia.[0m
+      [36m</h2>[39m
+      [36m<button[39m
+        [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"[39m
+        [33mdata-size[39m=[32m"default"[39m
+        [33mdata-slot[39m=[32m"button"[39m
+        [33mdata-variant[39m=[32m"outline"[39m
+      [36m>[39m
+        [0mSpróbuj ponownie[0m
+      [36m</button>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/admin/orders/[number]/error.test.tsx:39:19
+     37|     render(<AdminOrderDetailsError error={error} unstable_retry={vi.fn…
+     38|
+     39|     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+       |                   ^
+     40|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+     41|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/16]⎯
+
+ FAIL  |unit| app/admin/orders/[number]/error.test.tsx > AdminOrderDetailsError > reports the error without the digest tag and shows no error ID when the error has no digest
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ app/admin/orders/[number]/error.test.tsx:52:37
+     50|
+     51|     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     52|     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+       |                                     ^
+     53|     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.…
+     54|     expect(sentError).toBe(error)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/16]⎯
+
+
+ Test Files  8 failed (8)
+      Tests  16 failed | 11 passed (27)
+   Start at  15:25:12
+   Duration  12.56s (transform 2.07s, setup 16.09s, import 15.33s, tests 4.97s, environment 49.91s)
+
+exit=1

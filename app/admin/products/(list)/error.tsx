@@ -1,13 +1,15 @@
 "use client"
 
+import { ErrorReport } from "@/components/shared/error-report"
 import { Button } from "@/components/ui/button"
 import { t } from "@/i18n/translate"
 
 // Błąd odczytu listy produktów zostaje w obszarze /admin/products (list), z ponowieniem (R9); layout i menu panelu działają dalej.
 export default function AdminProductsError({
+  error,
   unstable_retry,
 }: {
-  error: Error
+  error: Error & { digest?: string }
   unstable_retry: () => void
 }) {
   return (
@@ -19,6 +21,7 @@ export default function AdminProductsError({
       <Button onClick={() => unstable_retry()} variant="outline">
         {t("admin.products.error.retry")}
       </Button>
+      <ErrorReport error={error} />
     </div>
   )
 }

@@ -1,0 +1,53 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/account/orders/error.test.tsx (3 tests) 571ms
+   ✓ AccountOrdersError (3)
+     ✓ calls unstable_retry once when the retry button is clicked  528ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 24ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 12ms
+ ✓ |unit| app/cart/error.test.tsx (3 tests) 565ms
+   ✓ CartError (3)
+     ✓ calls unstable_retry once when the retry button is clicked  522ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 26ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 12ms
+ ✓ |unit| app/products/error.test.tsx (3 tests) 569ms
+   ✓ ProductsError (3)
+     ✓ calls reset once when the retry button is clicked  524ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 25ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 13ms
+ ✓ |unit| app/account/orders/[orderNumber]/error.test.tsx (3 tests) 588ms
+   ✓ AccountOrderDetailsError (3)
+     ✓ calls unstable_retry once when the retry button is clicked  547ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 27ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 9ms
+ ✓ |unit| app/admin/products/(list)/error.test.tsx (4 tests) 587ms
+   ✓ AdminProductsError (4)
+     ✓ shows the load failure message 111ms
+     ✓ calls unstable_retry once when the retry button is clicked  443ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 17ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 10ms
+ ✓ |unit| app/admin/error.test.tsx (3 tests) 579ms
+   ✓ AdminError (3)
+     ✓ calls unstable_retry once when the retry button is clicked  539ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 27ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 8ms
+ ✓ |unit| app/admin/orders/[number]/error.test.tsx (4 tests) 593ms
+   ✓ AdminOrderDetailsError (4)
+     ✓ shows the load failure message 110ms
+     ✓ calls unstable_retry once when the retry button is clicked  455ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 15ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 7ms
+ ✓ |unit| app/admin/orders/error.test.tsx (4 tests) 640ms
+   ✓ AdminOrdersError (4)
+     ✓ shows the load failure message 110ms
+     ✓ calls unstable_retry once when the retry button is clicked  490ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 21ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 14ms
+
+ Test Files  8 passed (8)
+      Tests  27 passed (27)
+   Start at  15:26:34
+   Duration  50.46s (transform 9.22s, setup 11.98s, import 35.58s, tests 4.69s, environment 343.65s)
+
+exit=0

@@ -1,10 +1,21 @@
+import * as Sentry from "@sentry/nextjs"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import AdminOrdersError from "./error"
 
+vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }))
+
+function digestError(digest?: string): Error & { digest?: string } {
+  return Object.assign(new Error("boom"), digest === undefined ? {} : { digest })
+}
+
 describe("AdminOrdersError", () => {
+  beforeEach(() => {
+    vi.mocked(Sentry.captureException).mockClear()
+  })
+
   it("shows the load failure message", () => {
     render(<AdminOrdersError error={new Error("boom")} unstable_retry={vi.fn()} />)
 
@@ -18,5 +29,31 @@ describe("AdminOrdersError", () => {
     await userEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }))
 
     expect(retry).toHaveBeenCalledTimes(1)
+  })
+
+  it("shows the error ID and reports the error with the digest tag when the error has a digest", () => {
+    const error = digestError("abc123")
+
+    render(<AdminOrdersError error={error} unstable_retry={vi.fn()} />)
+
+    expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+    const [sentError, hint] = vi.mocked(Sentry.captureException).mock.calls[0]!
+    expect(sentError).toBe(error)
+    expect(hint).toMatchObject({ tags: { digest: "abc123" } })
+  })
+
+  it("reports the error without the digest tag and shows no error ID when the error has no digest", () => {
+    const error = digestError()
+
+    render(<AdminOrdersError error={error} unstable_retry={vi.fn()} />)
+
+    expect(screen.queryByText(/ID błędu/)).toBeNull()
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+    const [sentError, hint] = vi.mocked(Sentry.captureException).mock.calls[0]!
+    expect(sentError).toBe(error)
+    expect((hint as { tags?: Record<string, unknown> } | undefined)?.tags ?? {}).not.toHaveProperty(
+      "digest",
+    )
   })
 })

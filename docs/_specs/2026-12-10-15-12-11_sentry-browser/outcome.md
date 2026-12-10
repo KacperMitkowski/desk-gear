@@ -5,8 +5,8 @@ Issue: #72
 ## Tasks
 
 - T1 - Add shared error-report component with error ID line: done 71907b7
-- T2 - Report errors and show error ID on the 8 error screens: coder
-- T3 - Add root global error screen with error ID and retry: done
+- T2 - Report errors and show error ID on the 8 error screens: done
+- T3 - Add root global error screen with error ID and retry: done 81353cc
 - T4 - Initialise Sentry in the browser: done 17bf588
 - T5 - Upload source maps at build when a Sentry token is set: done 8bb6d8d
 - T6 - Flush Sentry after server error reports: done 1277c8d
@@ -18,6 +18,11 @@ Issue: #72
 ### T1
 
 - decision | ErrorReport props type and ID-line markup | props `{ error: Error & { digest?: string } }`; the ID line is a `<p className="text-sm text-muted-foreground">` returned alone (the component renders nothing without a digest); callers place it inside their own layout. Without a digest the call is `captureException(error, undefined)`, so no `tags` at all.
+
+### T2
+
+- decision | placement of the ID line in the 8 screens | rendered after the retry button, inside the existing container (ErrorReport renders its own muted `<p>`); message, button and layout otherwise unchanged
+- decision | tests for retry on the 4 new test files | added one retry test each (unstable_retry; `reset` for products) to cover DoD.4 for screens that had no test; they pass on the red run by design (behaviour that stays)
 
 ### T3
 

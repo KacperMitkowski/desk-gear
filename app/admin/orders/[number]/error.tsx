@@ -1,13 +1,15 @@
 "use client"
 
+import { ErrorReport } from "@/components/shared/error-report"
 import { Button } from "@/components/ui/button"
 import { t } from "@/i18n/translate"
 
 // Błąd odczytu szczegółów zamówienia zostaje w obszarze strony, z ponowieniem (R8); layout i menu panelu działają dalej.
 export default function AdminOrderDetailsError({
+  error,
   unstable_retry,
 }: {
-  error: Error
+  error: Error & { digest?: string }
   unstable_retry: () => void
 }) {
   return (
@@ -19,6 +21,7 @@ export default function AdminOrderDetailsError({
       <Button onClick={() => unstable_retry()} variant="outline">
         {t("admin.orders.details.error.retry")}
       </Button>
+      <ErrorReport error={error} />
     </div>
   )
 }
