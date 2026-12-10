@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "45685750a4ada277ca87a4dd40c61ffd0e0bf041",
       "fix": "fix/T1-check.md",
       "previous": null,
       "report": "review/T1-3.md",
@@ -34,20 +34,23 @@
       "notes": []
     },
     "3": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T3.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [2],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T3-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Where the preview fallback lives | resolveAuthUrl() in env.ts feeds runtimeEnv.AUTH_URL (empty AUTH_URL counts as unset); AUTH_URL stays z.url() required, so R9/R10 issues arise naturally. VERCEL_ENV/VERCEL_BRANCH_URL are read from process.env directly, not declared in the schema.",
+        "- decision | NODE_ENV in preview tests | preview tests use NODE_ENV=development, because the real preview NODE_ENV=production would also trip the Resend rule, which T4 relaxes (R11)."
+      ]
     },
     "4": {
       "state": "todo",

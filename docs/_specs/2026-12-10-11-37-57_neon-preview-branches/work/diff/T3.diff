@@ -1,0 +1,118 @@
+diff --git a/env.test.ts b/env.test.ts
+index bb0d932..3255da8 100644
+--- a/env.test.ts
++++ b/env.test.ts
+@@ -10,6 +10,8 @@ function stubEnv(vars: Record<string, string | undefined>) {
+   for (const [key, value] of Object.entries({
+     RESEND_API_KEY: undefined,
+     EMAIL_FROM: undefined,
++    VERCEL_ENV: undefined,
++    VERCEL_BRANCH_URL: undefined,
+     ...BASE_ENV,
+     ...vars,
+   })) {
+@@ -126,3 +128,73 @@ describe("env: DATABASE_URL_UNPOOLED", () => {
+     expect(issues.map((issue) => String(issue.path?.[0]))).toEqual(["DATABASE_URL_UNPOOLED"])
+   })
+ })
++
++describe("env: AUTH_URL in Vercel preview", () => {
++  let errorSpy: ReturnType<typeof vi.spyOn>
++
++  beforeEach(() => {
++    errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
++  })
++
++  afterEach(() => {
++    vi.unstubAllEnvs()
++    vi.unstubAllGlobals()
++    errorSpy.mockRestore()
++  })
++
++  function failedPaths(): string[] {
++    const issues = errorSpy.mock.calls[0]?.[1] as { path?: unknown[] }[] | undefined
++    return (issues ?? []).map((issue) => String(issue.path?.[0]))
++  }
++
++  it("falls back to the branch URL when AUTH_URL is unset in preview", async () => {
++    stubEnv({
++      NODE_ENV: "development",
++      VERCEL_ENV: "preview",
++      VERCEL_BRANCH_URL: "desk-gear-git-x.vercel.app",
++      AUTH_URL: undefined,
++    })
++
++    const env = await loadEnv()
++
++    expect(env.AUTH_URL).toBe("https://desk-gear-git-x.vercel.app")
++  })
++
++  it("keeps an explicit AUTH_URL in preview over the branch URL", async () => {
++    stubEnv({
++      NODE_ENV: "development",
++      VERCEL_ENV: "preview",
++      VERCEL_BRANCH_URL: "desk-gear-git-x.vercel.app",
++      AUTH_URL: "https://explicit.example.com",
++    })
++
++    const env = await loadEnv()
++
++    expect(env.AUTH_URL).toBe("https://explicit.example.com")
++  })
++
++  it.each([
++    ["VERCEL_ENV is unset", undefined],
++    ["VERCEL_ENV is development", "development"],
++    ["VERCEL_ENV is production", "production"],
++  ])("fails with an issue on AUTH_URL when %s and AUTH_URL is unset", async (_name, vercelEnv) => {
++    stubEnv({
++      NODE_ENV: "development",
++      VERCEL_ENV: vercelEnv,
++      VERCEL_BRANCH_URL: "desk-gear-git-x.vercel.app",
++      AUTH_URL: undefined,
++    })
++
++    await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
++
++    expect(failedPaths()).toEqual(["AUTH_URL"])
++  })
++
++  it("fails with an issue on AUTH_URL in preview when neither AUTH_URL nor VERCEL_BRANCH_URL is set", async () => {
++    stubEnv({ NODE_ENV: "development", VERCEL_ENV: "preview", AUTH_URL: undefined })
++
++    await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
++
++    expect(failedPaths()).toEqual(["AUTH_URL"])
++  })
++})
+diff --git a/env.ts b/env.ts
+index 2bffb12..06cd67e 100644
+--- a/env.ts
++++ b/env.ts
+@@ -1,6 +1,17 @@
+ import { createEnv } from "@t3-oss/env-nextjs"
+ import { z } from "zod"
+ 
++// W podglądzie Vercela (VERCEL_ENV=preview) brak AUTH_URL oznacza stały adres gałęzi PR-a,
++// żeby linki resetu hasła i potwierdzeń zamówień wskazywały na podgląd. Jawne AUTH_URL ma
++// pierwszeństwo, a poza podglądem AUTH_URL zostaje wymagane. Pusty ciąg liczy się jak brak.
++function resolveAuthUrl(): string | undefined {
++  if (process.env.AUTH_URL) return process.env.AUTH_URL
++  if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_BRANCH_URL) {
++    return `https://${process.env.VERCEL_BRANCH_URL}`
++  }
++  return undefined
++}
++
+ export const env = createEnv({
+   server: {
+     DATABASE_URL: z.url(),
+@@ -20,7 +31,7 @@ export const env = createEnv({
+     DIRECT_DATABASE_URL: process.env.DIRECT_DATABASE_URL,
+     DATABASE_URL_UNPOOLED: process.env.DATABASE_URL_UNPOOLED,
+     AUTH_SECRET: process.env.AUTH_SECRET,
+-    AUTH_URL: process.env.AUTH_URL,
++    AUTH_URL: resolveAuthUrl(),
+     ADMIN_SEED_EMAIL: process.env.ADMIN_SEED_EMAIL,
+     ADMIN_SEED_PASSWORD: process.env.ADMIN_SEED_PASSWORD,
+     RESEND_API_KEY: process.env.RESEND_API_KEY,

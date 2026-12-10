@@ -1,6 +1,17 @@
 import { createEnv } from "@t3-oss/env-nextjs"
 import { z } from "zod"
 
+// W podglądzie Vercela (VERCEL_ENV=preview) brak AUTH_URL oznacza stały adres gałęzi PR-a,
+// żeby linki resetu hasła i potwierdzeń zamówień wskazywały na podgląd. Jawne AUTH_URL ma
+// pierwszeństwo, a poza podglądem AUTH_URL zostaje wymagane. Pusty ciąg liczy się jak brak.
+function resolveAuthUrl(): string | undefined {
+  if (process.env.AUTH_URL) return process.env.AUTH_URL
+  if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_BRANCH_URL) {
+    return `https://${process.env.VERCEL_BRANCH_URL}`
+  }
+  return undefined
+}
+
 export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
@@ -20,7 +31,7 @@ export const env = createEnv({
     DIRECT_DATABASE_URL: process.env.DIRECT_DATABASE_URL,
     DATABASE_URL_UNPOOLED: process.env.DATABASE_URL_UNPOOLED,
     AUTH_SECRET: process.env.AUTH_SECRET,
-    AUTH_URL: process.env.AUTH_URL,
+    AUTH_URL: resolveAuthUrl(),
     ADMIN_SEED_EMAIL: process.env.ADMIN_SEED_EMAIL,
     ADMIN_SEED_PASSWORD: process.env.ADMIN_SEED_PASSWORD,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
