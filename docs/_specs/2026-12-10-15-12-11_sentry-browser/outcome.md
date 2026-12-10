@@ -5,7 +5,7 @@ Issue: #72
 ## Tasks
 
 - T1 - Add shared error-report component with error ID line: done 71907b7
-- T2 - Report errors and show error ID on the 8 error screens: done
+- T2 - Report errors and show error ID on the 8 error screens: done 63f66ab
 - T3 - Add root global error screen with error ID and retry: done 81353cc
 - T4 - Initialise Sentry in the browser: done 17bf588
 - T5 - Upload source maps at build when a Sentry token is set: done 8bb6d8d
