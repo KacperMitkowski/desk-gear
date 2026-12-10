@@ -339,7 +339,7 @@ describe("productFormSchema — cena (R17, R18)", () => {
     ["0,5", "0.50"],
   ])("cena %j zapisuje się jako %j", (price, canonical) => {
     const result = productFormSchema.safeParse({ ...validProduct, ...withVariant({ price }) })
-    expect(result.success && result.data.variants[0].price).toBe(canonical)
+    expect(result.success && result.data.variants[0]?.price).toBe(canonical)
   })
 
   it.each(["0", "0,00", "1,999", "100000", "abc", "", "-5", "99999,995"])(
