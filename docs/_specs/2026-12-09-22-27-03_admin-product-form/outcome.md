@@ -13,7 +13,7 @@ Issue: #52
 - T7 - Switch variant attribute fields on a category change: done f52fc1b
 - T8 - Show server field errors under their form fields: done 5ea17f2
 - T9 - Edit a product from the admin edit page: done c69e6d9
-- T10 - Prove an admin-created product reaches the shop end to end: done
+- T10 - Prove an admin-created product reaches the shop end to end: done 8031bf5
 
 ## Notes
 
