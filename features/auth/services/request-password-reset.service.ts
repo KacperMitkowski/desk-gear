@@ -11,22 +11,10 @@ import { ROUTES } from "@/lib/routes"
 const TOKEN_TTL_MS = 60 * 60 * 1000
 const TOKEN_BYTES = 32
 
-// Czy link idzie mailem i czy trafia do konsoli serwera. Link jest logowany poza produkcją oraz
-// w podglądzie Vercela (VERCEL_ENV=preview buduje się z NODE_ENV=production, ale nie wysyła maili:
-// baza podglądu ma prawdziwych klientów). Na produkcji link nigdy nie trafia do logów (R11).
-export function decideResetLinkDelivery(input: {
-  nodeEnv: string
-  vercelEnv: string | undefined
-  emailEnabled: boolean
-}): { sendEmail: boolean; logLink: boolean } {
-  const logLink = input.nodeEnv !== "production" || input.vercelEnv === "preview"
-  return { sendEmail: input.emailEnabled, logLink }
-}
-
 // Prośba o reset hasła. Raw token (32 losowe bajty, base64url) trafia tylko do linku;
 // w bazie leży wyłącznie jego SHA-256 (hex). Brak konta → nic nie zapisujemy (akcja i tak zwraca sukces).
 // Email dopasowuje kolumna citext — bez względu na wielkość liter.
-// Link idzie mailem przez Resend (tylko gdy jest klucz); poza produkcją i w podglądzie Vercela zawsze też do konsoli serwera.
+// Link idzie mailem przez Resend (tylko gdy jest klucz); poza produkcją zawsze też do konsoli serwera.
 // Porażka wysyłki jest logowana i połykana — odpowiedź nie może zdradzić, że konto istnieje (R11).
 export async function requestPasswordReset(email: string) {
   const user = await prisma.user.findUnique({ where: { email }, select: { id: true } })
@@ -43,13 +31,9 @@ export async function requestPasswordReset(email: string) {
   ])
 
   const resetLink = `${env.AUTH_URL}${ROUTES.RESET_PASSWORD}?token=${rawToken}`
-  const delivery = decideResetLinkDelivery({
-    nodeEnv: env.NODE_ENV,
-    vercelEnv: process.env.VERCEL_ENV,
-    emailEnabled: isEmailEnabled(),
-  })
-  if (delivery.logLink) console.info(`[password-reset] Link do resetu hasła: ${resetLink}`)
-  if (!delivery.sendEmail) return
+  if (env.NODE_ENV !== "production")
+    console.info(`[password-reset] Link do resetu hasła: ${resetLink}`)
+  if (!isEmailEnabled()) return
 
   try {
     await sendEmail({

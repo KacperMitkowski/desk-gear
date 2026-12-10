@@ -7,7 +7,7 @@ Issue: #56
 Delivered: R5 Prisma CLI URL order (T1); R6 optional `DATABASE_URL_UNPOOLED` (T2); R7-R10 `AUTH_URL` falls back to the preview branch URL, explicit value wins, required elsewhere, fails when nothing is set (T3); R11-R13 Resend pair optional in preview, still both-or-neither, required in production (T4, T5, preview logs the reset link); R14-R15 README section "Preview deployments (Neon branch per PR)" and the migrate-in-build sentence (T6); R16-R19 ARCHITECTURE §15.3, §15.4 and the §16 Phase 2 checklist (T7). R1-R4 are dashboard setup and a manual check after merge, not code.
 Not delivered: none
 Spec drift: none
-Next: tests were not run (verdict SKIP in facts). Final review finding left standing: ARCHITECTURE.md:2600 reads `SENTRY_DSN=SENTRY_DSN=` in the §15.4 env block (duplicated key from T7). Stale claim, outside R19: ARCHITECTURE §3.4 and the §4 table and the §16 item still say the admin product list has no TanStack Table, though it uses it. Manual steps for the user: install and configure the Neon-Managed integration and GitHub settings, then check R1-R3 with a test PR.
+Next: tests were not run (verdict SKIP in facts). Final review finding (duplicated `SENTRY_DSN=` in the §15.4 env block) fixed in 5f9478f. Manual steps for the user: install and configure the Neon-Managed integration and GitHub settings, then check R1-R3 with a test PR.
 
 ## Tasks
 
@@ -43,9 +43,9 @@ Next: tests were not run (verdict SKIP in facts). Final review finding left stan
 ### T7
 
 - decision | ARCHITECTURE.md was CRLF in the working copy (index is LF), so `npx prettier --check` failed before any edit | rewrote the file with LF line endings; the content otherwise matches Prettier output; git diff shows only the edited lines
-- decision | §16 checklist item "Admin: lista produktów ... bez TanStack Table, §3.4" contradicts the built product list (commit 57c59c0 uses TanStack Table); the same claim is at §3.4 (line ~363) and the §4 table (line ~1926) | R19 names checkboxes only: left the text, changed the checkbox alone; the stale claims need a separate doc fix
+- decision | §16 checklist item "Admin: lista produktów ... bez TanStack Table, §3.4" matches the built product list (`AdminProductsTable` is a semantic server table without TanStack Table), as do §3.4 and the §4 table | R19 names checkboxes only: changed the checkbox alone
 - decision | §15.3 Neon branch name for the flow example | used `preview/feature/task.142` (`preview/<git-branch>` per R1)
 
 ### Close
 
-- final review | Minor | ARCHITECTURE.md:2600 | The §15.4 env block now reads `SENTRY_DSN=SENTRY_DSN=` (was `SENTRY_DSN=`): the T7 edit duplicated the key, leaving a malformed line in the documented env list.
+- final review | Minor | ARCHITECTURE.md:2600 | The §15.4 env block now reads `SENTRY_DSN=SENTRY_DSN=` (was `SENTRY_DSN=`): the T7 edit duplicated the key. Fixed in 5f9478f.

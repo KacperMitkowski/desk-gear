@@ -2542,7 +2542,7 @@ Build: prisma migrate deploy && next build (migracja na BRANCHU, nie na main!)
 
 - Reviewer klika link, widzi działający feature z prawdziwymi danymi (kopia produkcji: to dane klientów, dlatego preview jest chroniony Vercel Deployment Protection i nie wysyła maili, §15.4)
 - Mogę przetestować migrację na realnej skali (czy `ALTER TABLE` na 500k produktach nie zablokuje bazy)
-- Jeśli migracja jest zła → naprawiam, pushuję; kolejny build migruje ten sam branch Neon
+- Jeśli migracja jest zła → naprawiam i pushuję. Nieudana migracja zostaje jednak zapisana w `_prisma_migrations` brancha preview i blokuje kolejne `prisma migrate deploy`, a część zmian mogła się już wykonać. Najprościej usunąć branch `preview/<git-branch>` w konsoli Neon i zrobić redeploy: integracja tworzy świeży branch z `main`, a build migruje go od nowa. Alternatywa: `prisma migrate resolve --rolled-back <migracja>` z `DATABASE_URL_UNPOOLED` brancha preview, po ręcznym cofnięciu częściowo wykonanych zmian
 - Po merge PR-a i usunięciu gałęzi git → Neon kasuje branch preview (auto-cleanup)
 
 **Kluczowa zaleta**: testujemy migrację w warunkach 1:1 z prod **bez ryzyka dla prod**. To jest game-changer w stosunku do klasycznego "mam staging który już od pół roku odbiega od prod-a".
@@ -2585,7 +2585,7 @@ ADMIN_SEED_EMAIL=
 ADMIN_SEED_PASSWORD=
 
 # Email (faza 1 — reset hasła):
-RESEND_API_KEY=         # preview: nie wymagany, bez niego preview nie wysyła maili; poza preview wymagany (R11, R13)
+RESEND_API_KEY=         # wymagany tylko na produkcji; dev i preview mogą go nie mieć (bez niego nie ma maili) (R11, R13)
 EMAIL_FROM=             # RESEND_API_KEY i EMAIL_FROM ustawiane razem albo wcale (R12)
 
 # Vercel (system env vars, nie ustawiamy ręcznie):
