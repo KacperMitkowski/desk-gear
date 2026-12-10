@@ -36,20 +36,23 @@
       "notes": []
     },
     "3": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T3.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [1],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T3-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Retry button text key for the global error screen (no common \"retry\" key exists; i18n is outside Files) | reuse `cart.page.retry` (\"Spróbuj ponownie\"), same as the cart error screen",
+        "- decision | Red run import failure | created a null-returning stub of app/global-error.tsx so the 4 tests failed on assertions, then replaced it with the real screen"
+      ]
     },
     "4": {
       "state": "done",
@@ -133,7 +136,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "39e96420444ad6cc2aceecd4c70cae06470bd339",
       "fix": null,
       "previous": null,
       "report": "review/T8-2.md",

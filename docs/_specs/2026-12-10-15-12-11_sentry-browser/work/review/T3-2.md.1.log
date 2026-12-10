@@ -1,0 +1,20 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stderr | app/global-error.test.tsx > GlobalError > pokazuje komunikat i linię z ID błędu, gdy błąd ma digest
+In HTML, <html> cannot be a child of <div>.
+This will cause a hydration error.
+
+ ✓ |unit| app/global-error.test.tsx (4 tests) 602ms
+   ✓ GlobalError (4)
+     ✓ pokazuje komunikat i linię z ID błędu, gdy błąd ma digest 140ms
+     ✓ zgłasza błąd bez digestu bez tagu digest i nie pokazuje linii z ID 20ms
+     ✓ wywołuje unstable_retry raz po kliknięciu „Spróbuj ponownie”  428ms
+     ✓ zgłasza błąd z digestem do Sentry z tagiem digest 8ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  15:26:19
+   Duration  65.10s (transform 3.28s, setup 23.36s, import 7.81s, tests 602ms, environment 32.10s)
+
+exit=0

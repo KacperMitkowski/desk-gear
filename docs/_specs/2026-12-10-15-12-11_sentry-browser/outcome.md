@@ -6,18 +6,23 @@ Issue: #72
 
 - T1 - Add shared error-report component with error ID line: done 71907b7
 - T2 - Report errors and show error ID on the 8 error screens: coder
-- T3 - Add root global error screen with error ID and retry: coder
+- T3 - Add root global error screen with error ID and retry: done
 - T4 - Initialise Sentry in the browser: done 17bf588
 - T5 - Upload source maps at build when a Sentry token is set: done 8bb6d8d
 - T6 - Flush Sentry after server error reports: done 1277c8d
 - T7 - Fix Sentry leftovers in ARCHITECTURE: done c57c48e
-- T8 - Remove auth actions test that proves no requirement: done
+- T8 - Remove auth actions test that proves no requirement: done 39e9642
 
 ## Notes
 
 ### T1
 
 - decision | ErrorReport props type and ID-line markup | props `{ error: Error & { digest?: string } }`; the ID line is a `<p className="text-sm text-muted-foreground">` returned alone (the component renders nothing without a digest); callers place it inside their own layout. Without a digest the call is `captureException(error, undefined)`, so no `tags` at all.
+
+### T3
+
+- decision | Retry button text key for the global error screen (no common "retry" key exists; i18n is outside Files) | reuse `cart.page.retry` ("Spróbuj ponownie"), same as the cart error screen
+- decision | Red run import failure | created a null-returning stub of app/global-error.tsx so the 4 tests failed on assertions, then replaced it with the real screen
 
 ### T6
 
