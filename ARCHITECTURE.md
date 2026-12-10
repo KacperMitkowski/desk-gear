@@ -2597,7 +2597,7 @@ STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 
 # Faza 3:
-SENTRY_DSN=SENTRY_DSN=
+SENTRY_DSN=
 ```
 
 Validacja przez `zod` na starcie aplikacji (`env.ts` z `@t3-oss/env-nextjs`).
