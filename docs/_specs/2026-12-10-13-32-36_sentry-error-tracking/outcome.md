@@ -5,9 +5,9 @@ Issue: #72
 ## Tasks
 
 - T1 - Add optional NEXT_PUBLIC_SENTRY_DSN to the env schema: done 04d16cf
-- T2 - Initialise Sentry for the server and edge runtimes: done
-- T3 - Report RSC render and Route Handler errors via onRequestError: todo
-- T4 - Report unexpected Server Action errors with the traceId tag: todo
+- T2 - Initialise Sentry for the server and edge runtimes: done d0e62ae
+- T3 - Report RSC render and Route Handler errors via onRequestError: done
+- T4 - Report unexpected Server Action errors with the traceId tag: coder
 - T5 - Report the swallowed password-reset email failure: todo
 - T6 - Report swallowed order-confirmation failures: todo
 - T7 - Report the swallowed guest cart merge failure after login: todo
@@ -20,6 +20,11 @@ Issue: #72
 - decision | @sentry/nextjs version | Pinned ^10.78.0 (v10 line, peer next ^16): the latest 11.25.0 removed `sendDefaultPii` from its options (replaced by `dataCollection`), so D5/DoD.6 (`sendDefaultPii: false`) would not type-check or be honoured. Later tasks (T3+) must use v10 APIs.
 - decision | DSN source in sentry configs | Read `process.env.NEXT_PUBLIC_SENTRY_DSN || undefined` directly, not env.ts (edge-safe; empty string = unset like env.ts emptyStringAsUndefined).
 - decision | register() order | zod-error-map import stays first and runs in every runtime; Sentry config loaded only for NEXT_RUNTIME nodejs/edge.
+
+### T3
+
+- decision | onRequestError shape | Exported as a function that forwards its arguments to captureRequestError (typed with Parameters<typeof captureRequestError>), not as `export const onRequestError = captureRequestError`, so the unit test can assert the call arguments on the mock.
+- decision | integration test | None: the task names `Tests: unit` and no DoD clause needs a real dependency; Sentry is a foreign service and is mocked.
 
 ## Phases
 

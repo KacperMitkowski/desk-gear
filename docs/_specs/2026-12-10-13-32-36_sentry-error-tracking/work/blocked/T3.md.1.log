@@ -1,0 +1,26 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| instrumentation.test.ts (13 tests) 81ms
+   ✓ register (12)
+     ✓ initialises Sentry once in the nodejs runtime 31ms
+     ✓ initialises Sentry once in the edge runtime 13ms
+     ✓ still installs the Zod error map in the nodejs runtime 3ms
+     ✓ still installs the Zod error map in the edge runtime 3ms
+     ✓ passes the DSN from NEXT_PUBLIC_SENTRY_DSN in the nodejs runtime 3ms
+     ✓ passes the DSN from NEXT_PUBLIC_SENTRY_DSN in the edge runtime 3ms
+     ✓ passes no DSN when it is unset in the nodejs runtime 3ms
+     ✓ passes no DSN when it is unset in the edge runtime 3ms
+     ✓ tags events with VERCEL_ENV in the nodejs runtime 3ms
+     ✓ tags events with VERCEL_ENV in the edge runtime 3ms
+     ✓ sends no PII, no traces, no Session Replay and no tunnel in the nodejs runtime 3ms
+     ✓ sends no PII, no traces, no Session Replay and no tunnel in the edge runtime 3ms
+   ✓ onRequestError (1)
+     ✓ hands the error, the request and the context to Sentry's request-error capture 5ms
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  13:52:23
+   Duration  2.96s (transform 88ms, setup 603ms, import 36ms, tests 81ms, environment 1.99s)
+
+exit=0

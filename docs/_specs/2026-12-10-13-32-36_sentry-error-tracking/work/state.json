@@ -26,7 +26,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "d0e62ae6829948f4a2ff03e9db3d4c0b749dd5c0",
       "fix": null,
       "previous": null,
       "report": "review/T2-2.md",
@@ -38,28 +38,31 @@
       ]
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T3-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | onRequestError shape | Exported as a function that forwards its arguments to captureRequestError (typed with Parameters<typeof captureRequestError>), not as `export const onRequestError = captureRequestError`, so the unit test can assert the call arguments on the mock.",
+        "- decision | integration test | None: the task names `Tests: unit` and no DoD clause needs a real dependency; Sentry is a foreign service and is mocked."
+      ]
     },
     "4": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T4.coder.1",
       "after": [2],
       "extra": [],
       "sha": null,

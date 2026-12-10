@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const sentry = vi.hoisted(() => ({ init: vi.fn() }))
+const sentry = vi.hoisted(() => ({ init: vi.fn(), captureRequestError: vi.fn() }))
 const zodMap = vi.hoisted(() => ({ loaded: vi.fn() }))
 
-vi.mock("@sentry/nextjs", () => ({ init: sentry.init }))
+vi.mock("@sentry/nextjs", () => ({
+  init: sentry.init,
+  captureRequestError: sentry.captureRequestError,
+}))
 
 type Runtime = "nodejs" | "edge"
 const RUNTIMES: Runtime[] = ["nodejs", "edge"]
@@ -86,4 +89,23 @@ describe("register", () => {
       expect(options.tunnel).toBeUndefined()
     },
   )
+})
+
+describe("onRequestError", () => {
+  beforeEach(() => {
+    vi.resetModules()
+    sentry.captureRequestError.mockClear()
+    vi.doMock("@/lib/validation/zod-error-map", () => ({}))
+  })
+
+  it("hands the error, the request and the context to Sentry's request-error capture", async () => {
+    const { onRequestError } = await import("./instrumentation")
+    const error = Object.assign(new Error("render failed"), { digest: "abc123" })
+    const request = { path: "/zamowienia", method: "GET", headers: {} }
+    const context = { routerKind: "App Router", routePath: "/zamowienia", routeType: "render" }
+
+    onRequestError(error, request, context)
+
+    expect(sentry.captureRequestError).toHaveBeenCalledWith(error, request, context)
+  })
 })
