@@ -46,7 +46,7 @@
       "open": null,
       "after": [2],
       "extra": [],
-      "sha": null,
+      "sha": "c8ba33af4f5f7981ba912200382daa3de4d0b4f3",
       "fix": null,
       "previous": null,
       "report": "review/T3-2.md",
@@ -57,20 +57,23 @@
       ]
     },
     "4": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T4.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [2],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T4-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | reportError signature | `reportError(error, tags: Record<string,string>): Promise<void>`; user passed to Sentry.captureException as `{ id, role }` only when a session exists. Awaited in toActionResult after console.error; both session read and captureException are wrapped so it never throws.",
+        "- decision | ARCHITECTURE.md §14 | Added subsection \"14.1a\" for the implemented Sentry reporting; left the older §14.1/§14.2 phase text untouched."
+      ]
     },
     "5": {
       "state": "todo",

@@ -6,8 +6,8 @@ Issue: #72
 
 - T1 - Add optional NEXT_PUBLIC_SENTRY_DSN to the env schema: done 04d16cf
 - T2 - Initialise Sentry for the server and edge runtimes: done d0e62ae
-- T3 - Report RSC render and Route Handler errors via onRequestError: done
-- T4 - Report unexpected Server Action errors with the traceId tag: coder
+- T3 - Report RSC render and Route Handler errors via onRequestError: done c8ba33a
+- T4 - Report unexpected Server Action errors with the traceId tag: done
 - T5 - Report the swallowed password-reset email failure: todo
 - T6 - Report swallowed order-confirmation failures: todo
 - T7 - Report the swallowed guest cart merge failure after login: todo
@@ -25,6 +25,11 @@ Issue: #72
 
 - decision | onRequestError shape | Exported as a function that forwards its arguments to captureRequestError (typed with Parameters<typeof captureRequestError>), not as `export const onRequestError = captureRequestError`, so the unit test can assert the call arguments on the mock.
 - decision | integration test | None: the task names `Tests: unit` and no DoD clause needs a real dependency; Sentry is a foreign service and is mocked.
+
+### T4
+
+- decision | reportError signature | `reportError(error, tags: Record<string,string>): Promise<void>`; user passed to Sentry.captureException as `{ id, role }` only when a session exists. Awaited in toActionResult after console.error; both session read and captureException are wrapped so it never throws.
+- decision | ARCHITECTURE.md §14 | Added subsection "14.1a" for the implemented Sentry reporting; left the older §14.1/§14.2 phase text untouched.
 
 ## Phases
 
