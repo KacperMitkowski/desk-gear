@@ -1,0 +1,135 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| lib/db/prisma-cli-url.test.ts (6 tests | 6 failed) 14ms
+   ❯ prismaCliUrl (6)
+     × wybiera DIRECT_DATABASE_URL, gdy ustawione są wszystkie trzy 6ms
+     × wybiera DATABASE_URL_UNPOOLED, gdy integracja Neon wstrzykuje tylko UNPOOLED i DATABASE_URL 1ms
+     × wybiera DATABASE_URL, gdy ustawione jest tylko ono 1ms
+     × traktuje pusty string jak brak zmiennej (0) 1ms
+     × traktuje pusty string jak brak zmiennej (1) 1ms
+     × traktuje pusty string jak brak zmiennej (2) 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| lib/db/prisma-cli-url.test.ts > prismaCliUrl > wybiera DIRECT_DATABASE_URL, gdy ustawione są wszystkie trzy
+AssertionError: expected undefined to be 'postgresql://direct' // Object.is equality
+
+- Expected:
+"postgresql://direct"
+
++ Received:
+undefined
+
+ ❯ lib/db/prisma-cli-url.test.ts:13:7
+     11|         DATABASE_URL: "postgresql://pooled",
+     12|       }),
+     13|     ).toBe("postgresql://direct")
+       |       ^
+     14|   })
+     15|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  |unit| lib/db/prisma-cli-url.test.ts > prismaCliUrl > wybiera DATABASE_URL_UNPOOLED, gdy integracja Neon wstrzykuje tylko UNPOOLED i DATABASE_URL
+AssertionError: expected undefined to be 'postgresql://unpooled' // Object.is equality
+
+- Expected:
+"postgresql://unpooled"
+
++ Received:
+undefined
+
+ ❯ lib/db/prisma-cli-url.test.ts:22:7
+     20|         DATABASE_URL: "postgresql://pooled",
+     21|       }),
+     22|     ).toBe("postgresql://unpooled")
+       |       ^
+     23|   })
+     24|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  |unit| lib/db/prisma-cli-url.test.ts > prismaCliUrl > wybiera DATABASE_URL, gdy ustawione jest tylko ono
+AssertionError: expected undefined to be 'postgresql://pooled' // Object.is equality
+
+- Expected:
+"postgresql://pooled"
+
++ Received:
+undefined
+
+ ❯ lib/db/prisma-cli-url.test.ts:26:67
+     24|
+     25|   it("wybiera DATABASE_URL, gdy ustawione jest tylko ono", () => {
+     26|     expect(prismaCliUrl({ DATABASE_URL: "postgresql://pooled" })).toBe…
+       |                                                                   ^
+     27|   })
+     28|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  |unit| lib/db/prisma-cli-url.test.ts > prismaCliUrl > traktuje pusty string jak brak zmiennej (0)
+AssertionError: expected undefined to be 'postgresql://unpooled' // Object.is equality
+
+- Expected:
+"postgresql://unpooled"
+
++ Received:
+undefined
+
+ ❯ lib/db/prisma-cli-url.test.ts:34:31
+     32|     [{ DIRECT_DATABASE_URL: "postgresql://direct", DATABASE_URL_UNPOOL…
+     33|   ])("traktuje pusty string jak brak zmiennej (%#)", (env, expected) =…
+     34|     expect(prismaCliUrl(env)).toBe(expected)
+       |                               ^
+     35|   })
+     36| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  |unit| lib/db/prisma-cli-url.test.ts > prismaCliUrl > traktuje pusty string jak brak zmiennej (1)
+AssertionError: expected undefined to be 'postgresql://pooled' // Object.is equality
+
+- Expected:
+"postgresql://pooled"
+
++ Received:
+undefined
+
+ ❯ lib/db/prisma-cli-url.test.ts:34:31
+     32|     [{ DIRECT_DATABASE_URL: "postgresql://direct", DATABASE_URL_UNPOOL…
+     33|   ])("traktuje pusty string jak brak zmiennej (%#)", (env, expected) =…
+     34|     expect(prismaCliUrl(env)).toBe(expected)
+       |                               ^
+     35|   })
+     36| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  |unit| lib/db/prisma-cli-url.test.ts > prismaCliUrl > traktuje pusty string jak brak zmiennej (2)
+AssertionError: expected undefined to be 'postgresql://direct' // Object.is equality
+
+- Expected:
+"postgresql://direct"
+
++ Received:
+undefined
+
+ ❯ lib/db/prisma-cli-url.test.ts:34:31
+     32|     [{ DIRECT_DATABASE_URL: "postgresql://direct", DATABASE_URL_UNPOOL…
+     33|   ])("traktuje pusty string jak brak zmiennej (%#)", (env, expected) =…
+     34|     expect(prismaCliUrl(env)).toBe(expected)
+       |                               ^
+     35|   })
+     36| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed (6)
+   Start at  11:54:35
+   Duration  4.64s (transform 76ms, setup 1.04s, import 43ms, tests 14ms, environment 3.01s)
+
+exit=1

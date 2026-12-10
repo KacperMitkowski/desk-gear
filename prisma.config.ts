@@ -8,15 +8,19 @@
 import { loadEnvConfig } from "@next/env"
 import { defineConfig } from "prisma/config"
 
+import { prismaCliUrl } from "./lib/db/prisma-cli-url"
+
 loadEnvConfig(process.cwd())
 
-// Prisma CLI używa DIRECT_DATABASE_URL (bez Neon poolera) — pooler nie wspiera
-// session-level operations / advisory locks których migrate potrzebuje.
-// Fallback do DATABASE_URL dla środowisk bez poolera (CI z lokalnym postgres-em).
+// Prisma CLI używa pierwszego ustawionego z DIRECT_DATABASE_URL, DATABASE_URL_UNPOOLED,
+// DATABASE_URL (R5), bez Neon poolera — pooler nie wspiera session-level operations / advisory
+// locks których migrate potrzebuje. DATABASE_URL_UNPOOLED (D3) wstrzykuje integracja Neon-Managed
+// w preview (nie ustawia DIRECT_DATABASE_URL, a URL gałęzi różni się per PR). Ostatni fallback
+// to DATABASE_URL dla środowisk bez poolera (CI z lokalnym postgres-em).
 export default defineConfig({
   schema: "prisma/schema.prisma",
   datasource: {
-    url: process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL,
+    url: prismaCliUrl(),
   },
   migrations: {
     seed: "tsx prisma/seed.ts",

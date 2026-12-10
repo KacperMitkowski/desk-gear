@@ -1,0 +1,18 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| lib/db/prisma-cli-url.test.ts (6 tests) 10ms
+   ✓ prismaCliUrl (6)
+     ✓ wybiera DIRECT_DATABASE_URL, gdy ustawione są wszystkie trzy 5ms
+     ✓ wybiera DATABASE_URL_UNPOOLED, gdy integracja Neon wstrzykuje tylko UNPOOLED i DATABASE_URL 1ms
+     ✓ wybiera DATABASE_URL, gdy ustawione jest tylko ono 0ms
+     ✓ traktuje pusty string jak brak zmiennej (0) 0ms
+     ✓ traktuje pusty string jak brak zmiennej (1) 0ms
+     ✓ traktuje pusty string jak brak zmiennej (2) 0ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  11:55:32
+   Duration  3.45s (transform 58ms, setup 673ms, import 33ms, tests 10ms, environment 2.41s)
+
+exit=0
