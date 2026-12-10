@@ -1,0 +1,10 @@
+// Inicjalizacja Sentry dla edge runtime; ładowana z register() w instrumentation.ts.
+// Taka sama konfiguracja jak sentry.server.config.ts: tylko błędy, bez tracingu i bez PII.
+import * as Sentry from "@sentry/nextjs"
+
+Sentry.init({
+  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN || undefined,
+  environment: process.env.VERCEL_ENV,
+  sendDefaultPii: false,
+  tracesSampleRate: 0,
+})

@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "04d16cf7ebf8926747d198c43cc65598038e5a52",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -18,20 +18,24 @@
       "notes": []
     },
     "2": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T2-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | @sentry/nextjs version | Pinned ^10.78.0 (v10 line, peer next ^16): the latest 11.25.0 removed `sendDefaultPii` from its options (replaced by `dataCollection`), so D5/DoD.6 (`sendDefaultPii: false`) would not type-check or be honoured. Later tasks (T3+) must use v10 APIs.",
+        "- decision | DSN source in sentry configs | Read `process.env.NEXT_PUBLIC_SENTRY_DSN || undefined` directly, not env.ts (edge-safe; empty string = unset like env.ts emptyStringAsUndefined).",
+        "- decision | register() order | zod-error-map import stays first and runs in every runtime; Sentry config loaded only for NEXT_RUNTIME nodejs/edge."
+      ]
     },
     "3": {
       "state": "todo",
