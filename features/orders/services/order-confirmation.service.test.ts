@@ -33,7 +33,7 @@ describe("sendOrderConfirmation", () => {
     await expect(sendOrderConfirmation("DG-404")).resolves.toBeUndefined()
 
     expect(reportError).toHaveBeenCalledTimes(1)
-    const [error] = vi.mocked(reportError).mock.calls[0]
+    const [error] = vi.mocked(reportError).mock.calls[0] ?? []
     expect(error).toBeInstanceOf(Error)
     expect((error as Error).message).toContain("DG-404")
     expect(consoleError).toHaveBeenCalled()
@@ -52,7 +52,7 @@ describe("sendOrderConfirmation", () => {
     await expect(sendOrderConfirmation("DG-1")).resolves.toBeUndefined()
 
     expect(reportError).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(reportError).mock.calls[0][0]).toBe(boom)
+    expect(vi.mocked(reportError).mock.calls[0]?.[0]).toBe(boom)
     expect(consoleError).toHaveBeenCalled()
   })
 })
