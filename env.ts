@@ -5,6 +5,7 @@ export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
     DIRECT_DATABASE_URL: z.url().optional(),
+    DATABASE_URL_UNPOOLED: z.url().optional(),
     AUTH_SECRET: z.string().min(32),
     AUTH_URL: z.url(),
     ADMIN_SEED_EMAIL: z.email().optional(),
@@ -17,6 +18,7 @@ export const env = createEnv({
   runtimeEnv: {
     DATABASE_URL: process.env.DATABASE_URL,
     DIRECT_DATABASE_URL: process.env.DIRECT_DATABASE_URL,
+    DATABASE_URL_UNPOOLED: process.env.DATABASE_URL_UNPOOLED,
     AUTH_SECRET: process.env.AUTH_SECRET,
     AUTH_URL: process.env.AUTH_URL,
     ADMIN_SEED_EMAIL: process.env.ADMIN_SEED_EMAIL,

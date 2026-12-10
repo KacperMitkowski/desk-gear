@@ -18,12 +18,12 @@
       "notes": []
     },
     "2": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T2.review.2",
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
@@ -90,7 +90,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "cf0d937cbeec6a571a2c9276122c8201053ba677",
       "fix": null,
       "previous": null,
       "report": null,

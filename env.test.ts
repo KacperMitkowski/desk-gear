@@ -84,3 +84,45 @@ describe("env: Resend pair", () => {
     expect(failedPaths().sort()).toEqual(["EMAIL_FROM", "RESEND_API_KEY"])
   })
 })
+
+describe("env: DATABASE_URL_UNPOOLED", () => {
+  let errorSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    errorSpy.mockRestore()
+  })
+
+  it("exposes the value when it is a URL", async () => {
+    stubEnv({ NODE_ENV: "development" })
+    vi.stubEnv("DATABASE_URL_UNPOOLED", "postgresql://user:pass@ep-branch.neon.tech/db")
+
+    const env = await loadEnv()
+
+    expect(env.DATABASE_URL_UNPOOLED).toBe("postgresql://user:pass@ep-branch.neon.tech/db")
+  })
+
+  it("loads with it undefined when it is unset", async () => {
+    stubEnv({ NODE_ENV: "development" })
+    vi.stubEnv("DATABASE_URL_UNPOOLED", "")
+
+    const env = await loadEnv()
+
+    expect(env.DATABASE_URL_UNPOOLED).toBeUndefined()
+  })
+
+  it("fails with an issue on DATABASE_URL_UNPOOLED when it is not a URL", async () => {
+    stubEnv({ NODE_ENV: "development" })
+    vi.stubEnv("DATABASE_URL_UNPOOLED", "not-a-url")
+
+    await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
+
+    const issues = errorSpy.mock.calls[0]?.[1] as { path?: unknown[] }[]
+    expect(issues.map((issue) => String(issue.path?.[0]))).toEqual(["DATABASE_URL_UNPOOLED"])
+  })
+})

@@ -1,0 +1,71 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| env.test.ts (8 tests | 2 failed) 292ms
+   ✓ env: Resend pair (5)
+     ✓ loads with both undefined when neither is set in development 261ms
+     ✓ exposes both values when both are set 3ms
+     ✓ fails with an issue on both variables when only RESEND_API_KEY is set 5ms
+     ✓ fails with an issue on both variables when only EMAIL_FROM is set 2ms
+     ✓ fails in production when the pair is unset 3ms
+   ❯ env: DATABASE_URL_UNPOOLED (3)
+     × exposes the value when it is a URL 7ms
+     ✓ loads with it undefined when it is unset 2ms
+     × fails with an issue on DATABASE_URL_UNPOOLED when it is not a URL 6ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| env.test.ts > env: DATABASE_URL_UNPOOLED > exposes the value when it is a URL
+AssertionError: expected undefined to be 'postgresql://user:pass@ep-branch.neon…' // Object.is equality
+
+- Expected:
+"postgresql://user:pass@ep-branch.neon.tech/db"
+
++ Received:
+undefined
+
+ ❯ env.test.ts:107:39
+    105|     const env = await loadEnv()
+    106|
+    107|     expect(env.DATABASE_URL_UNPOOLED).toBe("postgresql://user:pass@ep-…
+       |                                       ^
+    108|   })
+    109|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| env.test.ts > env: DATABASE_URL_UNPOOLED > fails with an issue on DATABASE_URL_UNPOOLED when it is not a URL
+AssertionError: promise resolved "{ …(7) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "ADMIN_SEED_EMAIL": undefined,
++   "ADMIN_SEED_PASSWORD": undefined,
++   "AUTH_SECRET": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "AUTH_URL": "http://localhost:3000",
++   "DATABASE_URL": "postgresql://user:pass@localhost:5432/db",
++   "DIRECT_DATABASE_URL": undefined,
++   "NODE_ENV": "development",
+  }
+
+ ❯ env.test.ts:123:27
+    121|     vi.stubEnv("DATABASE_URL_UNPOOLED", "not-a-url")
+    122|
+    123|     await expect(loadEnv()).rejects.toThrow("Invalid environment varia…
+       |                           ^
+    124|
+    125|     const issues = errorSpy.mock.calls[0]?.[1] as { path?: unknown[] }…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 6 passed (8)
+   Start at  11:54:35
+   Duration  4.60s (transform 109ms, setup 1.05s, import 34ms, tests 292ms, environment 2.96s)
+
+exit=1
