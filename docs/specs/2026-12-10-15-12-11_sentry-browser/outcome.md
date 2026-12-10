@@ -2,6 +2,13 @@
 
 Issue: #72
 
+## Summary
+
+Delivered: all 8 tasks done. Browser errors are reported to Sentry when `NEXT_PUBLIC_SENTRY_DSN` is set, with the shared scrubbing and the Zod error map kept (R1-R5, T4). The 8 error screens report the error with tag `digest` and show "ID błędu: <digest>" when a digest exists (R6, R7, R9, T1, T2). The new root global error screen has the ID line and a retry button (R8, T3). Source maps are uploaded and deleted from the public build when `SENTRY_AUTH_TOKEN` is set, and org and project come from env (R10, R11, R13, T5). `reportError` and `onRequestError` flush for 2 seconds when a DSN is set (R12, T6). ARCHITECTURE §14.2, §6.5, §1.2 and §16 are fixed (R14-R16, T7). The auth actions test is removed (R17, T8).
+Not delivered: none. The test verdict is SKIP in facts, so the tests were not run in this run.
+Spec drift: none
+Next: the final review left three Minor findings standing. (1) ARCHITECTURE.md:2437 heading "### 14.2. Faza 3 — Sentry + co jeszcze?" still marks Sentry as Phase 3. (2) ARCHITECTURE.md:3088 the "Faza 3" list still holds "- Sentry (error tracking + traceId integration)", while the §16 roadmap marks it done. (3) README.md:142 says events get `environment` from `VERCEL_ENV`, but browser events take it from `NEXT_PUBLIC_VERCEL_ENV`. The tests still need a run. The user must create the source-map auth token in Sentry and set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` in Vercel.
+
 ## Tasks
 
 - T1 - Add shared error-report component with error ID line: done 71907b7
@@ -42,6 +49,12 @@ Issue: #72
 - decision | §14.2 heading "Faza 3 — Sentry + co jeszcze?" and §16 "Faza 3 — ... Observability" bullet (line ~3086) also name Faza 3 | Not named by DoD.3, left unchanged; the reader may want them reworded in a later task.
 - decision | §6.5 sample calls `reportError(err, { traceId })` without an import | Sample only; the import line is not added, as the spec asks for the call alone.
 
+### Close
+
+- final review | Minor | ARCHITECTURE.md:2437 | Heading still marks Sentry as Phase 3 after P1 and P2 shipped it: "### 14.2. Faza 3 — Sentry + co jeszcze?" (R16 names only §1.2 and §16, so this one was left)
+- final review | Minor | ARCHITECTURE.md:3088 | The "Faza 3 — Stripe + Observability + EN + UploadThing (open scope)" list still holds "- Sentry (error tracking + traceId integration)", while the §16 roadmap (line 2641) now marks Sentry as done
+- final review | Minor | README.md:142 | "Zdarzenia dostają `environment` z `VERCEL_ENV`" describes only the server; browser events take it from `NEXT_PUBLIC_VERCEL_ENV` (instrumentation-client.ts:16 `environment: process.env.NEXT_PUBLIC_VERCEL_ENV`)
+
 ## Phases
 
 Shared by the phases:
@@ -65,7 +78,7 @@ Shared by the phases:
 - Docs of `NEXT_PUBLIC_SENTRY_DSN`: README, ARCHITECTURE §14 and §15.4 (replacing `SENTRY_DSN=`), `.env.example`.
 - Tests: `toActionResult` reports and logs unknown errors, does not report validation, business, auth; each swallowed error is reported.
 
-### P2 - Sentry in the browser
+### P2 - Sentry in the browser (built)
 
 - Client init in `instrumentation-client.ts`, which keeps importing `zod-error-map`.
 - New `app/global-error.tsx`: reports the error and shows "ID błędu: <digest>".
