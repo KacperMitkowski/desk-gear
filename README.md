@@ -140,6 +140,13 @@ Aplikacja raportuje nieoczekiwane błędy do Sentry (`@sentry/nextjs`). Konfigur
 
 - **Lokalnie** zmienna jest opcjonalna. Nie ustawiona (lub pusta) = nic nie jest wysyłane do Sentry; dev, testy i CI działają jak dotąd. Ustaw ją w `.env.local` tylko wtedy, gdy chcesz sprawdzić raportowanie na własnym projekcie Sentry.
 - **Vercel**: ustaw `NEXT_PUBLIC_SENTRY_DSN` (Settings → Environment Variables) dla środowisk **Production** i **Preview**. Zdarzenia dostają `environment` z `VERCEL_ENV` (`production` albo `preview`).
+- **Source maps (opcjonalnie, tylko build na Vercel)**: w Vercel (Settings → Environment Variables) można ustawić trzy zmienne build-time:
+  - `SENTRY_AUTH_TOKEN` — token Sentry (Settings → Auth Tokens) z uprawnieniami do release i uploadu source maps. Z tokenem build tworzy release, wysyła source maps do Sentry i usuwa je z publicznego wyniku buildu, więc stack trace'y w Sentry są czytelne, a kod źródłowy nie jest publiczny.
+  - `SENTRY_ORG` — slug organizacji w Sentry.
+  - `SENTRY_PROJECT` — slug projektu w Sentry.
+
+  Wszystkie trzy są opcjonalne. Bez `SENTRY_AUTH_TOKEN` build lokalny i CI działają jak dotąd; plugin tylko ostrzega i pomija release oraz upload.
+
 - Zdarzenia nie zawierają danych osobowych (`sendDefaultPii: false`). Dodatkowo `beforeSend` usuwa z nich nagłówki, cookies i query string żądania, a `beforeSend` i `beforeBreadcrumb` wycinają tokeny resetu hasła (`token=`) z URL-i i logów (`lib/observability/sentry-scrub.ts`). Nie ma tracingu wydajności, Session Replay ani tunelu (`tunnelRoute`).
 
 ## Preview deployments (Neon branch per PR)

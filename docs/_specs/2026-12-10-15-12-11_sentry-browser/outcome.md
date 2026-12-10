@@ -4,13 +4,13 @@ Issue: #72
 
 ## Tasks
 
-- T1 - Add shared error-report component with error ID line: todo
+- T1 - Add shared error-report component with error ID line: coder
 - T2 - Report errors and show error ID on the 8 error screens: todo
 - T3 - Add root global error screen with error ID and retry: todo
-- T4 - Initialise Sentry in the browser: todo
-- T5 - Upload source maps at build when a Sentry token is set: todo
-- T6 - Flush Sentry after server error reports: todo
-- T7 - Fix Sentry leftovers in ARCHITECTURE: todo
+- T4 - Initialise Sentry in the browser: review
+- T5 - Upload source maps at build when a Sentry token is set: done
+- T6 - Flush Sentry after server error reports: coder
+- T7 - Fix Sentry leftovers in ARCHITECTURE: coder
 - T8 - Remove auth actions test that proves no requirement: todo
 
 ## Phases
