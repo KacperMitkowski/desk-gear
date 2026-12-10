@@ -11,8 +11,8 @@ Issue: #52
 - T5 - Link the admin product list to create and edit pages: done 05abc1b
 - T6 - Create a product from the admin create page: done 69c66c7
 - T7 - Switch variant attribute fields on a category change: done f52fc1b
-- T8 - Show server field errors under their form fields: done
-- T9 - Edit a product from the admin edit page: todo
+- T8 - Show server field errors under their form fields: done 5ea17f2
+- T9 - Edit a product from the admin edit page: done
 - T10 - Prove an admin-created product reaches the shop end to end: todo
 
 ## Notes
@@ -74,6 +74,13 @@ Issue: #52
 
 - decision | production code for T8 | none changed: AdminProductForm from T6 already maps server fieldErrors (joined path, business code translated) with setError and falls back to a toast without fields; T8 only adds the DoD.2 and DoD.3 tests (DoD.1 test existed). The red run therefore failed only on the harness (5s timeout of the two-variant test, fixed with a 20s timeout and an assertion fix), no assertion went red on missing behaviour.
 - Minor | - | No red run: the red log fails only the SKU test, and on a test-side assertion ("expect(secondSkuAfter!.closest(\"div\")).toContainElement(message)"), not on missing behaviour; the DoD.3 test is skipped there. The production code (features/admin/components/admin-product-form.tsx onSubmit, setError with fieldError.path.join(".") and the toast fallback) already came in T6, so the tests were judged by reading against it
+
+### T9
+
+- decision | what the edit form does after a save | stays on the page (D13); the page keys AdminProductForm by `JSON.stringify(product)`, so after the action's `revalidatePath("/", "layout")` the refreshed product remounts the form with saved values and a variant added before the save becomes a saved one (with `id`, no remove button). Not exercised by a test (needs a real Next runtime).
+- decision | what marks a saved variant | `isRemovable={(index) => index >= product.variants.length}`: saved variants always precede variants added on the page. The variant `id` itself stays in the form values (react-hook-form keeps it), proven by the DoD.4 test.
+- decision | product shape and variant order | `AdminProductDetail` = id, slug, name, brand, description, isActive, `category: {id, name}`, variants (id, sku, price Money, stock, attributes) ordered by SKU; `getProductForAdmin` calls `notFound()` for a non-UUID id before the repository (so Postgres never sees it) and for an unknown id.
+- decision | page title in the tab | static `admin.products.edit.title` ("Edytuj produkt"), not the product name: no second query.
 
 ## Phases
 

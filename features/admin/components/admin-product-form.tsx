@@ -34,8 +34,12 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { createProductAction } from "@/features/admin/actions/create-product.action"
+import { updateProductAction } from "@/features/admin/actions/update-product.action"
 import { buildAdminProductHref } from "@/features/products/admin-product-back"
-import type { LeafCategory } from "@/features/products/repositories/product.repository"
+import type {
+  AdminProductDetail,
+  LeafCategory,
+} from "@/features/products/repositories/product.repository"
 import {
   CATEGORY_SLUG_TO_TYPE,
   productFormSchema,
@@ -254,35 +258,63 @@ function VariantFields({ index, fields }: { index: number; fields: AttributeFiel
   )
 }
 
+// Wartości początkowe edycji (R13, R18): zapisana cena z przecinkiem, a wariant z własnym `id`, które akcja edycji
+// rozpoznaje jako zapisany wariant. `isFeatured` nie należy do formularza (R10).
+function savedValues(product: AdminProductDetail): ProductFormInput {
+  return {
+    name: product.name,
+    slug: product.slug,
+    categoryId: product.category.id,
+    brand: product.brand ?? "",
+    description: product.description,
+    isActive: product.isActive,
+    variants: product.variants.map((v) => ({
+      id: v.id,
+      sku: v.sku,
+      price: v.price.replace(".", ","),
+      stock: v.stock,
+      attributes: v.attributes,
+    })),
+  }
+}
+
 type AdminProductFormProps = {
   categories: LeafCategory[]
+  // Zapisany produkt (R4): z nim formularz edytuje go, bez niego tworzy nowy.
+  product?: AdminProductDetail
   // Adres listy z `back` (R8, D1): po utworzeniu strona edycji dostaje go dalej, żeby jej „Wróć do produktów” trafiało na tę samą listę.
   listHref?: string
 }
 
-// Formularz tworzenia produktu z wariantami (R9, R11, R14, R17, R19-R21, R27). Slug podąża za nazwą, dopóki admin nie
-// wpisze czegoś w pole slug (R11). Wartości idą do akcji w postaci surowej (akcja parsuje je tym samym schematem).
+// Formularz produktu z wariantami: tworzenie (R9, R11, R14, R17, R19-R21, R27) albo edycja zapisanego produktu (R13, R18,
+// R21, R28). Przy tworzeniu slug podąża za nazwą, dopóki admin nie wpisze czegoś w pole slug (R11); przy edycji nie
+// podąża wcale (R13). Zapisany wariant nie ma przycisku usuwania (R21, D9). Wartości idą do akcji w postaci surowej (akcja parsuje je tym samym schematem).
 // Błąd pola z serwera (zajęty slug lub SKU) trafia do pola jak w formularzu zamówienia (D11), reszta to toast (R6).
 export function AdminProductForm({
   categories,
+  product,
   listHref = ROUTES.ADMIN_PRODUCTS,
 }: AdminProductFormProps) {
   const router = useRouter()
   // Po sukcesie przycisk zostaje zablokowany do końca nawigacji.
   const [redirecting, setRedirecting] = useState(false)
-  const slugEdited = useRef(false)
+  const slugEdited = useRef(product !== undefined)
+  // Zapisane warianty zawsze stoją przed dodanymi na stronie, więc o zapisanym wariancie mówi sam indeks.
+  const savedVariantCount = product?.variants.length ?? 0
   const form = useForm<ProductFormInput>({
     resolver: zodResolver(productFormSchema, undefined, { raw: true }),
     mode: "onTouched",
-    defaultValues: {
-      name: "",
-      slug: "",
-      categoryId: "",
-      brand: "",
-      description: "",
-      isActive: true,
-      variants: [blankVariant(undefined)],
-    },
+    defaultValues: product
+      ? savedValues(product)
+      : {
+          name: "",
+          slug: "",
+          categoryId: "",
+          brand: "",
+          description: "",
+          isActive: true,
+          variants: [blankVariant(undefined)],
+        },
   })
   const categoryId = useWatch({ control: form.control, name: "categoryId" })
   const slug = categories.find((c) => c.id === categoryId)?.slug
@@ -298,8 +330,15 @@ export function AdminProductForm({
 
   async function onSubmit(values: ProductFormInput) {
     try {
-      const result = await createProductAction(values)
+      const result = product
+        ? await updateProductAction(product.id, values)
+        : await createProductAction(values)
       if (result.status === "success") {
+        if (product) {
+          // Po edycji zostajemy na stronie (D13): formularz trzyma zapisane wartości.
+          toast.success(t("admin.products.form.saved"))
+          return
+        }
         toast.success(t("admin.products.form.created"))
         setRedirecting(true)
         router.push(buildAdminProductHref(result.data.id, listHref))
@@ -382,6 +421,7 @@ export function AdminProductForm({
             emptyValue={
               blankVariant(type) as FieldArray<ProductFormInput, ArrayPath<ProductFormInput>>
             }
+            isRemovable={(index) => index >= savedVariantCount}
             addLabel={t("admin.products.form.addVariant")}
             removeLabel={(index) => t("admin.products.form.removeVariant", { n: index + 1 })}
             errorMessages={{ too_small: t("admin.products.form.errors.variantsMin") }}

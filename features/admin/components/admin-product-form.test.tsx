@@ -7,6 +7,7 @@ import "@/lib/validation/zod-error-map"
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   createProductAction: vi.fn(),
+  updateProductAction: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   findLeafCategories: vi.fn(),
@@ -15,6 +16,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }))
 vi.mock("@/features/admin/actions/create-product.action", () => ({
   createProductAction: mocks.createProductAction,
 }))
+vi.mock("@/features/admin/actions/update-product.action", () => ({
+  updateProductAction: mocks.updateProductAction,
+}))
 vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }))
 // Repozytorium to granica z bazą; serwis, strona i formularz działają naprawdę.
 vi.mock("@/features/products/repositories/product.repository", () => ({
@@ -22,7 +26,11 @@ vi.mock("@/features/products/repositories/product.repository", () => ({
 }))
 
 import AdminProductNewPage from "@/app/admin/products/new/page"
-import type { LeafCategory } from "@/features/products/repositories/product.repository"
+import { toMoney } from "@/lib/money/types"
+import type {
+  AdminProductDetail,
+  LeafCategory,
+} from "@/features/products/repositories/product.repository"
 
 import { AdminProductForm } from "./admin-product-form"
 
@@ -373,5 +381,137 @@ describe("AdminProductNewPage", () => {
       "href",
       "/admin/products?status=active&page=2",
     )
+  })
+})
+
+describe("AdminProductForm: edycja", () => {
+  const PRODUCT_ID = "0a1b2c3d-0000-4000-8000-0000000000b1"
+  const VARIANT_1 = "0a1b2c3d-0000-4000-8000-0000000000c1"
+  const VARIANT_2 = "0a1b2c3d-0000-4000-8000-0000000000c2"
+  const PRODUCT: AdminProductDetail = {
+    id: PRODUCT_ID,
+    slug: "klawiatura-edycja",
+    name: "Klawiatura Edycja",
+    brand: null,
+    description: DESCRIPTION,
+    isActive: false,
+    category: { id: KEYBOARDS_ID, name: "Klawiatury" },
+    variants: [
+      {
+        id: VARIANT_1,
+        sku: "KB-1",
+        price: toMoney("99.99"),
+        stock: 5,
+        attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" },
+      },
+      {
+        id: VARIANT_2,
+        sku: "KB-2",
+        price: toMoney("120.00"),
+        stock: 0,
+        attributes: { categoryType: "keyboard", layout: "75", switch: "Red", color: "Biały" },
+      },
+    ],
+  }
+  const SAVED_VALUES = {
+    name: "Klawiatura Edycja",
+    slug: "klawiatura-edycja",
+    categoryId: KEYBOARDS_ID,
+    brand: "",
+    description: DESCRIPTION,
+    isActive: false,
+    variants: [
+      {
+        id: VARIANT_1,
+        sku: "KB-1",
+        price: "99,99",
+        stock: 5,
+        attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" },
+      },
+      {
+        id: VARIANT_2,
+        sku: "KB-2",
+        price: "120,00",
+        stock: 0,
+        attributes: { categoryType: "keyboard", layout: "75", switch: "Red", color: "Biały" },
+      },
+    ],
+  }
+  const prices = () =>
+    screen.getAllByLabelText(/^Cena brutto/).map((i) => (i as HTMLInputElement).value)
+
+  it("pokazuje zapisane wartości, cenę z przecinkiem, a slug nie podąża za nazwą", async () => {
+    const user = userEvent.setup()
+    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+    expect(field("Nazwa")).toHaveValue("Klawiatura Edycja")
+    expect(field("Slug")).toHaveValue("klawiatura-edycja")
+    expect(combobox("Kategoria")).toHaveTextContent("Klawiatury")
+    expect(field("Marka")).toHaveValue("")
+    expect(field("Opis")).toHaveValue(DESCRIPTION)
+    expect(screen.getByRole("checkbox", { name: "Aktywny" })).not.toBeChecked()
+    expect(screen.getAllByLabelText(/^SKU/).map((i) => (i as HTMLInputElement).value)).toEqual([
+      "KB-1",
+      "KB-2",
+    ])
+    expect(prices()).toEqual(["99,99", "120,00"])
+    expect(screen.getAllByLabelText(/^Stan magazynowy/)[0]).toHaveValue(5)
+    expect(screen.getAllByLabelText(/^Kolor/)[1]).toHaveValue("Biały")
+
+    await user.type(field("Nazwa"), " Nowa")
+
+    expect(field("Slug")).toHaveValue("klawiatura-edycja")
+  })
+
+  it("zapisany wariant nie ma przycisku usuwania, a wariant dodany na stronie ma i da się go usunąć", async () => {
+    const user = userEvent.setup()
+    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+    expect(screen.queryByRole("button", { name: /^Usuń wariant/ })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Dodaj wariant" }))
+
+    expect(screen.getAllByRole("button", { name: /^Usuń wariant/ })).toHaveLength(1)
+    await user.click(screen.getByRole("button", { name: "Usuń wariant 3" }))
+    expect(screen.getAllByLabelText(/^SKU/)).toHaveLength(2)
+    expect(screen.queryByRole("button", { name: /^Usuń wariant/ })).not.toBeInTheDocument()
+  })
+
+  it("udany zapis woła akcję edycji z id produktu i id każdego zapisanego wariantu, bez isFeatured, pokazuje „Zmiany zapisane” i zostaje na stronie z zapisanymi wartościami", async () => {
+    const user = userEvent.setup()
+    mocks.updateProductAction.mockResolvedValue({ status: "success", data: { id: PRODUCT_ID } })
+    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+    await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
+
+    await waitFor(() =>
+      expect(mocks.toastSuccess).toHaveBeenCalledExactlyOnceWith("Zmiany zapisane"),
+    )
+    expect(mocks.updateProductAction).toHaveBeenCalledExactlyOnceWith(PRODUCT_ID, SAVED_VALUES)
+    expect(mocks.updateProductAction.mock.calls[0]![1]).not.toHaveProperty("isFeatured")
+    expect(mocks.createProductAction).not.toHaveBeenCalled()
+    expect(mocks.push).not.toHaveBeenCalled()
+    expect(field("Nazwa")).toHaveValue("Klawiatura Edycja")
+    expect(field("Slug")).toHaveValue("klawiatura-edycja")
+    expect(prices()).toEqual(["99,99", "120,00"])
+  })
+
+  it("nieudany zapis edycji pokazuje toast błędu z traceId w opisie", async () => {
+    const user = userEvent.setup()
+    mocks.updateProductAction.mockResolvedValue({
+      status: "error",
+      error: { type: "server", message: "errors.unexpected", traceId: "trace-456" },
+    })
+    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+    await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
+
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledExactlyOnceWith(
+        "Coś poszło nie tak. Spróbuj ponownie.",
+        { description: "ID błędu: trace-456" },
+      ),
+    )
+    expect(mocks.toastSuccess).not.toHaveBeenCalled()
   })
 })

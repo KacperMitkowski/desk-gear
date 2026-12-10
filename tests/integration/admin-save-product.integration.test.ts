@@ -15,9 +15,13 @@ vi.mock("next/cache", () => ({ revalidatePath }))
 
 import { createProductAction } from "@/features/admin/actions/create-product.action"
 import { updateProductAction } from "@/features/admin/actions/update-product.action"
-import { findLeafCategories, findMany } from "@/features/products/repositories/product.repository"
+import {
+  findByIdForAdmin,
+  findLeafCategories,
+  findMany,
+} from "@/features/products/repositories/product.repository"
 import { listProductsSchema, type ProductFormInput } from "@/features/products/schemas"
-import { getBySlug } from "@/features/products/services/product.service"
+import { getBySlug, getProductForAdmin } from "@/features/products/services/product.service"
 import errors from "@/i18n/pl/common/errors.json"
 import { prisma } from "@/lib/db/prisma"
 
@@ -329,6 +333,33 @@ describe("updateProductAction", () => {
     })
     expect(await storedById(product.id)).toEqual(before)
     expect(revalidatePath).not.toHaveBeenCalled()
+  })
+})
+
+describe("getProductForAdmin", () => {
+  it("zwraca produkt z kategorią i wariantami (id, SKU, cena jako Money, stan, atrybuty), także wyłączony, a dla nieznanego id repozytorium zwraca null", async () => {
+    const product = await seedProduct("get-by-id", { skus: ["GET-1", "GET-2"] })
+    await prisma.product.update({ where: { id: product.id }, data: { isActive: false } })
+
+    const detail = await getProductForAdmin(product.id)
+
+    expect(detail).toEqual({
+      id: product.id,
+      slug: `${SLUG_PREFIX}get-by-id`,
+      name: "Klawiatura do edycji",
+      brand: "Stara marka",
+      description: "Opis klawiatury do edycji w teście.",
+      isActive: false,
+      category: { id: categoryId, name: "Klawiatury" },
+      variants: product.variants.map((v) => ({
+        id: v.id,
+        sku: v.sku,
+        price: "100.00",
+        stock: 5,
+        attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" },
+      })),
+    })
+    expect(await findByIdForAdmin("0a1b2c3d-0000-4000-8000-0000000000ff")).toBeNull()
   })
 })
 

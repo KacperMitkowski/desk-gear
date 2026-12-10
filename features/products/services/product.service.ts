@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation"
+import * as z from "zod"
 
 import { AppErrors } from "@/lib/errors/app-error"
 
@@ -82,6 +83,17 @@ export async function listProductsForAdmin(filters: {
 // Kategorie-liście z kategorią nadrzędną do pola kategorii formularza produktu (R9).
 export async function listLeafCategories(): Promise<productRepository.LeafCategory[]> {
   return productRepository.findLeafCategories()
+}
+
+// Produkt do strony edycji w panelu (R4): `get*` rzuca `notFound()` dla nieznanego id i dla id, które nie jest UUID
+// (baza nie dostaje wtedy zapytania), RSC bez try/catch.
+export async function getProductForAdmin(
+  id: string,
+): Promise<productRepository.AdminProductDetail> {
+  if (!z.uuid().safeParse(id).success) notFound()
+  const product = await productRepository.findByIdForAdmin(id)
+  if (!product) notFound()
+  return product
 }
 
 // Tworzy produkt z wariantami (R23, R24, D11): zajęty slug to błąd przy `slug` (ma pierwszeństwo), inaczej zajęty SKU

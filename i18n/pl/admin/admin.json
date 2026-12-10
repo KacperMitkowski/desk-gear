@@ -98,6 +98,11 @@
       "title": "Dodaj produkt",
       "back": "Wróć do produktów"
     },
+    "edit": {
+      "title": "Edytuj produkt",
+      "back": "Wróć do produktów",
+      "viewInShop": "Zobacz w sklepie"
+    },
     "form": {
       "name": "Nazwa",
       "slug": "Slug",
@@ -121,6 +126,7 @@
       "submit": "Zapisz produkt",
       "submitting": "Zapisywanie…",
       "created": "Produkt utworzony",
+      "saved": "Zmiany zapisane",
       "traceId": "ID błędu: {traceId}",
       "errors": {
         "category": "Wybierz kategorię",

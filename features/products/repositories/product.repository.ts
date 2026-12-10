@@ -328,6 +328,58 @@ export async function findLeafCategories(): Promise<LeafCategory[]> {
   })
 }
 
+// Produkt do formularza edycji w panelu (R4, R13, R18): kategoria i warianty (id, SKU, cena jako Money, stan i atrybuty
+// sparsowane przez `variantAttributesSchema`), także dla produktu wyłączonego i bez wariantów.
+export type AdminProductDetail = {
+  id: string
+  slug: string
+  name: string
+  brand: string | null
+  description: string
+  isActive: boolean
+  category: { id: string; name: string }
+  variants: {
+    id: string
+    sku: string
+    price: Money
+    stock: number
+    attributes: VariantAttributes
+  }[]
+}
+
+// Produkt o danym id albo null, gdy takiego id nie ma. `attributes` wariantu niezgodne ze schematem to błąd danych:
+// `parse` rzuca, a strona pokazuje wspólny error.tsx panelu (R5). Warianty od SKU A do Z, żeby kolejność była stała.
+export async function findByIdForAdmin(id: string): Promise<AdminProductDetail | null> {
+  const product = await prisma.product.findUnique({
+    where: { id },
+    include: {
+      category: { select: { id: true, name: true } },
+      variants: {
+        select: { id: true, sku: true, stockQuantity: true, priceGross: true, attributes: true },
+        orderBy: [{ sku: "asc" }, { id: "asc" }],
+      },
+    },
+  })
+  if (!product) return null
+
+  return {
+    id: product.id,
+    slug: product.slug,
+    name: product.name,
+    brand: product.brand,
+    description: product.description,
+    isActive: product.isActive,
+    category: product.category,
+    variants: product.variants.map((v) => ({
+      id: v.id,
+      sku: v.sku,
+      price: toMoney(v.priceGross),
+      stock: v.stockQuantity,
+      attributes: variantAttributesSchema.parse(v.attributes),
+    })),
+  }
+}
+
 // Wynik zapisu produktu przez admina: utworzony (id) albo konflikt z unikalnością w bazie (R24, D11). `takenSkus`
 // to SKU z formularza, które już są w bazie.
 export type CreateProductResult =

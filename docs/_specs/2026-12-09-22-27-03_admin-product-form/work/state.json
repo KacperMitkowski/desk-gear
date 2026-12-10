@@ -158,7 +158,7 @@
       "open": null,
       "after": [6, 7],
       "extra": [],
-      "sha": null,
+      "sha": "5ea17f25af659d145ca30da5b347bb46803d57c0",
       "fix": null,
       "previous": null,
       "report": "review/T8-2.md",
@@ -169,20 +169,25 @@
       ]
     },
     "9": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
-      "lost": 0,
-      "seq": 0,
+      "round": 1,
+      "lost": 1,
+      "seq": 6,
       "open": null,
       "after": [3, 4, 5, 6, 7, 8],
       "extra": [],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T9-1.md",
+      "previous": "fix/T9-1.md",
+      "report": "review/T9-6.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | what the edit form does after a save | stays on the page (D13); the page keys AdminProductForm by `JSON.stringify(product)`, so after the action's `revalidatePath(\"/\", \"layout\")` the refreshed product remounts the form with saved values and a variant added before the save becomes a saved one (with `id`, no remove button). Not exercised by a test (needs a real Next runtime).",
+        "- decision | what marks a saved variant | `isRemovable={(index) => index >= product.variants.length}`: saved variants always precede variants added on the page. The variant `id` itself stays in the form values (react-hook-form keeps it), proven by the DoD.4 test.",
+        "- decision | product shape and variant order | `AdminProductDetail` = id, slug, name, brand, description, isActive, `category: {id, name}`, variants (id, sku, price Money, stock, attributes) ordered by SKU; `getProductForAdmin` calls `notFound()` for a non-UUID id before the repository (so Postgres never sees it) and for an unknown id.",
+        "- decision | page title in the tab | static `admin.products.edit.title` (\"Edytuj produkt\"), not the product name: no second query."
+      ]
     },
     "10": {
       "state": "todo",
