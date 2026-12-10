@@ -10,7 +10,7 @@ Issue: #72
 - T4 - Report unexpected Server Action errors with the traceId tag: done ee19437
 - T5 - Report the swallowed password-reset email failure: done 58eaea0
 - T6 - Report swallowed order-confirmation failures: done a048c4a
-- T7 - Report the swallowed guest cart merge failure after login: done
+- T7 - Report the swallowed guest cart merge failure after login: done 349699b
 - T8 - Report the swallowed header cart read failure: done cd4a5a2
 
 ## Notes
