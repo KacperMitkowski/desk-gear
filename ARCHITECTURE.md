@@ -63,7 +63,6 @@
 | OAuth (Google/Apple)             | Brak business value w fazie 1, dodaje powierzchnię błędów. Mockup ignorujemy.                 |
 | Stripe (real payments)           | Faza 2 — najpierw checkout flow + fake "PAID" status.                                         |
 | i18n EN                          | Faza 2 — najpierw polski, ale **kod od początku gotowy na i18n** (klucze, pliki per feature). |
-| Sentry / observability           | Faza 3 — najpierw stabilny core.                                                              |
 | Storybook                        | Faza 3 — w fazie 1 dokumentacja komponentów = testy + Tailwind classes inline.                |
 | Multi-environment (staging/prod) | Faza 2 — w fazie 1 jedno środowisko na Vercel.                                                |
 | Soft deletes                     | Hard delete + audit log dopiero gdy biznes tego wymaga.                                       |
@@ -1252,6 +1251,7 @@ export async function toActionResult<T>(fn: () => Promise<T>): Promise<ActionRes
     }
     const traceId = crypto.randomUUID()
     console.error("[Server Action]", { traceId, err })
+    await reportError(err, { traceId })
     return {
       status: "error",
       error: {
@@ -2449,7 +2449,6 @@ npm run typecheck && npm run test:unit
 - Wszystkie `INTERNAL_ERROR` z `toActionResult`
 - Failed Stripe webhooks (faza 2)
 - 5xx z Route Handlers
-- Performance: TTFB na PDP, PLP (samplowane)
 
 **Czego NIE śledzimy**:
 
@@ -2639,7 +2638,7 @@ Stan na 2026-12-03: zakres MVP dostarczony, Faza 1 zamknięta ([Gate Fazy 1](#ga
 | **Neon preview branches per PR**                                        |              |    ✅    |
 | Stripe (real payments)                                                  |              | (Faza 3) |
 | EN i18n                                                                 |              | (Faza 3) |
-| Sentry                                                                  |              | (Faza 3) |
+| **Sentry (error tracking, traceId)**                                    |              |    ✅    |
 | Admin: upload obrazków przez UI (UploadThing)                           |              | (Faza 3) |
 
 ---

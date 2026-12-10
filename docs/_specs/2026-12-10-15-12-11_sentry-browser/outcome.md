@@ -7,10 +7,10 @@ Issue: #72
 - T1 - Add shared error-report component with error ID line: review
 - T2 - Report errors and show error ID on the 8 error screens: todo
 - T3 - Add root global error screen with error ID and retry: todo
-- T4 - Initialise Sentry in the browser: done
+- T4 - Initialise Sentry in the browser: done 17bf588
 - T5 - Upload source maps at build when a Sentry token is set: done 8bb6d8d
 - T6 - Flush Sentry after server error reports: review
-- T7 - Fix Sentry leftovers in ARCHITECTURE: coder
+- T7 - Fix Sentry leftovers in ARCHITECTURE: done
 - T8 - Remove auth actions test that proves no requirement: coder
 
 ## Notes
@@ -23,6 +23,14 @@ Issue: #72
 
 - decision | onRequestError became async; whether a rejecting flush may throw there (DoD.5 names only reportError) | wrapped in try/catch like reportError, so reporting never changes the caller's result
 - decision | DSN check source | read process.env.NEXT_PUBLIC_SENTRY_DSN at call time (same as sentry.\*.config.ts), not via env.ts, so tests can stub it per case
+
+### T7
+
+- decision | §1.2 row "Sentry / observability" marked "Faza 3" (line ~66) | Row removed from the "Świadomie odkładamy" table, since Sentry is no longer deferred; the Storybook row stays.
+- decision | §16 roadmap row "Sentry" marked "(Faza 3)" (line ~2642) | Row renamed to "**Sentry (error tracking, traceId)**" with ✅ in the Faza 2 column, matching the other delivered rows.
+- decision | ARCHITECTURE.md working copy had CRLF line endings, which fail `prettier --check` (.prettierrc endOfLine "lf"); the git index holds LF | Converted the working copy to LF so Verify passes; `git diff` shows only the five intended lines (autocrlf keeps the CRLF warning harmless).
+- decision | §14.2 heading "Faza 3 — Sentry + co jeszcze?" and §16 "Faza 3 — ... Observability" bullet (line ~3086) also name Faza 3 | Not named by DoD.3, left unchanged; the reader may want them reworded in a later task.
+- decision | §6.5 sample calls `reportError(err, { traceId })` without an import | Sample only; the import line is not added, as the spec asks for the call alone.
 
 ## Phases
 
