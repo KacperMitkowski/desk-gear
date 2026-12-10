@@ -80,7 +80,7 @@ vercel-build:
 
 Migracje wjeżdżają automatycznie przy każdym deploy. Brak migracji do zaaplikowania = no-op.
 
-**Trade-off**: jeśli `prisma migrate deploy` zaaplikuje migrację i potem `next build` się wywali, prod DB ma już nowy schemat a Vercel nadal serwuje stary kod. Dla Phase 0 / Hobby tier akceptujemy to ryzyko; w fazie 2 (per-PR Neon preview branches + osobny release step) rozdzielimy migrate od build.
+**Trade-off**: jeśli `prisma migrate deploy` zaaplikuje migrację i potem `next build` się wywali, prod DB ma już nowy schemat a Vercel nadal serwuje stary kod. Produkcja zachowuje migracje wewnątrz buildu (bez osobnego release stepu), więc to ryzyko nadal istnieje i akceptujemy je dla Phase 0 / Hobby tier. Migracje są natomiast najpierw wykonywane na Neon branch każdego PR (zob. sekcja „Preview deployments (Neon branch per PR)”), zanim trafią na `main`.
 
 ### Pierwsza konfiguracja
 
@@ -133,3 +133,38 @@ Migracje wjeżdżają automatycznie przy każdym deploy. Brak migracji do zaapli
 ### Vercel Speed Insights (opcjonalnie)
 
 Włącz w Vercel Dashboard → Project → **Speed Insights** żeby śledzić Core Web Vitals w produkcji. Alternatywnie Chrome DevTools → Lighthouse, target: **Performance ≥ 90** na `/` i `/login`.
+
+## Preview deployments (Neon branch per PR)
+
+Każdy PR dostaje preview deployment na Vercel, a jego baza to osobny **Neon branch** `preview/<git-branch>`, utworzony z Neon `main` przez integrację **Neon-Managed** dla Vercel. Preview używa więc kopii bazy produkcyjnej i pozwala przetestować migracje przed merge do `main`.
+
+### Konfiguracja (jednorazowo)
+
+1. **Zainstaluj integrację Neon-Managed w Vercel** i wskaż w niej Neon branch `main` jako źródło dla preview. Nie używaj natywnej integracji z Vercel Marketplace: obie nie mogą działać w jednym projekcie Vercel.
+2. **Włącz automatyczne usuwanie branchy** w ustawieniach integracji Neon-Managed. Usunięcie git brancha usuwa wtedy jego branch bazy.
+3. **Włącz GitHub „Automatically delete head branches”** (repo → Settings → General). Po merge PR jego git branch znika, a wraz z nim branch bazy preview.
+
+   Ta opcja nie obejmuje PR zamkniętego bez merge. Wtedy usuń jego git branch ręcznie (GitHub: przycisk „Delete branch” w zamkniętym PR) albo usuń branch `preview/<git-branch>` w konsoli Neon (Branches → Delete). Inaczej branch z kopią danych klientów zostaje w Neon.
+
+4. **Preview env vars** (Vercel → Settings → Environment Variables, Environment: **Preview**):
+
+   | Zmienna                                 | Wartość                                                                                  |
+   | --------------------------------------- | ---------------------------------------------------------------------------------------- |
+   | `AUTH_SECRET`                           | osobna wartość (`openssl rand -base64 32`), różna od produkcyjnej                        |
+   | `AUTH_URL`                              | nie ustawiaj: preview wylicza URL z `VERCEL_BRANCH_URL`                                  |
+   | `RESEND_API_KEY`                        | nie ustawiaj: preview nie wysyła maili                                                   |
+   | `EMAIL_FROM`                            | nie ustawiaj                                                                             |
+   | `ADMIN_SEED_EMAIL`                      | nie ustawiaj: na preview nie uruchamiamy seedu                                           |
+   | `ADMIN_SEED_PASSWORD`                   | nie ustawiaj                                                                             |
+   | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | nie ustawiaj ręcznie: wstrzykuje je integracja Neon-Managed (osobno dla każdego branchu) |
+
+   `DIRECT_DATABASE_URL` **nie może być ustawione w Preview**: Prisma CLI czyta je przed `DATABASE_URL_UNPOOLED`, więc produkcyjna wartość sprawiłaby, że build preview migruje bazę produkcyjną. Jeśli zmienna jest w Vercel dla Preview, usuń ją (zostaw ją tylko dla Production).
+
+5. **Vercel Deployment Protection** dla preview zostaje włączona (domyślnie widzą je tylko zalogowani członkowie zespołu Vercel). Nie wyłączaj jej: preview ma dostęp do danych prawdziwych klientów.
+
+### Jak to działa
+
+- Preview każdego PR działa na własnym branchu bazy `preview/<git-branch>` w Neon, utworzonym z `main`.
+- Branch preview to **pełna kopia `main`**, łącznie z prawdziwymi klientami i ich zamówieniami. Seed nie uruchamia się na preview.
+- Usunięcie git brancha PR (ręcznie lub automatycznie po merge) usuwa jego branch bazy w Neon. Integracja robi to przy kolejnym deploymencie preview po usunięciu brancha.
+- Preview nie wysyła maili (brak `RESEND_API_KEY`), więc reset hasła ani potwierdzenie zamówienia na preview nie trafia do prawdziwych klientów. Link do resetu hasła nie trafia też do logów (token działałby na kopii konta prawdziwego klienta), więc resetu hasła nie da się przetestować na preview.

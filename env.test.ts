@@ -10,6 +10,8 @@ function stubEnv(vars: Record<string, string | undefined>) {
   for (const [key, value] of Object.entries({
     RESEND_API_KEY: undefined,
     EMAIL_FROM: undefined,
+    VERCEL_ENV: undefined,
+    VERCEL_BRANCH_URL: undefined,
     ...BASE_ENV,
     ...vars,
   })) {
@@ -82,5 +84,167 @@ describe("env: Resend pair", () => {
     await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
 
     expect(failedPaths().sort()).toEqual(["EMAIL_FROM", "RESEND_API_KEY"])
+  })
+})
+
+describe("env: Resend pair in Vercel preview", () => {
+  let errorSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    errorSpy.mockRestore()
+  })
+
+  function failedPaths(): string[] {
+    const issues = errorSpy.mock.calls[0]?.[1] as { path?: unknown[] }[] | undefined
+    return (issues ?? []).map((issue) => String(issue.path?.[0]))
+  }
+
+  it("loads with both undefined when neither is set in a production-built preview", async () => {
+    stubEnv({ NODE_ENV: "production", VERCEL_ENV: "preview" })
+
+    const env = await loadEnv()
+
+    expect(env.RESEND_API_KEY).toBeUndefined()
+    expect(env.EMAIL_FROM).toBeUndefined()
+  })
+
+  it.each([
+    ["only RESEND_API_KEY", { RESEND_API_KEY: "re_test_key" }],
+    ["only EMAIL_FROM", { EMAIL_FROM: "Desk Gear <onboarding@resend.dev>" }],
+  ])(
+    "fails with an issue on both variables when %s is set in a production-built preview",
+    async (_name, vars) => {
+      stubEnv({ NODE_ENV: "production", VERCEL_ENV: "preview", ...vars })
+
+      await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
+
+      expect(failedPaths().sort()).toEqual(["EMAIL_FROM", "RESEND_API_KEY"])
+    },
+  )
+
+  it("fails in production on Vercel when the pair is unset", async () => {
+    stubEnv({ NODE_ENV: "production", VERCEL_ENV: "production" })
+
+    await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
+
+    expect(failedPaths().sort()).toEqual(["EMAIL_FROM", "RESEND_API_KEY"])
+  })
+})
+
+describe("env: DATABASE_URL_UNPOOLED", () => {
+  let errorSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    errorSpy.mockRestore()
+  })
+
+  it("exposes the value when it is a URL", async () => {
+    stubEnv({ NODE_ENV: "development" })
+    vi.stubEnv("DATABASE_URL_UNPOOLED", "postgresql://user:pass@ep-branch.neon.tech/db")
+
+    const env = await loadEnv()
+
+    expect(env.DATABASE_URL_UNPOOLED).toBe("postgresql://user:pass@ep-branch.neon.tech/db")
+  })
+
+  it("loads with it undefined when it is unset", async () => {
+    stubEnv({ NODE_ENV: "development" })
+    vi.stubEnv("DATABASE_URL_UNPOOLED", "")
+
+    const env = await loadEnv()
+
+    expect(env.DATABASE_URL_UNPOOLED).toBeUndefined()
+  })
+
+  it("fails with an issue on DATABASE_URL_UNPOOLED when it is not a URL", async () => {
+    stubEnv({ NODE_ENV: "development" })
+    vi.stubEnv("DATABASE_URL_UNPOOLED", "not-a-url")
+
+    await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
+
+    const issues = errorSpy.mock.calls[0]?.[1] as { path?: unknown[] }[]
+    expect(issues.map((issue) => String(issue.path?.[0]))).toEqual(["DATABASE_URL_UNPOOLED"])
+  })
+})
+
+describe("env: AUTH_URL in Vercel preview", () => {
+  let errorSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    errorSpy.mockRestore()
+  })
+
+  function failedPaths(): string[] {
+    const issues = errorSpy.mock.calls[0]?.[1] as { path?: unknown[] }[] | undefined
+    return (issues ?? []).map((issue) => String(issue.path?.[0]))
+  }
+
+  it("falls back to the branch URL when AUTH_URL is unset in preview", async () => {
+    stubEnv({
+      NODE_ENV: "development",
+      VERCEL_ENV: "preview",
+      VERCEL_BRANCH_URL: "desk-gear-git-x.vercel.app",
+      AUTH_URL: undefined,
+    })
+
+    const env = await loadEnv()
+
+    expect(env.AUTH_URL).toBe("https://desk-gear-git-x.vercel.app")
+  })
+
+  it("keeps an explicit AUTH_URL in preview over the branch URL", async () => {
+    stubEnv({
+      NODE_ENV: "development",
+      VERCEL_ENV: "preview",
+      VERCEL_BRANCH_URL: "desk-gear-git-x.vercel.app",
+      AUTH_URL: "https://explicit.example.com",
+    })
+
+    const env = await loadEnv()
+
+    expect(env.AUTH_URL).toBe("https://explicit.example.com")
+  })
+
+  it.each([
+    ["VERCEL_ENV is unset", undefined],
+    ["VERCEL_ENV is development", "development"],
+    ["VERCEL_ENV is production", "production"],
+  ])("fails with an issue on AUTH_URL when %s and AUTH_URL is unset", async (_name, vercelEnv) => {
+    stubEnv({
+      NODE_ENV: "development",
+      VERCEL_ENV: vercelEnv,
+      VERCEL_BRANCH_URL: "desk-gear-git-x.vercel.app",
+      AUTH_URL: undefined,
+    })
+
+    await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
+
+    expect(failedPaths()).toEqual(["AUTH_URL"])
+  })
+
+  it("fails with an issue on AUTH_URL in preview when neither AUTH_URL nor VERCEL_BRANCH_URL is set", async () => {
+    stubEnv({ NODE_ENV: "development", VERCEL_ENV: "preview", AUTH_URL: undefined })
+
+    await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
+
+    expect(failedPaths()).toEqual(["AUTH_URL"])
   })
 })

@@ -1,10 +1,22 @@
 import { createEnv } from "@t3-oss/env-nextjs"
 import { z } from "zod"
 
+// W podglądzie Vercela (VERCEL_ENV=preview) brak AUTH_URL oznacza stały adres gałęzi PR-a,
+// żeby linki resetu hasła i potwierdzeń zamówień wskazywały na podgląd. Jawne AUTH_URL ma
+// pierwszeństwo, a poza podglądem AUTH_URL zostaje wymagane. Pusty ciąg liczy się jak brak.
+function resolveAuthUrl(): string | undefined {
+  if (process.env.AUTH_URL) return process.env.AUTH_URL
+  if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_BRANCH_URL) {
+    return `https://${process.env.VERCEL_BRANCH_URL}`
+  }
+  return undefined
+}
+
 export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
     DIRECT_DATABASE_URL: z.url().optional(),
+    DATABASE_URL_UNPOOLED: z.url().optional(),
     AUTH_SECRET: z.string().min(32),
     AUTH_URL: z.url(),
     ADMIN_SEED_EMAIL: z.email().optional(),
@@ -17,8 +29,9 @@ export const env = createEnv({
   runtimeEnv: {
     DATABASE_URL: process.env.DATABASE_URL,
     DIRECT_DATABASE_URL: process.env.DIRECT_DATABASE_URL,
+    DATABASE_URL_UNPOOLED: process.env.DATABASE_URL_UNPOOLED,
     AUTH_SECRET: process.env.AUTH_SECRET,
-    AUTH_URL: process.env.AUTH_URL,
+    AUTH_URL: resolveAuthUrl(),
     ADMIN_SEED_EMAIL: process.env.ADMIN_SEED_EMAIL,
     ADMIN_SEED_PASSWORD: process.env.ADMIN_SEED_PASSWORD,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
@@ -40,13 +53,18 @@ export const env = createEnv({
       }
 
       // RESEND_API_KEY i EMAIL_FROM muszą być ustawione razem, a na produkcji są obowiązkowe —
-      // bez nich link do resetu hasła nigdy nie dotarłby do użytkownika.
+      // bez nich link do resetu hasła nigdy nie dotarłby do użytkownika. Podgląd Vercela
+      // (VERCEL_ENV=preview) buduje się z NODE_ENV=production, ale nie wysyła maili (baza
+      // podglądu zawiera prawdziwych klientów), więc para jest tam opcjonalna; reguła "oba albo
+      // żadne" obowiązuje także w podglądzie.
       const resendKeySet = value.RESEND_API_KEY !== undefined
       const emailFromSet = value.EMAIL_FROM !== undefined
-      const productionMissing = value.NODE_ENV === "production" && !(resendKeySet && emailFromSet)
+      const isPreview = process.env.VERCEL_ENV === "preview"
+      const productionMissing =
+        value.NODE_ENV === "production" && !isPreview && !(resendKeySet && emailFromSet)
       if (resendKeySet !== emailFromSet || productionMissing) {
         const message =
-          value.NODE_ENV === "production"
+          value.NODE_ENV === "production" && !isPreview
             ? "RESEND_API_KEY i EMAIL_FROM są wymagane na produkcji."
             : "RESEND_API_KEY i EMAIL_FROM muszą być ustawione oba naraz (albo żadne)."
         ctx.addIssue({ code: "custom", message, path: ["RESEND_API_KEY"] })
