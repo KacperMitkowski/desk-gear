@@ -89,6 +89,19 @@ describe("register", () => {
       expect(options.tunnel).toBeUndefined()
     },
   )
+
+  it.each(RUNTIMES)(
+    "scrubs headers, cookies and reset tokens from events and breadcrumbs in the %s runtime",
+    async (runtime) => {
+      await runRegister(runtime)
+
+      // Import po register(): po resetModules config i test muszą dzielić tę samą instancję modułu.
+      const scrub = await import("@/lib/observability/sentry-scrub")
+      const options = initOptions()
+      expect(options.beforeSend).toBe(scrub.scrubEvent)
+      expect(options.beforeBreadcrumb).toBe(scrub.scrubBreadcrumb)
+    },
+  )
 })
 
 describe("onRequestError", () => {
