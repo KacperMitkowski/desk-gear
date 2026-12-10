@@ -42,7 +42,7 @@
       "open": null,
       "after": [2],
       "extra": [],
-      "sha": null,
+      "sha": "7ab44b4e96cfe34d69ca536db90f5991f12171db",
       "fix": null,
       "previous": null,
       "report": "review/T3-2.md",
@@ -53,20 +53,22 @@
       ]
     },
     "4": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2, 3],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T4-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Where the preview check lives | the pair rule in env.ts createFinalSchema reads process.env.VERCEL_ENV directly (not in the schema, as in T3); preview skips only the production-required part, the \"both or neither\" rule and its message stay."
+      ]
     },
     "5": {
       "state": "todo",

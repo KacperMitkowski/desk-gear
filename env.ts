@@ -53,13 +53,18 @@ export const env = createEnv({
       }
 
       // RESEND_API_KEY i EMAIL_FROM muszą być ustawione razem, a na produkcji są obowiązkowe —
-      // bez nich link do resetu hasła nigdy nie dotarłby do użytkownika.
+      // bez nich link do resetu hasła nigdy nie dotarłby do użytkownika. Podgląd Vercela
+      // (VERCEL_ENV=preview) buduje się z NODE_ENV=production, ale nie wysyła maili (baza
+      // podglądu zawiera prawdziwych klientów), więc para jest tam opcjonalna; reguła "oba albo
+      // żadne" obowiązuje także w podglądzie.
       const resendKeySet = value.RESEND_API_KEY !== undefined
       const emailFromSet = value.EMAIL_FROM !== undefined
-      const productionMissing = value.NODE_ENV === "production" && !(resendKeySet && emailFromSet)
+      const isPreview = process.env.VERCEL_ENV === "preview"
+      const productionMissing =
+        value.NODE_ENV === "production" && !isPreview && !(resendKeySet && emailFromSet)
       if (resendKeySet !== emailFromSet || productionMissing) {
         const message =
-          value.NODE_ENV === "production"
+          value.NODE_ENV === "production" && !isPreview
             ? "RESEND_API_KEY i EMAIL_FROM są wymagane na produkcji."
             : "RESEND_API_KEY i EMAIL_FROM muszą być ustawione oba naraz (albo żadne)."
         ctx.addIssue({ code: "custom", message, path: ["RESEND_API_KEY"] })
