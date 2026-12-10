@@ -1,0 +1,91 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| instrumentation-client.test.ts (7 tests | 4 failed) 61ms
+   ❯ instrumentation-client (7)
+     × initialises Sentry with the DSN and the environment from the public variables 20ms
+     × sends no PII, no traces, no Session Replay and no tunnel 6ms
+     × scrubs events and breadcrumbs with the same functions as server and edge 15ms
+     ✓ sends nothing when NEXT_PUBLIC_SENTRY_DSN is unset 4ms
+     ✓ still installs the Zod error map 4ms
+     × reports router transitions through Sentry's captureRouterTransitionStart 4ms
+     ✓ sets no user on the Sentry scope 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| instrumentation-client.test.ts > instrumentation-client > initialises Sentry with the DSN and the environment from the public variables
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ instrumentation-client.test.ts:48:25
+     46|     await loadClientInstrumentation()
+     47|
+     48|     expect(sentry.init).toHaveBeenCalledTimes(1)
+       |                         ^
+     49|     expect(initOptions().dsn).toBe("https://key@o1.ingest.sentry.io/1")
+     50|     expect(initOptions().environment).toBe("preview")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |unit| instrumentation-client.test.ts > instrumentation-client > sends no PII, no traces, no Session Replay and no tunnel
+AssertionError: expected undefined to be false // Object.is equality
+
+- Expected:
+false
+
++ Received:
+undefined
+
+ ❯ instrumentation-client.test.ts:57:36
+     55|
+     56|     const options = initOptions()
+     57|     expect(options.sendDefaultPii).toBe(false)
+       |                                    ^
+     58|     expect(options.tracesSampleRate).toBe(0)
+     59|     expect(options.replaysSessionSampleRate ?? 0).toBe(0)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |unit| instrumentation-client.test.ts > instrumentation-client > scrubs events and breadcrumbs with the same functions as server and edge
+AssertionError: expected undefined to be [Function scrubEvent] // Object.is equality
+
+- Expected:
+[Function scrubEvent]
+
++ Received:
+undefined
+
+ ❯ instrumentation-client.test.ts:76:32
+     74|     const scrub = await import("@/lib/observability/sentry-scrub")
+     75|     const options = initOptions()
+     76|     expect(options.beforeSend).toBe(scrub.scrubEvent)
+       |                                ^
+     77|     expect(options.beforeBreadcrumb).toBe(scrub.scrubBreadcrumb)
+     78|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |unit| instrumentation-client.test.ts > instrumentation-client > reports router transitions through Sentry's captureRouterTransitionStart
+AssertionError: expected undefined to be [Function Mock] // Object.is equality
+
+- Expected:
+[Function Mock]
+
++ Received:
+undefined
+
+ ❯ instrumentation-client.test.ts:98:37
+     96|     const { onRouterTransitionStart } = await loadClientInstrumentatio…
+     97|
+     98|     expect(onRouterTransitionStart).toBe(sentry.captureRouterTransitio…
+       |                                     ^
+     99|   })
+    100|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 3 passed (7)
+   Start at  15:19:23
+   Duration  3.92s (transform 90ms, setup 942ms, import 40ms, tests 61ms, environment 2.58s)
+
+exit=1

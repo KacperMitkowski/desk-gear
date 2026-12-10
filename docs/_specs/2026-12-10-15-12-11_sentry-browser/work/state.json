@@ -2,20 +2,22 @@
   "base": "021d7dc442631858e791ef204d9fc20f9070a9e3",
   "tasks": {
     "1": {
-      "state": "coder",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T1.coder.1",
+      "seq": 2,
+      "open": "T1.review.2",
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T1-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | ErrorReport props type and ID-line markup | props `{ error: Error & { digest?: string } }`; the ID line is a `<p className=\"text-sm text-muted-foreground\">` returned alone (the component renders nothing without a digest); callers place it inside their own layout. Without a digest the call is `captureException(error, undefined)`, so no `tags` at all."
+      ]
     },
     "2": {
       "state": "todo",
@@ -50,12 +52,12 @@
       "notes": []
     },
     "4": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T4.review.2",
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
@@ -74,7 +76,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "8bb6d8d2f7f01c158cc2ca49896e349ec224dd72",
       "fix": null,
       "previous": null,
       "report": null,
@@ -82,20 +84,23 @@
       "notes": []
     },
     "6": {
-      "state": "coder",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T6.coder.1",
+      "seq": 2,
+      "open": "T6.review.2",
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T6-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | onRequestError became async; whether a rejecting flush may throw there (DoD.5 names only reportError) | wrapped in try/catch like reportError, so reporting never changes the caller's result",
+        "- decision | DSN check source | read process.env.NEXT_PUBLIC_SENTRY_DSN at call time (same as sentry.*.config.ts), not via env.ts, so tests can stub it per case"
+      ]
     },
     "7": {
       "state": "coder",
@@ -114,12 +119,12 @@
       "notes": []
     },
     "8": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T8.coder.1",
       "after": [],
       "extra": [],
       "sha": null,

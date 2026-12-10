@@ -4,14 +4,25 @@ Issue: #72
 
 ## Tasks
 
-- T1 - Add shared error-report component with error ID line: coder
+- T1 - Add shared error-report component with error ID line: review
 - T2 - Report errors and show error ID on the 8 error screens: todo
 - T3 - Add root global error screen with error ID and retry: todo
-- T4 - Initialise Sentry in the browser: review
-- T5 - Upload source maps at build when a Sentry token is set: done
-- T6 - Flush Sentry after server error reports: coder
+- T4 - Initialise Sentry in the browser: done
+- T5 - Upload source maps at build when a Sentry token is set: done 8bb6d8d
+- T6 - Flush Sentry after server error reports: review
 - T7 - Fix Sentry leftovers in ARCHITECTURE: coder
-- T8 - Remove auth actions test that proves no requirement: todo
+- T8 - Remove auth actions test that proves no requirement: coder
+
+## Notes
+
+### T1
+
+- decision | ErrorReport props type and ID-line markup | props `{ error: Error & { digest?: string } }`; the ID line is a `<p className="text-sm text-muted-foreground">` returned alone (the component renders nothing without a digest); callers place it inside their own layout. Without a digest the call is `captureException(error, undefined)`, so no `tags` at all.
+
+### T6
+
+- decision | onRequestError became async; whether a rejecting flush may throw there (DoD.5 names only reportError) | wrapped in try/catch like reportError, so reporting never changes the caller's result
+- decision | DSN check source | read process.env.NEXT_PUBLIC_SENTRY_DSN at call time (same as sentry.\*.config.ts), not via env.ts, so tests can stub it per case
 
 ## Phases
 

@@ -1,0 +1,19 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| instrumentation-client.test.ts (7 tests) 124ms
+   ✓ instrumentation-client (7)
+     ✓ initialises Sentry with the DSN and the environment from the public variables 96ms
+     ✓ sends no PII, no traces, no Session Replay and no tunnel 5ms
+     ✓ scrubs events and breadcrumbs with the same functions as server and edge 4ms
+     ✓ sends nothing when NEXT_PUBLIC_SENTRY_DSN is unset 4ms
+     ✓ still installs the Zod error map 3ms
+     ✓ reports router transitions through Sentry's captureRouterTransitionStart 4ms
+     ✓ sets no user on the Sentry scope 4ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  15:20:33
+   Duration  16.03s (transform 2.37s, setup 5.41s, import 2.08s, tests 124ms, environment 7.90s)
+
+exit=0
