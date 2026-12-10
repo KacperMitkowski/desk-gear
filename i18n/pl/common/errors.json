@@ -50,6 +50,7 @@
   "INVALID_NIP_LENGTH": "NIP musi mieć 10 cyfr",
   "INVALID_NIP": "Nieprawidłowy NIP",
   "unexpected": "Coś poszło nie tak. Spróbuj ponownie.",
+  "errorId": "ID błędu: {id}",
   "validation": {
     "failed": "Popraw błędy w formularzu"
   }

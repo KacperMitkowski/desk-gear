@@ -1,0 +1,16 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| components/shared/error-report.test.tsx (4 tests) 70ms
+   ✓ ErrorReport (4)
+     ✓ zgłasza błąd z digestem do Sentry z tagiem digest i bez użytkownika 30ms
+     ✓ pokazuje linię z ID błędu, gdy błąd ma digest 23ms
+     ✓ zgłasza błąd bez digestu bez tagu digest i nie pokazuje linii z ID 4ms
+     ✓ nie zgłasza tego samego błędu drugi raz przy ponownym renderze 8ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  15:19:55
+   Duration  8.30s (transform 446ms, setup 1.80s, import 397ms, tests 70ms, environment 5.46s)
+
+exit=0
