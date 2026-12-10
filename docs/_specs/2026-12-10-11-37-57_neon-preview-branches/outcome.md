@@ -8,7 +8,7 @@ Issue: #56
 - T2 - Env validation accepts optional DATABASE_URL_UNPOOLED: done e11d87c
 - T3 - AUTH_URL falls back to the branch URL in Vercel preview: done 7ab44b4
 - T4 - Resend pair is optional in Vercel preview: done 373d685
-- T5 - Preview logs the reset link and sends no email: done
+- T5 - Preview logs the reset link and sends no email: done 931b1a2
 - T6 - README: preview deployments with a Neon branch per PR: done cf0d937
 - T7 - ARCHITECTURE: Neon-Managed previews, env vars, Phase 2 list: done ea26d01
 
