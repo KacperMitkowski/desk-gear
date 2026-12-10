@@ -1,0 +1,14 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/services/order-confirmation.service.test.ts (2 tests) 9ms
+   ✓ sendOrderConfirmation (2)
+     ✓ raportuje brak zamówienia do Sentry, loguje go i kończy się bez błędu 4ms
+     ✓ raportuje porażkę wysyłki maila do Sentry, loguje ją i kończy się bez błędu 1ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  13:55:32
+   Duration  4.15s (transform 238ms, setup 764ms, import 271ms, tests 9ms, environment 2.69s)
+
+exit=0

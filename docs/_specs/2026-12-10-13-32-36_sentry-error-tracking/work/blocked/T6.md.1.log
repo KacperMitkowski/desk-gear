@@ -1,0 +1,41 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/orders/services/order-confirmation.service.test.ts (2 tests | 2 failed) 30ms
+   ❯ sendOrderConfirmation (2)
+     × raportuje brak zamówienia do Sentry, loguje go i kończy się bez błędu 17ms
+     × raportuje porażkę wysyłki maila do Sentry, loguje ją i kończy się bez błędu 4ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/orders/services/order-confirmation.service.test.ts > sendOrderConfirmation > raportuje brak zamówienia do Sentry, loguje go i kończy się bez błędu
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ features/orders/services/order-confirmation.service.test.ts:35:25
+     33|     await expect(sendOrderConfirmation("DG-404")).resolves.toBeUndefin…
+     34|
+     35|     expect(reportError).toHaveBeenCalledTimes(1)
+       |                         ^
+     36|     const [error] = vi.mocked(reportError).mock.calls[0]
+     37|     expect(error).toBeInstanceOf(Error)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| features/orders/services/order-confirmation.service.test.ts > sendOrderConfirmation > raportuje porażkę wysyłki maila do Sentry, loguje ją i kończy się bez błędu
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ features/orders/services/order-confirmation.service.test.ts:54:25
+     52|     await expect(sendOrderConfirmation("DG-1")).resolves.toBeUndefined…
+     53|
+     54|     expect(reportError).toHaveBeenCalledTimes(1)
+       |                         ^
+     55|     expect(vi.mocked(reportError).mock.calls[0][0]).toBe(boom)
+     56|     expect(consoleError).toHaveBeenCalled()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  13:55:15
+   Duration  5.61s (transform 350ms, setup 1.49s, import 402ms, tests 30ms, environment 3.16s)
+
+exit=1

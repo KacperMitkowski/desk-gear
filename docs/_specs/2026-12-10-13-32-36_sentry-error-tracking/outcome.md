@@ -8,8 +8,8 @@ Issue: #72
 - T2 - Initialise Sentry for the server and edge runtimes: done d0e62ae
 - T3 - Report RSC render and Route Handler errors via onRequestError: done c8ba33a
 - T4 - Report unexpected Server Action errors with the traceId tag: done ee19437
-- T5 - Report the swallowed password-reset email failure: done
-- T6 - Report swallowed order-confirmation failures: review
+- T5 - Report the swallowed password-reset email failure: done 58eaea0
+- T6 - Report swallowed order-confirmation failures: done
 - T7 - Report the swallowed guest cart merge failure after login: review
 - T8 - Report the swallowed header cart read failure: done cd4a5a2
 

@@ -84,7 +84,7 @@
       "open": null,
       "after": [4],
       "extra": [],
-      "sha": null,
+      "sha": "58eaea0e9f5075c59c217294415fd5dca7e005f5",
       "fix": null,
       "previous": null,
       "report": "review/T5-2.md",
@@ -92,12 +92,12 @@
       "notes": []
     },
     "6": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T6.review.2",
+      "open": null,
       "after": [4],
       "extra": [],
       "sha": null,

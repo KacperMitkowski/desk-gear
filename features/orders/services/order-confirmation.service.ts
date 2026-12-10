@@ -2,18 +2,22 @@ import { env } from "@/env"
 import { t } from "@/i18n/translate"
 import { isEmailEnabled, sendEmail } from "@/lib/email/resend"
 import { OrderConfirmationEmail } from "@/lib/email/templates/order-confirmation"
+import { reportError } from "@/lib/observability/report-error"
 import { ROUTES } from "@/lib/routes"
 
 import { findOrderByNumber } from "../repositories/order.repository"
 
 // Mail z potwierdzeniem złożonego zamówienia (R1, R3, R4), wysyłany na adres z zamówienia.
 // Nigdy nie rzuca: zamówienie jest już zapisane, więc brak zamówienia, brak konfiguracji Resend
-// i porażka wysyłki są tylko logowane (R8, R9, R10).
+// i porażka wysyłki są tylko logowane, a brak zamówienia i porażka wysyłki także raportowane do Sentry (R8, R9, R10).
 export async function sendOrderConfirmation(orderNumber: string): Promise<void> {
   try {
     const order = await findOrderByNumber(orderNumber)
     if (!order) {
       console.error(`[order-confirmation] Nie znaleziono zamówienia ${orderNumber}`)
+      await reportError(new Error(`Nie znaleziono zamówienia ${orderNumber}`), {
+        source: "order-confirmation",
+      })
       return
     }
 
@@ -35,5 +39,6 @@ export async function sendOrderConfirmation(orderNumber: string): Promise<void> 
     })
   } catch (error) {
     console.error("[order-confirmation] Nie udało się wysłać maila", { orderNumber, error })
+    await reportError(error, { source: "order-confirmation" })
   }
 }
