@@ -2,6 +2,13 @@
 
 Issue: #52
 
+## Summary
+
+Delivered: an administrator can create and edit a product with its variants in the admin panel (R1-R31): "Dodaj produkt" and product-name links carrying `back` (R1-R3, R8), edit by id with 404 for an unknown id (R4), the product form with slug autofill, grouped leaf categories, variants via the new FormFieldArray, price with comma or dot, per-category attributes and category switching (R9-R22), transactional save with admin-only access and slug/SKU field errors shown under their fields (R23-R26), toasts and navigation after save (R6, R27, R28), shop PLP/PDP and admin list refreshed after a save (R29), plain-text description and empty brand saved as null (R30, R31). An e2e test "admin tworzy produkt" covers the path to the shop.
+Not delivered: none
+Spec drift: none
+Next: nothing from the tasks (10/10 done), but the test verdict is SKIP in facts, so the suite was not run. Findings left standing: Minor in features/admin/CLAUDE.md:7, whose note that `updateProductAction` gives `notFound()` for an unknown product or foreign variant is wrong (the action returns a server error with a traceId); Minor in features/products/admin-product-back.test.ts:65, where the "ukośnik i odwrotny ukośnik" case holds no backslash (write `"/\\evil.example/admin/products"`); Minor in T3 and T8, which had no real red run (the T3 integration test also asserts i18n constants at tests/integration/admin-save-product.integration.test.ts:138, to delete).
+
 ## Tasks
 
 - T1 - Add the product and variant form schema: done dc19595
@@ -87,6 +94,10 @@ Issue: #52
 - decision | Time limit of the e2e test, the dev routes compile on first visit | test.setTimeout(120_000) inside the test; the expects that wait on a new route use 30_000
 - decision | Description check on the PDP, which must show it as plain text | getByText with exact match on the raw string containing `**` and `_`, so markdown rendering would fail the test
 
+### Close
+
+- final review | Minor | features/admin/CLAUDE.md:7 | The note "an unknown product or a variant of another product is `notFound()`" for `updateProductAction` does not match what the action returns. `updateProduct` calls `notFound()` (features/products/services/product.service.ts: `if (result.status === "not-found") notFound()`) inside `toActionResult`, and lib/actions/to-action-result.ts:52-59 catches every non-Zod, non-AppError throw and returns `{ type: "server", message: "errors.unexpected", traceId }`. So the caller gets a server error with a traceId, not a 404.
+
 ## Phases
 
 - Shared: the admin panel is guarded by `app/admin/layout.tsx`; every admin Server Action calls `requireRole(["ADMIN"])` itself inside `toActionResult`, and its integration test proves a non-admin is rejected.
@@ -106,7 +117,7 @@ Issue: #52
 - Decision: no TanStack Table (rejected: TanStack client table), ARCHITECTURE.md §16 checklist corrected to match §3.4.
 - Tests: integration (filters, search, sort, pagination), unit (URL filter parsing).
 
-### P2 - Tworzenie i edycja
+### P2 - Tworzenie i edycja (built)
 
 - On the list: a "Dodaj produkt" button; the product name links to its edit page; the edit page's "Wróć do produktów" keeps the list filters through a `back` parameter, as in the orders details (rejected: back always to the unfiltered list).
 - Pages `/admin/products/new` and `/admin/products/[id]` (edit by id, since the slug can change); an unknown id answers HTTP 404.
