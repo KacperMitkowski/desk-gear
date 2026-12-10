@@ -7,11 +7,11 @@ Issue: #72
 - T1 - Add optional NEXT_PUBLIC_SENTRY_DSN to the env schema: done 04d16cf
 - T2 - Initialise Sentry for the server and edge runtimes: done d0e62ae
 - T3 - Report RSC render and Route Handler errors via onRequestError: done c8ba33a
-- T4 - Report unexpected Server Action errors with the traceId tag: done
-- T5 - Report the swallowed password-reset email failure: todo
-- T6 - Report swallowed order-confirmation failures: todo
-- T7 - Report the swallowed guest cart merge failure after login: todo
-- T8 - Report the swallowed header cart read failure: todo
+- T4 - Report unexpected Server Action errors with the traceId tag: done ee19437
+- T5 - Report the swallowed password-reset email failure: review
+- T6 - Report swallowed order-confirmation failures: review
+- T7 - Report the swallowed guest cart merge failure after login: review
+- T8 - Report the swallowed header cart read failure: done
 
 ## Notes
 
@@ -30,6 +30,18 @@ Issue: #72
 
 - decision | reportError signature | `reportError(error, tags: Record<string,string>): Promise<void>`; user passed to Sentry.captureException as `{ id, role }` only when a session exists. Awaited in toActionResult after console.error; both session read and captureException are wrapped so it never throws.
 - decision | ARCHITECTURE.md §14 | Added subsection "14.1a" for the implemented Sentry reporting; left the older §14.1/§14.2 phase text untouched.
+
+### T6
+
+- decision | Sentry tags and error for order-confirmation | Both cases use tag `{ source: "order-confirmation" }`; the not-found case reports `new Error("Nie znaleziono zamówienia <number>")` since there is no thrown error.
+
+### T7
+
+- decision | Sentry tag for the cart merge failure | `reportError(error, { source: "cart-merge" })`, awaited after the existing `console.error` (same label as the log prefix).
+
+### T8
+
+- decision | tag for the header report | `reportError(error, { source: "site-header" })`, awaited after the kept console.error; the test asserts only the error argument and a tags object.
 
 ## Phases
 

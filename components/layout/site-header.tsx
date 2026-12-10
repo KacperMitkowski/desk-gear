@@ -8,14 +8,16 @@ import { getCart } from "@/features/cart/services/cart.service"
 import { buildProductsQuery } from "@/features/products/filters-url"
 import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
+import { reportError } from "@/lib/observability/report-error"
 
 // Header renderuje się w root layoucie, więc błąd odczytu koszyka nie może wywrócić całej strony:
-// logujemy go i pokazujemy koszyk bez licznika.
+// logujemy go, raportujemy do Sentry i pokazujemy koszyk bez licznika.
 async function readItemCount(): Promise<number> {
   try {
     return (await getCart(await getCartContext())).itemCount
   } catch (error) {
     console.error("[site-header] Nie udało się odczytać koszyka", error)
+    await reportError(error, { source: "site-header" })
     return 0
   }
 }

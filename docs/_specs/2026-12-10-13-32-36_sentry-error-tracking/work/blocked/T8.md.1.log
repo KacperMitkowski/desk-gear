@@ -1,0 +1,13 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| components/layout/site-header.test.tsx (1 test) 277ms
+   ✓ SiteHeader (1)
+     ✓ błąd odczytu koszyka jest raportowany, nadal logowany, a header pokazuje 0 273ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  13:55:25
+   Duration  5.67s (transform 356ms, setup 1.41s, import 949ms, tests 277ms, environment 2.63s)
+
+exit=0

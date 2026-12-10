@@ -65,7 +65,7 @@
       "open": null,
       "after": [2],
       "extra": [],
-      "sha": null,
+      "sha": "ee194375fa7d035128cc13948bf6b1666555d3f2",
       "fix": null,
       "previous": null,
       "report": "review/T4-2.md",
@@ -76,68 +76,74 @@
       ]
     },
     "5": {
-      "state": "todo",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 2,
+      "open": "T5.review.2",
       "after": [4],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T5-2.md",
       "why": "",
       "notes": []
     },
     "6": {
-      "state": "todo",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 2,
+      "open": "T6.review.2",
       "after": [4],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T6-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Sentry tags and error for order-confirmation | Both cases use tag `{ source: \"order-confirmation\" }`; the not-found case reports `new Error(\"Nie znaleziono zamówienia <number>\")` since there is no thrown error."
+      ]
     },
     "7": {
-      "state": "todo",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 2,
+      "open": "T7.review.2",
       "after": [4],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T7-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Sentry tag for the cart merge failure | `reportError(error, { source: \"cart-merge\" })`, awaited after the existing `console.error` (same label as the log prefix)."
+      ]
     },
     "8": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [4],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T8-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | tag for the header report | `reportError(error, { source: \"site-header\" })`, awaited after the kept console.error; the test asserts only the error argument and a tags object."
+      ]
     }
   },
   "close": {
