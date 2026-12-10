@@ -1,11 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const sentry = vi.hoisted(() => ({ init: vi.fn(), captureRequestError: vi.fn() }))
+const sentry = vi.hoisted(() => ({
+  init: vi.fn(),
+  captureRequestError: vi.fn(),
+  flush: vi.fn(),
+}))
 const zodMap = vi.hoisted(() => ({ loaded: vi.fn() }))
 
 vi.mock("@sentry/nextjs", () => ({
   init: sentry.init,
   captureRequestError: sentry.captureRequestError,
+  flush: sentry.flush,
 }))
 
 type Runtime = "nodejs" | "edge"
@@ -105,20 +110,59 @@ describe("register", () => {
 })
 
 describe("onRequestError", () => {
+  const error = Object.assign(new Error("render failed"), { digest: "abc123" })
+  const request = { path: "/zamowienia", method: "GET", headers: {} }
+  const context = { routerKind: "App Router", routePath: "/zamowienia", routeType: "render" }
+
   beforeEach(() => {
     vi.resetModules()
     sentry.captureRequestError.mockClear()
+    sentry.flush.mockReset()
+    sentry.flush.mockResolvedValue(true)
     vi.doMock("@/lib/validation/zod-error-map", () => ({}))
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it("hands the error, the request and the context to Sentry's request-error capture", async () => {
     const { onRequestError } = await import("./instrumentation")
-    const error = Object.assign(new Error("render failed"), { digest: "abc123" })
-    const request = { path: "/zamowienia", method: "GET", headers: {} }
-    const context = { routerKind: "App Router", routePath: "/zamowienia", routeType: "render" }
 
-    onRequestError(error, request, context)
+    await onRequestError(error, request, context)
 
     expect(sentry.captureRequestError).toHaveBeenCalledWith(error, request, context)
+  })
+
+  it("with a DSN set, awaits Sentry.flush(2000) after the request-error capture", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://key@o1.ingest.sentry.io/1")
+    let resolveFlush: (value: boolean) => void = () => {}
+    sentry.flush.mockReturnValue(new Promise<boolean>((r) => (resolveFlush = r)))
+    const { onRequestError } = await import("./instrumentation")
+    let settled = false
+
+    const done = Promise.resolve(onRequestError(error, request, context)).then(() => {
+      settled = true
+    })
+    await vi.waitFor(() => expect(sentry.flush).toHaveBeenCalledWith(2000))
+    await Promise.resolve()
+
+    expect(settled).toBe(false)
+    expect(sentry.captureRequestError.mock.invocationCallOrder[0]).toBeLessThan(
+      sentry.flush.mock.invocationCallOrder[0]!,
+    )
+    resolveFlush(true)
+    await done
+    expect(settled).toBe(true)
+  })
+
+  it("without a DSN, does not call Sentry.flush", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "")
+    const { onRequestError } = await import("./instrumentation")
+
+    await onRequestError(error, request, context)
+
+    expect(sentry.captureRequestError).toHaveBeenCalledTimes(1)
+    expect(sentry.flush).not.toHaveBeenCalled()
   })
 })

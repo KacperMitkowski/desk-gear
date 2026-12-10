@@ -9,9 +9,9 @@ Issue: #72
 - T3 - Add root global error screen with error ID and retry: todo
 - T4 - Initialise Sentry in the browser: done 17bf588
 - T5 - Upload source maps at build when a Sentry token is set: done 8bb6d8d
-- T6 - Flush Sentry after server error reports: review
-- T7 - Fix Sentry leftovers in ARCHITECTURE: done
-- T8 - Remove auth actions test that proves no requirement: coder
+- T6 - Flush Sentry after server error reports: done
+- T7 - Fix Sentry leftovers in ARCHITECTURE: done c57c48e
+- T8 - Remove auth actions test that proves no requirement: review
 
 ## Notes
 

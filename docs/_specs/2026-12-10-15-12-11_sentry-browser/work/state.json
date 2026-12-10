@@ -84,12 +84,12 @@
       "notes": []
     },
     "6": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T6.review.2",
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
@@ -111,7 +111,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "c57c48ec5edf956e6ffcd6fc6dff365d4cd35b45",
       "fix": null,
       "previous": null,
       "report": null,
@@ -125,18 +125,18 @@
       ]
     },
     "8": {
-      "state": "coder",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T8.coder.1",
+      "seq": 2,
+      "open": "T8.review.2",
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T8-2.md",
       "why": "",
       "notes": []
     }
