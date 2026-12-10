@@ -1,0 +1,73 @@
+diff --git a/env.test.ts b/env.test.ts
+index eaa9b17..af08578 100644
+--- a/env.test.ts
++++ b/env.test.ts
+@@ -248,3 +248,45 @@ describe("env: AUTH_URL in Vercel preview", () => {
+     expect(failedPaths()).toEqual(["AUTH_URL"])
+   })
+ })
++
++describe("env: NEXT_PUBLIC_SENTRY_DSN", () => {
++  let errorSpy: ReturnType<typeof vi.spyOn>
++
++  beforeEach(() => {
++    errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
++  })
++
++  afterEach(() => {
++    vi.unstubAllEnvs()
++    vi.unstubAllGlobals()
++    errorSpy.mockRestore()
++  })
++
++  it("exposes the value when it is a URL", async () => {
++    stubEnv({ NODE_ENV: "development" })
++    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://publickey@o0.ingest.sentry.io/1")
++
++    const env = await loadEnv()
++
++    expect(env.NEXT_PUBLIC_SENTRY_DSN).toBe("https://publickey@o0.ingest.sentry.io/1")
++  })
++
++  it("loads with it undefined when it is unset or empty", async () => {
++    stubEnv({ NODE_ENV: "development" })
++    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "")
++
++    const env = await loadEnv()
++
++    expect(env.NEXT_PUBLIC_SENTRY_DSN).toBeUndefined()
++  })
++
++  it("fails with an issue on NEXT_PUBLIC_SENTRY_DSN when it is not a URL", async () => {
++    stubEnv({ NODE_ENV: "development" })
++    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "not-a-url")
++
++    await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
++
++    const issues = errorSpy.mock.calls[0]?.[1] as { path?: unknown[] }[]
++    expect(issues.map((issue) => String(issue.path?.[0]))).toEqual(["NEXT_PUBLIC_SENTRY_DSN"])
++  })
++})
+diff --git a/env.ts b/env.ts
+index 95e456d..152c0e6 100644
+--- a/env.ts
++++ b/env.ts
+@@ -25,7 +25,9 @@ export const env = createEnv({
+     EMAIL_FROM: z.string().min(1).optional(),
+     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+   },
+-  client: {},
++  client: {
++    NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
++  },
+   runtimeEnv: {
+     DATABASE_URL: process.env.DATABASE_URL,
+     DIRECT_DATABASE_URL: process.env.DIRECT_DATABASE_URL,
+@@ -36,6 +38,7 @@ export const env = createEnv({
+     ADMIN_SEED_PASSWORD: process.env.ADMIN_SEED_PASSWORD,
+     RESEND_API_KEY: process.env.RESEND_API_KEY,
+     EMAIL_FROM: process.env.EMAIL_FROM,
++    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+     NODE_ENV: process.env.NODE_ENV,
+   },
+   emptyStringAsUndefined: true,

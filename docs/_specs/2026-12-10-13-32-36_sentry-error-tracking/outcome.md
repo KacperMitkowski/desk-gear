@@ -4,7 +4,7 @@ Issue: #72
 
 ## Tasks
 
-- T1 - Add optional NEXT_PUBLIC_SENTRY_DSN to the env schema: todo
+- T1 - Add optional NEXT_PUBLIC_SENTRY_DSN to the env schema: done
 - T2 - Initialise Sentry for the server and edge runtimes: todo
 - T3 - Report RSC render and Route Handler errors via onRequestError: todo
 - T4 - Report unexpected Server Action errors with the traceId tag: todo

@@ -25,7 +25,9 @@ export const env = createEnv({
     EMAIL_FROM: z.string().min(1).optional(),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   },
-  client: {},
+  client: {
+    NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
+  },
   runtimeEnv: {
     DATABASE_URL: process.env.DATABASE_URL,
     DIRECT_DATABASE_URL: process.env.DIRECT_DATABASE_URL,
@@ -36,6 +38,7 @@ export const env = createEnv({
     ADMIN_SEED_PASSWORD: process.env.ADMIN_SEED_PASSWORD,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     EMAIL_FROM: process.env.EMAIL_FROM,
+    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
     NODE_ENV: process.env.NODE_ENV,
   },
   emptyStringAsUndefined: true,
