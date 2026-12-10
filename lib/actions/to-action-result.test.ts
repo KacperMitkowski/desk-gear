@@ -1,11 +1,19 @@
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import * as z from "zod"
 
 import { AppError, AppErrors } from "@/lib/errors/app-error"
+import { reportError } from "@/lib/observability/report-error"
 
 import { toActionResult } from "./to-action-result"
 
+vi.mock("@/lib/observability/report-error", () => ({ reportError: vi.fn() }))
+
 describe("toActionResult", () => {
+  beforeEach(() => {
+    vi.mocked(reportError).mockReset()
+    vi.mocked(reportError).mockResolvedValue(undefined)
+  })
+
   it("zwraca success gdy fn się powiedzie", async () => {
     const result = await toActionResult(async () => 42)
     expect(result).toEqual({ status: "success", data: 42 })
@@ -92,5 +100,40 @@ describe("toActionResult", () => {
     if (result.status !== "error") return
     expect(result.error.type).toBe("server")
     expect(result.error.traceId).toBeTruthy()
+  })
+
+  it("nieznany błąd → raportuje do Sentry z tagiem traceId równym zwróconemu", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const boom = new Error("boom")
+    const result = await toActionResult(async () => {
+      throw boom
+    })
+    if (result.status !== "error") throw new Error("expected error")
+
+    expect(reportError).toHaveBeenCalledTimes(1)
+    expect(reportError).toHaveBeenCalledWith(boom, { traceId: result.error.traceId })
+  })
+
+  it("nieznany błąd → console.error z tym samym traceId", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+    const boom = new Error("boom")
+    const result = await toActionResult(async () => {
+      throw boom
+    })
+    if (result.status !== "error") throw new Error("expected error")
+
+    expect(spy).toHaveBeenCalledWith("[Server Action]", {
+      traceId: result.error.traceId,
+      err: boom,
+    })
+  })
+
+  it.each([
+    ["ZodError", () => z.string().min(8).parse("x")],
+    ["AppError auth", () => Promise.reject(new AppError("FORBIDDEN"))],
+    ["AppError business", () => Promise.reject(AppErrors.productUnavailable())],
+  ])("%s nie jest raportowany do Sentry", async (_name, fn) => {
+    await toActionResult(async () => fn())
+    expect(reportError).not.toHaveBeenCalled()
   })
 })

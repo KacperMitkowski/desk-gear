@@ -1,6 +1,7 @@
 import * as z from "zod"
 
 import { AppError } from "@/lib/errors/app-error"
+import { reportError } from "@/lib/observability/report-error"
 import { extractParams } from "@/lib/validation/extract-params"
 
 import type { ActionResult, ApiErrorResponse } from "./action-result"
@@ -50,6 +51,8 @@ export async function toActionResult<T>(fn: () => Promise<T>): Promise<ActionRes
     }
 
     const traceId = crypto.randomUUID()
+    console.error("[Server Action]", { traceId, err })
+    await reportError(err, { traceId })
     return {
       status: "error",
       error: {

@@ -248,3 +248,45 @@ describe("env: AUTH_URL in Vercel preview", () => {
     expect(failedPaths()).toEqual(["AUTH_URL"])
   })
 })
+
+describe("env: NEXT_PUBLIC_SENTRY_DSN", () => {
+  let errorSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    errorSpy.mockRestore()
+  })
+
+  it("exposes the value when it is a URL", async () => {
+    stubEnv({ NODE_ENV: "development" })
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://publickey@o0.ingest.sentry.io/1")
+
+    const env = await loadEnv()
+
+    expect(env.NEXT_PUBLIC_SENTRY_DSN).toBe("https://publickey@o0.ingest.sentry.io/1")
+  })
+
+  it("loads with it undefined when it is unset or empty", async () => {
+    stubEnv({ NODE_ENV: "development" })
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "")
+
+    const env = await loadEnv()
+
+    expect(env.NEXT_PUBLIC_SENTRY_DSN).toBeUndefined()
+  })
+
+  it("fails with an issue on NEXT_PUBLIC_SENTRY_DSN when it is not a URL", async () => {
+    stubEnv({ NODE_ENV: "development" })
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "not-a-url")
+
+    await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
+
+    const issues = errorSpy.mock.calls[0]?.[1] as { path?: unknown[] }[]
+    expect(issues.map((issue) => String(issue.path?.[0]))).toEqual(["NEXT_PUBLIC_SENTRY_DSN"])
+  })
+})

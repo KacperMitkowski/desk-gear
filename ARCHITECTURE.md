@@ -2427,6 +2427,13 @@ npm run typecheck && npm run test:unit
 - Vercel Logs (out of the box)
 - Pino w przyszłości — nie teraz
 
+### 14.1a. Sentry — nieoczekiwane błędy serwera
+
+- `toActionResult` dla błędu, który nie jest `ZodError` ani `AppError`: loguje `console.error("[Server Action]", { traceId, err })` i raportuje błąd do Sentry (`reportError` w `lib/observability/report-error.ts`) z tagiem `traceId` równym ID pokazanemu użytkownikowi.
+- Do zdarzenia trafia jako użytkownik wyłącznie `id` i rola z sesji (bez e-maila, imienia i IP; `sendDefaultPii: false`). Awaria odczytu sesji nie blokuje raportu.
+- `ZodError` i `AppError` (kody biznesowe i auth) nie są raportowane.
+- Jedna zmienna `NEXT_PUBLIC_SENTRY_DSN` (opcjonalna) dla serwera i klienta: bez niej nic nie jest wysyłane (dev, testy, CI). Ustawiana w Vercel dla Production i Preview.
+
 ### 14.2. Faza 3 — Sentry + co jeszcze?
 
 | Cel               | Narzędzie                              | Uzasadnienie                                            |
@@ -2597,7 +2604,7 @@ STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 
 # Faza 3:
-SENTRY_DSN=
+NEXT_PUBLIC_SENTRY_DSN=  # opcjonalny URL; nieustawiony = Sentry nic nie wysyła; serwer i klient (§14)
 ```
 
 Validacja przez `zod` na starcie aplikacji (`env.ts` z `@t3-oss/env-nextjs`).

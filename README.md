@@ -134,6 +134,14 @@ Migracje wjeżdżają automatycznie przy każdym deploy. Brak migracji do zaapli
 
 Włącz w Vercel Dashboard → Project → **Speed Insights** żeby śledzić Core Web Vitals w produkcji. Alternatywnie Chrome DevTools → Lighthouse, target: **Performance ≥ 90** na `/` i `/login`.
 
+## Śledzenie błędów (Sentry)
+
+Aplikacja raportuje nieoczekiwane błędy do Sentry (`@sentry/nextjs`). Konfiguruje ją jedna zmienna, `NEXT_PUBLIC_SENTRY_DSN`: ten sam DSN służy serwerowi i przeglądarce. DSN nie jest sekretem (trafia do bundla klienta).
+
+- **Lokalnie** zmienna jest opcjonalna. Nie ustawiona (lub pusta) = nic nie jest wysyłane do Sentry; dev, testy i CI działają jak dotąd. Ustaw ją w `.env.local` tylko wtedy, gdy chcesz sprawdzić raportowanie na własnym projekcie Sentry.
+- **Vercel**: ustaw `NEXT_PUBLIC_SENTRY_DSN` (Settings → Environment Variables) dla środowisk **Production** i **Preview**. Zdarzenia dostają `environment` z `VERCEL_ENV` (`production` albo `preview`).
+- Zdarzenia nie zawierają danych osobowych (`sendDefaultPii: false`). Dodatkowo `beforeSend` usuwa z nich nagłówki, cookies i query string żądania, a `beforeSend` i `beforeBreadcrumb` wycinają tokeny resetu hasła (`token=`) z URL-i i logów (`lib/observability/sentry-scrub.ts`). Nie ma tracingu wydajności, Session Replay ani tunelu (`tunnelRoute`).
+
 ## Preview deployments (Neon branch per PR)
 
 Każdy PR dostaje preview deployment na Vercel, a jego baza to osobny **Neon branch** `preview/<git-branch>`, utworzony z Neon `main` przez integrację **Neon-Managed** dla Vercel. Preview używa więc kopii bazy produkcyjnej i pozwala przetestować migracje przed merge do `main`.

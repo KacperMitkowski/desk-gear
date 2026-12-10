@@ -23,6 +23,7 @@ import { toActionResult } from "@/lib/actions/to-action-result"
 import { signIn, signOut } from "@/lib/auth/auth"
 import { clearGuestCartCookie, GUEST_CART_COOKIE } from "@/lib/cart/guest-cookie"
 import { AppError } from "@/lib/errors/app-error"
+import { reportError } from "@/lib/observability/report-error"
 import { ROUTES } from "@/lib/routes"
 import { isPrismaErrorCode, isSafeRedirectPath } from "./utils"
 import { AuthSuccess } from "./types"
@@ -52,6 +53,7 @@ export async function loginAction(
         await clearGuestCartCookie()
       } catch (error) {
         console.error("[cart-merge] Nie udało się scalić koszyka gościa", error)
+        await reportError(error, { source: "cart-merge" })
       }
     }
 

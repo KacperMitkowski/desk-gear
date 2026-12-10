@@ -5,6 +5,7 @@ import { t } from "@/i18n/translate"
 import { prisma } from "@/lib/db/prisma"
 import { isEmailEnabled, sendEmail } from "@/lib/email/resend"
 import { ResetPasswordEmail } from "@/lib/email/templates/reset-password"
+import { reportError } from "@/lib/observability/report-error"
 import { ROUTES } from "@/lib/routes"
 
 // Token ważny 60 minut (ARCHITECTURE.md §7.6).
@@ -43,5 +44,6 @@ export async function requestPasswordReset(email: string) {
     })
   } catch (error) {
     console.error("[password-reset] Nie udało się wysłać maila z linkiem do resetu hasła", error)
+    await reportError(error, { source: "password-reset-email" })
   }
 }

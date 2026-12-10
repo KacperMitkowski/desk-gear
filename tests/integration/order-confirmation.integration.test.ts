@@ -24,6 +24,10 @@ vi.mock("@/env", async (importOriginal) => {
   return { env }
 })
 
+// sendOrderConfirmation zgłasza porażki przez reportError, który czyta sesję; prawdziwy Auth.js
+// nie ładuje się w Vitest (next/server), a sesja nie ma tu znaczenia.
+vi.mock("@/lib/auth/auth", () => ({ auth: vi.fn(async () => null) }))
+
 import { sendOrderConfirmation } from "@/features/orders/services/order-confirmation.service"
 import { prisma } from "@/lib/db/prisma"
 import { server } from "../mocks/server"
