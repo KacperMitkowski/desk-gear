@@ -142,20 +142,22 @@
     }
   },
   "close": {
-    "step": "tasks",
+    "step": "writers",
     "open": [],
-    "seq": 0,
+    "seq": 3,
     "round": 0,
     "overruns": {
       "memory": 0,
       "rules": 0
     },
     "ext": 0,
-    "tests": "not run",
+    "tests": "SKIP",
     "partial": false,
     "found": [],
     "left": [],
-    "notes": [],
+    "notes": [
+      "- final review | Minor | tests/e2e/admin-orders.spec.ts:11 | The header comment still says the history \"ma trzy wpisy z e-mailem admina jako autorem (R17)\", but the test now has the admin click \"Opłacone\" first and asserts `toHaveCount(4)` (line 57, \"Historia: cztery wpisy z autorem będącym adminem\")."
+    ],
     "end": []
   },
   "before": [],

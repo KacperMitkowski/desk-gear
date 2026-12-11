@@ -53,6 +53,10 @@ Issue: #73
 - decision | payment-problem flag and where it lives | query param `?paymentProblem=1` on the payment page URL; the literal sits in place-order.action.ts (a "use server" file cannot export a constant) and in the page (`lib/routes.ts` is outside Files)
 - decision | the returned relative URL | the action returns a relative path; the checkout form's `window.location.assign` handles it like the absolute Stripe URL
 
+### Close
+
+- final review | Minor | tests/e2e/admin-orders.spec.ts:11 | The header comment still says the history "ma trzy wpisy z e-mailem admina jako autorem (R17)", but the test now has the admin click "Opłacone" first and asserts `toHaveCount(4)` (line 57, "Historia: cztery wpisy z autorem będącym adminem").
+
 ## Phases
 
 Shared by the phases:
