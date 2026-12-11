@@ -7,8 +7,8 @@ Issue: #73
 - T1 - Add nullable Order.stripeCheckoutSessionId with its migration: done 84d79aa
 - T2 - Keep a placed order PENDING instead of changing it to PAID: done 9d1d6ae
 - T3 - Fail order placement when STRIPE_SECRET_KEY is missing: done c720981
-- T4 - Send the customer to Stripe Checkout after placing an order: done
-- T5 - Show the payment page of an order by its status: todo
+- T4 - Send the customer to Stripe Checkout after placing an order: done d84dd2c
+- T5 - Show the payment page of an order by its status: done
 - T6 - Retry the payment of a PENDING order with a new session: todo
 - T7 - Send the customer to the payment page when session creation fails: todo
 
@@ -35,6 +35,12 @@ Issue: #73
 - decision | payment method | stripe 23.3.0 types have no `payment_method_types` on Checkout Session create; used `allowed_payment_method_types: ["card"]`
 - decision | line name | "<product> (<formatVariantAttributes>)", just the product name when there are no attributes
 - decision | navigation | window.location.assign(url); the form test stubs the `location` global
+
+### T5
+
+- decision | statuses other than PENDING and CANCELLED | PAID, PROCESSING, SHIPPED and DELIVERED all redirect to the thank-you page (they are post-payment states; the spec names only PAID)
+- decision | RetryPaymentButton in T5 | a plain non-interactive button (no "use client", no handler) that takes `orderNumber` (kept as `data-order-number`) so T6 can wire the retry action without touching the page
+- Minor | features/orders/components/retry-payment-button.tsx:105 | Leftover: the `orderNumber` prop is used only as `data-order-number={orderNumber}`, which no DoD clause needs (its comment says it is for the R9 action of a later task); no effect on behaviour.
 
 ## Phases
 

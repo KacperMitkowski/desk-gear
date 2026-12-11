@@ -68,7 +68,7 @@
       "open": null,
       "after": [1, 2, 3],
       "extra": [],
-      "sha": null,
+      "sha": "d84dd2c7f7aae0121583e83451ba8f9f48655e7b",
       "fix": null,
       "previous": null,
       "report": "review/T4-3.md",
@@ -82,20 +82,24 @@
       ]
     },
     "5": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T5-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | statuses other than PENDING and CANCELLED | PAID, PROCESSING, SHIPPED and DELIVERED all redirect to the thank-you page (they are post-payment states; the spec names only PAID)",
+        "- decision | RetryPaymentButton in T5 | a plain non-interactive button (no \"use client\", no handler) that takes `orderNumber` (kept as `data-order-number`) so T6 can wire the retry action without touching the page",
+        "- Minor | features/orders/components/retry-payment-button.tsx:105 | Leftover: the `orderNumber` prop is used only as `data-order-number={orderNumber}`, which no DoD clause needs (its comment says it is for the R9 action of a later task); no effect on behaviour."
+      ]
     },
     "6": {
       "state": "todo",

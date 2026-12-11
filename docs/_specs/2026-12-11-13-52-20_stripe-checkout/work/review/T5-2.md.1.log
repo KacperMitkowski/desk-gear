@@ -1,0 +1,19 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/checkout-payment-page.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+ ✓ |integration| tests/integration/checkout-payment-page.integration.test.ts (4 tests) 2202ms
+   ✓ strona płatności /checkout/[orderNumber]/payment (4)
+     ✓ zamówienie PENDING pokazuje numer, pozycje ze snapshotów, razem, komunikat i przycisk „Zapłać ponownie”  315ms
+     ✓ zamówienie PAID przekierowuje na stronę podziękowania 69ms
+     ✓ zamówienie CANCELLED pokazuje komunikat o anulowaniu i link do sklepu, bez przycisku płatności 80ms
+     ✓ odpowiada 404 tym, którzy nie mogą zobaczyć zamówienia: nieznany numer, cudze zamówienie, gość bez cookie, cookie z innym numerem 167ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  14:34:25
+   Duration  4.13s (transform 419ms, setup 508ms, import 1.16s, tests 2.20s, environment 0ms)
+
+exit=0

@@ -53,5 +53,13 @@
     "metaTitle": "Dziękujemy za zamówienie",
     "title": "Dziękujemy za zamówienie",
     "continueShopping": "Kontynuuj zakupy"
+  },
+  "payment": {
+    "metaTitle": "Płatność za zamówienie",
+    "title": "Płatność za zamówienie",
+    "unfinished": "Płatność nie została dokończona",
+    "retry": "Zapłać ponownie",
+    "cancelled": "Zamówienie zostało anulowane, bo płatność nie została dokończona",
+    "backToShop": "Wróć do sklepu"
   }
 }
