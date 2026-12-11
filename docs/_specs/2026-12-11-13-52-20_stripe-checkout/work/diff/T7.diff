@@ -1,0 +1,223 @@
+diff --git a/app/checkout/[orderNumber]/payment/page.tsx b/app/checkout/[orderNumber]/payment/page.tsx
+index 9a7ce5a..d52c286 100644
+--- a/app/checkout/[orderNumber]/payment/page.tsx
++++ b/app/checkout/[orderNumber]/payment/page.tsx
+@@ -1,3 +1,4 @@
++import { AlertCircle } from "lucide-react"
+ import type { Metadata } from "next"
+ import Link from "next/link"
+ import { redirect } from "next/navigation"
+@@ -12,6 +13,7 @@ import { t } from "@/i18n/translate"
+ import { auth } from "@/lib/auth/auth"
+ import { readOrderCookie } from "@/lib/orders/order-cookie"
+ import { ROUTES } from "@/lib/routes"
++import { firstValue, type SearchParams } from "@/lib/url/search-params"
+ 
+ export const metadata: Metadata = {
+   title: `${t("checkout.payment.metaTitle")} | DeskGear`,
+@@ -30,10 +32,14 @@ async function getViewer(): Promise<OrderViewer> {
+ // sklepu (R8.3); każdy inny status to już opłacone zamówienie, więc przekierowanie na podziękowanie (R8.2).
+ export default async function PaymentPage({
+   params,
++  searchParams,
+ }: {
+   params: Promise<{ orderNumber: string }>
++  searchParams: Promise<SearchParams>
+ }) {
+   const { orderNumber } = await params
++  // Flaga z `placeOrderAction`, gdy sesji Stripe nie udało się utworzyć po zapisaniu zamówienia (R7); tylko PENDING ją pokazuje.
++  const paymentProblem = firstValue((await searchParams).paymentProblem) === "1"
+   const order = await getOrderForViewer(orderNumber, await getViewer())
+ 
+   if (order.status === "CANCELLED") {
+@@ -59,6 +65,15 @@ export default async function PaymentPage({
+       <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
+         {t("checkout.payment.title")}
+       </h1>
++      {paymentProblem && (
++        <p
++          role="alert"
++          className="mt-4 flex max-w-[65ch] items-start gap-2 text-base font-medium leading-6 text-destructive"
++        >
++          <AlertCircle aria-hidden="true" className="mt-1 size-4 shrink-0" />
++          {t("checkout.payment.problem")}
++        </p>
++      )}
+       <p className="mt-4 max-w-[65ch] text-base leading-6">{t("checkout.payment.unfinished")}</p>
+ 
+       <dl className="mt-8 grid max-w-[65ch] gap-4 sm:grid-cols-[auto_1fr] sm:gap-x-8">
+diff --git a/features/orders/CLAUDE.md b/features/orders/CLAUDE.md
+index a82a22a..b22e027 100644
+--- a/features/orders/CLAUDE.md
++++ b/features/orders/CLAUDE.md
+@@ -6,7 +6,7 @@
+ - `placeOrder` writes the order, items, one PENDING history row (no status -> PENDING), stock decrement and cart deletion in one transaction. The order stays PENDING: it never calls `changeStatus` for PAID.
+ - `placeOrder` locks the cart row first (an `updatedAt` write, as the cart's touch does), then the variant rows with `SELECT ... FOR UPDATE` in ascending id order; a concurrent second call with the same cart waits, finds no cart and throws `CART_EMPTY`. Keep this lock order to avoid deadlocks.
+ - The order number is built by the pure `buildOrderNumber` (Europe/Warsaw year) from the next `order_number_seq` value; `ORD-` seed numbers are never touched.
+-- `placeOrderAction` validates the input (`placeOrderSchema`) and, for a guest, clears the guest cart cookie and sets the order cookie; it fixes country "Polska" (also on the invoice address) and shipping `COURIER` at 0.00. With the invoice option on (`invoiceRequired: true`) it saves the normalized 10-digit NIP as `vatId` and the invoice address as `billingAddress`, `fullName` = company name, copied from the shipping address when `billingSameAsShipping` is not `false`; without the option the invoice fields are neither validated nor saved (`invoiceRequired: false`). The confirmation email is scheduled with `after()`, never awaited: CI e2e orders call Resend with a placeholder key and get a 401, which would delay every response. After the order transaction commits (and after the cookies, `revalidatePath` and `after()`), the action calls `createCheckoutSession` (`checkout-session.service.ts`): one Stripe Checkout Session per order (card only, PLN, one line per item with the variant in the name and the gross unit price in grosze, `customer_email`, `client_reference_id` = order id, expiry 30 minutes plus a 60 s margin, `success_url` the thank-you page and `cancel_url` the payment page, both absolute from `AUTH_URL`), saves its id in `Order.stripeCheckoutSessionId` and returns the session URL, not the thank-you URL; the checkout form sends the browser there with `window.location.assign`. Stripe is never called inside the order transaction. A failed Stripe call rejects the action (server error with traceId) after the order is already saved PENDING.
++- `placeOrderAction` validates the input (`placeOrderSchema`) and, for a guest, clears the guest cart cookie and sets the order cookie; it fixes country "Polska" (also on the invoice address) and shipping `COURIER` at 0.00. With the invoice option on (`invoiceRequired: true`) it saves the normalized 10-digit NIP as `vatId` and the invoice address as `billingAddress`, `fullName` = company name, copied from the shipping address when `billingSameAsShipping` is not `false`; without the option the invoice fields are neither validated nor saved (`invoiceRequired: false`). The confirmation email is scheduled with `after()`, never awaited: CI e2e orders call Resend with a placeholder key and get a 401, which would delay every response. After the order transaction commits (and after the cookies, `revalidatePath` and `after()`), the action calls `createCheckoutSession` (`checkout-session.service.ts`): one Stripe Checkout Session per order (card only, PLN, one line per item with the variant in the name and the gross unit price in grosze, `customer_email`, `client_reference_id` = order id, expiry 30 minutes plus a 60 s margin, `success_url` the thank-you page and `cancel_url` the payment page, both absolute from `AUTH_URL`), saves its id in `Order.stripeCheckoutSessionId` and returns the session URL, not the thank-you URL; the checkout form sends the browser there with `window.location.assign`. Stripe is never called inside the order transaction. A failed session creation does not reject the action: the error goes to Sentry through `reportError` (tag `source: checkout-session`), the order stays PENDING with its stock reserved, and the action returns the payment page URL `/checkout/<number>/payment?paymentProblem=1` (cookies, `revalidatePath` and the confirmation email happen as on success), so the form sends the customer to the payment page, which shows the payment-problem message above "Zapłać ponownie" only while that flag is present.
+ - The order cookie (`lib/orders/order-cookie.ts`) holds only the latest order number for 24 hours: a second guest order overwrites it, so the earlier order's thank-you page is no longer authorized. Its value is `{number}.{expiry}.{HMAC}` signed with `AUTH_SECRET` (`order-cookie-signature.ts`); read it only through `readOrderCookie`, never the raw cookie, because order numbers are sequential and guessable.
+ - Thank-you access (`getOrderForViewer`, used by `app/checkout/[orderNumber]/thank-you/page.tsx`): a logged-in user sees an order only when its `userId` equals theirs; a guest only when the order cookie holds this order number; everything else (unknown number, someone else's order, a logged-in user on a guest order, no or other cookie) is the same `notFound()` 404.
+ - The account details page (`app/account/orders/[orderNumber]/page.tsx`) calls `getOrderForViewer` with the `user` viewer only, never a guest viewer: the order cookie never grants access there, and a session without a user id redirects to the login page. `findOrderByNumber` also returns `createdAt` and `statusHistory` (new status and change time, oldest first); the thank-you page ignores them.
+diff --git a/features/orders/actions/place-order.action.ts b/features/orders/actions/place-order.action.ts
+index a737694..b6e7976 100644
+--- a/features/orders/actions/place-order.action.ts
++++ b/features/orders/actions/place-order.action.ts
+@@ -11,15 +11,18 @@ import { placeOrder } from "@/features/orders/services/order.service"
+ import type { ActionResult } from "@/lib/actions/action-result"
+ import { toActionResult } from "@/lib/actions/to-action-result"
+ import { clearGuestCartCookie } from "@/lib/cart/guest-cookie"
++import { toMoney } from "@/lib/money/types"
++import { reportError } from "@/lib/observability/report-error"
+ import { setOrderCookie } from "@/lib/orders/order-cookie"
+ import { ROUTES } from "@/lib/routes"
+ import { getStripeClient } from "@/lib/stripe/stripe-client"
+-import { toMoney } from "@/lib/money/types"
+ 
+ // Kraj (także faktury) i dostawa są stałe (D1, D3, D7): klient ich nie wybiera; nazwa "Kurier" żyje tylko w i18n.
+ const SHIPPING_COUNTRY = "Polska"
+ const SHIPPING_METHOD = "COURIER"
+ const SHIPPING_COST = toMoney("0.00")
++// Parametr zapytania strony płatności, który włącza komunikat o problemie z płatnością; czyta go app/checkout/[orderNumber]/payment/page.tsx.
++const PAYMENT_PROBLEM_PARAM = "paymentProblem"
+ 
+ // Złożenie zamówienia z koszyka gościa albo zalogowanego (R1, R10): kontekst, walidacja, serwis (transakcja),
+ // po sukcesie cookie gościa: koszyk skasowany (R12), numer zamówienia na 24 h (R13); odświeżenie layoutu,
+@@ -55,6 +58,14 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
+ 
+     revalidatePath(ROUTES.HOME, "layout")
+     after(() => sendOrderConfirmation(orderNumber))
+-    return createCheckoutSession(orderNumber)
++
++    // Porażka utworzenia sesji (np. przerwa w działaniu Stripe) nie cofa zamówienia: zostaje PENDING z zarezerwowanym
++    // stanem, błąd idzie do Sentry, a klient trafia na stronę płatności z flagą problemu i "Zapłać ponownie" (R7, D8).
++    try {
++      return await createCheckoutSession(orderNumber)
++    } catch (error) {
++      await reportError(error, { source: "checkout-session", orderNumber })
++      return `${ROUTES.CHECKOUT_PAYMENT(orderNumber)}?${PAYMENT_PROBLEM_PARAM}=1`
++    }
+   })
+ }
+diff --git a/i18n/pl/checkout/checkout.json b/i18n/pl/checkout/checkout.json
+index 1c6a0fd..e136ddf 100644
+--- a/i18n/pl/checkout/checkout.json
++++ b/i18n/pl/checkout/checkout.json
+@@ -58,6 +58,7 @@
+     "metaTitle": "Płatność za zamówienie",
+     "title": "Płatność za zamówienie",
+     "unfinished": "Płatność nie została dokończona",
++    "problem": "Nie udało się połączyć z płatnością. Zamówienie zostało zapisane, spróbuj zapłacić ponownie.",
+     "retry": "Zapłać ponownie",
+     "cancelled": "Zamówienie zostało anulowane, bo płatność nie została dokończona",
+     "backToShop": "Wróć do sklepu"
+diff --git a/tests/integration/checkout-payment-page.integration.test.ts b/tests/integration/checkout-payment-page.integration.test.ts
+index 9dc705b..5ec7218 100644
+--- a/tests/integration/checkout-payment-page.integration.test.ts
++++ b/tests/integration/checkout-payment-page.integration.test.ts
+@@ -164,8 +164,11 @@ afterAll(async () => {
+   await prisma.$disconnect()
+ })
+ 
+-async function renderPage(orderNumber: string) {
+-  const element = await PaymentPage({ params: Promise.resolve({ orderNumber }) })
++async function renderPage(orderNumber: string, searchParams: Record<string, string> = {}) {
++  const element = await PaymentPage({
++    params: Promise.resolve({ orderNumber }),
++    searchParams: Promise.resolve(searchParams),
++  })
+   return renderToStaticMarkup(element)
+ }
+ 
+@@ -201,6 +204,21 @@ describe("strona płatności /checkout/[orderNumber]/payment", () => {
+     expect(text).not.toContain("Produkt bieżący")
+     expect(text).toContain("44,98 zł")
+     expect(markup).toMatch(/<button[^>]*>Zapłać ponownie<\/button>/)
++    expect(text).not.toContain("Nie udało się połączyć z płatnością")
++  })
++
++  it("zamówienie PENDING z flagą problemu płatności pokazuje komunikat o problemie nad przyciskiem „Zapłać ponownie”, a CANCELLED i PAID go nie pokazują", async () => {
++    cookieJar.value = issued(NUMBERS.pending)
++    const markup = await renderPage(NUMBERS.pending, { paymentProblem: "1" })
++
++    expect(textOf(markup)).toContain("Nie udało się połączyć z płatnością")
++    expect(markup).toMatch(/<button[^>]*>Zapłać ponownie<\/button>/)
++    expect(markup.indexOf("Nie udało się połączyć")).toBeLessThan(markup.indexOf("Zapłać ponownie"))
++
++    cookieJar.value = issued(NUMBERS.cancelled)
++    expect(textOf(await renderPage(NUMBERS.cancelled, { paymentProblem: "1" }))).not.toContain(
++      "Nie udało się połączyć z płatnością",
++    )
+   })
+ 
+   it("zamówienie PAID przekierowuje na stronę podziękowania", async () => {
+diff --git a/tests/integration/checkout-session.integration.test.ts b/tests/integration/checkout-session.integration.test.ts
+index 9143b1c..b1eb004 100644
+--- a/tests/integration/checkout-session.integration.test.ts
++++ b/tests/integration/checkout-session.integration.test.ts
+@@ -46,8 +46,11 @@ vi.mock("next/server", () => ({ after: vi.fn() }))
+ const captureException = vi.hoisted(() => vi.fn())
+ vi.mock("@sentry/nextjs", () => ({ captureException, flush: vi.fn(async () => true) }))
+ 
++import { after } from "next/server"
++
+ import { placeOrderAction } from "@/features/orders/actions/place-order.action"
+ import { prisma } from "@/lib/db/prisma"
++import { stripeSessionFailureHandler } from "../mocks/handlers"
+ import { server } from "../mocks/server"
+ 
+ const ORDER_EMAIL = "checkout-session-order@desk-gear.test"
+@@ -231,4 +234,36 @@ describe("placeOrderAction: sesja Stripe Checkout", () => {
+       ]),
+     )
+   })
++
++  it("gdy Stripe odrzuca utworzenie sesji, zgłasza błąd do Sentry, zostawia zamówienie PENDING z zarezerwowanym stanem i zwraca stronę płatności z flagą problemu, a cookies, odświeżenie layoutu i mail idą jak przy sukcesie", async () => {
++    envOverrides.STRIPE_SECRET_KEY = "sk_test_msw"
++    server.use(stripeSessionFailureHandler)
++    await prisma.cart.create({
++      data: { guestToken: GUEST_TOKEN, items: { create: [{ variantId, quantity: 2 }] } },
++    })
++    cookieJar.guestToken = GUEST_TOKEN
++    vi.mocked(after).mockClear()
++
++    const result = await placeOrderAction(VALID_INPUT)
++
++    const order = await prisma.order.findFirstOrThrow({ where: { email: ORDER_EMAIL } })
++    expect(result).toEqual({
++      status: "success",
++      data: `/checkout/${order.orderNumber}/payment?paymentProblem=1`,
++    })
++    expect(captureException).toHaveBeenCalledTimes(1)
++    expect(captureException.mock.calls[0]![1]).toMatchObject({
++      tags: { source: "checkout-session", orderNumber: order.orderNumber },
++    })
++    expect(order.status).toBe("PENDING")
++    expect(order.stripeCheckoutSessionId).toBeNull()
++    const variant = await prisma.productVariant.findUniqueOrThrow({ where: { id: variantId } })
++    expect(variant.stockQuantity).toBe(8)
++    expect(await prisma.cart.count({ where: { guestToken: GUEST_TOKEN } })).toBe(0)
++
++    expect(cookieDelete).toHaveBeenCalledTimes(1)
++    expect(cookieSet).toHaveBeenCalledWith("__dg_order", expect.any(String), expect.anything())
++    expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
++    expect(after).toHaveBeenCalledTimes(1)
++  })
+ })
+diff --git a/tests/mocks/handlers.ts b/tests/mocks/handlers.ts
+index 085664f..01cee5f 100644
+--- a/tests/mocks/handlers.ts
++++ b/tests/mocks/handlers.ts
+@@ -1,5 +1,12 @@
+ import { http, HttpResponse } from "msw"
+ 
++// Stripe: wariant awarii utworzenia sesji Checkout (np. przerwa w działaniu API). Test podaje go przez `server.use(...)`.
++export const stripeSessionFailureHandler = http.post(
++  "https://api.stripe.com/v1/checkout/sessions",
++  () =>
++    HttpResponse.json({ error: { type: "api_error", message: "Stripe is down" } }, { status: 500 }),
++)
++
+ export const handlers = [
+   http.get("https://api.example.com/ping", () => {
+     return HttpResponse.json({ status: "ok" })

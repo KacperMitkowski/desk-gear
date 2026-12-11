@@ -1,5 +1,12 @@
 import { http, HttpResponse } from "msw"
 
+// Stripe: wariant awarii utworzenia sesji Checkout (np. przerwa w działaniu API). Test podaje go przez `server.use(...)`.
+export const stripeSessionFailureHandler = http.post(
+  "https://api.stripe.com/v1/checkout/sessions",
+  () =>
+    HttpResponse.json({ error: { type: "api_error", message: "Stripe is down" } }, { status: 500 }),
+)
+
 export const handlers = [
   http.get("https://api.example.com/ping", () => {
     return HttpResponse.json({ status: "ok" })

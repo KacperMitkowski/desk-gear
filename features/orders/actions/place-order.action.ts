@@ -11,15 +11,18 @@ import { placeOrder } from "@/features/orders/services/order.service"
 import type { ActionResult } from "@/lib/actions/action-result"
 import { toActionResult } from "@/lib/actions/to-action-result"
 import { clearGuestCartCookie } from "@/lib/cart/guest-cookie"
+import { toMoney } from "@/lib/money/types"
+import { reportError } from "@/lib/observability/report-error"
 import { setOrderCookie } from "@/lib/orders/order-cookie"
 import { ROUTES } from "@/lib/routes"
 import { getStripeClient } from "@/lib/stripe/stripe-client"
-import { toMoney } from "@/lib/money/types"
 
 // Kraj (także faktury) i dostawa są stałe (D1, D3, D7): klient ich nie wybiera; nazwa "Kurier" żyje tylko w i18n.
 const SHIPPING_COUNTRY = "Polska"
 const SHIPPING_METHOD = "COURIER"
 const SHIPPING_COST = toMoney("0.00")
+// Parametr zapytania strony płatności, który włącza komunikat o problemie z płatnością; czyta go app/checkout/[orderNumber]/payment/page.tsx.
+const PAYMENT_PROBLEM_PARAM = "paymentProblem"
 
 // Złożenie zamówienia z koszyka gościa albo zalogowanego (R1, R10): kontekst, walidacja, serwis (transakcja),
 // po sukcesie cookie gościa: koszyk skasowany (R12), numer zamówienia na 24 h (R13); odświeżenie layoutu,
@@ -55,6 +58,14 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
 
     revalidatePath(ROUTES.HOME, "layout")
     after(() => sendOrderConfirmation(orderNumber))
-    return createCheckoutSession(orderNumber)
+
+    // Porażka utworzenia sesji (np. przerwa w działaniu Stripe) nie cofa zamówienia: zostaje PENDING z zarezerwowanym
+    // stanem, błąd idzie do Sentry, a klient trafia na stronę płatności z flagą problemu i "Zapłać ponownie" (R7, D8).
+    try {
+      return await createCheckoutSession(orderNumber)
+    } catch (error) {
+      await reportError(error, { source: "checkout-session", orderNumber })
+      return `${ROUTES.CHECKOUT_PAYMENT(orderNumber)}?${PAYMENT_PROBLEM_PARAM}=1`
+    }
   })
 }

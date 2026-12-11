@@ -1,3 +1,4 @@
+import { AlertCircle } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -12,6 +13,7 @@ import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
 import { readOrderCookie } from "@/lib/orders/order-cookie"
 import { ROUTES } from "@/lib/routes"
+import { firstValue, type SearchParams } from "@/lib/url/search-params"
 
 export const metadata: Metadata = {
   title: `${t("checkout.payment.metaTitle")} | DeskGear`,
@@ -30,10 +32,14 @@ async function getViewer(): Promise<OrderViewer> {
 // sklepu (R8.3); każdy inny status to już opłacone zamówienie, więc przekierowanie na podziękowanie (R8.2).
 export default async function PaymentPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ orderNumber: string }>
+  searchParams: Promise<SearchParams>
 }) {
   const { orderNumber } = await params
+  // Flaga z `placeOrderAction`, gdy sesji Stripe nie udało się utworzyć po zapisaniu zamówienia (R7); tylko PENDING ją pokazuje.
+  const paymentProblem = firstValue((await searchParams).paymentProblem) === "1"
   const order = await getOrderForViewer(orderNumber, await getViewer())
 
   if (order.status === "CANCELLED") {
@@ -59,6 +65,15 @@ export default async function PaymentPage({
       <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
         {t("checkout.payment.title")}
       </h1>
+      {paymentProblem && (
+        <p
+          role="alert"
+          className="mt-4 flex max-w-[65ch] items-start gap-2 text-base font-medium leading-6 text-destructive"
+        >
+          <AlertCircle aria-hidden="true" className="mt-1 size-4 shrink-0" />
+          {t("checkout.payment.problem")}
+        </p>
+      )}
       <p className="mt-4 max-w-[65ch] text-base leading-6">{t("checkout.payment.unfinished")}</p>
 
       <dl className="mt-8 grid max-w-[65ch] gap-4 sm:grid-cols-[auto_1fr] sm:gap-x-8">

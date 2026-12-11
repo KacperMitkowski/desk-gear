@@ -46,8 +46,11 @@ vi.mock("next/server", () => ({ after: vi.fn() }))
 const captureException = vi.hoisted(() => vi.fn())
 vi.mock("@sentry/nextjs", () => ({ captureException, flush: vi.fn(async () => true) }))
 
+import { after } from "next/server"
+
 import { placeOrderAction } from "@/features/orders/actions/place-order.action"
 import { prisma } from "@/lib/db/prisma"
+import { stripeSessionFailureHandler } from "../mocks/handlers"
 import { server } from "../mocks/server"
 
 const ORDER_EMAIL = "checkout-session-order@desk-gear.test"
@@ -230,5 +233,37 @@ describe("placeOrderAction: sesja Stripe Checkout", () => {
         },
       ]),
     )
+  })
+
+  it("gdy Stripe odrzuca utworzenie sesji, zgłasza błąd do Sentry, zostawia zamówienie PENDING z zarezerwowanym stanem i zwraca stronę płatności z flagą problemu, a cookies, odświeżenie layoutu i mail idą jak przy sukcesie", async () => {
+    envOverrides.STRIPE_SECRET_KEY = "sk_test_msw"
+    server.use(stripeSessionFailureHandler)
+    await prisma.cart.create({
+      data: { guestToken: GUEST_TOKEN, items: { create: [{ variantId, quantity: 2 }] } },
+    })
+    cookieJar.guestToken = GUEST_TOKEN
+    vi.mocked(after).mockClear()
+
+    const result = await placeOrderAction(VALID_INPUT)
+
+    const order = await prisma.order.findFirstOrThrow({ where: { email: ORDER_EMAIL } })
+    expect(result).toEqual({
+      status: "success",
+      data: `/checkout/${order.orderNumber}/payment?paymentProblem=1`,
+    })
+    expect(captureException).toHaveBeenCalledTimes(1)
+    expect(captureException.mock.calls[0]![1]).toMatchObject({
+      tags: { source: "checkout-session", orderNumber: order.orderNumber },
+    })
+    expect(order.status).toBe("PENDING")
+    expect(order.stripeCheckoutSessionId).toBeNull()
+    const variant = await prisma.productVariant.findUniqueOrThrow({ where: { id: variantId } })
+    expect(variant.stockQuantity).toBe(8)
+    expect(await prisma.cart.count({ where: { guestToken: GUEST_TOKEN } })).toBe(0)
+
+    expect(cookieDelete).toHaveBeenCalledTimes(1)
+    expect(cookieSet).toHaveBeenCalledWith("__dg_order", expect.any(String), expect.anything())
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
+    expect(after).toHaveBeenCalledTimes(1)
   })
 })

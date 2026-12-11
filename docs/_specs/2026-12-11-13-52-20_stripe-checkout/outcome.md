@@ -9,8 +9,8 @@ Issue: #73
 - T3 - Fail order placement when STRIPE_SECRET_KEY is missing: done c720981
 - T4 - Send the customer to Stripe Checkout after placing an order: done d84dd2c
 - T5 - Show the payment page of an order by its status: done 0dfd63d
-- T6 - Retry the payment of a PENDING order with a new session: done
-- T7 - Send the customer to the payment page when session creation fails: todo
+- T6 - Retry the payment of a PENDING order with a new session: done 57c52e0
+- T7 - Send the customer to the payment page when session creation fails: done
 
 ## Notes
 
@@ -47,6 +47,11 @@ Issue: #73
 - decision | error code for a retry on a non-PENDING order | reused ORDER_INVALID_STATUS_TRANSITION (business error, text "Ta zmiana statusu zamówienia jest niedozwolona") to avoid editing app-error.ts and errors.json outside Files
 - decision | order the viewer may not see | left to `getOrderForViewer` -> `notFound()`, which `toActionResult` turns into a server error with traceId (reported to Sentry); the button shows it as the same error toast
 - decision | busy label for the retry button (optional in fix T6-1) | spinner only, label kept as "Zapłać ponownie": a new i18n key would edit i18n/pl/checkout/checkout.json outside Files
+
+### T7
+
+- decision | payment-problem flag and where it lives | query param `?paymentProblem=1` on the payment page URL; the literal sits in place-order.action.ts (a "use server" file cannot export a constant) and in the page (`lib/routes.ts` is outside Files)
+- decision | the returned relative URL | the action returns a relative path; the checkout form's `window.location.assign` handles it like the absolute Stripe URL
 
 ## Phases
 

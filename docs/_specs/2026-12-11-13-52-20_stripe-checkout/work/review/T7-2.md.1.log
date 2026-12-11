@@ -1,0 +1,34 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/checkout-payment-page.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ override existing { override: true }
+
+<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+ ✓ |integration| tests/integration/checkout-payment-page.integration.test.ts (7 tests) 6988ms
+   ✓ strona płatności /checkout/[orderNumber]/payment (5)
+     ✓ zamówienie PENDING pokazuje numer, pozycje ze snapshotów, razem, komunikat i przycisk „Zapłać ponownie”  565ms
+     ✓ zamówienie PENDING z flagą problemu płatności pokazuje komunikat o problemie nad przyciskiem „Zapłać ponownie”, a CANCELLED i PAID go nie pokazują  316ms
+     ✓ zamówienie PAID przekierowuje na stronę podziękowania 213ms
+     ✓ zamówienie CANCELLED pokazuje komunikat o anulowaniu i link do sklepu, bez przycisku płatności 196ms
+     ✓ odpowiada 404 tym, którzy nie mogą zobaczyć zamówienia: nieznany numer, cudze zamówienie, gość bez cookie, cookie z innym numerem  410ms
+   ✓ retryPaymentAction (2)
+     ✓ dla zamówienia PENDING widza tworzy nową sesję Stripe, nadpisuje zapisane id sesji i zwraca URL; dla pozostałych nie tworzy sesji i nie rusza id  2111ms
+     ✓ gdy Stripe odrzuca żądanie, zwraca błąd serwera z traceId i zostawia id sesji bez zmian  1435ms
+stdout | tests/integration/checkout-session.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+ ✓ |integration| tests/integration/checkout-session.integration.test.ts (3 tests) 5256ms
+   ✓ placeOrderAction without STRIPE_SECRET_KEY (1)
+     ✓ returns a server error with a traceId reported to Sentry, creates no order and leaves the cart and stock as they were  529ms
+   ✓ placeOrderAction: sesja Stripe Checkout (2)
+     ✓ po zapisaniu zamówienia tworzy sesję z osobną linią na pozycję, kartą, e-mailem, wygaśnięciem po 30 minutach, id zamówienia i adresami powrotu oraz zapisuje jej id  1461ms
+     ✓ gdy Stripe odrzuca utworzenie sesji, zgłasza błąd do Sentry, zostawia zamówienie PENDING z zarezerwowanym stanem i zwraca stronę płatności z flagą problemu, a cookies, odświeżenie layoutu i mail idą jak przy sukcesie  1984ms
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  14:44:03
+   Duration  16.65s (transform 626ms, setup 881ms, import 3.02s, tests 12.24s, environment 0ms)
+
+exit=0

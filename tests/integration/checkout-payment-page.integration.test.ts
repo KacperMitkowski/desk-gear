@@ -164,8 +164,11 @@ afterAll(async () => {
   await prisma.$disconnect()
 })
 
-async function renderPage(orderNumber: string) {
-  const element = await PaymentPage({ params: Promise.resolve({ orderNumber }) })
+async function renderPage(orderNumber: string, searchParams: Record<string, string> = {}) {
+  const element = await PaymentPage({
+    params: Promise.resolve({ orderNumber }),
+    searchParams: Promise.resolve(searchParams),
+  })
   return renderToStaticMarkup(element)
 }
 
@@ -201,6 +204,21 @@ describe("strona płatności /checkout/[orderNumber]/payment", () => {
     expect(text).not.toContain("Produkt bieżący")
     expect(text).toContain("44,98 zł")
     expect(markup).toMatch(/<button[^>]*>Zapłać ponownie<\/button>/)
+    expect(text).not.toContain("Nie udało się połączyć z płatnością")
+  })
+
+  it("zamówienie PENDING z flagą problemu płatności pokazuje komunikat o problemie nad przyciskiem „Zapłać ponownie”, a CANCELLED i PAID go nie pokazują", async () => {
+    cookieJar.value = issued(NUMBERS.pending)
+    const markup = await renderPage(NUMBERS.pending, { paymentProblem: "1" })
+
+    expect(textOf(markup)).toContain("Nie udało się połączyć z płatnością")
+    expect(markup).toMatch(/<button[^>]*>Zapłać ponownie<\/button>/)
+    expect(markup.indexOf("Nie udało się połączyć")).toBeLessThan(markup.indexOf("Zapłać ponownie"))
+
+    cookieJar.value = issued(NUMBERS.cancelled)
+    expect(textOf(await renderPage(NUMBERS.cancelled, { paymentProblem: "1" }))).not.toContain(
+      "Nie udało się połączyć z płatnością",
+    )
   })
 
   it("zamówienie PAID przekierowuje na stronę podziękowania", async () => {
