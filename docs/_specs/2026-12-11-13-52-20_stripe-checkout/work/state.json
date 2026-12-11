@@ -90,7 +90,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "0dfd63df564bcd0939f193ce0cd745b5ee846ce8",
       "fix": null,
       "previous": null,
       "report": "review/T5-2.md",
@@ -102,20 +102,24 @@
       ]
     },
     "6": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 0,
+      "seq": 4,
       "open": null,
       "after": [4, 5],
       "extra": [],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T6-1.md",
+      "previous": "fix/T6-1.md",
+      "report": "review/T6-4.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | error code for a retry on a non-PENDING order | reused ORDER_INVALID_STATUS_TRANSITION (business error, text \"Ta zmiana statusu zamówienia jest niedozwolona\") to avoid editing app-error.ts and errors.json outside Files",
+        "- decision | order the viewer may not see | left to `getOrderForViewer` -> `notFound()`, which `toActionResult` turns into a server error with traceId (reported to Sentry); the button shows it as the same error toast",
+        "- decision | busy label for the retry button (optional in fix T6-1) | spinner only, label kept as \"Zapłać ponownie\": a new i18n key would edit i18n/pl/checkout/checkout.json outside Files"
+      ]
     },
     "7": {
       "state": "todo",

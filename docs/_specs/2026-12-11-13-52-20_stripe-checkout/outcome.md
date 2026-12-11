@@ -8,8 +8,8 @@ Issue: #73
 - T2 - Keep a placed order PENDING instead of changing it to PAID: done 9d1d6ae
 - T3 - Fail order placement when STRIPE_SECRET_KEY is missing: done c720981
 - T4 - Send the customer to Stripe Checkout after placing an order: done d84dd2c
-- T5 - Show the payment page of an order by its status: done
-- T6 - Retry the payment of a PENDING order with a new session: todo
+- T5 - Show the payment page of an order by its status: done 0dfd63d
+- T6 - Retry the payment of a PENDING order with a new session: done
 - T7 - Send the customer to the payment page when session creation fails: todo
 
 ## Notes
@@ -41,6 +41,12 @@ Issue: #73
 - decision | statuses other than PENDING and CANCELLED | PAID, PROCESSING, SHIPPED and DELIVERED all redirect to the thank-you page (they are post-payment states; the spec names only PAID)
 - decision | RetryPaymentButton in T5 | a plain non-interactive button (no "use client", no handler) that takes `orderNumber` (kept as `data-order-number`) so T6 can wire the retry action without touching the page
 - Minor | features/orders/components/retry-payment-button.tsx:105 | Leftover: the `orderNumber` prop is used only as `data-order-number={orderNumber}`, which no DoD clause needs (its comment says it is for the R9 action of a later task); no effect on behaviour.
+
+### T6
+
+- decision | error code for a retry on a non-PENDING order | reused ORDER_INVALID_STATUS_TRANSITION (business error, text "Ta zmiana statusu zamówienia jest niedozwolona") to avoid editing app-error.ts and errors.json outside Files
+- decision | order the viewer may not see | left to `getOrderForViewer` -> `notFound()`, which `toActionResult` turns into a server error with traceId (reported to Sentry); the button shows it as the same error toast
+- decision | busy label for the retry button (optional in fix T6-1) | spinner only, label kept as "Zapłać ponownie": a new i18n key would edit i18n/pl/checkout/checkout.json outside Files
 
 ## Phases
 

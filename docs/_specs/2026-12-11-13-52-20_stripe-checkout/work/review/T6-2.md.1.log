@@ -1,0 +1,29 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/components/retry-payment-button.test.tsx (4 tests) 420ms
+   ✓ RetryPaymentButton (4)
+     ✓ woła akcję z numerem zamówienia, przechodzi pełną nawigacją na URL ze Stripe i zostaje zablokowany 201ms
+     ✓ jest zablokowany, gdy akcja jeszcze nie odpowiedziała, i nie wywołuje jej drugi raz 102ms
+     ✓ przy błędzie pokazuje toast z ID błędu, nie nawiguje i odblokowuje przycisk 66ms
+     ✓ gdy akcja odrzuca obietnicę (np. zerwane połączenie), pokazuje toast błędu i odblokowuje przycisk 48ms
+stdout | tests/integration/checkout-payment-page.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+ ✓ |integration| tests/integration/checkout-payment-page.integration.test.ts (6 tests) 5126ms
+   ✓ strona płatności /checkout/[orderNumber]/payment (4)
+     ✓ zamówienie PENDING pokazuje numer, pozycje ze snapshotów, razem, komunikat i przycisk „Zapłać ponownie”  408ms
+     ✓ zamówienie PAID przekierowuje na stronę podziękowania 163ms
+     ✓ zamówienie CANCELLED pokazuje komunikat o anulowaniu i link do sklepu, bez przycisku płatności 176ms
+     ✓ odpowiada 404 tym, którzy nie mogą zobaczyć zamówienia: nieznany numer, cudze zamówienie, gość bez cookie, cookie z innym numerem 270ms
+   ✓ retryPaymentAction (2)
+     ✓ dla zamówienia PENDING widza tworzy nową sesję Stripe, nadpisuje zapisane id sesji i zwraca URL; dla pozostałych nie tworzy sesji i nie rusza id  1063ms
+     ✓ gdy Stripe odrzuca żądanie, zwraca błąd serwera z traceId i zostawia id sesji bez zmian  1361ms
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  14:38:35
+   Duration  10.98s (transform 654ms, setup 899ms, import 2.19s, tests 5.55s, environment 1.84s)
+
+exit=0
