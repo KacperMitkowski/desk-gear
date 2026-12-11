@@ -139,7 +139,7 @@ Włącz w Vercel Dashboard → Project → **Speed Insights** żeby śledzić Co
 Aplikacja raportuje nieoczekiwane błędy do Sentry (`@sentry/nextjs`). Konfiguruje ją jedna zmienna, `NEXT_PUBLIC_SENTRY_DSN`: ten sam DSN służy serwerowi i przeglądarce. DSN nie jest sekretem (trafia do bundla klienta).
 
 - **Lokalnie** zmienna jest opcjonalna. Nie ustawiona (lub pusta) = nic nie jest wysyłane do Sentry; dev, testy i CI działają jak dotąd. Ustaw ją w `.env.local` tylko wtedy, gdy chcesz sprawdzić raportowanie na własnym projekcie Sentry.
-- **Vercel**: ustaw `NEXT_PUBLIC_SENTRY_DSN` (Settings → Environment Variables) dla środowisk **Production** i **Preview**. Zdarzenia dostają `environment` z `VERCEL_ENV` (`production` albo `preview`).
+- **Vercel**: ustaw `NEXT_PUBLIC_SENTRY_DSN` (Settings → Environment Variables) dla środowisk **Production** i **Preview**. Zdarzenia dostają `environment` (`production` albo `preview`): na serwerze z `VERCEL_ENV`, w przeglądarce z `NEXT_PUBLIC_VERCEL_ENV` (zmienne systemowe Vercel, udostępniane automatycznie przy domyślnym „Automatically expose System Environment Variables”).
 - **Source maps (opcjonalnie, tylko build na Vercel)**: w Vercel (Settings → Environment Variables) można ustawić trzy zmienne build-time:
   - `SENTRY_AUTH_TOKEN` — token Sentry (Settings → Auth Tokens) z uprawnieniami do release i uploadu source maps. Z tokenem build tworzy release, wysyła source maps do Sentry i usuwa je z publicznego wyniku buildu, więc stack trace'y w Sentry są czytelne, a kod źródłowy nie jest publiczny.
   - `SENTRY_ORG` — slug organizacji w Sentry.

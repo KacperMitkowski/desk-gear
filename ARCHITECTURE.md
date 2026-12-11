@@ -2434,7 +2434,7 @@ npm run typecheck && npm run test:unit
 - `ZodError` i `AppError` (kody biznesowe i auth) nie są raportowane.
 - Jedna zmienna `NEXT_PUBLIC_SENTRY_DSN` (opcjonalna) dla serwera i klienta: bez niej nic nie jest wysyłane (dev, testy, CI). Ustawiana w Vercel dla Production i Preview.
 
-### 14.2. Faza 3 — Sentry + co jeszcze?
+### 14.2. Narzędzia observability (Sentry działa, reszta opcjonalnie)
 
 | Cel               | Narzędzie                              | Uzasadnienie                                            |
 | ----------------- | -------------------------------------- | ------------------------------------------------------- |
@@ -3085,7 +3085,7 @@ Zamknięty 2026-12-03 (#45).
 ### Faza 3 — Stripe + Observability + EN + UploadThing (open scope)
 
 - Stripe Checkout Sessions + webhook
-- Sentry (error tracking + traceId integration)
+- ~~Sentry (error tracking + traceId integration)~~: zrobione w fazie 2 (#72)
 - next-intl + tłumaczenia EN
 - Image upload (UploadThing) dla admin
 - Email: faktura VAT PDF, statusy wysyłki
