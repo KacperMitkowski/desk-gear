@@ -42,8 +42,20 @@ export async function openAddableProduct(page: Page): Promise<string> {
   throw new Error("Seed nie zawiera produktu z aktywnym „Dodaj do koszyka” i stanem >= 2")
 }
 
-// Składa zamówienie gościa od karty produktu do podziękowania i zwraca numer zamówienia z adresu
-// /checkout/<numer zamówienia>/thank-you.
+// Płaci na hostowanej stronie Stripe Checkout (tryb testowy) kartą 4242 4242 4242 4242 (D12).
+// Pola wskazujemy po id strony Stripe, bo jej etykiety zależą od języka przeglądarki.
+async function payOnStripe(page: Page): Promise<void> {
+  await page.waitForURL(/^https:\/\/checkout\.stripe\.com\//, { timeout: 60_000 })
+  await page.locator("#cardNumber").fill("4242424242424242")
+  await page.locator("#cardExpiry").fill("1230")
+  await page.locator("#cardCvc").fill("123")
+  const cardholder = page.locator("#billingName")
+  if (await cardholder.isVisible()) await cardholder.fill("Jan Kowalski")
+  await page.locator(".SubmitButton").click()
+}
+
+// Składa zamówienie gościa od karty produktu, przez płatność na stronie Stripe, do podziękowania
+// i zwraca numer zamówienia z adresu /checkout/<numer zamówienia>/thank-you.
 export async function placeGuestOrder(
   page: Page,
   options: GuestCheckoutOptions = {},
@@ -111,8 +123,10 @@ export async function placeGuestOrder(
 
   await page.getByRole("button", { name: "Zamawiam i płacę" }).click()
 
-  // Podziękowanie: numer zamówienia z adresu.
-  await expect(page).toHaveURL(/\/checkout\/DG-[^/]+\/thank-you$/)
+  await payOnStripe(page)
+
+  // Podziękowanie (powrót ze Stripe): numer zamówienia z adresu.
+  await expect(page).toHaveURL(/\/checkout\/DG-[^/]+\/thank-you$/, { timeout: 60_000 })
   const match = new URL(page.url()).pathname.match(/^\/checkout\/([^/]+)\/thank-you$/)
   const orderNumber = match?.[1]
   if (!orderNumber) throw new Error(`Nieoczekiwany adres podziękowania: ${page.url()}`)

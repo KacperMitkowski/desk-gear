@@ -8,4 +8,12 @@ export const handlers = [
   http.post("https://api.resend.com/emails", () => {
     return HttpResponse.json({ id: "00000000-0000-4000-8000-000000000000" })
   }),
+  // Stripe: utworzenie sesji Checkout. Zwraca id i url jak prawdziwe API; testy odczytują wysłane ciało z żądania.
+  http.post("https://api.stripe.com/v1/checkout/sessions", () => {
+    return HttpResponse.json({
+      id: "cs_test_msw",
+      object: "checkout.session",
+      url: "https://checkout.stripe.com/c/pay/cs_test_msw",
+    })
+  }),
 ]

@@ -1,10 +1,21 @@
+import { http, HttpResponse } from "msw"
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
-// Realna baza (Prisma → DATABASE_URL), bez mockowania Prismy. Testy sesji Stripe działają na env
-// bez STRIPE_SECRET_KEY (R6): klucz z .env.local jest usuwany, zanim env.ts się załaduje.
+// Realna baza (Prisma → DATABASE_URL), bez mockowania Prismy; Stripe odpowiada MSW. Testy sesji Stripe działają
+// na env bez STRIPE_SECRET_KEY (R6): klucz z .env.local jest usuwany, zanim env.ts się załaduje. Test sesji
+// włącza klucz przez nakładkę na env (env.ts waliduje process.env raz, przy imporcie).
 vi.hoisted(() => {
   delete process.env.STRIPE_SECRET_KEY
   delete process.env.STRIPE_WEBHOOK_SECRET
+})
+
+const envOverrides = vi.hoisted(() => ({}) as Record<string, string | undefined>)
+vi.mock("@/env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/env")>()
+  const env = new Proxy(actual.env, {
+    get: (target, key: string) => (key in envOverrides ? envOverrides[key] : target[key as never]),
+  })
+  return { env }
 })
 
 const session = vi.hoisted(() => ({ userId: null as string | null }))
@@ -37,11 +48,14 @@ vi.mock("@sentry/nextjs", () => ({ captureException, flush: vi.fn(async () => tr
 
 import { placeOrderAction } from "@/features/orders/actions/place-order.action"
 import { prisma } from "@/lib/db/prisma"
+import { server } from "../mocks/server"
 
 const ORDER_EMAIL = "checkout-session-order@desk-gear.test"
 const PRODUCT_SLUG = "checkout-session-product"
 const GUEST_TOKEN = "checkout-session-guest"
 const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
+const ATTRS_B = { categoryType: "keyboard", layout: "TKL", switch: "Red", color: "Biały" }
+const STRIPE_SESSIONS_URL = "https://api.stripe.com/v1/checkout/sessions"
 
 const VALID_INPUT = {
   email: ORDER_EMAIL,
@@ -54,6 +68,7 @@ const VALID_INPUT = {
 }
 
 let variantId = ""
+let variantBId = ""
 
 async function purgeTestData() {
   await prisma.order.deleteMany({ where: { email: ORDER_EMAIL } })
@@ -78,16 +93,21 @@ beforeAll(async () => {
       description: "Opis.",
       categoryId: category.id,
       variants: {
-        create: [{ sku: "CHS-A", attributes: ATTRS, priceGross: "19.99", stockQuantity: 10 }],
+        create: [
+          { sku: "CHS-A", attributes: ATTRS, priceGross: "19.99", stockQuantity: 10 },
+          { sku: "CHS-B", attributes: ATTRS_B, priceGross: "5.50", stockQuantity: 10 },
+        ],
       },
     },
     include: { variants: true },
   })
-  variantId = product.variants[0]!.id
+  variantId = product.variants.find((variant) => variant.sku === "CHS-A")!.id
+  variantBId = product.variants.find((variant) => variant.sku === "CHS-B")!.id
 })
 
 beforeEach(async () => {
   session.userId = null
+  for (const key of Object.keys(envOverrides)) delete envOverrides[key]
   cookieJar.guestToken = undefined
   cookieSet.mockClear()
   cookieDelete.mockClear()
@@ -95,7 +115,10 @@ beforeEach(async () => {
   captureException.mockClear()
   await prisma.order.deleteMany({ where: { email: ORDER_EMAIL } })
   await prisma.cart.deleteMany({ where: { guestToken: GUEST_TOKEN } })
-  await prisma.productVariant.update({ where: { id: variantId }, data: { stockQuantity: 10 } })
+  await prisma.productVariant.updateMany({
+    where: { id: { in: [variantId, variantBId] } },
+    data: { stockQuantity: 10 },
+  })
 })
 
 afterAll(async () => {
@@ -127,5 +150,85 @@ describe("placeOrderAction without STRIPE_SECRET_KEY", () => {
     expect(variant.stockQuantity).toBe(10)
     expect(cookieDelete).not.toHaveBeenCalled()
     expect(cookieSet).not.toHaveBeenCalled()
+  })
+})
+
+describe("placeOrderAction: sesja Stripe Checkout", () => {
+  it("po zapisaniu zamówienia tworzy sesję z osobną linią na pozycję, kartą, e-mailem, wygaśnięciem po 30 minutach, id zamówienia i adresami powrotu oraz zapisuje jej id", async () => {
+    envOverrides.STRIPE_SECRET_KEY = "sk_test_msw"
+    let sent: URLSearchParams | undefined
+    server.use(
+      http.post(STRIPE_SESSIONS_URL, async ({ request }) => {
+        sent = new URLSearchParams(await request.text())
+        return HttpResponse.json({
+          id: "cs_test_session_1",
+          object: "checkout.session",
+          url: "https://checkout.stripe.com/c/pay/cs_test_session_1",
+        })
+      }),
+    )
+    await prisma.cart.create({
+      data: {
+        guestToken: GUEST_TOKEN,
+        items: {
+          create: [
+            { variantId, quantity: 2 },
+            { variantId: variantBId, quantity: 1 },
+          ],
+        },
+      },
+    })
+    cookieJar.guestToken = GUEST_TOKEN
+    const secondsBefore = Math.floor(Date.now() / 1000)
+
+    const result = await placeOrderAction(VALID_INPUT)
+
+    const order = await prisma.order.findFirstOrThrow({ where: { email: ORDER_EMAIL } })
+    expect(result).toEqual({
+      status: "success",
+      data: "https://checkout.stripe.com/c/pay/cs_test_session_1",
+    })
+    expect(order.stripeCheckoutSessionId).toBe("cs_test_session_1")
+    expect(sent).toBeDefined()
+    const body = sent!
+    expect(body.get("mode")).toBe("payment")
+    expect(body.getAll("allowed_payment_method_types[0]")).toEqual(["card"])
+    expect(body.get("allowed_payment_method_types[1]")).toBeNull()
+    expect(body.get("customer_email")).toBe(ORDER_EMAIL)
+    expect(body.get("client_reference_id")).toBe(order.id)
+    expect(body.get("success_url")).toBe(
+      `${process.env.AUTH_URL}/checkout/${order.orderNumber}/thank-you`,
+    )
+    expect(body.get("cancel_url")).toBe(
+      `${process.env.AUTH_URL}/checkout/${order.orderNumber}/payment`,
+    )
+    // 30 minut od złożenia, z zapasem poniżej minuty na drogę żądania do Stripe.
+    const lifetime = Number(body.get("expires_at")) - secondsBefore
+    expect(lifetime).toBeGreaterThanOrEqual(30 * 60)
+    expect(lifetime).toBeLessThanOrEqual(31 * 60 + 5)
+
+    const lines = [0, 1, 2].map((index) => ({
+      name: body.get(`line_items[${index}][price_data][product_data][name]`),
+      unitAmount: body.get(`line_items[${index}][price_data][unit_amount]`),
+      currency: body.get(`line_items[${index}][price_data][currency]`),
+      quantity: body.get(`line_items[${index}][quantity]`),
+    }))
+    expect(lines[2]).toEqual({ name: null, unitAmount: null, currency: null, quantity: null })
+    expect(lines.slice(0, 2)).toEqual(
+      expect.arrayContaining([
+        {
+          name: "Klawiatura sesja (Kolor: Czarny · Układ: TKL · Przełącznik: Brown)",
+          unitAmount: "1999",
+          currency: "pln",
+          quantity: "2",
+        },
+        {
+          name: "Klawiatura sesja (Kolor: Biały · Układ: TKL · Przełącznik: Red)",
+          unitAmount: "550",
+          currency: "pln",
+          quantity: "1",
+        },
+      ]),
+    )
   })
 })

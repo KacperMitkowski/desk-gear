@@ -11,6 +11,8 @@ export const ROUTES = {
   CHECKOUT: "/checkout",
   // Strona podziękowania po złożeniu zamówienia: `/checkout/[orderNumber]/thank-you`.
   CHECKOUT_THANK_YOU: (orderNumber: string) => `/checkout/${orderNumber}/thank-you`,
+  // Strona ponownej płatności za zamówienie PENDING: `/checkout/[orderNumber]/payment`; cel `cancel_url` Stripe Checkout.
+  CHECKOUT_PAYMENT: (orderNumber: string) => `/checkout/${orderNumber}/payment`,
   LOGIN: "/login",
   // Historia zamówień zalogowanego klienta i adres szczegółów zamówienia: `/account/orders/[orderNumber]`.
   ACCOUNT_ORDERS: "/account/orders",

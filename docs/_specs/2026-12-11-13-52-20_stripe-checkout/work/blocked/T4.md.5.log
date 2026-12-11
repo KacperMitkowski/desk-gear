@@ -1,0 +1,117 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stderr | features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > blokuje przycisk na czas wysyłania
+An update to CheckoutForm inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/checkout/components/checkout-form.test.tsx > CheckoutForm: złożenie zamówienia > blokuje przycisk na czas wysyłania
+An update to FormSubmitButton inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |unit| features/checkout/components/checkout-form.test.tsx (43 tests) 41535ms
+   ✓ CheckoutForm: krok Kontakt (3)
+     ✓ pokazuje krok „Kontakt” z polem „E-mail” z podpowiedzią autouzupełniania email 164ms
+     ✓ zaczyna od pustego e-maila dla gościa 9ms
+     ✓ zaczyna od e-maila konta dla zalogowanego i pozwala go zmienić  346ms
+   ✓ CheckoutForm: przejście z Kontaktu do Adresu (3)
+     ✓ zostaje na Kontakcie z komunikatem pola, gdy e-mail jest pusty 70ms
+     ✓ zostaje na Kontakcie z komunikatem pola, gdy e-mail jest niepoprawny 250ms
+     ✓ pokazuje krok „Adres” z polami, podpowiedziami i krajem po poprawnym e-mailu 212ms
+   ✓ CheckoutForm: przejście z Adresu do Podsumowania (5)
+     ✓ zostaje na Adresie z komunikatami pól, gdy pola adresu są puste 101ms
+     ✓ pokazuje komunikat INVALID_POSTAL_CODE dla błędnego kodu pocztowego  803ms
+     ✓ przyjmuje kod pocztowy bez myślnika i pokazuje go na Podsumowaniu jako 00-000  868ms
+     ✓ pokazuje krok „Podsumowanie” po poprawnym adresie, z samym przyciskiem „Wstecz”  885ms
+     ✓ daje na kroku Adres przyciski „Wstecz” i „Dalej”, a na Kontakcie tylko „Dalej” 56ms
+   ✓ CheckoutForm: „Wstecz” i fokus (3)
+     ✓ wraca bez walidacji i zachowuje wpisane dane  508ms
+     ✓ wraca z Podsumowania do Adresu z zachowanymi danymi  920ms
+     ✓ przenosi fokus na nagłówek nowego kroku po każdej zmianie kroku  955ms
+   ✓ CheckoutForm: pasek kroków (2)
+     ✓ stoi nad bieżącym krokiem i oznacza go aria-current 52ms
+     ✓ po kliknięciu ukończonego kroku pokazuje go z zachowanymi danymi i fokusem na nagłówku  934ms
+   ✓ CheckoutForm: pozycje i kwoty tylko na Podsumowaniu (2)
+     ✓ pokazuje koszyk i kwoty z wpisanymi danymi na Podsumowaniu, a nie na Kontakcie i Adresie  861ms
+     ✓ „Zmień” przy e-mailu pokazuje Kontakt, a przy adresie Adres, z zachowanymi danymi  1055ms
+   ✓ CheckoutForm: złożenie zamówienia (9)
+     ✓ wysyła cały formularz do akcji i przechodzi pełną nawigacją na URL Stripe Checkout bez toastu  897ms
+     ✓ blokuje przycisk na czas wysyłania  879ms
+     ✓ po sukcesie zostawia przycisk zablokowany do końca nawigacji  915ms
+     ✓ przy błędzie biznesowym CART_EMPTY pokazuje komunikat i link do koszyka z zachowanymi danymi  1016ms
+     ✓ przy błędzie biznesowym ORDER_ITEM_UNAVAILABLE pokazuje komunikat i link do koszyka z zachowanymi danymi  982ms
+     ✓ ustawia komunikat serwera na polu o pełnej ścieżce i wraca na jego krok  947ms
+     ✓ przy błędach w e-mailu i adresie wraca do najwcześniejszego kroku, Kontaktu  863ms
+     ✓ przy błędzie technicznym pokazuje toast z ID błędu i zachowuje dane  878ms
+     ✓ gdy akcja odrzuca obietnicę (np. zerwane połączenie), pokazuje toast błędu i odblokowuje przycisk  911ms
+   ✓ CheckoutForm: faktura na firmę na kroku Adres (6)
+     ✓ pokazuje odznaczone pole „Chcę fakturę na firmę” pod krajem, a jego zaznaczenie pokazuje i ukrywa pola firmy 165ms
+     ✓ z zaznaczoną fakturą zostaje na Adresie z komunikatami pól dla pustej nazwy firmy i NIP „123”  1037ms
+     ✓ z zaznaczoną fakturą i poprawnymi wartościami przechodzi do Podsumowania  1544ms
+     ✓ po odznaczeniu i ponownym zaznaczeniu pokazuje te same wartości  791ms
+     ✓ po odznaczeniu pomija niepoprawne wartości faktury i wysyła zamówienie bez danych faktury  1133ms
+     ✓ z zaznaczoną fakturą wysyła do akcji opcję faktury, nazwę firmy i NIP  1544ms
+   ✓ CheckoutForm: adres do faktury na kroku Adres (4)
+     ✓ pokazuje zaznaczone „taki sam” pod nazwą firmy i NIP, a po odznaczeniu pola adresu z krajem 192ms
+     ✓ zostaje na Adresie z komunikatami pól, gdy pola adresu faktury są puste lub błędne  1681ms
+     ✓ z poprawnym adresem faktury przechodzi do Podsumowania i wysyła go z kodem pięciocyfrowym jako NN-NNN  2118ms
+     ✓ z zaznaczonym „taki sam” pomija niepoprawne ukryte pola faktury i zachowuje je po ponownym odznaczeniu  1850ms
+   ✓ CheckoutForm: błędy serwera na polach faktury (2)
+     ✓ wraca z Podsumowania na Adres z komunikatem przy NIP i bez błędu biznesowego  1598ms
+     ✓ pokazuje błąd pola adresu faktury na Adresie przy odznaczonym „taki sam”  2157ms
+   ✓ CheckoutForm: blok „Faktura” na Podsumowaniu (4)
+     ✓ pokazuje NIP bez spacji, myślników i prefiksu PL, a po „Zmień” wraca na Adres z NIP-em tak, jak wpisano  1585ms
+     ✓ pokazuje kod pocztowy faktury wpisany bez myślnika jako NN-NNN, a pole zachowuje wpisaną wartość  2279ms
+     ✓ z zaznaczonym „taki sam” bierze adres faktury z adresu dostawy, mimo innych wartości w ukrytych polach  2302ms
+     ✓ bez opcji faktury nie pokazuje bloku ani wartości z ukrytych pól faktury  2218ms
+stdout | tests/integration/checkout-session.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+ ✓ |integration| tests/integration/checkout-session.integration.test.ts (2 tests) 2951ms
+   ✓ placeOrderAction without STRIPE_SECRET_KEY (1)
+     ✓ returns a server error with a traceId reported to Sentry, creates no order and leaves the cart and stock as they were  479ms
+   ✓ placeOrderAction: sesja Stripe Checkout (1)
+     ✓ po zapisaniu zamówienia tworzy sesję z osobną linią na pozycję, kartą, e-mailem, wygaśnięciem po 30 minutach, id zamówienia i adresami powrotu oraz zapisuje jej id  1578ms
+stdout | tests/integration/checkout-place-order.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ enable debugging { debug: true }
+
+<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+ ✓ |integration| tests/integration/checkout-place-order.integration.test.ts (4 tests) 8378ms
+   ✓ placeOrderAction (4)
+     ✓ gość: składa zamówienie PENDING z kurierem za 0,00 i krajem Polska, czyści cookie koszyka, ustawia cookie zamówienia na 24 h, odświeża layout i zwraca URL Stripe Checkout; drugie zamówienie nadpisuje cookie  2649ms
+     ✓ zalogowany klient i admin: zamówienie z koszyka użytkownika zapisane z jego userId, bez sprawdzania roli i bez cookie zamówienia  1894ms
+     ✓ kod pocztowy w złym formacie daje validation z fieldErrors po zagnieżdżonej ścieżce; brak zamówienia, koszyk bez zmian  389ms
+     ✓ pusty koszyk daje CART_EMPTY, a pozycja ponad stan ORDER_ITEM_UNAVAILABLE z params; brak zamówienia i stan bez zmian  1419ms
+stdout | tests/integration/checkout-place-order-email.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ enable debugging { debug: true }
+
+<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+ ✓ |integration| tests/integration/checkout-place-order-email.integration.test.ts (3 tests) 4575ms
+   ✓ placeOrderAction: mail z potwierdzeniem (3)
+     ✓ gość: planuje wysyłkę przez after(), przed jego uruchomieniem nie woła Resend, a po nim wysyła jeden mail na adres z zamówienia  1456ms
+     ✓ zalogowany klient: wysyła jeden mail na adres z formularza zamówienia  980ms
+     ✓ gdy Resend odpowiada 500, zamówienie zostaje zapisane, akcja zwraca sukces z URL Stripe Checkout, a błąd jest logowany  1041ms
+
+ Test Files  4 passed (4)
+      Tests  52 passed (52)
+   Start at  14:28:27
+   Duration  70.07s (transform 959ms, setup 1.82s, import 7.86s, tests 57.44s, environment 1.95s)
+
+exit=0

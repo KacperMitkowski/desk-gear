@@ -192,6 +192,14 @@ export async function deleteCart(tx: OrderTx, cartId: string): Promise<void> {
   await tx.cart.delete({ where: { id: cartId } })
 }
 
+// Zapisuje id ostatniej sesji Stripe Checkout zamówienia (R3, D4); nadpisuje poprzednie.
+export async function saveCheckoutSessionId(orderId: string, sessionId: string): Promise<void> {
+  await prisma.order.update({
+    where: { id: orderId },
+    data: { stripeCheckoutSessionId: sessionId },
+  })
+}
+
 // Zamówienie po numerze razem z pozycjami (snapshoty), czasem utworzenia i historią statusów (R18, D1); nieznany numer -> null. Tylko odczyt, bez
 // sprawdzania, kto pyta: dostęp rozstrzyga serwis (R17). Decimal mapujemy na Money tutaj.
 export async function findOrderByNumber(orderNumber: string): Promise<OrderView | null> {

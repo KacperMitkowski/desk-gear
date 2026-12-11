@@ -49,7 +49,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "c72098116633fbf03ef02f938d7d70d11b9d1f24",
       "fix": null,
       "previous": null,
       "report": "review/T3-2.md",
@@ -60,20 +60,26 @@
       ]
     },
     "4": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 3,
       "open": null,
       "after": [1, 2, 3],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T4-3.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | order of the Stripe call in placeOrderAction | createCheckoutSession runs last, after cookies, revalidatePath and after(sendOrderConfirmation): the guest keeps access to the order and the email (R5) goes out even when Stripe fails; a Stripe failure propagates as a server error (the R7 fallback to the payment page is not in T4)",
+        "- decision | expiry | expires_at = now + 30 min + 60 s margin, because Stripe rejects less than 30 minutes at creation and the value is computed before the request travels",
+        "- decision | payment method | stripe 23.3.0 types have no `payment_method_types` on Checkout Session create; used `allowed_payment_method_types: [\"card\"]`",
+        "- decision | line name | \"<product> (<formatVariantAttributes>)\", just the product name when there are no attributes",
+        "- decision | navigation | window.location.assign(url); the form test stubs the `location` global"
+      ]
     },
     "5": {
       "state": "todo",

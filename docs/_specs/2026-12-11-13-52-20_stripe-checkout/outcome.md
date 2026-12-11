@@ -6,8 +6,8 @@ Issue: #73
 
 - T1 - Add nullable Order.stripeCheckoutSessionId with its migration: done 84d79aa
 - T2 - Keep a placed order PENDING instead of changing it to PAID: done 9d1d6ae
-- T3 - Fail order placement when STRIPE_SECRET_KEY is missing: done
-- T4 - Send the customer to Stripe Checkout after placing an order: todo
+- T3 - Fail order placement when STRIPE_SECRET_KEY is missing: done c720981
+- T4 - Send the customer to Stripe Checkout after placing an order: done
 - T5 - Show the payment page of an order by its status: todo
 - T6 - Retry the payment of a PENDING order with a new session: todo
 - T7 - Send the customer to the payment page when session creation fails: todo
@@ -27,6 +27,14 @@ Issue: #73
 
 - decision | how placeOrderAction fails without the key | it calls getStripeClient() first in the toActionResult callback (before getCartContext/placeOrder); the client throws a plain Error so it maps to a server error with traceId and reportError
 - decision | getStripeClient is lazy and cached (module-level), not built at import, because STRIPE_SECRET_KEY is optional in env.ts
+
+### T4
+
+- decision | order of the Stripe call in placeOrderAction | createCheckoutSession runs last, after cookies, revalidatePath and after(sendOrderConfirmation): the guest keeps access to the order and the email (R5) goes out even when Stripe fails; a Stripe failure propagates as a server error (the R7 fallback to the payment page is not in T4)
+- decision | expiry | expires_at = now + 30 min + 60 s margin, because Stripe rejects less than 30 minutes at creation and the value is computed before the request travels
+- decision | payment method | stripe 23.3.0 types have no `payment_method_types` on Checkout Session create; used `allowed_payment_method_types: ["card"]`
+- decision | line name | "<product> (<formatVariantAttributes>)", just the product name when there are no attributes
+- decision | navigation | window.location.assign(url); the form test stubs the `location` global
 
 ## Phases
 
