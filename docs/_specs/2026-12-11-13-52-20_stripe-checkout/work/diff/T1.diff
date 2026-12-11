@@ -1,0 +1,20 @@
+diff --git a/prisma/migrations/20261211120000_add_order_stripe_checkout_session_id/migration.sql b/prisma/migrations/20261211120000_add_order_stripe_checkout_session_id/migration.sql
+new file mode 100644
+index 0000000..80c6ebd
+--- /dev/null
++++ b/prisma/migrations/20261211120000_add_order_stripe_checkout_session_id/migration.sql
+@@ -0,0 +1,2 @@
++-- AlterTable
++ALTER TABLE "order" ADD COLUMN     "stripe_checkout_session_id" TEXT;
+diff --git a/prisma/schema.prisma b/prisma/schema.prisma
+index 6fe3525..39aeebc 100644
+--- a/prisma/schema.prisma
++++ b/prisma/schema.prisma
+@@ -225,6 +225,7 @@ model Order {
+   billingAddress  Json?       @map("billing_address") @db.JsonB
+   invoiceRequired Boolean     @default(false) @map("invoice_required")
+   vatId           String?     @map("vat_id")
++  stripeCheckoutSessionId String? @map("stripe_checkout_session_id")
+   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+   updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+ 

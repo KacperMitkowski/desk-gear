@@ -4,13 +4,23 @@ Issue: #73
 
 ## Tasks
 
-- T1 - Add nullable Order.stripeCheckoutSessionId with its migration: todo
-- T2 - Keep a placed order PENDING instead of changing it to PAID: todo
+- T1 - Add nullable Order.stripeCheckoutSessionId with its migration: done
+- T2 - Keep a placed order PENDING instead of changing it to PAID: review
 - T3 - Fail order placement when STRIPE_SECRET_KEY is missing: todo
 - T4 - Send the customer to Stripe Checkout after placing an order: todo
 - T5 - Show the payment page of an order by its status: todo
 - T6 - Retry the payment of a PENDING order with a new session: todo
 - T7 - Send the customer to the payment page when session creation fails: todo
+
+## Notes
+
+### T1
+
+- decision | Migration folder name and timestamp (DoD.2 needs one after 20261204120000) | 20261211120000_add_order_stripe_checkout_session_id; SQL taken from prisma migrate diff between the committed schema and the new one (no database needed), so it holds only the ADD COLUMN statement
+
+### T2
+
+- decision | admin-orders e2e history count after the added manual "Opłacone" click | expected 4 admin-authored entries instead of 3 (the PENDING entry has no author email)
 
 ## Phases
 
