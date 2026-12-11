@@ -53,6 +53,23 @@ describe("scrubBreadcrumb", () => {
     ])
   })
 
+  it("wycina token z URL-i nawigacji oraz fetch i XHR, a zwykłe URL-e zostawia", () => {
+    const navigation = scrubBreadcrumb({
+      category: "navigation",
+      data: { from: "/reset-password?token=sekret", to: "/products?page=2" },
+    })
+    const fetch = scrubBreadcrumb({
+      category: "fetch",
+      data: { url: "/api/reset?x=1&token=sekret", method: "GET" },
+    })
+
+    expect(navigation.data).toEqual({
+      from: "/reset-password?token=[Filtered]",
+      to: "/products?page=2",
+    })
+    expect(fetch.data).toEqual({ url: "/api/reset?x=1&token=[Filtered]", method: "GET" })
+  })
+
   it("zostawia breadcrumb bez tokenu bez zmian", () => {
     const breadcrumb = { category: "console", message: "[site-header] błąd" }
 

@@ -20,10 +20,15 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   return event
 }
 
-// beforeBreadcrumb: token wycięty z wiadomości i argumentów (np. log linku do resetu hasła).
+// Pola URL breadcrumbów przeglądarki: nawigacja (from, to) oraz fetch i XHR (url).
+const URL_FIELDS = ["from", "to", "url"] as const
+
+// beforeBreadcrumb: token wycięty z wiadomości, argumentów (np. log linku do resetu hasła) i URL-i.
 export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
   if (breadcrumb.message) breadcrumb.message = redact(breadcrumb.message) as string
-  const args = breadcrumb.data?.arguments
-  if (Array.isArray(args) && breadcrumb.data) breadcrumb.data.arguments = args.map(redact)
+  const data = breadcrumb.data
+  if (!data) return breadcrumb
+  if (Array.isArray(data.arguments)) data.arguments = data.arguments.map(redact)
+  for (const field of URL_FIELDS) if (field in data) data[field] = redact(data[field])
   return breadcrumb
 }
