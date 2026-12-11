@@ -5,8 +5,8 @@ Issue: #73
 ## Tasks
 
 - T1 - Add nullable Order.stripeCheckoutSessionId with its migration: done 84d79aa
-- T2 - Keep a placed order PENDING instead of changing it to PAID: done
-- T3 - Fail order placement when STRIPE_SECRET_KEY is missing: todo
+- T2 - Keep a placed order PENDING instead of changing it to PAID: done 9d1d6ae
+- T3 - Fail order placement when STRIPE_SECRET_KEY is missing: done
 - T4 - Send the customer to Stripe Checkout after placing an order: todo
 - T5 - Show the payment page of an order by its status: todo
 - T6 - Retry the payment of a PENDING order with a new session: todo
@@ -22,6 +22,11 @@ Issue: #73
 
 - decision | admin-orders e2e history count after the added manual "Opłacone" click | expected 4 admin-authored entries instead of 3 (the PENDING entry has no author email)
 - Minor | tests/e2e/admin-orders.spec.ts:48 | The header comment still says "ma trzy wpisy z e-mailem admina jako autorem (R17)", but the test now expects four admin entries: "toHaveCount(4)".
+
+### T3
+
+- decision | how placeOrderAction fails without the key | it calls getStripeClient() first in the toActionResult callback (before getCartContext/placeOrder); the client throws a plain Error so it maps to a server error with traceId and reportError
+- decision | getStripeClient is lazy and cached (module-level), not built at import, because STRIPE_SECRET_KEY is optional in env.ts
 
 ## Phases
 

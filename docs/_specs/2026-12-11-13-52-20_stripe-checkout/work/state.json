@@ -30,7 +30,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "9d1d6ae403079dc7b09bfecb13f99f849c1e0600",
       "fix": null,
       "previous": null,
       "report": "review/T2-2.md",
@@ -41,20 +41,23 @@
       ]
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T3-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | how placeOrderAction fails without the key | it calls getStripeClient() first in the toActionResult callback (before getCartContext/placeOrder); the client throws a plain Error so it maps to a server error with traceId and reportError",
+        "- decision | getStripeClient is lazy and cached (module-level), not built at import, because STRIPE_SECRET_KEY is optional in env.ts"
+      ]
     },
     "4": {
       "state": "todo",

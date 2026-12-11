@@ -23,6 +23,8 @@ export const env = createEnv({
     ADMIN_SEED_PASSWORD: z.string().min(12).optional(),
     RESEND_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(1).optional(),
+    STRIPE_SECRET_KEY: z.string().min(1).optional(),
+    STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   },
   client: {
@@ -38,6 +40,8 @@ export const env = createEnv({
     ADMIN_SEED_PASSWORD: process.env.ADMIN_SEED_PASSWORD,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     EMAIL_FROM: process.env.EMAIL_FROM,
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
     NODE_ENV: process.env.NODE_ENV,
   },
@@ -72,6 +76,21 @@ export const env = createEnv({
             : "RESEND_API_KEY i EMAIL_FROM muszą być ustawione oba naraz (albo żadne)."
         ctx.addIssue({ code: "custom", message, path: ["RESEND_API_KEY"] })
         ctx.addIssue({ code: "custom", message, path: ["EMAIL_FROM"] })
+      }
+
+      // STRIPE_SECRET_KEY i STRIPE_WEBHOOK_SECRET: ta sama reguła co para Resend — oba albo żadne,
+      // obowiązkowe na produkcji, opcjonalne w podglądzie Vercela (D6).
+      const stripeKeySet = value.STRIPE_SECRET_KEY !== undefined
+      const stripeWebhookSet = value.STRIPE_WEBHOOK_SECRET !== undefined
+      const stripeProductionMissing =
+        value.NODE_ENV === "production" && !isPreview && !(stripeKeySet && stripeWebhookSet)
+      if (stripeKeySet !== stripeWebhookSet || stripeProductionMissing) {
+        const message =
+          value.NODE_ENV === "production" && !isPreview
+            ? "STRIPE_SECRET_KEY i STRIPE_WEBHOOK_SECRET są wymagane na produkcji."
+            : "STRIPE_SECRET_KEY i STRIPE_WEBHOOK_SECRET muszą być ustawione oba naraz (albo żadne)."
+        ctx.addIssue({ code: "custom", message, path: ["STRIPE_SECRET_KEY"] })
+        ctx.addIssue({ code: "custom", message, path: ["STRIPE_WEBHOOK_SECRET"] })
       }
     }),
 })

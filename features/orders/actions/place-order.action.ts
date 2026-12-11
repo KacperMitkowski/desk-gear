@@ -12,6 +12,7 @@ import { toActionResult } from "@/lib/actions/to-action-result"
 import { clearGuestCartCookie } from "@/lib/cart/guest-cookie"
 import { setOrderCookie } from "@/lib/orders/order-cookie"
 import { ROUTES } from "@/lib/routes"
+import { getStripeClient } from "@/lib/stripe/stripe-client"
 import { toMoney } from "@/lib/money/types"
 
 // Kraj (także faktury) i dostawa są stałe (D1, D3, D7): klient ich nie wybiera; nazwa "Kurier" żyje tylko w i18n.
@@ -25,6 +26,9 @@ const SHIPPING_COST = toMoney("0.00")
 // jego porażka jest tylko logowana w serwisie i nie rusza zamówienia (R10). Zwraca URL podziękowania, bez redirectu (R15).
 export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionResult<string>> {
   return toActionResult(async () => {
+    // Bez STRIPE_SECRET_KEY zamówienie nie powstaje (R6, D7): klient rzuca przed transakcją, a toActionResult
+    // zamienia to na błąd serwera z traceId i raportem do Sentry.
+    getStripeClient()
     const ctx = await getCartContext()
     const data = placeOrderSchema.parse(input)
 

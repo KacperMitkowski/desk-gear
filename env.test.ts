@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+const STRIPE_PAIR = { STRIPE_SECRET_KEY: "sk_test_key", STRIPE_WEBHOOK_SECRET: "whsec_test_secret" }
+
 const BASE_ENV = {
   DATABASE_URL: "postgresql://user:pass@localhost:5432/db",
   AUTH_SECRET: "a".repeat(32),
@@ -10,6 +12,8 @@ function stubEnv(vars: Record<string, string | undefined>) {
   for (const [key, value] of Object.entries({
     RESEND_API_KEY: undefined,
     EMAIL_FROM: undefined,
+    STRIPE_SECRET_KEY: undefined,
+    STRIPE_WEBHOOK_SECRET: undefined,
     VERCEL_ENV: undefined,
     VERCEL_BRANCH_URL: undefined,
     ...BASE_ENV,
@@ -79,7 +83,7 @@ describe("env: Resend pair", () => {
   })
 
   it("fails in production when the pair is unset", async () => {
-    stubEnv({ NODE_ENV: "production" })
+    stubEnv({ NODE_ENV: "production", ...STRIPE_PAIR })
 
     await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
 
@@ -129,11 +133,78 @@ describe("env: Resend pair in Vercel preview", () => {
   )
 
   it("fails in production on Vercel when the pair is unset", async () => {
-    stubEnv({ NODE_ENV: "production", VERCEL_ENV: "production" })
+    stubEnv({ NODE_ENV: "production", VERCEL_ENV: "production", ...STRIPE_PAIR })
 
     await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
 
     expect(failedPaths().sort()).toEqual(["EMAIL_FROM", "RESEND_API_KEY"])
+  })
+})
+
+describe("env: Stripe pair", () => {
+  let errorSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    errorSpy.mockRestore()
+  })
+
+  function failedPaths(): string[] {
+    const issues = errorSpy.mock.calls[0]?.[1] as { path?: unknown[] }[] | undefined
+    return (issues ?? []).map((issue) => String(issue.path?.[0]))
+  }
+
+  const RESEND_PAIR = { RESEND_API_KEY: "re_test_key", EMAIL_FROM: "Desk Gear <a@b.dev>" }
+
+  it("loads with both undefined when neither is set in development", async () => {
+    stubEnv({ NODE_ENV: "development" })
+
+    const env = await loadEnv()
+
+    expect(env.STRIPE_SECRET_KEY).toBeUndefined()
+    expect(env.STRIPE_WEBHOOK_SECRET).toBeUndefined()
+  })
+
+  it("exposes both values when both are set", async () => {
+    stubEnv({ NODE_ENV: "development", ...STRIPE_PAIR })
+
+    const env = await loadEnv()
+
+    expect(env.STRIPE_SECRET_KEY).toBe("sk_test_key")
+    expect(env.STRIPE_WEBHOOK_SECRET).toBe("whsec_test_secret")
+  })
+
+  it.each([
+    ["only STRIPE_SECRET_KEY", { STRIPE_SECRET_KEY: "sk_test_key" }],
+    ["only STRIPE_WEBHOOK_SECRET", { STRIPE_WEBHOOK_SECRET: "whsec_test_secret" }],
+  ])("fails with an issue on both variables when %s is set", async (_name, vars) => {
+    stubEnv({ NODE_ENV: "development", ...vars })
+
+    await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
+
+    expect(failedPaths().sort()).toEqual(["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"])
+  })
+
+  it("fails in production when the pair is unset", async () => {
+    stubEnv({ NODE_ENV: "production", ...RESEND_PAIR })
+
+    await expect(loadEnv()).rejects.toThrow("Invalid environment variables")
+
+    expect(failedPaths().sort()).toEqual(["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"])
+  })
+
+  it("loads with both undefined when neither is set in a production-built preview", async () => {
+    stubEnv({ NODE_ENV: "production", VERCEL_ENV: "preview" })
+
+    const env = await loadEnv()
+
+    expect(env.STRIPE_SECRET_KEY).toBeUndefined()
+    expect(env.STRIPE_WEBHOOK_SECRET).toBeUndefined()
   })
 })
 

@@ -50,6 +50,10 @@ jobs:
         options: --health-cmd pg_isready --health-interval 10s
     env:
       DATABASE_URL: postgresql://test:test@localhost:5432/deskgear_test
+      # Placeholdery pary Stripe: akcja złożenia zamówienia wymaga klucza (R6). Testy Stripe bez klucza
+      # same go usuwają z env; wywołania api.stripe.com są mockowane (MSW).
+      STRIPE_SECRET_KEY: sk_test_ci_placeholder
+      STRIPE_WEBHOOK_SECRET: whsec_ci_placeholder
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,6 +81,9 @@ jobs:
       # produkcyjnych: test integracyjny "bez klucza Resend" zakłada brak klucza w env.
       RESEND_API_KEY: re_ci_placeholder
       EMAIL_FROM: "Desk Gear <onboarding@resend.dev>"
+      # env.ts wymaga też pary Stripe przy NODE_ENV=production.
+      STRIPE_SECRET_KEY: sk_test_ci_placeholder
+      STRIPE_WEBHOOK_SECRET: whsec_ci_placeholder
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -112,6 +119,10 @@ jobs:
       # logowany; to nieszkodliwe, bo wysyłka idzie przez after(), już po odpowiedzi akcji (R11).
       RESEND_API_KEY: re_ci_placeholder
       EMAIL_FROM: "Desk Gear <onboarding@resend.dev>"
+      # Klucz testowy Stripe z sekretu GitHuba (R12): e2e przechodzi przez prawdziwy Stripe Checkout w trybie
+      # testowym. Sekret webhooka to placeholder, potrzebny tylko parze wymaganej przez env.ts na produkcji.
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      STRIPE_WEBHOOK_SECRET: whsec_ci_placeholder
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

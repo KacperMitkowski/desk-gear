@@ -1,0 +1,51 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| env.test.ts (27 tests) 256ms
+   ✓ env: Resend pair (5)
+     ✓ loads with both undefined when neither is set in development 191ms
+     ✓ exposes both values when both are set 4ms
+     ✓ fails with an issue on both variables when only RESEND_API_KEY is set 5ms
+     ✓ fails with an issue on both variables when only EMAIL_FROM is set 3ms
+     ✓ fails in production when the pair is unset 3ms
+   ✓ env: Resend pair in Vercel preview (4)
+     ✓ loads with both undefined when neither is set in a production-built preview 2ms
+     ✓ fails with an issue on both variables when only RESEND_API_KEY is set in a production-built preview 2ms
+     ✓ fails with an issue on both variables when only EMAIL_FROM is set in a production-built preview 3ms
+     ✓ fails in production on Vercel when the pair is unset 3ms
+   ✓ env: Stripe pair (6)
+     ✓ loads with both undefined when neither is set in development 2ms
+     ✓ exposes both values when both are set 2ms
+     ✓ fails with an issue on both variables when only STRIPE_SECRET_KEY is set 2ms
+     ✓ fails with an issue on both variables when only STRIPE_WEBHOOK_SECRET is set 2ms
+     ✓ fails in production when the pair is unset 2ms
+     ✓ loads with both undefined when neither is set in a production-built preview 2ms
+   ✓ env: DATABASE_URL_UNPOOLED (3)
+     ✓ exposes the value when it is a URL 2ms
+     ✓ loads with it undefined when it is unset 2ms
+     ✓ fails with an issue on DATABASE_URL_UNPOOLED when it is not a URL 3ms
+   ✓ env: AUTH_URL in Vercel preview (6)
+     ✓ falls back to the branch URL when AUTH_URL is unset in preview 2ms
+     ✓ keeps an explicit AUTH_URL in preview over the branch URL 2ms
+     ✓ fails with an issue on AUTH_URL when VERCEL_ENV is unset and AUTH_URL is unset 2ms
+     ✓ fails with an issue on AUTH_URL when VERCEL_ENV is development and AUTH_URL is unset 2ms
+     ✓ fails with an issue on AUTH_URL when VERCEL_ENV is production and AUTH_URL is unset 2ms
+     ✓ fails with an issue on AUTH_URL in preview when neither AUTH_URL nor VERCEL_BRANCH_URL is set 2ms
+   ✓ env: NEXT_PUBLIC_SENTRY_DSN (3)
+     ✓ exposes the value when it is a URL 2ms
+     ✓ loads with it undefined when it is unset or empty 2ms
+     ✓ fails with an issue on NEXT_PUBLIC_SENTRY_DSN when it is not a URL 2ms
+stdout | tests/integration/checkout-session.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+ ✓ |integration| tests/integration/checkout-session.integration.test.ts (1 test) 2547ms
+   ✓ placeOrderAction without STRIPE_SECRET_KEY (1)
+     ✓ returns a server error with a traceId reported to Sentry, creates no order and leaves the cart and stock as they were  397ms
+
+ Test Files  2 passed (2)
+      Tests  28 passed (28)
+   Start at  14:13:40
+   Duration  8.16s (transform 591ms, setup 974ms, import 1.88s, tests 2.80s, environment 1.95s)
+
+exit=0
