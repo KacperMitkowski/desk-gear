@@ -2,6 +2,13 @@
 
 Issue: #73
 
+## Summary
+
+Delivered: a placed order stays PENDING with stock reserved, cart deleted and one history row, and is no longer set to PAID (R1, R2). A Stripe Checkout Session is created for it (30-minute expiry, per-item lines in PLN, card only, customer_email, client_reference_id, saved stripeCheckoutSessionId, success and cancel URLs) and the checkout form sends the browser to Stripe with the button disabled (R3, R4). The confirmation email is still sent in the background (R5). Without STRIPE_SECRET_KEY placing an order fails with a server error and traceId (R6). When session creation fails the customer lands on the payment page with a payment-problem message (R7). The page `/checkout/<number>/payment` shows PENDING with "Zapłać ponownie", redirects PAID to thank-you and shows the CANCELLED text with a shop link (R8). "Zapłać ponownie" creates a new session for the same PENDING order (R9). The thank-you page shows "Oczekuje na płatność" (R10). Stripe keys are documented in env.ts, .env.example and README, and the CI e2e job gets the secret (R11, R12).
+Not delivered: none
+Spec drift: R8.2 "PAID: a redirect to the thank-you page" - the build also redirects PROCESSING, SHIPPED and DELIVERED to the thank-you page. R4 "Placing an order returns the Stripe Checkout URL" - after a session failure (R7) it returns the relative payment page URL `/checkout/<number>/payment?paymentProblem=1`.
+Next: the test run was skipped (tests: SKIP in facts), so nothing is verified by a test verdict. Without STRIPE_SECRET_KEY, checkout-place-order-invoice and order-place integration tests fail locally (CI has a placeholder pair). The Stripe e2e card payment was not run (needs real test keys). Minor findings left standing: stale header comment in tests/e2e/admin-orders.spec.ts (says three admin history entries, test expects four); unused `orderNumber` prop in features/orders/components/retry-payment-button.tsx. The user must create the Stripe test account, set the keys in .env.local and Vercel, and add the GitHub secret. P2 (webhook, idempotency) is still to do.
+
 ## Tasks
 
 - T1 - Add nullable Order.stripeCheckoutSessionId with its migration: done 84d79aa
@@ -72,7 +79,7 @@ Shared by the phases:
 - Without `STRIPE_SECRET_KEY` placing an order creates no order and returns a server error with the error ID, reported to Sentry (Q16); rejected: a PENDING order with a "payments unavailable" page.
 - Production and Preview use test keys; the webhook endpoint is registered only for the production domain, so on Preview orders stay PENDING, described in README (Q17); rejected: a Preview endpoint with Protection Bypass for Automation.
 
-### P1 - Checkout Session, redirect and payment page
+### P1 - Checkout Session, redirect and payment page (built)
 
 - `placeOrder` creates a PENDING order (stock reserved, cart deleted, one history row); Fake PAID removed.
 - Checkout Session: items in grosze, PLN, card only, `customer_email`, expiry 30 minutes, `client_reference_id`, `stripeCheckoutSessionId` saved, `success_url` = thank-you page, `cancel_url` = `/checkout/<number>/payment` (Q3: 30 minutes; rejected: 24 hours).
