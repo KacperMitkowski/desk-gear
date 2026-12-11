@@ -1,14 +1,16 @@
 "use client"
 
+import { ErrorReport } from "@/components/shared/error-report"
 import { Button } from "@/components/ui/button"
 import { t } from "@/i18n/translate"
 
 // Nieoczekiwany błąd /cart (R26): komunikat ze wspólnych błędów i ponowienie renderowania.
 // unstable_retry pobiera od nowa dane serwera (getCart); samo reset() czyści tylko stan granicy błędu.
 export default function CartError({
+  error,
   unstable_retry,
 }: {
-  error: Error
+  error: Error & { digest?: string }
   unstable_retry: () => void
 }) {
   return (
@@ -17,6 +19,7 @@ export default function CartError({
       <Button onClick={unstable_retry} variant="outline">
         {t("cart.page.retry")}
       </Button>
+      <ErrorReport error={error} />
     </div>
   )
 }

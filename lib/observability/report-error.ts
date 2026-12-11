@@ -18,4 +18,13 @@ export async function reportError(error: unknown, tags: Record<string, string>):
   } catch {
     // raportowanie nigdy nie może zmienić wyniku wywołującego
   }
+
+  // Na Vercelu (Node) funkcja zamarza po odpowiedzi, więc bez flush zdarzenie może zginąć.
+  if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
+    try {
+      await Sentry.flush(2000)
+    } catch {
+      // jw.
+    }
+  }
 }

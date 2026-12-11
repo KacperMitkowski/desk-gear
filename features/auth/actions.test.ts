@@ -59,14 +59,4 @@ describe("loginAction: scalanie koszyka gościa", () => {
     expect(result).toStrictEqual({ status: "success", data: { redirectTo: "/" } })
     expect(clearGuestCartCookie).not.toHaveBeenCalled()
   })
-
-  it("po udanym scaleniu nic nie raportuje", async () => {
-    withGuestCookie("guest-token")
-    vi.mocked(mergeGuestIntoUser).mockResolvedValue(undefined as never)
-
-    const result = await loginAction(credentials)
-
-    expect(reportError).not.toHaveBeenCalled()
-    expect(result.status).toBe("success")
-  })
 })

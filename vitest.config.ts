@@ -26,6 +26,8 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "jsdom",
+          // Formularze wypełniane przez userEvent trwają przy pełnym, równoległym przebiegu 4-6 s.
+          testTimeout: 15_000,
           include: ["**/*.test.{ts,tsx}"],
           exclude: ["**/node_modules/**", "**/.next/**", "tests/integration/**", "tests/e2e/**"],
           setupFiles: ["./tests/setup.unit.ts"],
@@ -38,6 +40,9 @@ export default defineConfig({
           environment: "node",
           // Wspólna baza: pliki liczące wiersze globalnie (cart-add: cart.count) wyścigają się z innymi plikami.
           fileParallelism: false,
+          // Zdalna baza (Neon): transakcja zamówienia przy obciążeniu przekracza domyślne 5 s.
+          testTimeout: 20_000,
+          hookTimeout: 30_000,
           include: ["tests/integration/**/*.integration.test.ts"],
           setupFiles: ["./tests/setup.integration.ts"],
         },

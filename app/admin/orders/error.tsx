@@ -1,13 +1,15 @@
 "use client"
 
+import { ErrorReport } from "@/components/shared/error-report"
 import { Button } from "@/components/ui/button"
 import { t } from "@/i18n/translate"
 
 // Błąd odczytu listy zamówień zostaje w obszarze /admin/orders, z ponowieniem (R15); layout i menu panelu działają dalej.
 export default function AdminOrdersError({
+  error,
   unstable_retry,
 }: {
-  error: Error
+  error: Error & { digest?: string }
   unstable_retry: () => void
 }) {
   return (
@@ -19,6 +21,7 @@ export default function AdminOrdersError({
       <Button onClick={() => unstable_retry()} variant="outline">
         {t("admin.orders.error.retry")}
       </Button>
+      <ErrorReport error={error} />
     </div>
   )
 }

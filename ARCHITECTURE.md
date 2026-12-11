@@ -63,7 +63,6 @@
 | OAuth (Google/Apple)             | Brak business value w fazie 1, dodaje powierzchnię błędów. Mockup ignorujemy.                 |
 | Stripe (real payments)           | Faza 2 — najpierw checkout flow + fake "PAID" status.                                         |
 | i18n EN                          | Faza 2 — najpierw polski, ale **kod od początku gotowy na i18n** (klucze, pliki per feature). |
-| Sentry / observability           | Faza 3 — najpierw stabilny core.                                                              |
 | Storybook                        | Faza 3 — w fazie 1 dokumentacja komponentów = testy + Tailwind classes inline.                |
 | Multi-environment (staging/prod) | Faza 2 — w fazie 1 jedno środowisko na Vercel.                                                |
 | Soft deletes                     | Hard delete + audit log dopiero gdy biznes tego wymaga.                                       |
@@ -1252,6 +1251,7 @@ export async function toActionResult<T>(fn: () => Promise<T>): Promise<ActionRes
     }
     const traceId = crypto.randomUUID()
     console.error("[Server Action]", { traceId, err })
+    await reportError(err, { traceId })
     return {
       status: "error",
       error: {
@@ -2434,7 +2434,7 @@ npm run typecheck && npm run test:unit
 - `ZodError` i `AppError` (kody biznesowe i auth) nie są raportowane.
 - Jedna zmienna `NEXT_PUBLIC_SENTRY_DSN` (opcjonalna) dla serwera i klienta: bez niej nic nie jest wysyłane (dev, testy, CI). Ustawiana w Vercel dla Production i Preview.
 
-### 14.2. Faza 3 — Sentry + co jeszcze?
+### 14.2. Narzędzia observability (Sentry działa, reszta opcjonalnie)
 
 | Cel               | Narzędzie                              | Uzasadnienie                                            |
 | ----------------- | -------------------------------------- | ------------------------------------------------------- |
@@ -2449,7 +2449,6 @@ npm run typecheck && npm run test:unit
 - Wszystkie `INTERNAL_ERROR` z `toActionResult`
 - Failed Stripe webhooks (faza 2)
 - 5xx z Route Handlers
-- Performance: TTFB na PDP, PLP (samplowane)
 
 **Czego NIE śledzimy**:
 
@@ -2639,7 +2638,7 @@ Stan na 2026-12-03: zakres MVP dostarczony, Faza 1 zamknięta ([Gate Fazy 1](#ga
 | **Neon preview branches per PR**                                        |              |    ✅    |
 | Stripe (real payments)                                                  |              | (Faza 3) |
 | EN i18n                                                                 |              | (Faza 3) |
-| Sentry                                                                  |              | (Faza 3) |
+| **Sentry (error tracking, traceId)**                                    |              |    ✅    |
 | Admin: upload obrazków przez UI (UploadThing)                           |              | (Faza 3) |
 
 ---
@@ -3086,7 +3085,7 @@ Zamknięty 2026-12-03 (#45).
 ### Faza 3 — Stripe + Observability + EN + UploadThing (open scope)
 
 - Stripe Checkout Sessions + webhook
-- Sentry (error tracking + traceId integration)
+- ~~Sentry (error tracking + traceId integration)~~: zrobione w fazie 2 (#72)
 - next-intl + tłumaczenia EN
 - Image upload (UploadThing) dla admin
 - Email: faktura VAT PDF, statusy wysyłki
