@@ -10,7 +10,7 @@ Issue: #73
 - T4 - Send the customer to Stripe Checkout after placing an order: done d84dd2c
 - T5 - Show the payment page of an order by its status: done 0dfd63d
 - T6 - Retry the payment of a PENDING order with a new session: done 57c52e0
-- T7 - Send the customer to the payment page when session creation fails: done
+- T7 - Send the customer to the payment page when session creation fails: done cc9a584
 
 ## Notes
 
