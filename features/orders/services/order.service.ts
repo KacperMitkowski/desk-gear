@@ -78,8 +78,9 @@ async function applyStatusChange(
 }
 
 // Składa zamówienie z koszyka ctx w jednej transakcji (R1): blokada koszyka (R12), blokada wariantów
-// w rosnącej kolejności id (R13), zamówienie PENDING z historią (R4), `changeStatus` do PAID w tej samej
-// transakcji (D3), zmniejszenie stanów i usunięcie koszyka (R11). Każdy błąd wycofuje całość.
+// w rosnącej kolejności id (R13), zamówienie PENDING z jednym wierszem historii (R4), zmniejszenie stanów
+// i usunięcie koszyka (R11). Zamówienie zostaje PENDING: na PAID zmienia je dopiero płatność albo admin.
+// Każdy błąd wycofuje całość.
 // Bez roli i bez walidacji danych wejściowych: to robią akcje checkoutu (D1).
 export async function placeOrder(
   ctx: CartContext,
@@ -142,7 +143,6 @@ export async function placeOrder(
       createdAt,
       items,
     })
-    await changeStatus(orderId, "PAID", { tx, reason: "fake payment" })
     for (const item of items) await decrementStock(tx, item.variantId, item.quantity)
     await deleteCart(tx, cartId)
     return { orderId, orderNumber }

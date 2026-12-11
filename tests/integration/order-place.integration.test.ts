@@ -168,7 +168,7 @@ afterAll(async () => {
 })
 
 describe("placeOrder", () => {
-  it("z koszyka zalogowanego tworzy opłacone zamówienie z numerem, snapshotami i sumami, zmniejsza stan i usuwa koszyk", async () => {
+  it("z koszyka zalogowanego tworzy zamówienie PENDING z numerem, snapshotami i sumami, zmniejsza stan i usuwa koszyk", async () => {
     const cart = await prisma.cart.create({
       data: {
         userId,
@@ -192,7 +192,7 @@ describe("placeOrder", () => {
     expect(order).toMatchObject({
       userId,
       email: USER_EMAIL,
-      status: "PAID",
+      status: "PENDING",
       shippingMethod: "courier",
       shippingAddress: ADDRESS,
       billingAddress: BILLING,
@@ -219,14 +219,10 @@ describe("placeOrder", () => {
     })
     expect(itemB.unitPrice.toFixed(2)).toBe("0.10")
 
-    expect(order.statusChanges).toHaveLength(2)
-    expect(order.statusChanges.find((c) => c.toStatus === "PENDING")).toMatchObject({
+    expect(order.statusChanges).toHaveLength(1)
+    expect(order.statusChanges[0]).toMatchObject({
+      toStatus: "PENDING",
       fromStatus: null,
-      changedById: null,
-    })
-    expect(order.statusChanges.find((c) => c.toStatus === "PAID")).toMatchObject({
-      fromStatus: "PENDING",
-      reason: "fake payment",
       changedById: null,
     })
 
@@ -262,7 +258,7 @@ describe("placeOrder", () => {
     expect(sequenceOf(second.orderNumber)).toBe(sequenceOf(first.orderNumber) + 1)
     const order = await prisma.order.findUniqueOrThrow({ where: { id: first.orderId } })
     expect(order.userId).toBeNull()
-    expect(order.status).toBe("PAID")
+    expect(order.status).toBe("PENDING")
     const seeded = await prisma.order.findUniqueOrThrow({
       where: { orderNumber: SEED_ORDER_NUMBER },
     })

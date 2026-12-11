@@ -1,0 +1,34 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/order-place.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/order-place.integration.test.ts (10 tests) 8800ms
+   ✓ placeOrder (10)
+     ✓ z koszyka zalogowanego tworzy zamówienie PENDING z numerem, snapshotami i sumami, zmniejsza stan i usuwa koszyk  1358ms
+     ✓ z koszyka gościa tworzy zamówienie bez użytkownika, nadaje kolejny numer i nie rusza numeru ORD-  1360ms
+     ✓ brak koszyka zalogowanego: rzuca CART_EMPTY i nic nie zapisuje  325ms
+     ✓ gość bez tokena: rzuca CART_EMPTY i nic nie zapisuje 273ms
+     ✓ pusty koszyk: rzuca CART_EMPTY i nic nie zapisuje  446ms
+     ✓ za mało na stanie: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian  569ms
+     ✓ nieaktywny produkt za pozycją, która by przeszła: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian  561ms
+     ✓ dwie niedostępne pozycje: nazwana ta o niższym id wariantu: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian  550ms
+     ✓ dwa równoległe zamówienia z różnych koszyków o ostatnią sztukę: jedno przechodzi, drugie dostaje ORDER_ITEM_UNAVAILABLE  945ms
+     ✓ dwa równoległe zamówienia z tego samego koszyka: jedno przechodzi, drugie czeka i dostaje CART_EMPTY  888ms
+stdout | tests/integration/checkout-place-order.integration.test.ts
+◇ injected env (8) from .env.local,.env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+ ✓ |integration| tests/integration/checkout-place-order.integration.test.ts (4 tests) 5667ms
+   ✓ placeOrderAction (4)
+     ✓ gość: składa zamówienie PENDING z kurierem za 0,00 i krajem Polska, czyści cookie koszyka, ustawia cookie zamówienia na 24 h, odświeża layout i zwraca URL podziękowania; drugie zamówienie nadpisuje cookie  1561ms
+     ✓ zalogowany klient i admin: zamówienie z koszyka użytkownika zapisane z jego userId, bez sprawdzania roli i bez cookie zamówienia  1534ms
+     ✓ kod pocztowy w złym formacie daje validation z fieldErrors po zagnieżdżonej ścieżce; brak zamówienia, koszyk bez zmian  366ms
+     ✓ pusty koszyk daje CART_EMPTY, a pozycja ponad stan ORDER_ITEM_UNAVAILABLE z params; brak zamówienia i stan bez zmian  940ms
+
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+   Start at  14:10:32
+   Duration  18.66s (transform 483ms, setup 848ms, import 2.87s, tests 14.47s, environment 0ms)
+
+exit=0

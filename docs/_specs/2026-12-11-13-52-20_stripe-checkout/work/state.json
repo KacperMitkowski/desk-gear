@@ -12,7 +12,7 @@
       "extra": [
         "prisma/migrations/20261211120000_add_order_stripe_checkout_session_id/migration.sql"
       ],
-      "sha": null,
+      "sha": "84d79aa5bd5a81521d99bce8a8675d1f7ac1a77a",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -22,12 +22,12 @@
       ]
     },
     "2": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T2.review.2",
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
@@ -36,7 +36,8 @@
       "report": "review/T2-2.md",
       "why": "",
       "notes": [
-        "- decision | admin-orders e2e history count after the added manual \"Opłacone\" click | expected 4 admin-authored entries instead of 3 (the PENDING entry has no author email)"
+        "- decision | admin-orders e2e history count after the added manual \"Opłacone\" click | expected 4 admin-authored entries instead of 3 (the PENDING entry has no author email)",
+        "- Minor | tests/e2e/admin-orders.spec.ts:48 | The header comment still says \"ma trzy wpisy z e-mailem admina jako autorem (R17)\", but the test now expects four admin entries: \"toHaveCount(4)\"."
       ]
     },
     "3": {

@@ -144,7 +144,7 @@ function thankYouUrl(orderNumber: string) {
 }
 
 describe("placeOrderAction", () => {
-  it("gość: składa opłacone zamówienie z kurierem za 0,00 i krajem Polska, czyści cookie koszyka, ustawia cookie zamówienia na 24 h, odświeża layout i zwraca URL podziękowania; drugie zamówienie nadpisuje cookie", async () => {
+  it("gość: składa zamówienie PENDING z kurierem za 0,00 i krajem Polska, czyści cookie koszyka, ustawia cookie zamówienia na 24 h, odświeża layout i zwraca URL podziękowania; drugie zamówienie nadpisuje cookie", async () => {
     await createCart({ guestToken: GUEST_TOKEN }, [{ variantId: variantIds.a, quantity: 2 }])
     cookieJar.guestToken = GUEST_TOKEN
 
@@ -155,7 +155,7 @@ describe("placeOrderAction", () => {
     expect(result).toEqual({ status: "success", data: thankYouUrl(order!.orderNumber) })
     expect(order).toMatchObject({
       userId: null,
-      status: "PAID",
+      status: "PENDING",
       shippingMethod: "COURIER",
       invoiceRequired: false,
       billingAddress: null,
@@ -211,7 +211,7 @@ describe("placeOrderAction", () => {
       const result = await placeOrderAction({ ...VALID_INPUT, email })
 
       const [order] = await ordersOf(email)
-      expect(order).toMatchObject({ userId, status: "PAID" })
+      expect(order).toMatchObject({ userId, status: "PENDING" })
       expect(result).toEqual({ status: "success", data: thankYouUrl(order!.orderNumber) })
       expect(await prisma.cart.count({ where: { userId } })).toBe(0)
     }

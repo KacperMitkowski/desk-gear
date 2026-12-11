@@ -4,8 +4,8 @@ Issue: #73
 
 ## Tasks
 
-- T1 - Add nullable Order.stripeCheckoutSessionId with its migration: done
-- T2 - Keep a placed order PENDING instead of changing it to PAID: review
+- T1 - Add nullable Order.stripeCheckoutSessionId with its migration: done 84d79aa
+- T2 - Keep a placed order PENDING instead of changing it to PAID: done
 - T3 - Fail order placement when STRIPE_SECRET_KEY is missing: todo
 - T4 - Send the customer to Stripe Checkout after placing an order: todo
 - T5 - Show the payment page of an order by its status: todo
@@ -21,6 +21,7 @@ Issue: #73
 ### T2
 
 - decision | admin-orders e2e history count after the added manual "Opłacone" click | expected 4 admin-authored entries instead of 3 (the PENDING entry has no author email)
+- Minor | tests/e2e/admin-orders.spec.ts:48 | The header comment still says "ma trzy wpisy z e-mailem admina jako autorem (R17)", but the test now expects four admin entries: "toHaveCount(4)".
 
 ## Phases
 
