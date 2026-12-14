@@ -22,20 +22,25 @@
       ]
     },
     "2": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T2.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [1],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T2-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | how a repeated (also concurrent) delivery is detected | the ProcessedStripeEvent row is inserted first in the transaction with createMany skipDuplicates (ON CONFLICT DO NOTHING): a concurrent second insert of the same id waits for the first commit and returns count 0, so the event is ignored without an error; changeStatus runs after it, and an ORDER_INVALID_STATUS_TRANSITION from it rolls the row back (R6)",
+        "- decision | where after() is called | in the route, on the service outcome `{ kind: \"paid\", orderNumber }`; the service never touches the request scope",
+        "- decision | missing STRIPE_WEBHOOK_SECRET (T5's R11) before T5 | verifyStripeEvent throws a plain Error (framework 500), never 400; T5 adds the log, reportError and explicit 500",
+        "- decision | events T2 does not handle (unpaid, other types, unknown order, no client_reference_id, order no longer PENDING) | answered 200 as `ignored` with no log yet; T4 adds the logs and the R8 report"
+      ]
     },
     "3": {
       "state": "todo",
@@ -144,7 +149,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "c434c6d1e136ee5e2e6026bc0be5b32c93c7ec24",
       "fix": null,
       "previous": null,
       "report": null,

@@ -1,0 +1,19 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/stripe-webhook.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+ ✓ |integration| tests/integration/stripe-webhook.integration.test.ts (3 tests) 2227ms
+   ✓ POST /api/webhooks/stripe (3)
+     ✓ odrzuca zdarzenie bez podpisu, z podpisem innym sekretem i ze zmienionym ciałem: 400, zamówienie zostaje PENDING bez wpisu zdarzenia  679ms
+     ✓ opłacona starsza sesja zmienia zamówienie na PAID z systemowym wpisem historii i jednym wierszem zdarzenia, mail idzie przez after(); powtórzone zdarzenie niczego nie zmienia  984ms
+     ✓ dwie równoległe dostawy tego samego zdarzenia: obie 200, jedna zmiana na PAID, jeden wiersz zdarzenia i jeden mail  504ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  13:48:27
+   Duration  6.50s (transform 423ms, setup 502ms, import 3.51s, tests 2.23s, environment 0ms)
+
+exit=0

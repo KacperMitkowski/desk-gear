@@ -5,14 +5,14 @@ Issue: #73
 ## Tasks
 
 - T1 - Add ProcessedStripeEvent table: done a766849
-- T2 - Webhook marks a paid order PAID and sends the email: coder
+- T2 - Webhook marks a paid order PAID and sends the email: done
 - T3 - Webhook cancels an order whose latest session expired: todo
 - T4 - Webhook skips events that change nothing: todo
 - T5 - Webhook answers 500 on errors so Stripe retries: todo
 - T6 - Stop sending the confirmation email on order placement: todo
 - T7 - Thank-you page waits for the payment confirmation: done 9557ccc
 - T8 - Run e2e paid orders through the Stripe webhook: todo
-- T9 - Document the webhook payment flow: done
+- T9 - Document the webhook payment flow: done c434c6d
 
 ## Notes
 
@@ -21,6 +21,13 @@ Issue: #73
 - decision | migration directory name and timestamp (task fixes only the position after 20261211120000) | 20261214120000_add_processed_stripe_event, the build date
 - decision | key field name of the model (task says only "the Stripe event id as its unique key") | stripeEventId as @id, column stripe_event_id, so the id is the primary key and unique
 - decision | table name (Contracts: "Table `ProcessedStripeEvent`"; other tables are snake_case via @@map) | kept the exact name ProcessedStripeEvent with no @@map, as the Contracts shape says; the migration creates "ProcessedStripeEvent"
+
+### T2
+
+- decision | how a repeated (also concurrent) delivery is detected | the ProcessedStripeEvent row is inserted first in the transaction with createMany skipDuplicates (ON CONFLICT DO NOTHING): a concurrent second insert of the same id waits for the first commit and returns count 0, so the event is ignored without an error; changeStatus runs after it, and an ORDER_INVALID_STATUS_TRANSITION from it rolls the row back (R6)
+- decision | where after() is called | in the route, on the service outcome `{ kind: "paid", orderNumber }`; the service never touches the request scope
+- decision | missing STRIPE_WEBHOOK_SECRET (T5's R11) before T5 | verifyStripeEvent throws a plain Error (framework 500), never 400; T5 adds the log, reportError and explicit 500
+- decision | events T2 does not handle (unpaid, other types, unknown order, no client_reference_id, order no longer PENDING) | answered 200 as `ignored` with no log yet; T4 adds the logs and the R8 report
 
 ### T7
 
