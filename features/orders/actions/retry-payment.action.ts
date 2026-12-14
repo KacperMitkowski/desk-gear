@@ -19,11 +19,12 @@ async function getViewer(): Promise<OrderViewer> {
 
 // Ponowna płatność zamówienia PENDING (R9, D3): nowa sesja Stripe Checkout jak przy składaniu zamówienia (R3),
 // jej id nadpisuje `stripeCheckoutSessionId`, akcja zwraca URL Stripe bez redirectu. Zamówienie, którego widz nie
-// może zobaczyć, kończy się `notFound()` z `getOrderForViewer` (bez sesji); zamówienie w innym statusie niż PENDING
+// może zobaczyć, kończy się `notFound()` z `getOrderForViewer` (bez sesji); dostęp jest sprawdzany poza
+// `toActionResult`, który inaczej zamieniłby ten 404 na błąd serwera. Zamówienie w innym statusie niż PENDING
 // kończy się błędem biznesowym, także bez sesji. Porażka Stripe rzuca (błąd serwera z traceId), zamówienie bez zmian.
 export async function retryPaymentAction(orderNumber: string): Promise<ActionResult<string>> {
+  const order = await getOrderForViewer(orderNumber, await getViewer())
   return toActionResult(async () => {
-    const order = await getOrderForViewer(orderNumber, await getViewer())
     if (order.status !== "PENDING") {
       throw AppErrors.orderInvalidStatusTransition(order.status, "PENDING")
     }

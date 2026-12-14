@@ -1,4 +1,3 @@
-import { unstable_rethrow } from "next/navigation"
 import * as z from "zod"
 
 import { AppError } from "@/lib/errors/app-error"
@@ -9,13 +8,11 @@ import type { ActionResult, ApiErrorResponse } from "./action-result"
 
 // Opakowuje logikę Server Action i mapuje wyjątki na ustrukturyzowany ActionResult:
 // ZodError → validation, AppError → auth/business, cokolwiek innego → server (z traceId).
-// Sygnały Next.js (notFound(), redirect()) przechodzą dalej bez mapowania, żeby obsłużył je framework.
 export async function toActionResult<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   try {
     const data = await fn()
     return { status: "success", data }
   } catch (err) {
-    unstable_rethrow(err)
     if (err instanceof z.ZodError) {
       return {
         status: "error",

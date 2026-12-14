@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import * as z from "zod"
 
@@ -18,15 +17,6 @@ describe("toActionResult", () => {
   it("zwraca success gdy fn się powiedzie", async () => {
     const result = await toActionResult(async () => 42)
     expect(result).toEqual({ status: "success", data: 42 })
-  })
-
-  it("przepuszcza notFound() dalej, bez mapowania na błąd i bez zgłoszenia", async () => {
-    await expect(
-      toActionResult(async () => {
-        notFound()
-      }),
-    ).rejects.toMatchObject({ digest: expect.stringContaining("NEXT_HTTP_ERROR_FALLBACK;404") })
-    expect(reportError).not.toHaveBeenCalled()
   })
 
   it("ZodError → type validation z fieldErrors", async () => {
