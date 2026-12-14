@@ -149,7 +149,7 @@ jobs:
           secret="$(stripe listen --print-secret --api-key "$STRIPE_SECRET_KEY")"
           echo "::add-mask::$secret"
           echo "STRIPE_WEBHOOK_SECRET=$secret" >> "$GITHUB_ENV"
-          setsid stripe listen --api-key "$STRIPE_SECRET_KEY" --forward-to http://localhost:3000/api/webhooks/stripe > "$RUNNER_TEMP/stripe-listen.log" 2>&1 &
+          setsid stripe listen --api-key "$STRIPE_SECRET_KEY" --events checkout.session.completed,checkout.session.expired --forward-to http://localhost:3000/api/webhooks/stripe > "$RUNNER_TEMP/stripe-listen.log" 2>&1 &
       - run: npx prisma migrate deploy
       - run: npx prisma db seed
       - run: npx playwright install --with-deps chromium
@@ -157,6 +157,10 @@ jobs:
       # uruchamia `npm run start` w trybie CI (playwright.config.ts), który wymaga `.next/`.
       - run: npm run build
       - run: npm run test:e2e
+      # Log `stripe listen` (połączenie, przekazane zdarzenia i kody odpowiedzi webhooka) do diagnozy płatności w e2e.
+      - name: Stripe listen log
+        if: always()
+        run: cat "$RUNNER_TEMP/stripe-listen.log" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

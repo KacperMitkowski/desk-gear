@@ -158,7 +158,16 @@ export async function placeGuestOrder(
   const orderNumber = match?.[1]
   if (!orderNumber) throw new Error(`Nieoczekiwany adres podziękowania: ${page.url()}`)
 
-  // Zamówienie opłaca webhook Stripe (stripe listen w CI), a strona podziękowania odświeża status, aż pokaże „Opłacone”.
-  await expect(page.getByText("Opłacone", { exact: true })).toBeVisible({ timeout: 60_000 })
+  // Zamówienie opłaca webhook Stripe (stripe listen w CI). Strona podziękowania sama odświeża status przez 30 s;
+  // gdy webhook przyjdzie później, przeładowujemy ją ręcznie, aż pokaże „Opłacone”.
+  const paid = page.getByText("Opłacone", { exact: true })
+  try {
+    await expect(paid).toBeVisible({ timeout: 35_000 })
+  } catch {
+    await expect(async () => {
+      await page.reload()
+      await expect(paid).toBeVisible({ timeout: 3_000 })
+    }).toPass({ timeout: 30_000 })
+  }
   return decodeURIComponent(orderNumber)
 }
