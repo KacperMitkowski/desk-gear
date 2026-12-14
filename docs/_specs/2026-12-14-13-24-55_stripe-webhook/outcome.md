@@ -5,14 +5,14 @@ Issue: #73
 ## Tasks
 
 - T1 - Add ProcessedStripeEvent table: done a766849
-- T2 - Webhook marks a paid order PAID and sends the email: todo
+- T2 - Webhook marks a paid order PAID and sends the email: coder
 - T3 - Webhook cancels an order whose latest session expired: todo
 - T4 - Webhook skips events that change nothing: todo
 - T5 - Webhook answers 500 on errors so Stripe retries: todo
 - T6 - Stop sending the confirmation email on order placement: todo
-- T7 - Thank-you page waits for the payment confirmation: done
+- T7 - Thank-you page waits for the payment confirmation: done 9557ccc
 - T8 - Run e2e paid orders through the Stripe webhook: todo
-- T9 - Document the webhook payment flow: coder
+- T9 - Document the webhook payment flow: done
 
 ## Notes
 
@@ -25,6 +25,14 @@ Issue: #73
 ### T7
 
 - decision | refresh/timeout order at exactly 30 s | the interval is cleared in the 30 s timeout, so the last refresh may fall at 30 s; the unit test asserts no refresh after expiry, not an exact count
+
+### T9
+
+- decision | ARCHITECTURE.md and README.md were CRLF in the working tree while the index holds LF, so `prettier --check` failed on line endings alone | converted both files to LF; git sees the same content, `git ls-files --eol` shows i/lf w/lf
+- decision | ADR-005 "superseded": no ADR number exists for the payment flow (docs/adr/20261214133202 covers only the 500 retry) | the status line reads "Superseded przez Stripe Checkout i webhook (§9.1–9.2, issue #73)"; the decision text is kept as history
+- decision | §16 phase 3 bullet "Stripe Checkout Sessions + webhook" and the high-level table row "Stripe (real payments) | (Faza 3)" | bullet marked as built in issue #73; the table row and the phase split are unchanged
+- decision | README CI value of STRIPE*WEBHOOK_SECRET | described as the `whsec*...`of`stripe listen --print-secret`at the start of the e2e job, as T8 sets it; ci.yml still holds`whsec_ci_placeholder` until T8 lands
+- decision | §9.1 thank-you paragraph for PENDING orders | placed at the end of §9.1 (R15-R18); the webhook rules of R2-R11 sit in §9.2
 
 ## Phases
 
