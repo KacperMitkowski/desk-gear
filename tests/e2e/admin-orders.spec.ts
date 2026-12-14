@@ -6,8 +6,9 @@ import { placeGuestOrder } from "./helpers/guest-checkout"
 const ADMIN_EMAIL = process.env.ADMIN_SEED_EMAIL ?? "admin@desk-gear.local"
 const ADMIN_PASSWORD = process.env.ADMIN_SEED_PASSWORD ?? "ChangeMe1234!"
 
-// Gość składa zamówienie (wspólny helper, D5), admin znajduje je na liście panelu i przeprowadza przez
-// PENDING -> PAID -> W realizacji -> Wysłane -> Dostarczone. Każda zmiana pokazuje nowy status (R16), a historia
+// Gość składa zamówienie (wspólny helper, D5) i płaci na Stripe; webhook Stripe (stripe listen w CI) oznacza je
+// jako opłacone (PENDING -> PAID), więc admin nie klika „Opłacone”. Admin znajduje zamówienie na liście panelu
+// i przeprowadza je przez W realizacji -> Wysłane -> Dostarczone. Każda zmiana pokazuje nowy status (R16), a historia
 // ma trzy wpisy z e-mailem admina jako autorem (R17).
 test("admin processes order", async ({ page }) => {
   const orderNumber = await placeGuestOrder(page)
@@ -33,10 +34,7 @@ test("admin processes order", async ({ page }) => {
   // Status zamówienia w karcie szczegółów i sekcja „Zmień status”.
   const status = page.getByText("Status", { exact: true }).locator("xpath=following-sibling::dd[1]")
   const actions = page.getByRole("region", { name: "Zmień status", exact: true })
-  await expect(status).toHaveText("Oczekuje na płatność")
-
-  // Zamówienie czeka na płatność: admin oznacza je ręcznie jako opłacone (D10).
-  await actions.getByRole("button", { name: "Opłacone", exact: true }).click()
+  // Zamówienie jest już opłacone przez webhook, gdy admin je otwiera (placeGuestOrder czeka na „Opłacone”).
   await expect(status).toHaveText("Opłacone")
 
   await actions.getByRole("button", { name: "W realizacji", exact: true }).click()
@@ -53,8 +51,8 @@ test("admin processes order", async ({ page }) => {
   await expect(actions.getByRole("button")).toHaveCount(0)
   await expect(actions.getByText("Brak dostępnych zmian statusu", { exact: true })).toBeVisible()
 
-  // Historia: cztery wpisy z autorem będącym adminem.
-  await expect(page.getByRole("listitem").filter({ hasText: ADMIN_EMAIL })).toHaveCount(4)
+  // Historia: trzy wpisy z autorem będącym adminem (W realizacji, Wysłane, Dostarczone).
+  await expect(page.getByRole("listitem").filter({ hasText: ADMIN_EMAIL })).toHaveCount(3)
 })
 
 // Nieznany numer odpowiada prawdziwym HTTP 404 (R2): nad [number] nie może być loading.tsx,

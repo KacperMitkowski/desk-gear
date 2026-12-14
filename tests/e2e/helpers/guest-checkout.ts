@@ -79,8 +79,8 @@ async function payOnStripe(page: Page): Promise<void> {
   await form.getByRole("button", { name: "Pay", exact: true }).click()
 }
 
-// Składa zamówienie gościa od karty produktu, przez płatność na stronie Stripe, do podziękowania
-// i zwraca numer zamówienia z adresu /checkout/<numer zamówienia>/thank-you.
+// Składa zamówienie gościa od karty produktu, przez płatność na stronie Stripe, do podziękowania,
+// na którym czeka na status „Opłacone” z webhooka, i zwraca numer zamówienia z adresu /checkout/<numer zamówienia>/thank-you.
 export async function placeGuestOrder(
   page: Page,
   options: GuestCheckoutOptions = {},
@@ -157,5 +157,8 @@ export async function placeGuestOrder(
   const match = new URL(page.url()).pathname.match(/^\/checkout\/([^/]+)\/thank-you$/)
   const orderNumber = match?.[1]
   if (!orderNumber) throw new Error(`Nieoczekiwany adres podziękowania: ${page.url()}`)
+
+  // Zamówienie opłaca webhook Stripe (stripe listen w CI), a strona podziękowania odświeża status, aż pokaże „Opłacone”.
+  await expect(page.getByText("Opłacone", { exact: true })).toBeVisible({ timeout: 60_000 })
   return decodeURIComponent(orderNumber)
 }

@@ -5,13 +5,13 @@ Issue: #73
 ## Tasks
 
 - T1 - Add ProcessedStripeEvent table: done a766849
-- T2 - Webhook marks a paid order PAID and sends the email: done
-- T3 - Webhook cancels an order whose latest session expired: todo
+- T2 - Webhook marks a paid order PAID and sends the email: done 48ee927
+- T3 - Webhook cancels an order whose latest session expired: review
 - T4 - Webhook skips events that change nothing: todo
 - T5 - Webhook answers 500 on errors so Stripe retries: todo
 - T6 - Stop sending the confirmation email on order placement: todo
 - T7 - Thank-you page waits for the payment confirmation: done 9557ccc
-- T8 - Run e2e paid orders through the Stripe webhook: todo
+- T8 - Run e2e paid orders through the Stripe webhook: done
 - T9 - Document the webhook payment flow: done c434c6d
 
 ## Notes
@@ -29,9 +29,24 @@ Issue: #73
 - decision | missing STRIPE_WEBHOOK_SECRET (T5's R11) before T5 | verifyStripeEvent throws a plain Error (framework 500), never 400; T5 adds the log, reportError and explicit 500
 - decision | events T2 does not handle (unpaid, other types, unknown order, no client_reference_id, order no longer PENDING) | answered 200 as `ignored` with no log yet; T4 adds the logs and the R8 report
 
+### T3
+
+- decision | how the expiry stays consistent with a racing payment, a "Zapłać ponownie" session save and a repeated delivery | the expiry transaction first locks the order row (`lockOrder`, raw `SELECT ... FOR UPDATE`), then checks PENDING and the latest session id, then inserts the ProcessedStripeEvent row, then calls changeStatus(CANCELLED, { tx }); the payment's guarded updateMany and saveCheckoutSessionId wait on that lock, so status, session id and the row cannot change between the check and the write
+- decision | expiry of the latest session for an order that is already PAID (paid through an older session, D1) | ignored without a row: PAID -> CANCELLED is an allowed admin transition, so the service checks `status === "PENDING"` itself before changeStatus; T4 adds the R7.1 log there
+- decision | outcome of a cancelled order | new `{ kind: "cancelled", orderNumber }` outcome; the route schedules after() only for `paid`, so no email (R14.1)
+- decision | R5 (cancel on the Stripe page) | nothing to build: Stripe sends no event for it, the order waits for checkout.session.expired; the integration test shows an older session's expiry leaves the order PENDING with stock reserved
+
 ### T7
 
 - decision | refresh/timeout order at exactly 30 s | the interval is cleared in the 30 s timeout, so the last refresh may fall at 30 s; the unit test asserts no refresh after expiry, not an exact count
+
+### T8
+
+- decision | How the CI e2e job gets the Stripe CLI | Downloads the latest stripe-cli `linux_x86_64` release asset with `gh release download` (GH_TOKEN from github.token) and installs it to /usr/local/bin; the task only assumes this is possible, not verified.
+- decision | Where STRIPE_WEBHOOK_SECRET comes from in the e2e job | Removed the job-level `whsec_ci_placeholder`; the step "Stripe listen" writes the `stripe listen --print-secret` value to GITHUB_ENV (masked) before the build and start steps. The build and unit-integration jobs keep the placeholder.
+- decision | Forward target of `stripe listen` | `http://localhost:3000/api/webhooks/stripe`, the baseURL port of playwright.config.ts; started in the background with setsid and logs to $RUNNER_TEMP/stripe-listen.log.
+- decision | Wait for "Opłacone" in placeGuestOrder | Waits up to 60 s on the thank-you page, after the URL wait; the T7 page refreshes for 30 s, so the 60 s covers the webhook delay on top of it.
+- decision | Integration tests | Task says Tests: none and no DoD clause needs one; none written.
 
 ### T9
 

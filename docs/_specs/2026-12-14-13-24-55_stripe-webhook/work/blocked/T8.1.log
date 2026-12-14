@@ -1,0 +1,125 @@
+
+Running 4 tests using 4 workers
+
+[1A[2K[1/4] [chromium] › tests\e2e\admin-orders.spec.ts:60:5 › unknown order number answers 404
+[1A[2K[2/4] [chromium] › tests\e2e\checkout.spec.ts:8:5 › guest checkout
+[1A[2K[3/4] [chromium] › tests\e2e\admin-orders.spec.ts:13:5 › admin processes order
+[1A[2K[4/4] [chromium] › tests\e2e\checkout.spec.ts:30:5 › guest checkout with invoice and a separate invoice address
+[1A[2K  1) [chromium] › tests\e2e\admin-orders.spec.ts:60:5 › unknown order number answers 404 ───────────
+
+    Error: [2mexpect([22m[31mpage[39m[2m).not.[22mtoHaveURL[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Expected pattern: not [32m/\/login/[39m
+    Received string: [31m"http://localhost:3000[7m/login[27m"[39m
+    Timeout: 5000ms
+
+    Call log:
+    [2m  - Expect "not toHaveURL" with timeout 5000ms[22m
+    [2m    13 × unexpected value "http://localhost:3000/login"[22m
+
+
+      63 |   await page.getByLabel("Hasło", { exact: true }).fill(ADMIN_PASSWORD)
+      64 |   await page.getByRole("button", { name: "Zaloguj się" }).click()
+    > 65 |   await expect(page).not.toHaveURL(/\/login/)
+         |                          ^
+      66 |
+      67 |   const response = await page.goto("/admin/orders/ORD-999999")
+      68 |   expect(response?.status()).toBe(404)
+        at C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\admin-orders.spec.ts:65:26
+
+    Error Context: test-results\admin-orders-unknown-order-number-answers-404-chromium\error-context.md
+
+
+[1A[2K  2) [chromium] › tests\e2e\checkout.spec.ts:8:5 › guest checkout ──────────────────────────────────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByText('Opłacone', { exact: true })
+    Expected: visible
+    Timeout: 60000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 60000ms[22m
+    [2m  - waiting for getByText('Opłacone', { exact: true })[22m
+
+
+       at helpers\guest-checkout.ts:162
+
+      160 |
+      161 |   // Zamówienie opłaca webhook Stripe (stripe listen w CI), a strona podziękowania odświeża status, aż pokaże „Opłacone”.
+    > 162 |   await expect(page.getByText("Opłacone", { exact: true })).toBeVisible({ timeout: 60_000 })
+          |                                                             ^
+      163 |   return decodeURIComponent(orderNumber)
+      164 | }
+      165 |
+        at placeGuestOrder (C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\helpers\guest-checkout.ts:162:61)
+        at C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\checkout.spec.ts:9:3
+
+    Error Context: test-results\checkout-guest-checkout-chromium\error-context.md
+
+
+[1A[2K  3) [chromium] › tests\e2e\admin-orders.spec.ts:13:5 › admin processes order ──────────────────────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByText('Opłacone', { exact: true })
+    Expected: visible
+    Timeout: 60000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 60000ms[22m
+    [2m  - waiting for getByText('Opłacone', { exact: true })[22m
+
+
+       at helpers\guest-checkout.ts:162
+
+      160 |
+      161 |   // Zamówienie opłaca webhook Stripe (stripe listen w CI), a strona podziękowania odświeża status, aż pokaże „Opłacone”.
+    > 162 |   await expect(page.getByText("Opłacone", { exact: true })).toBeVisible({ timeout: 60_000 })
+          |                                                             ^
+      163 |   return decodeURIComponent(orderNumber)
+      164 | }
+      165 |
+        at placeGuestOrder (C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\helpers\guest-checkout.ts:162:61)
+        at C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\admin-orders.spec.ts:14:23
+
+    Error Context: test-results\admin-orders-admin-processes-order-chromium\error-context.md
+
+
+[1A[2K  4) [chromium] › tests\e2e\checkout.spec.ts:30:5 › guest checkout with invoice and a separate invoice address 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByText('Opłacone', { exact: true })
+    Expected: visible
+    Timeout: 60000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 60000ms[22m
+    [2m  - waiting for getByText('Opłacone', { exact: true })[22m
+
+
+       at helpers\guest-checkout.ts:162
+
+      160 |
+      161 |   // Zamówienie opłaca webhook Stripe (stripe listen w CI), a strona podziękowania odświeża status, aż pokaże „Opłacone”.
+    > 162 |   await expect(page.getByText("Opłacone", { exact: true })).toBeVisible({ timeout: 60_000 })
+          |                                                             ^
+      163 |   return decodeURIComponent(orderNumber)
+      164 | }
+      165 |
+        at placeGuestOrder (C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\helpers\guest-checkout.ts:162:61)
+        at C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\checkout.spec.ts:31:3
+
+    Error Context: test-results\checkout-guest-checkout-wi-95fb8--a-separate-invoice-address-chromium\error-context.md
+
+
+[1A[2K  4 failed
+    [chromium] › tests\e2e\admin-orders.spec.ts:13:5 › admin processes order ───────────────────────
+    [chromium] › tests\e2e\admin-orders.spec.ts:60:5 › unknown order number answers 404 ────────────
+    [chromium] › tests\e2e\checkout.spec.ts:8:5 › guest checkout ───────────────────────────────────
+    [chromium] › tests\e2e\checkout.spec.ts:30:5 › guest checkout with invoice and a separate invoice address 
+exit=1
