@@ -1,0 +1,28 @@
+diff --git a/prisma/migrations/20261214120000_add_processed_stripe_event/migration.sql b/prisma/migrations/20261214120000_add_processed_stripe_event/migration.sql
+new file mode 100644
+index 0000000..ffd0980
+--- /dev/null
++++ b/prisma/migrations/20261214120000_add_processed_stripe_event/migration.sql
+@@ -0,0 +1,7 @@
++-- CreateTable
++CREATE TABLE "ProcessedStripeEvent" (
++    "stripe_event_id" TEXT NOT NULL,
++    "processed_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
++
++    CONSTRAINT "ProcessedStripeEvent_pkey" PRIMARY KEY ("stripe_event_id")
++);
+diff --git a/prisma/schema.prisma b/prisma/schema.prisma
+index 39aeebc..251c2e4 100644
+--- a/prisma/schema.prisma
++++ b/prisma/schema.prisma
+@@ -285,3 +285,10 @@ model PasswordResetToken {
+   @@index([expiresAt])
+   @@map("password_reset_token")
+ }
++
++// === Webhook Stripe ===
++// Przetworzone zdarzenia Stripe (klucz: id zdarzenia). Wiersz powstaje tylko razem ze zmianą statusu zamówienia (R6).
++model ProcessedStripeEvent {
++  stripeEventId String   @id @map("stripe_event_id")
++  processedAt   DateTime @default(now()) @map("processed_at") @db.Timestamptz(6)
++}

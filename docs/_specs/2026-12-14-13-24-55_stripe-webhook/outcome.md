@@ -4,15 +4,23 @@ Issue: #73
 
 ## Tasks
 
-- T1 - Add ProcessedStripeEvent table: todo
+- T1 - Add ProcessedStripeEvent table: done
 - T2 - Webhook marks a paid order PAID and sends the email: todo
 - T3 - Webhook cancels an order whose latest session expired: todo
 - T4 - Webhook skips events that change nothing: todo
 - T5 - Webhook answers 500 on errors so Stripe retries: todo
 - T6 - Stop sending the confirmation email on order placement: todo
-- T7 - Thank-you page waits for the payment confirmation: todo
+- T7 - Thank-you page waits for the payment confirmation: coder
 - T8 - Run e2e paid orders through the Stripe webhook: todo
-- T9 - Document the webhook payment flow: todo
+- T9 - Document the webhook payment flow: coder
+
+## Notes
+
+### T1
+
+- decision | migration directory name and timestamp (task fixes only the position after 20261211120000) | 20261214120000_add_processed_stripe_event, the build date
+- decision | key field name of the model (task says only "the Stripe event id as its unique key") | stripeEventId as @id, column stripe_event_id, so the id is the primary key and unique
+- decision | table name (Contracts: "Table `ProcessedStripeEvent`"; other tables are snake_case via @@map) | kept the exact name ProcessedStripeEvent with no @@map, as the Contracts shape says; the migration creates "ProcessedStripeEvent"
 
 ## Phases
 
