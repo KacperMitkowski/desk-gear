@@ -232,9 +232,7 @@ describe("strona płatności /checkout/[orderNumber]/payment", () => {
     cookieJar.value = issued(NUMBERS.cancelled)
     const markup = await renderPage(NUMBERS.cancelled)
 
-    expect(textOf(markup)).toContain(
-      "Zamówienie zostało anulowane, bo płatność nie została dokończona",
-    )
+    expect(textOf(markup)).toContain("Zamówienie zostało anulowane")
     expect(markup).toMatch(/<a[^>]*href="\/products"[^>]*>[^<]+<\/a>/)
     expect(markup).not.toContain("Zapłać ponownie")
   })
@@ -296,14 +294,17 @@ describe("retryPaymentAction", () => {
       status: "error",
       error: { type: "business" },
     })
-    // Zamówienie, którego widz nie może zobaczyć: gość bez cookie, cookie z innym numerem, zalogowany na cudzym.
+    // Zamówienie, którego widz nie może zobaczyć (gość bez cookie, cookie z innym numerem, zalogowany na cudzym):
+    // ten sam notFound() 404 co strona płatności, bez zgłoszenia do Sentry.
+    const notFound = { digest: await notFoundDigest() }
     cookieJar.value = undefined
-    expect((await retryPaymentAction(NUMBERS.pending)).status).toBe("error")
+    await expect(retryPaymentAction(NUMBERS.pending)).rejects.toMatchObject(notFound)
     cookieJar.value = issued(NUMBERS.foreign)
-    expect((await retryPaymentAction(NUMBERS.pending)).status).toBe("error")
+    await expect(retryPaymentAction(NUMBERS.pending)).rejects.toMatchObject(notFound)
     cookieJar.value = undefined
     session.userId = userIds.owner
-    expect((await retryPaymentAction(NUMBERS.pending)).status).toBe("error")
+    await expect(retryPaymentAction(NUMBERS.pending)).rejects.toMatchObject(notFound)
+    expect(captureException).not.toHaveBeenCalled()
     expect(sent).toHaveLength(0)
     for (const number of [NUMBERS.paid, NUMBERS.cancelled, NUMBERS.pending, NUMBERS.foreign]) {
       expect(await sessionIdOf(number)).toBe("cs_test_old")
@@ -361,5 +362,42 @@ describe("retryPaymentAction", () => {
     })
     expect(captureException).toHaveBeenCalledTimes(1)
     expect(await sessionIdOf(NUMBERS.pending)).toBe("cs_test_old")
+  })
+
+  it("gdy zamówienie zostaje anulowane w trakcie tworzenia sesji, nie zwraca adresu Stripe i nie zapisuje id sesji", async () => {
+    envOverrides.STRIPE_SECRET_KEY = "sk_test_msw"
+    server.use(
+      http.post(STRIPE_SESSIONS_URL, async () => {
+        await prisma.order.update({
+          where: { orderNumber: NUMBERS.pending },
+          data: { status: "CANCELLED" },
+        })
+        return HttpResponse.json({
+          id: "cs_test_race",
+          object: "checkout.session",
+          url: "https://checkout.stripe.com/c/pay/cs_test_race",
+        })
+      }),
+    )
+    await prisma.order.update({
+      where: { orderNumber: NUMBERS.pending },
+      data: { stripeCheckoutSessionId: "cs_test_old" },
+    })
+    cookieJar.value = issued(NUMBERS.pending)
+
+    try {
+      const result = await retryPaymentAction(NUMBERS.pending)
+
+      expect(result).toMatchObject({
+        status: "error",
+        error: { type: "business", message: "errors.ORDER_INVALID_STATUS_TRANSITION" },
+      })
+      expect(await sessionIdOf(NUMBERS.pending)).toBe("cs_test_old")
+    } finally {
+      await prisma.order.update({
+        where: { orderNumber: NUMBERS.pending },
+        data: { status: "PENDING" },
+      })
+    }
   })
 })

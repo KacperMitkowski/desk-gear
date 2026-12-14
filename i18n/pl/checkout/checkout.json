@@ -60,7 +60,7 @@
     "unfinished": "Płatność nie została dokończona",
     "problem": "Nie udało się połączyć z płatnością. Zamówienie zostało zapisane, spróbuj zapłacić ponownie.",
     "retry": "Zapłać ponownie",
-    "cancelled": "Zamówienie zostało anulowane, bo płatność nie została dokończona",
+    "cancelled": "Zamówienie zostało anulowane",
     "backToShop": "Wróć do sklepu"
   }
 }

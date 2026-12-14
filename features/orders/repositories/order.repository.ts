@@ -192,12 +192,14 @@ export async function deleteCart(tx: OrderTx, cartId: string): Promise<void> {
   await tx.cart.delete({ where: { id: cartId } })
 }
 
-// Zapisuje id ostatniej sesji Stripe Checkout zamówienia (R3, D4); nadpisuje poprzednie.
-export async function saveCheckoutSessionId(orderId: string, sessionId: string): Promise<void> {
-  await prisma.order.update({
-    where: { id: orderId },
+// Zapisuje id ostatniej sesji Stripe Checkout zamówienia (R3, D4); nadpisuje poprzednie. Tylko w zamówieniu
+// PENDING: gdy status zmienił się w międzyczasie (np. admin anulował), nic nie zapisuje i zwraca false.
+export async function saveCheckoutSessionId(orderId: string, sessionId: string): Promise<boolean> {
+  const { count } = await prisma.order.updateMany({
+    where: { id: orderId, status: "PENDING" },
     data: { stripeCheckoutSessionId: sessionId },
   })
+  return count === 1
 }
 
 // Zamówienie po numerze razem z pozycjami (snapshoty), czasem utworzenia i historią statusów (R18, D1); nieznany numer -> null. Tylko odczyt, bez

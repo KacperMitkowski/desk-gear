@@ -160,8 +160,10 @@ describe("placeOrderAction: sesja Stripe Checkout", () => {
   it("po zapisaniu zamówienia tworzy sesję z osobną linią na pozycję, kartą, e-mailem, wygaśnięciem po 30 minutach, id zamówienia i adresami powrotu oraz zapisuje jej id", async () => {
     envOverrides.STRIPE_SECRET_KEY = "sk_test_msw"
     let sent: URLSearchParams | undefined
+    let secondsAtRequest = 0
     server.use(
       http.post(STRIPE_SESSIONS_URL, async ({ request }) => {
+        secondsAtRequest = Math.floor(Date.now() / 1000)
         sent = new URLSearchParams(await request.text())
         return HttpResponse.json({
           id: "cs_test_session_1",
@@ -182,7 +184,6 @@ describe("placeOrderAction: sesja Stripe Checkout", () => {
       },
     })
     cookieJar.guestToken = GUEST_TOKEN
-    const secondsBefore = Math.floor(Date.now() / 1000)
 
     const result = await placeOrderAction(VALID_INPUT)
 
@@ -205,8 +206,8 @@ describe("placeOrderAction: sesja Stripe Checkout", () => {
     expect(body.get("cancel_url")).toBe(
       `${process.env.AUTH_URL}/checkout/${order.orderNumber}/payment`,
     )
-    // 30 minut od złożenia, z zapasem poniżej minuty na drogę żądania do Stripe.
-    const lifetime = Number(body.get("expires_at")) - secondsBefore
+    // 30 minut od chwili żądania do Stripe (bez czasu zapisu zamówienia w bazie), z zapasem poniżej minuty.
+    const lifetime = Number(body.get("expires_at")) - secondsAtRequest
     expect(lifetime).toBeGreaterThanOrEqual(30 * 60)
     expect(lifetime).toBeLessThanOrEqual(31 * 60 + 5)
 

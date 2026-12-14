@@ -1,5 +1,6 @@
 import { env } from "@/env"
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
+import { AppErrors } from "@/lib/errors/app-error"
 import { getStripeClient } from "@/lib/stripe/stripe-client"
 import { ROUTES } from "@/lib/routes"
 
@@ -47,6 +48,9 @@ export async function createCheckoutSession(orderNumber: string): Promise<string
   })
   if (!session.url) throw new Error(`Stripe nie zwrócił adresu sesji dla zamówienia ${orderNumber}`)
 
-  await saveCheckoutSessionId(order.id, session.id)
+  // Zamówienie przestało być PENDING między odczytem a zapisem: adresu płatności za nie nie zwracamy.
+  if (!(await saveCheckoutSessionId(order.id, session.id))) {
+    throw AppErrors.orderInvalidStatusTransition(order.status, "PENDING")
+  }
   return session.url
 }
