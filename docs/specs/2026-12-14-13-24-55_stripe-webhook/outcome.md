@@ -2,6 +2,13 @@
 
 Issue: #73
 
+## Summary
+
+Delivered: a signed Stripe webhook at `/api/webhooks/stripe` (R1, R11) turns a paid order PAID and cancels an order whose latest session expired, returning stock (R2-R5, R12). Repeated events change nothing, because `ProcessedStripeEvent` is written together with the status change (R6). Skipped events answer 200 with a log, and R8 is reported to Sentry (R7-R9). Unexpected errors answer 500 so Stripe retries (R10). The confirmation email is sent only after PAID (R13, R14), and placing an order sends none. The thank-you page shows "Potwierdzamy płatność…" for PENDING orders, refreshes for 30 s, then shows the email message (R15-R18). CI e2e runs `stripe listen`, and the checkout e2e tests expect "Opłacone" (R19, R20; this is not run in this build). ARCHITECTURE and README describe the real flow (R21, R22).
+Not delivered: none
+Spec drift: none
+Next: the test verdict is SKIP in facts, so run the unit, integration and e2e suites. The CI e2e Stripe CLI install and `stripe listen --print-secret` (T8) are assumed and unverified until CI runs. One minor final-review finding stands: the heading "## 9. Checkout i płatności (faza 1 vs faza 2)" at ARCHITECTURE.md:1786 still frames the section as phase 1 vs phase 2. T5 has no red run, and its tests were judged by reading only.
+
 ## Tasks
 
 - T1 - Add ProcessedStripeEvent table: done a766849
@@ -72,6 +79,10 @@ Issue: #73
 - decision | README CI value of STRIPE*WEBHOOK_SECRET | described as the `whsec*...`of`stripe listen --print-secret`at the start of the e2e job, as T8 sets it; ci.yml still holds`whsec_ci_placeholder` until T8 lands
 - decision | §9.1 thank-you paragraph for PENDING orders | placed at the end of §9.1 (R15-R18); the webhook rules of R2-R11 sit in §9.2
 
+### Close
+
+- final review | Minor | ARCHITECTURE.md:1786 | The section heading "## 9. Checkout i płatności (faza 1 vs faza 2)" still frames the section as phase 1 vs phase 2, but its subsections were rewritten to "9.1. Przebieg płatności — Stripe Checkout" and "9.2. Webhook Stripe — zmiany statusu zamówienia", so no phase 1 / phase 2 split is left.
+
 ## Phases
 
 Shared by the phases:
@@ -101,7 +112,7 @@ Shared by the phases:
 - `env.ts`, `.env.example`, README: Stripe keys; GitHub secret `STRIPE_SECRET_KEY`.
 - Accepted state after P1: nothing changes the status to PAID or CANCELLED automatically; orders keep reserved stock until the admin acts; test keys only.
 
-### P2 - Webhook and idempotency
+### P2 - Webhook and idempotency (built)
 
 - Route Handler `app/api/webhooks/stripe/route.ts`, Node runtime; signature checked on the raw body with `STRIPE_WEBHOOK_SECRET`, a bad or missing signature gives 400.
 - `checkout.session.completed` with `payment_status = paid` -> PAID; `checkout.session.expired` -> CANCELLED with stock returned, only when the expired session is the order's latest session; cancelling on the Stripe page changes nothing (Q3).
