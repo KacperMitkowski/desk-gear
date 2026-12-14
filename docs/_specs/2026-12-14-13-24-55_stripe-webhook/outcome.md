@@ -7,8 +7,8 @@ Issue: #73
 - T1 - Add ProcessedStripeEvent table: done a766849
 - T2 - Webhook marks a paid order PAID and sends the email: done 48ee927
 - T3 - Webhook cancels an order whose latest session expired: done 9b4c0de
-- T4 - Webhook skips events that change nothing: done
-- T5 - Webhook answers 500 on errors so Stripe retries: todo
+- T4 - Webhook skips events that change nothing: done 2496772
+- T5 - Webhook answers 500 on errors so Stripe retries: done
 - T6 - Stop sending the confirmation email on order placement: todo
 - T7 - Thank-you page waits for the payment confirmation: done 9557ccc
 - T8 - Run e2e paid orders through the Stripe webhook: done 4a21b39
@@ -41,6 +41,11 @@ Issue: #73
 - decision | `client_reference_id` that is not a uuid (R9.2) | treated as "order not in this database": logged, 200; checked by a uuid regex in `handleStripeEvent` before any query, since `lockOrder`'s `::uuid` cast would otherwise throw (500)
 - decision | where the R8 report is made | `markOrderPaid` turns the `ORDER_INVALID_STATUS_TRANSITION` of `changeStatus` into a local `OrderNotPendingError` (rolling back the ProcessedStripeEvent row), and the outer catch logs and calls `reportError(..., { source: "stripe-webhook" })` outside the transaction; a paid event for a non-PENDING order therefore reports on every delivery (no row remembers it), and a repeated delivery of an already processed event stays silent (the row insert returns false first)
 - decision | route.ts | unchanged: the outcome stays `ignored` for every skip, so the route needs no edit
+
+### T5
+
+- decision | where R10/R11 are handled | one try/catch around the whole route body: any throw (including verifyStripeEvent's missing-secret Error) is logged with console.error, reported through reportError (tag source: stripe-webhook) and answered 500; the service is unchanged
+- Minor | - | No red run: the red log docs/\_specs/2026-12-14-13-24-55_stripe-webhook/work/blocked/T5.md.red.log does not exist; both tests judged by reading: without the new try/catch in route.ts, POST rejects (the mocked $transaction failure, and the "STRIPE_WEBHOOK_SECRET" throw of verifyStripeEvent) instead of returning 500, so each test fails on its `response.status` step
 
 ### T7
 

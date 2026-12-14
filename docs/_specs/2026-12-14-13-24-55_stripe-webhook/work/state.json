@@ -72,7 +72,7 @@
       "open": null,
       "after": [2, 3],
       "extra": [],
-      "sha": null,
+      "sha": "2496772246281c8f0995ac2a834dc9eb845e967c",
       "fix": "fix/T4-check.md",
       "previous": null,
       "report": "review/T4-3.md",
@@ -84,20 +84,23 @@
       ]
     },
     "5": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2, 3, 4],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T5-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | where R10/R11 are handled | one try/catch around the whole route body: any throw (including verifyStripeEvent's missing-secret Error) is logged with console.error, reported through reportError (tag source: stripe-webhook) and answered 500; the service is unchanged",
+        "- Minor | - | No red run: the red log docs/_specs/2026-12-14-13-24-55_stripe-webhook/work/blocked/T5.md.red.log does not exist; both tests judged by reading: without the new try/catch in route.ts, POST rejects (the mocked $transaction failure, and the \"STRIPE_WEBHOOK_SECRET\" throw of verifyStripeEvent) instead of returning 500, so each test fails on its `response.status` step"
+      ]
     },
     "6": {
       "state": "todo",

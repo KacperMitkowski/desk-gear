@@ -481,4 +481,49 @@ describe("POST /api/webhooks/stripe", () => {
     expect(scheduled.callbacks).toHaveLength(0)
     expect(reportErrorMock.fn).not.toHaveBeenCalled()
   })
+
+  it("nieoczekiwany błąd przy obsłudze podpisanego zdarzenia: 500, log i zgłoszenie do Sentry, zamówienie zostaje PENDING bez wiersza zdarzenia i bez maila", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {})
+    const order = await createPendingOrder()
+    const eventId = `${EVENT_PREFIX}unexpected-error`
+    const failure = new Error("baza niedostępna")
+    vi.spyOn(prisma, "$transaction").mockRejectedValueOnce(failure)
+
+    const response = await POST(signed(paidSessionEvent(eventId, order.id, LATEST_SESSION_ID)))
+
+    expect(response.status).toBe(500)
+    expect(reportErrorMock.fn).toHaveBeenCalledTimes(1)
+    expect(reportErrorMock.fn).toHaveBeenCalledWith(failure, { source: "stripe-webhook" })
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining("[stripe-webhook]"), failure)
+    const state = await orderState(order.id)
+    expect(state.status).toBe("PENDING")
+    expect(state.history).toHaveLength(1)
+    expect(await processedEvents(eventId)).toHaveLength(0)
+    expect(scheduled.callbacks).toHaveLength(0)
+  })
+
+  it("brak STRIPE_WEBHOOK_SECRET: żadne zdarzenie nie jest przetwarzane, 500, log i zgłoszenie błędu konfiguracji do Sentry", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {})
+    const order = await createPendingOrder()
+    const eventId = `${EVENT_PREFIX}no-secret`
+    envOverrides.STRIPE_WEBHOOK_SECRET = undefined
+
+    const response = await POST(signed(paidSessionEvent(eventId, order.id, LATEST_SESSION_ID)))
+
+    expect(response.status).toBe(500)
+    expect(reportErrorMock.fn).toHaveBeenCalledTimes(1)
+    expect(reportErrorMock.fn).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining("STRIPE_WEBHOOK_SECRET") }),
+      { source: "stripe-webhook" },
+    )
+    expect(logged).toHaveBeenCalledWith(
+      expect.stringContaining("[stripe-webhook]"),
+      expect.any(Error),
+    )
+    const state = await orderState(order.id)
+    expect(state.status).toBe("PENDING")
+    expect(state.history).toHaveLength(1)
+    expect(await processedEvents(eventId)).toHaveLength(0)
+    expect(scheduled.callbacks).toHaveLength(0)
+  })
 })
