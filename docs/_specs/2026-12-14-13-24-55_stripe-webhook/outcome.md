@@ -6,8 +6,8 @@ Issue: #73
 
 - T1 - Add ProcessedStripeEvent table: done a766849
 - T2 - Webhook marks a paid order PAID and sends the email: done 48ee927
-- T3 - Webhook cancels an order whose latest session expired: done
-- T4 - Webhook skips events that change nothing: todo
+- T3 - Webhook cancels an order whose latest session expired: done 9b4c0de
+- T4 - Webhook skips events that change nothing: done
 - T5 - Webhook answers 500 on errors so Stripe retries: todo
 - T6 - Stop sending the confirmation email on order placement: todo
 - T7 - Thank-you page waits for the payment confirmation: done 9557ccc
@@ -35,6 +35,12 @@ Issue: #73
 - decision | expiry of the latest session for an order that is already PAID (paid through an older session, D1) | ignored without a row: PAID -> CANCELLED is an allowed admin transition, so the service checks `status === "PENDING"` itself before changeStatus; T4 adds the R7.1 log there
 - decision | outcome of a cancelled order | new `{ kind: "cancelled", orderNumber }` outcome; the route schedules after() only for `paid`, so no email (R14.1)
 - decision | R5 (cancel on the Stripe page) | nothing to build: Stripe sends no event for it, the order waits for checkout.session.expired; the integration test shows an older session's expiry leaves the order PENDING with stock reserved
+
+### T4
+
+- decision | `client_reference_id` that is not a uuid (R9.2) | treated as "order not in this database": logged, 200; checked by a uuid regex in `handleStripeEvent` before any query, since `lockOrder`'s `::uuid` cast would otherwise throw (500)
+- decision | where the R8 report is made | `markOrderPaid` turns the `ORDER_INVALID_STATUS_TRANSITION` of `changeStatus` into a local `OrderNotPendingError` (rolling back the ProcessedStripeEvent row), and the outer catch logs and calls `reportError(..., { source: "stripe-webhook" })` outside the transaction; a paid event for a non-PENDING order therefore reports on every delivery (no row remembers it), and a repeated delivery of an already processed event stays silent (the row insert returns false first)
+- decision | route.ts | unchanged: the outcome stays `ignored` for every skip, so the route needs no edit
 
 ### T7
 

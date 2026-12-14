@@ -3,6 +3,7 @@ import Stripe from "stripe"
 import { env } from "@/env"
 import { prisma } from "@/lib/db/prisma"
 import { AppError } from "@/lib/errors/app-error"
+import { reportError } from "@/lib/observability/report-error"
 
 import {
   createProcessedStripeEvent,
@@ -40,39 +41,88 @@ export function verifyStripeEvent(payload: string, signature: string | null): St
   }
 }
 
-// Obsługa zweryfikowanego zdarzenia Stripe (R2, R3, R6). Opłacona sesja Checkout zmienia zamówienie z
+// Zdarzenie, które niczego nie zmienia (R7, R9): tylko log, bez wiersza ProcessedStripeEvent i bez raportu do Sentry.
+function logSkipped(eventId: string, reason: string, details: Record<string, unknown> = {}): void {
+  console.info(`[stripe-webhook] ${reason}, bez zmian`, { eventId, ...details })
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// Opłacone zamówienie, które nie jest już PENDING; niesie numer z transakcji, którą to cofnęło.
+class OrderNotPendingError extends Error {
+  constructor(readonly orderNumber: string) {
+    super("Zamówienie nie jest już PENDING")
+  }
+}
+
+// Obsługa zweryfikowanego zdarzenia Stripe (R2, R3, R6-R9). Opłacona sesja Checkout zmienia zamówienie z
 // `client_reference_id` z PENDING na PAID, bez względu na to, która z sesji zamówienia to była (D1).
 // Wygaśnięcie sesji anuluje zamówienie PENDING tylko wtedy, gdy to jego ostatnia sesja (R3, R4).
 // Rezygnacja na stronie Stripe nie wysyła żadnego zdarzenia, więc zamówienie czeka na wygaśnięcie (R5).
+// Zdarzenie niezmieniające niczego (typ nieobsługiwany, brak numeru zamówienia, zamówienie spoza tej bazy,
+// sesja nieopłacona) kończy się logiem (R7.2, R9); wspólne konto Stripe dostarcza tu cudze zdarzenia (D4).
 export async function handleStripeEvent(event: Stripe.Event): Promise<StripeEventOutcome> {
-  if (event.type === "checkout.session.completed" && event.data.object.payment_status === "paid") {
-    const orderId = event.data.object.client_reference_id
-    if (orderId) return markOrderPaid(event.id, orderId)
+  if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.expired") {
+    logSkipped(event.id, "Zdarzenie tego typu nie jest obsługiwane", { type: event.type })
+    return { kind: "ignored" }
   }
-  if (event.type === "checkout.session.expired") {
-    const orderId = event.data.object.client_reference_id
-    if (orderId) return cancelExpiredOrder(event.id, orderId, event.data.object.id)
+  const session = event.data.object
+  if (event.type === "checkout.session.completed" && session.payment_status !== "paid") {
+    logSkipped(event.id, "Sesja Checkout nie jest opłacona", { sessionId: session.id })
+    return { kind: "ignored" }
   }
-  return { kind: "ignored" }
+  const orderId = session.client_reference_id
+  if (!orderId) {
+    logSkipped(event.id, "Zdarzenie bez client_reference_id", { sessionId: session.id })
+    return { kind: "ignored" }
+  }
+  // Identyfikator, który nie jest uuid, nie wskazuje żadnego zamówienia (kolumna id to uuid).
+  if (!UUID_PATTERN.test(orderId)) {
+    logSkipped(event.id, "Zamówienia nie ma w tej bazie", { orderId })
+    return { kind: "ignored" }
+  }
+  if (event.type === "checkout.session.completed") return markOrderPaid(event.id, orderId)
+  return cancelExpiredOrder(event.id, orderId, session.id)
 }
 
 // Wiersz ProcessedStripeEvent i zmiana na PAID w jednej transakcji: oba albo żadne (R6, D11). Wiersz idzie
 // pierwszy, więc powtórzone (także równoległe) zdarzenie trafia na istniejący klucz i niczego nie zmienia.
-// Zamówienie, które nie jest już PENDING, kończy się błędem przejścia: transakcja cofa wtedy także wiersz.
+// Zamówienie, które nie jest już PENDING, kończy się błędem przejścia: transakcja cofa wtedy także wiersz, a
+// płatność jest logowana i zgłaszana do Sentry (R7.1, R8), bo wymaga ręcznego zwrotu. Zamówienie spoza tej
+// bazy tylko logujemy (R9.2, D4).
 async function markOrderPaid(eventId: string, orderId: string): Promise<StripeEventOutcome> {
   try {
     const orderNumber = await prisma.$transaction(async (tx) => {
       const number = await findOrderNumberById(tx, orderId)
-      if (!number || !(await createProcessedStripeEvent(tx, eventId))) return null
-      await changeStatus(orderId, "PAID", { reason: PAID_REASON, tx })
+      if (!number) return null
+      if (!(await createProcessedStripeEvent(tx, eventId))) return false
+      try {
+        await changeStatus(orderId, "PAID", { reason: PAID_REASON, tx })
+      } catch (error) {
+        if (error instanceof AppError && error.code === "ORDER_INVALID_STATUS_TRANSITION") {
+          throw new OrderNotPendingError(number)
+        }
+        throw error
+      }
       return number
     })
-    return orderNumber ? { kind: "paid", orderNumber } : { kind: "ignored" }
-  } catch (error) {
-    if (error instanceof AppError && error.code === "ORDER_INVALID_STATUS_TRANSITION") {
+    if (orderNumber === null) {
+      logSkipped(eventId, "Zamówienia nie ma w tej bazie", { orderId })
       return { kind: "ignored" }
     }
-    throw error
+    return orderNumber ? { kind: "paid", orderNumber } : { kind: "ignored" }
+  } catch (error) {
+    if (!(error instanceof OrderNotPendingError)) throw error
+    logSkipped(eventId, "Opłacona sesja Checkout zamówienia, które nie jest już PENDING", {
+      orderNumber: error.orderNumber,
+    })
+    await reportError(
+      new Error(
+        `Stripe: płatność za zamówienie ${error.orderNumber}, które nie jest już PENDING (zdarzenie ${eventId}); może wymagać ręcznego zwrotu.`,
+      ),
+      { source: "stripe-webhook" },
+    )
+    return { kind: "ignored" }
   }
 }
 
@@ -88,7 +138,17 @@ async function cancelExpiredOrder(
 ): Promise<StripeEventOutcome> {
   return prisma.$transaction(async (tx): Promise<StripeEventOutcome> => {
     const order = await lockOrder(tx, orderId)
-    if (!order || order.status !== "PENDING") return { kind: "ignored" }
+    if (!order) {
+      logSkipped(eventId, "Zamówienia nie ma w tej bazie", { orderId })
+      return { kind: "ignored" }
+    }
+    if (order.status !== "PENDING") {
+      logSkipped(eventId, "Zamówienie nie jest już PENDING", {
+        orderNumber: order.orderNumber,
+        sessionId,
+      })
+      return { kind: "ignored" }
+    }
     if (order.stripeCheckoutSessionId !== sessionId) {
       console.info("[stripe-webhook] Wygasła starsza sesja Checkout zamówienia, bez zmian", {
         eventId,

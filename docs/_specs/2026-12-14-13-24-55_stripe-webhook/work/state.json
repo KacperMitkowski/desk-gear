@@ -51,7 +51,7 @@
       "open": null,
       "after": [2],
       "extra": [],
-      "sha": null,
+      "sha": "9b4c0debda99d4b87c7403b916b6052bc8065840",
       "fix": null,
       "previous": null,
       "report": "review/T3-2.md",
@@ -64,20 +64,24 @@
       ]
     },
     "4": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 3,
       "open": null,
       "after": [2, 3],
       "extra": [],
       "sha": null,
-      "fix": null,
+      "fix": "fix/T4-check.md",
       "previous": null,
-      "report": null,
+      "report": "review/T4-3.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | `client_reference_id` that is not a uuid (R9.2) | treated as \"order not in this database\": logged, 200; checked by a uuid regex in `handleStripeEvent` before any query, since `lockOrder`'s `::uuid` cast would otherwise throw (500)",
+        "- decision | where the R8 report is made | `markOrderPaid` turns the `ORDER_INVALID_STATUS_TRANSITION` of `changeStatus` into a local `OrderNotPendingError` (rolling back the ProcessedStripeEvent row), and the outer catch logs and calls `reportError(..., { source: \"stripe-webhook\" })` outside the transaction; a paid event for a non-PENDING order therefore reports on every delivery (no row remembers it), and a repeated delivery of an already processed event stays silent (the row insert returns false first)",
+        "- decision | route.ts | unchanged: the outcome stays `ignored` for every skip, so the route needs no edit"
+      ]
     },
     "5": {
       "state": "todo",

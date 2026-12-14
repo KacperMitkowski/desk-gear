@@ -1,0 +1,30 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/stripe-webhook.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+stdout | tests/integration/stripe-webhook.integration.test.ts > POST /api/webhooks/stripe > wygaśnięcie ostatniej sesji równolegle z opłaceniem starszej: wygrywa jedna zmiana, a jej status, zwrot stanu i wiersz zdarzenia zapisują się razem
+[stripe-webhook] Opłacona sesja Checkout zamówienia, które nie jest już PENDING, bez zmian {
+  eventId: 'evt_test_swh_race-paid',
+  orderNumber: 'TEST-SWH-1797253047743-5'
+}
+
+ ✓ |integration| tests/integration/stripe-webhook.integration.test.ts (8 tests) 6957ms
+   ✓ POST /api/webhooks/stripe (8)
+     ✓ odrzuca zdarzenie bez podpisu, z podpisem innym sekretem i ze zmienionym ciałem: 400, zamówienie zostaje PENDING bez wpisu zdarzenia  344ms
+     ✓ opłacona starsza sesja zmienia zamówienie na PAID z systemowym wpisem historii i jednym wierszem zdarzenia, mail idzie przez after(); powtórzone zdarzenie niczego nie zmienia  1247ms
+     ✓ dwie równoległe dostawy tego samego zdarzenia: obie 200, jedna zmiana na PAID, jeden wiersz zdarzenia i jeden mail  591ms
+     ✓ wygaśnięcie starszej sesji niczego nie zmienia i loguje; wygaśnięcie ostatniej anuluje zamówienie z systemowym wpisem historii, zwrotem stanu i jednym wierszem zdarzenia, bez maila; powtórzone zdarzenie niczego nie zmienia  1310ms
+     ✓ wygaśnięcie ostatniej sesji równolegle z opłaceniem starszej: wygrywa jedna zmiana, a jej status, zwrot stanu i wiersz zdarzenia zapisują się razem  826ms
+     ✓ opłacona sesja zamówienia, które nie jest już PENDING: 200 bez zmian i bez wiersza zdarzenia, log i zgłoszenie do Sentry; wygaśnięcie takiego zamówienia tylko loguje  812ms
+     ✓ zdarzenie nieobsługiwanego typu: 200 bez zmian i bez wiersza zdarzenia, log bez zgłoszenia do Sentry  404ms
+     ✓ zdarzenie bez client_reference_id, z zamówieniem spoza bazy albo z sesją nieopłaconą: 200 bez zmian i bez wiersza zdarzenia, tylko log  521ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  13:57:20
+   Duration  9.33s (transform 437ms, setup 497ms, import 1.62s, tests 6.96s, environment 0ms)
+
+exit=0

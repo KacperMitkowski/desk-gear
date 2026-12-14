@@ -17,6 +17,10 @@ vi.mock("next/server", () => ({
   }),
 }))
 
+// reportError to granica do Sentry: test sprawdza tylko, czy webhook je zgłosił i z jakim tagiem.
+const reportErrorMock = vi.hoisted(() => ({ fn: vi.fn(async () => {}) }))
+vi.mock("@/lib/observability/report-error", () => ({ reportError: reportErrorMock.fn }))
+
 // env.ts waliduje process.env raz, przy imporcie — sekret webhooka i Resend przez nakładkę na env.
 const envOverrides = vi.hoisted(() => ({}) as Record<string, string | undefined>)
 vi.mock("@/env", async (importOriginal) => {
@@ -129,6 +133,15 @@ function paidSessionEvent(eventId: string, orderId: string, sessionId: string): 
   })
 }
 
+function sessionEvent(eventId: string, type: string, session: Record<string, unknown>): string {
+  return JSON.stringify({
+    id: eventId,
+    object: "event",
+    type,
+    data: { object: { id: LATEST_SESSION_ID, object: "checkout.session", ...session } },
+  })
+}
+
 function webhookRequest(payload: string, signature?: string): Request {
   return new Request("https://deskgear.test/api/webhooks/stripe", {
     method: "POST",
@@ -191,6 +204,7 @@ beforeEach(async () => {
 })
 
 afterEach(() => {
+  reportErrorMock.fn.mockClear()
   server.events.removeAllListeners()
   vi.restoreAllMocks()
 })
@@ -351,5 +365,120 @@ describe("POST /api/webhooks/stripe", () => {
       expect(await stock()).toBe(stockBefore + ITEM_QUANTITY)
       expect(scheduled.callbacks).toHaveLength(0)
     }
+  })
+
+  it("opłacona sesja zamówienia, które nie jest już PENDING: 200 bez zmian i bez wiersza zdarzenia, log i zgłoszenie do Sentry; wygaśnięcie takiego zamówienia tylko loguje", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {})
+    const order = await createPendingOrder()
+    await prisma.order.update({ where: { id: order.id }, data: { status: "CANCELLED" } })
+    const paidEventId = `${EVENT_PREFIX}paid-not-pending`
+    const expiredEventId = `${EVENT_PREFIX}expired-not-pending`
+
+    const paid = await POST(signed(paidSessionEvent(paidEventId, order.id, LATEST_SESSION_ID)))
+
+    expect(paid.status).toBe(200)
+    expect((await orderState(order.id)).status).toBe("CANCELLED")
+    expect((await orderState(order.id)).history).toHaveLength(1)
+    expect(await processedEvents(paidEventId)).toHaveLength(0)
+    expect(scheduled.callbacks).toHaveLength(0)
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining("[stripe-webhook]"),
+      expect.objectContaining({ eventId: paidEventId, orderNumber: order.orderNumber }),
+    )
+    expect(reportErrorMock.fn).toHaveBeenCalledTimes(1)
+    expect(reportErrorMock.fn).toHaveBeenCalledWith(expect.any(Error), {
+      source: "stripe-webhook",
+    })
+
+    reportErrorMock.fn.mockClear()
+    const expired = await POST(
+      signed(expiredSessionEvent(expiredEventId, order.id, LATEST_SESSION_ID)),
+    )
+
+    expect(expired.status).toBe(200)
+    expect((await orderState(order.id)).status).toBe("CANCELLED")
+    expect(await processedEvents(expiredEventId)).toHaveLength(0)
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining("[stripe-webhook]"),
+      expect.objectContaining({ eventId: expiredEventId, orderNumber: order.orderNumber }),
+    )
+    expect(reportErrorMock.fn).not.toHaveBeenCalled()
+  })
+
+  it("zdarzenie nieobsługiwanego typu: 200 bez zmian i bez wiersza zdarzenia, log bez zgłoszenia do Sentry", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {})
+    const order = await createPendingOrder()
+    const eventId = `${EVENT_PREFIX}unhandled-type`
+    const payload = sessionEvent(eventId, "payment_intent.created", {
+      client_reference_id: order.id,
+    })
+
+    const response = await POST(signed(payload))
+
+    expect(response.status).toBe(200)
+    const state = await orderState(order.id)
+    expect(state.status).toBe("PENDING")
+    expect(state.history).toHaveLength(1)
+    expect(await processedEvents(eventId)).toHaveLength(0)
+    expect(scheduled.callbacks).toHaveLength(0)
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining("[stripe-webhook]"),
+      expect.objectContaining({ eventId }),
+    )
+    expect(reportErrorMock.fn).not.toHaveBeenCalled()
+  })
+
+  it("zdarzenie bez client_reference_id, z zamówieniem spoza bazy albo z sesją nieopłaconą: 200 bez zmian i bez wiersza zdarzenia, tylko log", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {})
+    const order = await createPendingOrder()
+    const cases = [
+      {
+        eventId: `${EVENT_PREFIX}no-reference`,
+        payload: sessionEvent(`${EVENT_PREFIX}no-reference`, "checkout.session.completed", {
+          payment_status: "paid",
+        }),
+      },
+      {
+        eventId: `${EVENT_PREFIX}unknown-order`,
+        payload: paidSessionEvent(
+          `${EVENT_PREFIX}unknown-order`,
+          "00000000-0000-4000-8000-000000000000",
+          LATEST_SESSION_ID,
+        ),
+      },
+      {
+        eventId: `${EVENT_PREFIX}foreign-reference`,
+        payload: paidSessionEvent(
+          `${EVENT_PREFIX}foreign-reference`,
+          "not-an-order-id",
+          LATEST_SESSION_ID,
+        ),
+      },
+      {
+        eventId: `${EVENT_PREFIX}unpaid`,
+        payload: sessionEvent(`${EVENT_PREFIX}unpaid`, "checkout.session.completed", {
+          client_reference_id: order.id,
+          payment_status: "unpaid",
+        }),
+      },
+    ]
+
+    for (const { eventId, payload } of cases) {
+      info.mockClear()
+      const response = await POST(signed(payload))
+
+      expect(response.status).toBe(200)
+      expect(await processedEvents(eventId)).toHaveLength(0)
+      expect(info).toHaveBeenCalledWith(
+        expect.stringContaining("[stripe-webhook]"),
+        expect.objectContaining({ eventId }),
+      )
+    }
+
+    const state = await orderState(order.id)
+    expect(state.status).toBe("PENDING")
+    expect(state.history).toHaveLength(1)
+    expect(scheduled.callbacks).toHaveLength(0)
+    expect(reportErrorMock.fn).not.toHaveBeenCalled()
   })
 })
