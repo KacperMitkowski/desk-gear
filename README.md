@@ -91,16 +91,18 @@ Migracje wjeżdżają automatycznie przy każdym deploy. Brak migracji do zaapli
 
 2. **Skonfiguruj env vars** (Settings → Environment Variables, Environment: **Production**):
 
-   | Zmienna               | Wartość                                                                                                                   |
-   | --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-   | `DATABASE_URL`        | Neon `main` branch **pooled** (`-pooler` w hoście)                                                                        |
-   | `DIRECT_DATABASE_URL` | Neon `main` branch **direct** (bez `-pooler`) — dla `prisma migrate`                                                      |
-   | `AUTH_SECRET`         | `openssl rand -base64 32` (min. 32 znaki)                                                                                 |
-   | `AUTH_URL`            | `https://<projekt>.vercel.app` (uzupełnij po pierwszym deploy)                                                            |
-   | `ADMIN_SEED_EMAIL`    | email admina (opcjonalne — tylko na czas pierwszego seedu)                                                                |
-   | `ADMIN_SEED_PASSWORD` | silne hasło ≥ 12 znaków (opcjonalne — tylko na czas pierwszego seedu)                                                     |
-   | `RESEND_API_KEY`      | klucz Resend z uprawnieniem **Sending access** (wysyłka maili: reset hasła i potwierdzenie zamówienia)                    |
-   | `EMAIL_FROM`          | `Desk Gear <onboarding@resend.dev>` — bez zweryfikowanej własnej domeny dostarcza tylko na adres właściciela konta Resend |
+   | Zmienna                 | Wartość                                                                                                                   |
+   | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+   | `DATABASE_URL`          | Neon `main` branch **pooled** (`-pooler` w hoście)                                                                        |
+   | `DIRECT_DATABASE_URL`   | Neon `main` branch **direct** (bez `-pooler`) — dla `prisma migrate`                                                      |
+   | `AUTH_SECRET`           | `openssl rand -base64 32` (min. 32 znaki)                                                                                 |
+   | `AUTH_URL`              | `https://<projekt>.vercel.app` (uzupełnij po pierwszym deploy)                                                            |
+   | `ADMIN_SEED_EMAIL`      | email admina (opcjonalne — tylko na czas pierwszego seedu)                                                                |
+   | `ADMIN_SEED_PASSWORD`   | silne hasło ≥ 12 znaków (opcjonalne — tylko na czas pierwszego seedu)                                                     |
+   | `RESEND_API_KEY`        | klucz Resend z uprawnieniem **Sending access** (wysyłka maili: reset hasła i potwierdzenie zamówienia)                    |
+   | `STRIPE_SECRET_KEY`     | klucz **testowy** Stripe (`sk_test_...`), patrz sekcja „Płatności (Stripe)”                                               |
+   | `STRIPE_WEBHOOK_SECRET` | sekret webhooka Stripe (`whsec_...`), ustawiany razem z `STRIPE_SECRET_KEY`                                               |
+   | `EMAIL_FROM`            | `Desk Gear <onboarding@resend.dev>` — bez zweryfikowanej własnej domeny dostarcza tylko na adres właściciela konta Resend |
 
    `ADMIN_SEED_EMAIL` i `ADMIN_SEED_PASSWORD` muszą być ustawione razem (env.ts to wymusza).
 
@@ -149,6 +151,15 @@ Aplikacja raportuje nieoczekiwane błędy do Sentry (`@sentry/nextjs`). Konfigur
 
 - Zdarzenia nie zawierają danych osobowych (`sendDefaultPii: false`). Dodatkowo `beforeSend` usuwa z nich nagłówki, cookies i query string żądania, a `beforeSend` i `beforeBreadcrumb` wycinają tokeny resetu hasła (`token=`) z URL-i i logów (`lib/observability/sentry-scrub.ts`). Nie ma tracingu wydajności, Session Replay ani tunelu (`tunnelRoute`).
 
+## Płatności (Stripe)
+
+Zamówienie jest płacone przez Stripe Checkout. Sklep używa własnego konta Stripe w **trybie testowym**; na Production i Preview też idą klucze testowe, więc nic nie obciąża prawdziwych kart.
+
+1. **Konto testowe**: załóż konto na [dashboard.stripe.com](https://dashboard.stripe.com), przełącz na **tryb testowy** i skopiuj klucz tajny (`sk_test_...`) z Developers → API keys.
+2. **Zmienne środowiskowe**: `STRIPE_SECRET_KEY` i `STRIPE_WEBHOOK_SECRET` to para opcjonalna: oba albo żadne, a na produkcji wymagane (`env.ts`). Ustaw obie w Vercel (Settings → Environment Variables) dla **Production** i **Preview**, z kluczami testowymi. Lokalnie wpisz je do `.env.local`. Bez `STRIPE_SECRET_KEY` złożenie zamówienia kończy się błędem i nie tworzy zamówienia, więc lokalny dev i e2e potrzebują klucza testowego.
+3. **Webhook lokalnie** (używany od kolejnej fazy): `stripe listen --forward-to localhost:3000/api/webhooks/stripe` wypisuje `whsec_...` dla `STRIPE_WEBHOOK_SECRET`.
+4. **E2E w CI**: dodaj w GitHubie (Settings → Secrets and variables → Actions) sekret `STRIPE_SECRET_KEY` z kluczem testowym. Job e2e przechodzi przez prawdziwą stronę Stripe w trybie testowym (karta `4242 4242 4242 4242`). `STRIPE_WEBHOOK_SECRET` w CI jest placeholderem.
+
 ## Preview deployments (Neon branch per PR)
 
 Każdy PR dostaje preview deployment na Vercel, a jego baza to osobny **Neon branch** `preview/<git-branch>`, utworzony z Neon `main` przez integrację **Neon-Managed** dla Vercel. Preview używa więc kopii bazy produkcyjnej i pozwala przetestować migracje przed merge do `main`.
@@ -168,6 +179,8 @@ Każdy PR dostaje preview deployment na Vercel, a jego baza to osobny **Neon bra
    | `AUTH_SECRET`                           | osobna wartość (`openssl rand -base64 32`), różna od produkcyjnej                        |
    | `AUTH_URL`                              | nie ustawiaj: preview wylicza URL z `VERCEL_BRANCH_URL`                                  |
    | `RESEND_API_KEY`                        | nie ustawiaj: preview nie wysyła maili                                                   |
+   | `STRIPE_SECRET_KEY`                     | klucz testowy Stripe (`sk_test_...`); ustaw razem z `STRIPE_WEBHOOK_SECRET`              |
+   | `STRIPE_WEBHOOK_SECRET`                 | sekret webhooka Stripe (`whsec_...`), ustaw razem z `STRIPE_SECRET_KEY`                  |
    | `EMAIL_FROM`                            | nie ustawiaj                                                                             |
    | `ADMIN_SEED_EMAIL`                      | nie ustawiaj: na preview nie uruchamiamy seedu                                           |
    | `ADMIN_SEED_PASSWORD`                   | nie ustawiaj                                                                             |

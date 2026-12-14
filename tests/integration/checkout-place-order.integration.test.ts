@@ -1,7 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
-// Realna baza (Prisma → DATABASE_URL), bez mockowania Prismy. Sesja (auth), cookies i revalidatePath
-// są mockowane jak w cart-remove: next/headers i next/server nie działają w node-owym Vitest.
+// Realna baza (Prisma → DATABASE_URL), bez mockowania Prismy; Stripe odpowiada MSW (tests/mocks/handlers.ts)
+// na parze kluczy z tego pliku. Sesja (auth), cookies i revalidatePath są mockowane jak w cart-remove:
+// next/headers i next/server nie działają w node-owym Vitest.
+vi.hoisted(() => {
+  process.env.STRIPE_SECRET_KEY = "sk_test_msw"
+  process.env.STRIPE_WEBHOOK_SECRET = "whsec_msw"
+})
+
 const session = vi.hoisted(() => ({ userId: null as string | null }))
 vi.mock("@/lib/auth/auth", () => ({
   auth: vi.fn(async () => (session.userId ? { user: { id: session.userId } } : null)),
@@ -139,12 +145,11 @@ async function ordersOf(email: string) {
   return prisma.order.findMany({ where: { email }, orderBy: { createdAt: "asc" } })
 }
 
-function thankYouUrl(orderNumber: string) {
-  return `/checkout/${orderNumber}/thank-you`
-}
+// Adres strony płatności, który zwraca mock Stripe (tests/mocks/handlers.ts).
+const STRIPE_CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test_msw"
 
 describe("placeOrderAction", () => {
-  it("gość: składa opłacone zamówienie z kurierem za 0,00 i krajem Polska, czyści cookie koszyka, ustawia cookie zamówienia na 24 h, odświeża layout i zwraca URL podziękowania; drugie zamówienie nadpisuje cookie", async () => {
+  it("gość: składa zamówienie PENDING z kurierem za 0,00 i krajem Polska, czyści cookie koszyka, ustawia cookie zamówienia na 24 h, odświeża layout i zwraca URL Stripe Checkout; drugie zamówienie nadpisuje cookie", async () => {
     await createCart({ guestToken: GUEST_TOKEN }, [{ variantId: variantIds.a, quantity: 2 }])
     cookieJar.guestToken = GUEST_TOKEN
 
@@ -152,10 +157,10 @@ describe("placeOrderAction", () => {
 
     const [order] = await ordersOf(ORDER_EMAIL)
     expect(order).toBeDefined()
-    expect(result).toEqual({ status: "success", data: thankYouUrl(order!.orderNumber) })
+    expect(result).toEqual({ status: "success", data: STRIPE_CHECKOUT_URL })
     expect(order).toMatchObject({
       userId: null,
-      status: "PAID",
+      status: "PENDING",
       shippingMethod: "COURIER",
       invoiceRequired: false,
       billingAddress: null,
@@ -189,7 +194,7 @@ describe("placeOrderAction", () => {
     expect(orders).toHaveLength(2)
     const secondNumber = orders[1]!.orderNumber
     expect(secondNumber).not.toBe(order!.orderNumber)
-    expect(second).toEqual({ status: "success", data: thankYouUrl(secondNumber) })
+    expect(second).toEqual({ status: "success", data: STRIPE_CHECKOUT_URL })
     expect(cookieSet).toHaveBeenCalledTimes(1)
     expect(cookieSet).toHaveBeenCalledWith(
       orderCookieName,
@@ -211,8 +216,8 @@ describe("placeOrderAction", () => {
       const result = await placeOrderAction({ ...VALID_INPUT, email })
 
       const [order] = await ordersOf(email)
-      expect(order).toMatchObject({ userId, status: "PAID" })
-      expect(result).toEqual({ status: "success", data: thankYouUrl(order!.orderNumber) })
+      expect(order).toMatchObject({ userId, status: "PENDING" })
+      expect(result).toEqual({ status: "success", data: STRIPE_CHECKOUT_URL })
       expect(await prisma.cart.count({ where: { userId } })).toBe(0)
     }
     expect(cookieSet).not.toHaveBeenCalled()

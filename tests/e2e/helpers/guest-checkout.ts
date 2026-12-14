@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test"
+import { expect, test, type Frame, type Page } from "@playwright/test"
 
 // Wspólne kroki kasy gościa dla specyfikacji e2e (D5). Prereq: `npm run db:seed`.
 
@@ -42,8 +42,45 @@ export async function openAddableProduct(page: Page): Promise<string> {
   throw new Error("Seed nie zawiera produktu z aktywnym „Dodaj do koszyka” i stanem >= 2")
 }
 
-// Składa zamówienie gościa od karty produktu do podziękowania i zwraca numer zamówienia z adresu
-// /checkout/<numer zamówienia>/thank-you.
+// Ramka strony Stripe Checkout z formularzem płatności: Stripe renderuje go w iframe, nie w samej stronie.
+async function stripePaymentFrame(page: Page): Promise<Frame> {
+  let found: Frame | undefined
+  await expect
+    .poll(
+      async () => {
+        for (const frame of page.frames()) {
+          if ((await frame.getByRole("textbox", { name: "Card number" }).count()) > 0) {
+            found = frame
+            return true
+          }
+        }
+        return false
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true)
+  return found!
+}
+
+// Płaci na hostowanej stronie Stripe Checkout (tryb testowy) kartą 4242 4242 4242 4242 (D12).
+// Pola wskazujemy po rolach i angielskich etykietach Stripe (Desktop Chrome w Playwright ma locale en-US).
+// Kod pocztowy pojawia się tylko dla kraju, który go wymaga; zapis danych w Link wyłączamy, bo żąda telefonu.
+async function payOnStripe(page: Page): Promise<void> {
+  await page.waitForURL(/^https:\/\/checkout\.stripe\.com\//, { timeout: 60_000 })
+  const form = await stripePaymentFrame(page)
+  await form.getByRole("textbox", { name: "Card number" }).fill("4242424242424242")
+  await form.getByRole("textbox", { name: "Expiration (MM/YY)" }).fill("12/30")
+  await form.getByRole("textbox", { name: "Security code" }).fill("123")
+  await form.getByRole("textbox", { name: "Name on card" }).fill("Jan Kowalski")
+  const zip = form.getByRole("textbox", { name: "ZIP code" })
+  if (await zip.isVisible()) await zip.fill("10001")
+  const saveInfo = form.getByRole("checkbox", { name: "Save my information for faster checkout" })
+  if ((await saveInfo.count()) > 0 && (await saveInfo.isChecked())) await saveInfo.uncheck()
+  await form.getByRole("button", { name: "Pay", exact: true }).click()
+}
+
+// Składa zamówienie gościa od karty produktu, przez płatność na stronie Stripe, do podziękowania
+// i zwraca numer zamówienia z adresu /checkout/<numer zamówienia>/thank-you.
 export async function placeGuestOrder(
   page: Page,
   options: GuestCheckoutOptions = {},
@@ -111,8 +148,12 @@ export async function placeGuestOrder(
 
   await page.getByRole("button", { name: "Zamawiam i płacę" }).click()
 
-  // Podziękowanie: numer zamówienia z adresu.
-  await expect(page).toHaveURL(/\/checkout\/DG-[^/]+\/thank-you$/)
+  // Prawdziwa strona Stripe (ładowanie, płatność, powrót) nie mieści się w domyślnych 30 s testu.
+  test.setTimeout(Math.max(test.info().timeout, 120_000))
+  await payOnStripe(page)
+
+  // Podziękowanie (powrót ze Stripe): numer zamówienia z adresu.
+  await expect(page).toHaveURL(/\/checkout\/DG-[^/]+\/thank-you$/, { timeout: 60_000 })
   const match = new URL(page.url()).pathname.match(/^\/checkout\/([^/]+)\/thank-you$/)
   const orderNumber = match?.[1]
   if (!orderNumber) throw new Error(`Nieoczekiwany adres podziękowania: ${page.url()}`)

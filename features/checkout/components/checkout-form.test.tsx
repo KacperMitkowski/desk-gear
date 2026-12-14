@@ -1,16 +1,15 @@
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import "@/lib/validation/zod-error-map"
 
 const mocks = vi.hoisted(() => ({
-  replace: vi.fn(),
+  assign: vi.fn(),
   placeOrderAction: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }))
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace }) }))
 vi.mock("@/features/orders/actions/place-order.action", () => ({
   placeOrderAction: mocks.placeOrderAction,
 }))
@@ -21,6 +20,16 @@ import { placeOrderSchema } from "@/features/orders/schemas"
 import { toMoney } from "@/lib/money/types"
 
 import { CheckoutForm } from "./checkout-form"
+
+const STRIPE_URL = "https://checkout.stripe.com/c/pay/cs_test_1"
+
+// jsdom nie nawiguje: pełną nawigację (window.location.assign) podmieniamy na mock.
+beforeEach(() => {
+  vi.stubGlobal("location", { assign: mocks.assign })
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 const cart: Cart = {
   id: "cart-1",
@@ -327,10 +336,10 @@ describe("CheckoutForm: złożenie zamówienia", () => {
     vi.clearAllMocks()
   })
 
-  it("wysyła cały formularz do akcji i podmienia wpis historii na URL podziękowania bez toastu", async () => {
+  it("wysyła cały formularz do akcji i przechodzi pełną nawigacją na URL Stripe Checkout bez toastu", async () => {
     mocks.placeOrderAction.mockResolvedValue({
       status: "success",
-      data: "/checkout/ORD-2026-000001/thank-you",
+      data: STRIPE_URL,
     })
     const user = userEvent.setup()
     await goToSummary(user)
@@ -347,7 +356,7 @@ describe("CheckoutForm: złożenie zamówienia", () => {
         postalCode: "00-950",
       },
     })
-    expect(mocks.replace).toHaveBeenCalledWith("/checkout/ORD-2026-000001/thank-you")
+    expect(mocks.assign).toHaveBeenCalledWith(STRIPE_URL)
     expect(mocks.toastSuccess).not.toHaveBeenCalled()
     expect(mocks.toastError).not.toHaveBeenCalled()
   })
@@ -361,7 +370,18 @@ describe("CheckoutForm: złożenie zamówienia", () => {
     await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
 
     expect(screen.getByRole("button", { name: "Składanie zamówienia…" })).toBeDisabled()
-    resolve({ status: "success", data: "/checkout/ORD-1/thank-you" })
+    resolve({ status: "success", data: STRIPE_URL })
+  })
+
+  it("po sukcesie zostawia przycisk zablokowany do końca nawigacji", async () => {
+    mocks.placeOrderAction.mockResolvedValue({ status: "success", data: STRIPE_URL })
+    const user = userEvent.setup()
+    await goToSummary(user)
+
+    await user.click(screen.getByRole("button", { name: "Zamawiam i płacę" }))
+
+    await vi.waitFor(() => expect(mocks.assign).toHaveBeenCalledWith(STRIPE_URL))
+    expect(screen.getByRole("button", { name: "Składanie zamówienia…" })).toBeDisabled()
   })
 
   it.each([
@@ -388,7 +408,7 @@ describe("CheckoutForm: złożenie zamówienia", () => {
       expect(screen.getByRole("link", { name: "Wróć do koszyka" })).toHaveAttribute("href", "/cart")
       expect(screen.getByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
       expect(screen.getByRole("button", { name: "Zamawiam i płacę" })).toBeEnabled()
-      expect(mocks.replace).not.toHaveBeenCalled()
+      expect(mocks.assign).not.toHaveBeenCalled()
       expect(mocks.toastError).not.toHaveBeenCalled()
       await user.click(screen.getByRole("button", { name: "Wstecz" }))
       expect(screen.getByLabelText("Miasto")).toHaveValue("Warszawa")
@@ -458,7 +478,7 @@ describe("CheckoutForm: złożenie zamówienia", () => {
         description: "ID błędu: trace-123",
       }),
     )
-    expect(mocks.replace).not.toHaveBeenCalled()
+    expect(mocks.assign).not.toHaveBeenCalled()
     expect(screen.getByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Zamawiam i płacę" })).toBeEnabled()
     expect(screen.queryByRole("link", { name: "Wróć do koszyka" })).not.toBeInTheDocument()
@@ -474,7 +494,7 @@ describe("CheckoutForm: złożenie zamówienia", () => {
     await vi.waitFor(() =>
       expect(mocks.toastError).toHaveBeenCalledWith("Coś poszło nie tak. Spróbuj ponownie."),
     )
-    expect(mocks.replace).not.toHaveBeenCalled()
+    expect(mocks.assign).not.toHaveBeenCalled()
     expect(screen.getByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Zamawiam i płacę" })).toBeEnabled()
   })
@@ -556,7 +576,7 @@ describe("CheckoutForm: faktura na firmę na kroku Adres", () => {
   it("po odznaczeniu pomija niepoprawne wartości faktury i wysyła zamówienie bez danych faktury", async () => {
     mocks.placeOrderAction.mockResolvedValue({
       status: "success",
-      data: "/checkout/ORD-2026-000001/thank-you",
+      data: STRIPE_URL,
     })
     const user = userEvent.setup()
     await goToAddress(user)
@@ -579,7 +599,7 @@ describe("CheckoutForm: faktura na firmę na kroku Adres", () => {
   it("z zaznaczoną fakturą wysyła do akcji opcję faktury, nazwę firmy i NIP", async () => {
     mocks.placeOrderAction.mockResolvedValue({
       status: "success",
-      data: "/checkout/ORD-2026-000001/thank-you",
+      data: STRIPE_URL,
     })
     const user = userEvent.setup()
     await goToAddress(user)
@@ -675,7 +695,7 @@ describe("CheckoutForm: adres do faktury na kroku Adres", () => {
   it("z poprawnym adresem faktury przechodzi do Podsumowania i wysyła go z kodem pięciocyfrowym jako NN-NNN", async () => {
     mocks.placeOrderAction.mockResolvedValue({
       status: "success",
-      data: "/checkout/ORD-2026-000001/thank-you",
+      data: STRIPE_URL,
     })
     const user = userEvent.setup()
     await openInvoice(user)

@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AlertCircle } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { FormProvider, useForm, useWatch, type Path } from "react-hook-form"
 import { toast } from "sonner"
@@ -98,9 +97,8 @@ function toInvoiceSummary(values: PlaceOrderInput): CheckoutInvoice | null {
 // `defaultEmail`: e-mail konta zalogowanego (R10) albo pusty ciąg dla gościa.
 // `cart`: koszyk odczytany przez stronę; pozycje i kwoty widać tylko na Podsumowaniu (R9, D5).
 export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; cart: Cart }) {
-  const router = useRouter()
   const [step, setStep] = useState<Step>(1)
-  // Po sukcesie przycisk zostaje zablokowany do końca nawigacji (R14, R15).
+  // Po sukcesie przycisk zostaje zablokowany do końca nawigacji na Stripe Checkout (R4).
   const [redirecting, setRedirecting] = useState(false)
   // Błąd biznesowy (R16) widać na Podsumowaniu z linkiem do koszyka; dane formularza zostają.
   const [businessError, setBusinessError] = useState<OrderError | null>(null)
@@ -183,7 +181,8 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
     }
     if (result.status === "success") {
       setRedirecting(true)
-      router.replace(result.data)
+      // Pełna nawigacja: strona Stripe Checkout jest na innej domenie, router Next.js jej nie obsłuży.
+      window.location.assign(result.data)
       return
     }
 

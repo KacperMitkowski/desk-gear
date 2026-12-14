@@ -61,6 +61,8 @@ const ORDER_EMAIL = "checkout-email-order@desk-gear.test"
 const PRODUCT_SLUG = "checkout-email-product"
 const GUEST_TOKEN = "checkout-email-guest"
 const RESEND_URL = "https://api.resend.com/emails"
+// Adres strony płatności, który zwraca mock Stripe (tests/mocks/handlers.ts).
+const STRIPE_CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test_msw"
 const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
 
 const VALID_INPUT = {
@@ -126,6 +128,7 @@ beforeEach(async () => {
   cookieJar.guestToken = undefined
   scheduled.callbacks = []
   for (const key of Object.keys(envOverrides)) delete envOverrides[key]
+  envOverrides.STRIPE_SECRET_KEY = "sk_test_msw"
   envOverrides.RESEND_API_KEY = "re_test_key"
   envOverrides.EMAIL_FROM = "Desk Gear <onboarding@resend.dev>"
   envOverrides.AUTH_URL = "https://deskgear.test"
@@ -159,10 +162,7 @@ describe("placeOrderAction: mail z potwierdzeniem", () => {
     const result = await placeOrderAction(VALID_INPUT)
 
     const order = await prisma.order.findFirstOrThrow({ where: { email: ORDER_EMAIL } })
-    expect(result).toEqual({
-      status: "success",
-      data: `/checkout/${order.orderNumber}/thank-you`,
-    })
+    expect(result).toEqual({ status: "success", data: STRIPE_CHECKOUT_URL })
     expect(scheduled.callbacks).toHaveLength(1)
     expect(resendRequests).toHaveLength(0)
 
@@ -193,7 +193,7 @@ describe("placeOrderAction: mail z potwierdzeniem", () => {
     expect([body.to].flat()).toEqual([ORDER_EMAIL])
   })
 
-  it("gdy Resend odpowiada 500, zamówienie zostaje zapisane, akcja zwraca sukces z URL podziękowania, a błąd jest logowany", async () => {
+  it("gdy Resend odpowiada 500, zamówienie zostaje zapisane, akcja zwraca sukces z URL Stripe Checkout, a błąd jest logowany", async () => {
     server.use(
       http.post(RESEND_URL, () =>
         HttpResponse.json({ name: "application_error", message: "boom" }, { status: 500 }),
@@ -208,10 +208,7 @@ describe("placeOrderAction: mail z potwierdzeniem", () => {
     await expect(runScheduled()).resolves.toBeUndefined()
 
     const order = await prisma.order.findFirstOrThrow({ where: { email: ORDER_EMAIL } })
-    expect(result).toEqual({
-      status: "success",
-      data: `/checkout/${order.orderNumber}/thank-you`,
-    })
+    expect(result).toEqual({ status: "success", data: STRIPE_CHECKOUT_URL })
     expect(consoleError).toHaveBeenCalledWith("[order-confirmation] Nie udało się wysłać maila", {
       orderNumber: order.orderNumber,
       error: expect.any(Error),
