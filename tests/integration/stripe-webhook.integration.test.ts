@@ -1,5 +1,5 @@
 import Stripe from "stripe"
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 // Realna baza (Prisma → DATABASE_URL), Resend odpowiada MSW (tests/mocks/handlers.ts). Zdarzenia Stripe są
 // podpisywane w teście tym samym sekretem, który widzi webhook. after() zbiera callbacki, a test uruchamia je
@@ -38,15 +38,28 @@ const EVENT_PREFIX = "evt_test_swh_"
 const LATEST_SESSION_ID = "cs_test_swh_latest"
 const OLDER_SESSION_ID = "cs_test_swh_older"
 const RESEND_URL = "https://api.resend.com/emails"
+const PRODUCT_SLUG = "stripe-webhook-product"
+const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
+const ITEM_QUANTITY = 3
 
 let sequence = 0
 let resendRequests: Request[] = []
+let variantId: string
 
 async function purgeTestData() {
   await prisma.order.deleteMany({ where: { orderNumber: { startsWith: ORDER_PREFIX } } })
   await prisma.processedStripeEvent.deleteMany({
     where: { stripeEventId: { startsWith: EVENT_PREFIX } },
   })
+}
+
+async function purgeTestProduct() {
+  await prisma.order.deleteMany({ where: { orderNumber: { startsWith: ORDER_PREFIX } } })
+  await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
+}
+
+async function stock() {
+  return (await prisma.productVariant.findUniqueOrThrow({ where: { id: variantId } })).stockQuantity
 }
 
 async function createPendingOrder() {
@@ -69,6 +82,33 @@ async function createPendingOrder() {
       },
       stripeCheckoutSessionId: LATEST_SESSION_ID,
       statusChanges: { create: { fromStatus: null, toStatus: "PENDING" } },
+      items: {
+        create: [
+          {
+            variantId,
+            quantity: ITEM_QUANTITY,
+            unitPrice: "100.00",
+            productNameSnapshot: "Produkt testowy",
+            variantAttributesSnapshot: ATTRS,
+          },
+        ],
+      },
+    },
+  })
+}
+
+function expiredSessionEvent(eventId: string, orderId: string, sessionId: string): string {
+  return JSON.stringify({
+    id: eventId,
+    object: "event",
+    type: "checkout.session.expired",
+    data: {
+      object: {
+        id: sessionId,
+        object: "checkout.session",
+        client_reference_id: orderId,
+        payment_status: "unpaid",
+      },
     },
   })
 }
@@ -118,6 +158,24 @@ async function runScheduled() {
   for (const callback of scheduled.callbacks) await callback()
 }
 
+beforeAll(async () => {
+  await purgeTestProduct()
+  const category = await prisma.category.findFirstOrThrow()
+  const product = await prisma.product.create({
+    data: {
+      slug: PRODUCT_SLUG,
+      name: "Produkt testowy",
+      description: "Opis.",
+      categoryId: category.id,
+      variants: {
+        create: [{ sku: "SWH-A", attributes: ATTRS, priceGross: "100", stockQuantity: 50 }],
+      },
+    },
+    include: { variants: true },
+  })
+  variantId = product.variants[0]!.id
+})
+
 beforeEach(async () => {
   scheduled.callbacks = []
   for (const key of Object.keys(envOverrides)) delete envOverrides[key]
@@ -139,6 +197,7 @@ afterEach(() => {
 
 afterAll(async () => {
   await purgeTestData()
+  await purgeTestProduct()
   await prisma.$disconnect()
 })
 
@@ -217,5 +276,80 @@ describe("POST /api/webhooks/stripe", () => {
     expect(state.history.filter((change) => change.toStatus === "PAID")).toHaveLength(1)
     expect(await processedEvents(eventId)).toHaveLength(1)
     expect(scheduled.callbacks).toHaveLength(1)
+  })
+
+  it("wygaśnięcie starszej sesji niczego nie zmienia i loguje; wygaśnięcie ostatniej anuluje zamówienie z systemowym wpisem historii, zwrotem stanu i jednym wierszem zdarzenia, bez maila; powtórzone zdarzenie niczego nie zmienia", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {})
+    const order = await createPendingOrder()
+    const stockBefore = await stock()
+    const olderEventId = `${EVENT_PREFIX}expired-older`
+    const latestEventId = `${EVENT_PREFIX}expired-latest`
+
+    const older = await POST(signed(expiredSessionEvent(olderEventId, order.id, OLDER_SESSION_ID)))
+
+    expect(older.status).toBe(200)
+    const afterOlder = await orderState(order.id)
+    expect(afterOlder.status).toBe("PENDING")
+    expect(afterOlder.history).toHaveLength(1)
+    expect(await stock()).toBe(stockBefore)
+    expect(await processedEvents(olderEventId)).toHaveLength(0)
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining("[stripe-webhook]"),
+      expect.objectContaining({ eventId: olderEventId, sessionId: OLDER_SESSION_ID }),
+    )
+
+    const payload = expiredSessionEvent(latestEventId, order.id, LATEST_SESSION_ID)
+    const latest = await POST(signed(payload))
+
+    expect(latest.status).toBe(200)
+    const afterLatest = await orderState(order.id)
+    expect(afterLatest.status).toBe("CANCELLED")
+    expect(afterLatest.history).toHaveLength(2)
+    expect(afterLatest.history[1]).toMatchObject({
+      fromStatus: "PENDING",
+      toStatus: "CANCELLED",
+      changedById: null,
+      reason: "Stripe: sesja płatności wygasła",
+    })
+    expect(await stock()).toBe(stockBefore + ITEM_QUANTITY)
+    expect(await processedEvents(latestEventId)).toHaveLength(1)
+    expect(scheduled.callbacks).toHaveLength(0)
+    expect(resendRequests).toHaveLength(0)
+
+    const repeated = await POST(signed(payload))
+
+    expect(repeated.status).toBe(200)
+    expect((await orderState(order.id)).history).toHaveLength(2)
+    expect(await stock()).toBe(stockBefore + ITEM_QUANTITY)
+    expect(await processedEvents(latestEventId)).toHaveLength(1)
+    expect(scheduled.callbacks).toHaveLength(0)
+  })
+
+  it("wygaśnięcie ostatniej sesji równolegle z opłaceniem starszej: wygrywa jedna zmiana, a jej status, zwrot stanu i wiersz zdarzenia zapisują się razem", async () => {
+    const order = await createPendingOrder()
+    const stockBefore = await stock()
+    const paidEventId = `${EVENT_PREFIX}race-paid`
+    const expiredEventId = `${EVENT_PREFIX}race-expired`
+
+    const responses = await Promise.all([
+      POST(signed(paidSessionEvent(paidEventId, order.id, OLDER_SESSION_ID))),
+      POST(signed(expiredSessionEvent(expiredEventId, order.id, LATEST_SESSION_ID))),
+    ])
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200])
+    const state = await orderState(order.id)
+    expect(state.history).toHaveLength(2)
+    const paidRows = (await processedEvents(paidEventId)).length
+    const expiredRows = (await processedEvents(expiredEventId)).length
+    if (state.status === "PAID") {
+      expect({ paidRows, expiredRows }).toEqual({ paidRows: 1, expiredRows: 0 })
+      expect(await stock()).toBe(stockBefore)
+      expect(scheduled.callbacks).toHaveLength(1)
+    } else {
+      expect(state.status).toBe("CANCELLED")
+      expect({ paidRows, expiredRows }).toEqual({ paidRows: 0, expiredRows: 1 })
+      expect(await stock()).toBe(stockBefore + ITEM_QUANTITY)
+      expect(scheduled.callbacks).toHaveLength(0)
+    }
   })
 })

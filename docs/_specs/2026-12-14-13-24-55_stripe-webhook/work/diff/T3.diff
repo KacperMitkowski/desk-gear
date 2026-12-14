@@ -1,0 +1,325 @@
+diff --git a/app/api/webhooks/stripe/route.ts b/app/api/webhooks/stripe/route.ts
+index c1c36c6..3146e18 100644
+--- a/app/api/webhooks/stripe/route.ts
++++ b/app/api/webhooks/stripe/route.ts
+@@ -9,8 +9,9 @@ import {
+ // Podpis Stripe liczy się na surowym ciele żądania i kryptografii Node (Constraints).
+ export const runtime = "nodejs"
+ 
+-// Webhook Stripe (R1, R2): zdarzenie bez ważnego podpisu -> 400 bez żadnej zmiany. Po zapisaniu zmiany na PAID
+-// mail z potwierdzeniem idzie przez `after()`, więc odpowiedź 200 na niego nie czeka (R13, D7).
++// Webhook Stripe (R1-R3): zdarzenie bez ważnego podpisu -> 400 bez żadnej zmiany. Po zapisaniu zmiany na PAID
++// mail z potwierdzeniem idzie przez `after()`, więc odpowiedź 200 na niego nie czeka (R13, D7). Anulowanie po
++// wygaśnięciu sesji nie wysyła maila (R14.1).
+ export async function POST(request: Request): Promise<Response> {
+   const payload = await request.text()
+   const event = verifyStripeEvent(payload, request.headers.get("stripe-signature"))
+diff --git a/features/orders/repositories/order.repository.ts b/features/orders/repositories/order.repository.ts
+index 5d62339..2d8f356 100644
+--- a/features/orders/repositories/order.repository.ts
++++ b/features/orders/repositories/order.repository.ts
+@@ -208,6 +208,32 @@ export async function findOrderNumberById(tx: OrderTx, orderId: string): Promise
+   return order?.orderNumber ?? null
+ }
+ 
++export type LockedOrder = {
++  orderNumber: string
++  status: OrderStatus
++  stripeCheckoutSessionId: string | null
++}
++
++// `SELECT ... FOR UPDATE` wiersza zamówienia do końca transakcji; brak zamówienia -> null. Równoległa zmiana
++// statusu (np. opłacenie) albo zapis nowej sesji Checkout czeka na zatwierdzenie, więc odczytany status i id
++// ostatniej sesji zostają prawdziwe aż do zapisu zmiany w tej transakcji.
++export async function lockOrder(tx: OrderTx, orderId: string): Promise<LockedOrder | null> {
++  const [row] = await tx.$queryRaw<
++    Array<{ orderNumber: string; status: OrderStatus; sessionId: string | null }>
++  >`
++    SELECT order_number AS "orderNumber", status::text AS status,
++      stripe_checkout_session_id AS "sessionId"
++    FROM "order"
++    WHERE id = ${orderId}::uuid
++    FOR UPDATE`
++  if (!row) return null
++  return {
++    orderNumber: row.orderNumber,
++    status: row.status,
++    stripeCheckoutSessionId: row.sessionId,
++  }
++}
++
+ // Zapisuje zdarzenie Stripe jako przetworzone (R6); true tylko przy nowym wierszu. ON CONFLICT DO NOTHING:
+ // gdy wiersz już jest, zwraca false bez błędu, a równoległy zapis tego samego id czeka na zatwierdzenie
+ // pierwszej transakcji i dopiero wtedy zwraca false, więc powtórzone zdarzenie nie przejdzie drugi raz.
+diff --git a/features/orders/services/stripe-webhook.service.ts b/features/orders/services/stripe-webhook.service.ts
+index d04a9b3..557fac5 100644
+--- a/features/orders/services/stripe-webhook.service.ts
++++ b/features/orders/services/stripe-webhook.service.ts
+@@ -4,15 +4,24 @@ import { env } from "@/env"
+ import { prisma } from "@/lib/db/prisma"
+ import { AppError } from "@/lib/errors/app-error"
+ 
+-import { createProcessedStripeEvent, findOrderNumberById } from "../repositories/order.repository"
++import {
++  createProcessedStripeEvent,
++  findOrderNumberById,
++  lockOrder,
++} from "../repositories/order.repository"
+ import { changeStatus } from "./order.service"
+ 
+ // Powód zmiany zapisywany w historii statusów (R12.1, D6); autora brak, więc panel pokazuje "System".
+ const PAID_REASON = "Stripe: płatność potwierdzona"
++const EXPIRED_REASON = "Stripe: sesja płatności wygasła"
+ 
+ // Wynik obsługi zdarzenia: `paid` niesie numer zamówienia, które właśnie stało się PAID (mail, R13);
+-// `ignored` to zdarzenie, które niczego nie zmieniło.
+-export type StripeEventOutcome = { kind: "paid"; orderNumber: string } | { kind: "ignored" }
++// `cancelled` to zamówienie anulowane po wygaśnięciu sesji (bez maila, R14.1); `ignored` to zdarzenie,
++// które niczego nie zmieniło.
++export type StripeEventOutcome =
++  | { kind: "paid"; orderNumber: string }
++  | { kind: "cancelled"; orderNumber: string }
++  | { kind: "ignored" }
+ 
+ // Zdarzenie Stripe z surowego ciała żądania, po sprawdzeniu podpisu nagłówka `stripe-signature` sekretem
+ // STRIPE_WEBHOOK_SECRET (R1). Brak nagłówka albo zły podpis -> null. Brak sekretu to błąd konfiguracji, nie
+@@ -31,13 +40,19 @@ export function verifyStripeEvent(payload: string, signature: string | null): St
+   }
+ }
+ 
+-// Obsługa zweryfikowanego zdarzenia Stripe (R2, R6). Opłacona sesja Checkout zmienia zamówienie z
++// Obsługa zweryfikowanego zdarzenia Stripe (R2, R3, R6). Opłacona sesja Checkout zmienia zamówienie z
+ // `client_reference_id` z PENDING na PAID, bez względu na to, która z sesji zamówienia to była (D1).
++// Wygaśnięcie sesji anuluje zamówienie PENDING tylko wtedy, gdy to jego ostatnia sesja (R3, R4).
++// Rezygnacja na stronie Stripe nie wysyła żadnego zdarzenia, więc zamówienie czeka na wygaśnięcie (R5).
+ export async function handleStripeEvent(event: Stripe.Event): Promise<StripeEventOutcome> {
+   if (event.type === "checkout.session.completed" && event.data.object.payment_status === "paid") {
+     const orderId = event.data.object.client_reference_id
+     if (orderId) return markOrderPaid(event.id, orderId)
+   }
++  if (event.type === "checkout.session.expired") {
++    const orderId = event.data.object.client_reference_id
++    if (orderId) return cancelExpiredOrder(event.id, orderId, event.data.object.id)
++  }
+   return { kind: "ignored" }
+ }
+ 
+@@ -60,3 +75,30 @@ async function markOrderPaid(eventId: string, orderId: string): Promise<StripeEv
+     throw error
+   }
+ }
++
++// Wygaśnięcie sesji Checkout (R3, R4, R12.2): wiersz zamówienia jest zablokowany do końca transakcji, więc
++// równoległe opłacenie, nowa sesja z "Zapłać ponownie" ani powtórzona dostawa nie zmienią go między
++// sprawdzeniem a zapisem. Tylko zamówienie PENDING, którego ostatnia sesja to ta wygasła, staje się CANCELLED
++// ze zwrotem stanów (changeStatus); wiersz ProcessedStripeEvent, zmiana statusu i zwrot stanów zatwierdzają
++// się razem albo wcale (R6, D11). Wygaśnięcie starszej sesji niczego nie zapisuje, tylko loguje (R4).
++async function cancelExpiredOrder(
++  eventId: string,
++  orderId: string,
++  sessionId: string,
++): Promise<StripeEventOutcome> {
++  return prisma.$transaction(async (tx): Promise<StripeEventOutcome> => {
++    const order = await lockOrder(tx, orderId)
++    if (!order || order.status !== "PENDING") return { kind: "ignored" }
++    if (order.stripeCheckoutSessionId !== sessionId) {
++      console.info("[stripe-webhook] Wygasła starsza sesja Checkout zamówienia, bez zmian", {
++        eventId,
++        orderNumber: order.orderNumber,
++        sessionId,
++      })
++      return { kind: "ignored" }
++    }
++    if (!(await createProcessedStripeEvent(tx, eventId))) return { kind: "ignored" }
++    await changeStatus(orderId, "CANCELLED", { reason: EXPIRED_REASON, tx })
++    return { kind: "cancelled", orderNumber: order.orderNumber }
++  })
++}
+diff --git a/tests/integration/stripe-webhook.integration.test.ts b/tests/integration/stripe-webhook.integration.test.ts
+index 0a2004c..dd4e1fd 100644
+--- a/tests/integration/stripe-webhook.integration.test.ts
++++ b/tests/integration/stripe-webhook.integration.test.ts
+@@ -1,5 +1,5 @@
+ import Stripe from "stripe"
+-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
++import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+ 
+ // Realna baza (Prisma → DATABASE_URL), Resend odpowiada MSW (tests/mocks/handlers.ts). Zdarzenia Stripe są
+ // podpisywane w teście tym samym sekretem, który widzi webhook. after() zbiera callbacki, a test uruchamia je
+@@ -38,9 +38,13 @@ const EVENT_PREFIX = "evt_test_swh_"
+ const LATEST_SESSION_ID = "cs_test_swh_latest"
+ const OLDER_SESSION_ID = "cs_test_swh_older"
+ const RESEND_URL = "https://api.resend.com/emails"
++const PRODUCT_SLUG = "stripe-webhook-product"
++const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
++const ITEM_QUANTITY = 3
+ 
+ let sequence = 0
+ let resendRequests: Request[] = []
++let variantId: string
+ 
+ async function purgeTestData() {
+   await prisma.order.deleteMany({ where: { orderNumber: { startsWith: ORDER_PREFIX } } })
+@@ -49,6 +53,15 @@ async function purgeTestData() {
+   })
+ }
+ 
++async function purgeTestProduct() {
++  await prisma.order.deleteMany({ where: { orderNumber: { startsWith: ORDER_PREFIX } } })
++  await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
++}
++
++async function stock() {
++  return (await prisma.productVariant.findUniqueOrThrow({ where: { id: variantId } })).stockQuantity
++}
++
+ async function createPendingOrder() {
+   sequence += 1
+   return prisma.order.create({
+@@ -69,6 +82,33 @@ async function createPendingOrder() {
+       },
+       stripeCheckoutSessionId: LATEST_SESSION_ID,
+       statusChanges: { create: { fromStatus: null, toStatus: "PENDING" } },
++      items: {
++        create: [
++          {
++            variantId,
++            quantity: ITEM_QUANTITY,
++            unitPrice: "100.00",
++            productNameSnapshot: "Produkt testowy",
++            variantAttributesSnapshot: ATTRS,
++          },
++        ],
++      },
++    },
++  })
++}
++
++function expiredSessionEvent(eventId: string, orderId: string, sessionId: string): string {
++  return JSON.stringify({
++    id: eventId,
++    object: "event",
++    type: "checkout.session.expired",
++    data: {
++      object: {
++        id: sessionId,
++        object: "checkout.session",
++        client_reference_id: orderId,
++        payment_status: "unpaid",
++      },
+     },
+   })
+ }
+@@ -118,6 +158,24 @@ async function runScheduled() {
+   for (const callback of scheduled.callbacks) await callback()
+ }
+ 
++beforeAll(async () => {
++  await purgeTestProduct()
++  const category = await prisma.category.findFirstOrThrow()
++  const product = await prisma.product.create({
++    data: {
++      slug: PRODUCT_SLUG,
++      name: "Produkt testowy",
++      description: "Opis.",
++      categoryId: category.id,
++      variants: {
++        create: [{ sku: "SWH-A", attributes: ATTRS, priceGross: "100", stockQuantity: 50 }],
++      },
++    },
++    include: { variants: true },
++  })
++  variantId = product.variants[0]!.id
++})
++
+ beforeEach(async () => {
+   scheduled.callbacks = []
+   for (const key of Object.keys(envOverrides)) delete envOverrides[key]
+@@ -139,6 +197,7 @@ afterEach(() => {
+ 
+ afterAll(async () => {
+   await purgeTestData()
++  await purgeTestProduct()
+   await prisma.$disconnect()
+ })
+ 
+@@ -218,4 +277,79 @@ describe("POST /api/webhooks/stripe", () => {
+     expect(await processedEvents(eventId)).toHaveLength(1)
+     expect(scheduled.callbacks).toHaveLength(1)
+   })
++
++  it("wygaśnięcie starszej sesji niczego nie zmienia i loguje; wygaśnięcie ostatniej anuluje zamówienie z systemowym wpisem historii, zwrotem stanu i jednym wierszem zdarzenia, bez maila; powtórzone zdarzenie niczego nie zmienia", async () => {
++    const info = vi.spyOn(console, "info").mockImplementation(() => {})
++    const order = await createPendingOrder()
++    const stockBefore = await stock()
++    const olderEventId = `${EVENT_PREFIX}expired-older`
++    const latestEventId = `${EVENT_PREFIX}expired-latest`
++
++    const older = await POST(signed(expiredSessionEvent(olderEventId, order.id, OLDER_SESSION_ID)))
++
++    expect(older.status).toBe(200)
++    const afterOlder = await orderState(order.id)
++    expect(afterOlder.status).toBe("PENDING")
++    expect(afterOlder.history).toHaveLength(1)
++    expect(await stock()).toBe(stockBefore)
++    expect(await processedEvents(olderEventId)).toHaveLength(0)
++    expect(info).toHaveBeenCalledWith(
++      expect.stringContaining("[stripe-webhook]"),
++      expect.objectContaining({ eventId: olderEventId, sessionId: OLDER_SESSION_ID }),
++    )
++
++    const payload = expiredSessionEvent(latestEventId, order.id, LATEST_SESSION_ID)
++    const latest = await POST(signed(payload))
++
++    expect(latest.status).toBe(200)
++    const afterLatest = await orderState(order.id)
++    expect(afterLatest.status).toBe("CANCELLED")
++    expect(afterLatest.history).toHaveLength(2)
++    expect(afterLatest.history[1]).toMatchObject({
++      fromStatus: "PENDING",
++      toStatus: "CANCELLED",
++      changedById: null,
++      reason: "Stripe: sesja płatności wygasła",
++    })
++    expect(await stock()).toBe(stockBefore + ITEM_QUANTITY)
++    expect(await processedEvents(latestEventId)).toHaveLength(1)
++    expect(scheduled.callbacks).toHaveLength(0)
++    expect(resendRequests).toHaveLength(0)
++
++    const repeated = await POST(signed(payload))
++
++    expect(repeated.status).toBe(200)
++    expect((await orderState(order.id)).history).toHaveLength(2)
++    expect(await stock()).toBe(stockBefore + ITEM_QUANTITY)
++    expect(await processedEvents(latestEventId)).toHaveLength(1)
++    expect(scheduled.callbacks).toHaveLength(0)
++  })
++
++  it("wygaśnięcie ostatniej sesji równolegle z opłaceniem starszej: wygrywa jedna zmiana, a jej status, zwrot stanu i wiersz zdarzenia zapisują się razem", async () => {
++    const order = await createPendingOrder()
++    const stockBefore = await stock()
++    const paidEventId = `${EVENT_PREFIX}race-paid`
++    const expiredEventId = `${EVENT_PREFIX}race-expired`
++
++    const responses = await Promise.all([
++      POST(signed(paidSessionEvent(paidEventId, order.id, OLDER_SESSION_ID))),
++      POST(signed(expiredSessionEvent(expiredEventId, order.id, LATEST_SESSION_ID))),
++    ])
++
++    expect(responses.map((response) => response.status)).toEqual([200, 200])
++    const state = await orderState(order.id)
++    expect(state.history).toHaveLength(2)
++    const paidRows = (await processedEvents(paidEventId)).length
++    const expiredRows = (await processedEvents(expiredEventId)).length
++    if (state.status === "PAID") {
++      expect({ paidRows, expiredRows }).toEqual({ paidRows: 1, expiredRows: 0 })
++      expect(await stock()).toBe(stockBefore)
++      expect(scheduled.callbacks).toHaveLength(1)
++    } else {
++      expect(state.status).toBe("CANCELLED")
++      expect({ paidRows, expiredRows }).toEqual({ paidRows: 0, expiredRows: 1 })
++      expect(await stock()).toBe(stockBefore + ITEM_QUANTITY)
++      expect(scheduled.callbacks).toHaveLength(0)
++    }
++  })
+ })
