@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": ["prisma/migrations/20261214120000_add_processed_stripe_event/migration.sql"],
-      "sha": null,
+      "sha": "a766849a6aeb176eef6745ed191f41c77a8c4828",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -102,20 +102,22 @@
       "notes": []
     },
     "7": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T7.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T7-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | refresh/timeout order at exactly 30 s | the interval is cleared in the 30 s timeout, so the last refresh may fall at 30 s; the unit test asserts no refresh after expiry, not an exact count"
+      ]
     },
     "8": {
       "state": "todo",

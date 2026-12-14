@@ -52,7 +52,9 @@
   "thankYou": {
     "metaTitle": "Dziękujemy za zamówienie",
     "title": "Dziękujemy za zamówienie",
-    "continueShopping": "Kontynuuj zakupy"
+    "continueShopping": "Kontynuuj zakupy",
+    "paymentPending": "Potwierdzamy płatność…",
+    "paymentStillPending": "Płatność jest jeszcze potwierdzana. Gdy ją otrzymamy, wyślemy potwierdzenie zamówienia na Twój adres e-mail."
   },
   "payment": {
     "metaTitle": "Płatność za zamówienie",
