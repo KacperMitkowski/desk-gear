@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 // Realna baza (Prisma → DATABASE_URL), bez mockowania Prismy; Stripe odpowiada MSW (tests/mocks/handlers.ts)
 // na parze kluczy z tego pliku. Sesja, cookies i revalidatePath są mockowane jak w checkout-place-order:
-// next/headers i next/server nie działają w node-owym Vitest.
+// next/headers nie działa w node-owym Vitest.
 vi.hoisted(() => {
   process.env.STRIPE_SECRET_KEY = "sk_test_msw"
   process.env.STRIPE_WEBHOOK_SECRET = "whsec_msw"
@@ -27,8 +27,6 @@ vi.mock("next/headers", () => ({
 }))
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
-// after() działa tylko w żądaniu Next.js; tu nic nie uruchamia (mail potwierdzenia ma własny test).
-vi.mock("next/server", () => ({ after: vi.fn() }))
 
 import { placeOrderAction } from "@/features/orders/actions/place-order.action"
 import { prisma } from "@/lib/db/prisma"

@@ -8,8 +8,8 @@ Issue: #73
 - T2 - Webhook marks a paid order PAID and sends the email: done 48ee927
 - T3 - Webhook cancels an order whose latest session expired: done 9b4c0de
 - T4 - Webhook skips events that change nothing: done 2496772
-- T5 - Webhook answers 500 on errors so Stripe retries: done
-- T6 - Stop sending the confirmation email on order placement: todo
+- T5 - Webhook answers 500 on errors so Stripe retries: done 0bb9bdf
+- T6 - Stop sending the confirmation email on order placement: done
 - T7 - Thank-you page waits for the payment confirmation: done 9557ccc
 - T8 - Run e2e paid orders through the Stripe webhook: done 4a21b39
 - T9 - Document the webhook payment flow: done c434c6d
@@ -46,6 +46,11 @@ Issue: #73
 
 - decision | where R10/R11 are handled | one try/catch around the whole route body: any throw (including verifyStripeEvent's missing-secret Error) is logged with console.error, reported through reportError (tag source: stripe-webhook) and answered 500; the service is unchanged
 - Minor | - | No red run: the red log docs/\_specs/2026-12-14-13-24-55_stripe-webhook/work/blocked/T5.md.red.log does not exist; both tests judged by reading: without the new try/catch in route.ts, POST rejects (the mocked $transaction failure, and the "STRIPE_WEBHOOK_SECRET" throw of verifyStripeEvent) instead of returning 500, so each test fails on its `response.status` step
+
+### T6
+
+- decision | email test cases after R13.3 | kept guest, logged-in and Stripe-failure paths, each asserting `after()` not called and no Resend request; dropped the Resend-500 case (nothing sends the mail any more).
+- decision | `next/server` mock in place-order and invoice tests | removed it (and its comment): the action no longer imports `after`; the session and email tests keep the mock only to assert `after` is not called.
 
 ### T7
 

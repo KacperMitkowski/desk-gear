@@ -1,12 +1,10 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { after } from "next/server"
 
 import { getCartContext } from "@/features/cart/context"
 import { placeOrderSchema, type PlaceOrderInput } from "@/features/orders/schemas"
 import { createCheckoutSession } from "@/features/orders/services/checkout-session.service"
-import { sendOrderConfirmation } from "@/features/orders/services/order-confirmation.service"
 import { placeOrder } from "@/features/orders/services/order.service"
 import type { ActionResult } from "@/lib/actions/action-result"
 import { toActionResult } from "@/lib/actions/to-action-result"
@@ -26,9 +24,9 @@ const PAYMENT_PROBLEM_PARAM = "paymentProblem"
 
 // Złożenie zamówienia z koszyka gościa albo zalogowanego (R1, R10): kontekst, walidacja, serwis (transakcja),
 // po sukcesie cookie gościa: koszyk skasowany (R12), numer zamówienia na 24 h (R13); odświeżenie layoutu,
-// żeby badge w headerze pokazał 0 (R14). Mail z potwierdzeniem idzie przez `after()`, już po odpowiedzi (R1, R2);
-// jego porażka jest tylko logowana w serwisie i nie rusza zamówienia (R10). Sesja Stripe Checkout powstaje dopiero
-// po zatwierdzeniu transakcji i po zaplanowaniu maila (R3, R5); akcja zwraca jej URL, bez redirectu (R4).
+// żeby badge w headerze pokazał 0 (R14). Złożenie zamówienia nie wysyła maila: potwierdzenie wysyła dopiero webhook
+// Stripe po zmianie na PAID. Sesja Stripe Checkout powstaje dopiero po zatwierdzeniu transakcji (R3, R5);
+// akcja zwraca jej URL, bez redirectu (R4).
 export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionResult<string>> {
   return toActionResult(async () => {
     // Bez STRIPE_SECRET_KEY zamówienie nie powstaje (R6, D7): klient rzuca przed transakcją, a toActionResult
@@ -57,7 +55,6 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
     }
 
     revalidatePath(ROUTES.HOME, "layout")
-    after(() => sendOrderConfirmation(orderNumber))
 
     // Porażka utworzenia sesji (np. przerwa w działaniu Stripe) nie cofa zamówienia: zostaje PENDING z zarezerwowanym
     // stanem, błąd idzie do Sentry, a klient trafia na stronę płatności z flagą problemu i "Zapłać ponownie" (R7, D8).
