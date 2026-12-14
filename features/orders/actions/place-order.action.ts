@@ -64,6 +64,10 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
     try {
       return await createCheckoutSession(orderNumber)
     } catch (error) {
+      console.error("[checkout-session] Nie udało się utworzyć sesji Stripe", {
+        orderNumber,
+        error,
+      })
       await reportError(error, { source: "checkout-session", orderNumber })
       return `${ROUTES.CHECKOUT_PAYMENT(orderNumber)}?${PAYMENT_PROBLEM_PARAM}=1`
     }
