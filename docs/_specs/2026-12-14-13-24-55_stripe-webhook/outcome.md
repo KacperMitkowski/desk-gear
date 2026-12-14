@@ -9,7 +9,7 @@ Issue: #73
 - T3 - Webhook cancels an order whose latest session expired: done 9b4c0de
 - T4 - Webhook skips events that change nothing: done 2496772
 - T5 - Webhook answers 500 on errors so Stripe retries: done 0bb9bdf
-- T6 - Stop sending the confirmation email on order placement: done
+- T6 - Stop sending the confirmation email on order placement: done d0b7455
 - T7 - Thank-you page waits for the payment confirmation: done 9557ccc
 - T8 - Run e2e paid orders through the Stripe webhook: done 4a21b39
 - T9 - Document the webhook payment flow: done c434c6d
