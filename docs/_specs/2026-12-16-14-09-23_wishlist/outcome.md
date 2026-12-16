@@ -1,0 +1,37 @@
+# Outcome: Lista życzeń klienta: serce na PLP i PDP
+
+Issue: #78
+
+## Tasks
+
+- T1 - Model WishlistItem z migracją add_wishlist i kaskadą: todo
+- T2 - Akcja dodania produktu do listy życzeń: todo
+- T3 - Akcja usunięcia produktu z listy życzeń: todo
+- T4 - Komponent serca listy życzeń: todo
+- T5 - Serce na karcie produktu na liście produktów: todo
+- T6 - Serce na stronie produktu obok Dodaj do koszyka: todo
+
+## Phases
+
+- Issue #78. Poza zakresem: lista życzeń dla gościa, udostępnianie listy, powiadomienia o spadku ceny lub dostępności (issue #78).
+- Produkt „wyłączony” to `isActive = false` albo bez wariantów; jego PDP daje 404 (`getBySlug`).
+
+### P1 - Serce na PLP i PDP
+
+- Model `WishlistItem` (`id`, `userId`, `productId`, `createdAt`), unikalna para `(userId, productId)`, `onDelete: Cascade` do `User` i `Product`, indeks `(userId, createdAt)`, migracja `add_wishlist` (Q6); odrzucona opcja: tablica `productId` w `User`.
+- Dodanie produktu już obecnego i usunięcie nieobecnego kończą się sukcesem, serce zgodne z bazą (Q7); odrzucona opcja: błąd przy duplikacie.
+- Dodanie produktu wyłączonego lub nieistniejącego: błąd „Ten produkt jest niedostępny” w toaście, serce wraca do pustego; usunięcie działa zawsze (Q8).
+- Serce `Heart` (lucide-react) pusta/wypełniona; na karcie PLP w prawym górnym rogu obrazka obok linku karty, nie w nim; na PDP obok „Dodaj do koszyka” (Q2).
+- Klik zmienia stan od razu, przy błędzie stan wraca i toast z błędem, bez toastu przy sukcesie, `aria-label` „Dodaj do listy życzeń” / „Usuń z listy życzeń” (Q2); odrzucona opcja: toast przy sukcesie.
+- Niezalogowany: klik serca na PLP lub PDP przenosi na `/login?callbackUrl=<bieżąca ścieżka z parametrami>`, bez automatycznego dodania po zalogowaniu (Q1).
+- Testy integracyjne akcji dodania i usunięcia (Q9).
+- Musi dalej działać: karta PLP prowadzi do PDP, „Dodaj do koszyka” bez zmian.
+
+### P2 - Strona listy życzeń
+
+- Strona `/account/wishlist`: kolejność od ostatnio dodanego; pozycja ma zdjęcie główne, nazwę, cenę jak na karcie PLP, link do PDP i przycisk „Usuń”; bez stronicowania, bez limitu, bez dodawania do koszyka; pusta lista: „Twoja lista życzeń jest pusta” i link do `/products` (Q4); odrzucona opcja: siatka kart PLP.
+- Wyłączony produkt zostaje na liście ze zdjęciem i nazwą, bez ceny i linku, z etykietą „Niedostępny”, można go usunąć; brak stanu magazynowego bez osobnego oznaczenia (Q3); odrzucone opcje: etykieta „Brak w magazynie”, ukrywanie wyłączonych.
+- Lista prywatna dla konta; strona chroniona jak `/account/orders` (proxy.ts i `auth()` z przekierowaniem na logowanie z `callbackUrl`).
+- Link „Lista życzeń” w menu użytkownika (components/layout/user-menu.tsx) pod „Moje zamówienia”, dla każdego zalogowanego, także admina; bez licznika w nagłówku (Q5); odrzucona opcja: ikona z licznikiem.
+- E2E: zalogowany dodaje sercem na PLP, widzi produkt na `/account/wishlist`, usuwa go, serce na PDP jest puste; niezalogowany po kliknięciu serca ląduje na logowaniu z `callbackUrl` (Q9).
+- Dokumentacja: ARCHITECTURE.md dostaje `WishlistItem` w modelu danych i na diagramie ER, Wishlist w §16 Faza 3 oznaczona jako zrobiona; nowy features/wishlist/CLAUDE.md opisuje reguły powtórzeń i niedostępnego produktu (Q10).
