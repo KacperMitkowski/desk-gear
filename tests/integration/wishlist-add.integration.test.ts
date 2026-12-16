@@ -10,6 +10,9 @@ vi.mock("@/lib/auth/auth", () => ({
   signOut: vi.fn(),
 }))
 
+const revalidatePath = vi.hoisted(() => vi.fn())
+vi.mock("next/cache", () => ({ revalidatePath }))
+
 import errors from "@/i18n/pl/common/errors.json"
 import { addToWishlistAction } from "@/features/wishlist/actions/add-to-wishlist.action"
 import { getWishlistedProductIds } from "@/features/wishlist/services/wishlist.service"
@@ -107,6 +110,7 @@ describe("addToWishlistAction", () => {
 
     expect(first).toEqual({ status: "success", data: null })
     expect(second).toEqual({ status: "success", data: null })
+    expect(revalidatePath).toHaveBeenCalledWith("/account/wishlist")
     const rows = await prisma.wishlistItem.findMany({ where: { userId: customerId } })
     expect(rows.map((r) => r.productId)).toEqual([availableId])
   })

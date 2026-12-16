@@ -55,7 +55,13 @@ test("zalogowany klient: serce na karcie listy → /account/wishlist → Usuń �
 
   // Serce na karcie listy produktów.
   const { href, name } = await firstProductCard(page)
+  // Serce zmienia się przed odpowiedzią serwera: czekamy na odpowiedź akcji, zanim przejdziemy dalej.
+  const added = page.waitForResponse(
+    (res) =>
+      res.request().method() === "POST" && res.request().headers()["next-action"] !== undefined,
+  )
   await page.getByRole("button", { name: "Dodaj do listy życzeń" }).first().click()
+  await added
   await expect(page.getByRole("button", { name: "Usuń z listy życzeń" }).first()).toBeVisible()
 
   // Produkt widoczny na /account/wishlist.

@@ -148,4 +148,19 @@ describe("WishlistList", () => {
     expect(await screen.findByText("Mysz Alfa")).toBeInTheDocument()
     expect(screen.queryByText("Twoja lista życzeń jest pusta")).not.toBeInTheDocument()
   })
+  it("produkt usunięty, a potem dodany ponownie wraca po odświeżeniu listy z serwera", async () => {
+    removeFromWishlistAction.mockResolvedValue({ status: "success", data: null })
+    const user = userEvent.setup()
+    const view = renderList([MOUSE, KEYBOARD])
+
+    await user.click(removeButton("Mysz Alfa"))
+    expect(screen.queryByText("Mysz Alfa")).not.toBeInTheDocument()
+
+    // Odświeżenie po usunięciu: serwer zwraca listę bez myszy.
+    view.rerender(<WishlistList entries={[KEYBOARD]} />)
+    // Mysz dodana ponownie (np. w innej karcie) wraca z następnym odświeżeniem.
+    view.rerender(<WishlistList entries={[MOUSE, KEYBOARD]} />)
+
+    expect(screen.getByText("Mysz Alfa")).toBeInTheDocument()
+  })
 })

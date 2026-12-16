@@ -40,6 +40,14 @@ export function WishlistList({ entries }: { entries: WishlistEntry[] }) {
   // Pozycje zdjęte z widoku, których akcja jeszcze trwa albo się udała; po błędzie wracają. Przy sukcesie zostają
   // ukryte, dopóki odświeżenie z R9 nie zwróci listy bez nich.
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(new Set())
+  // Nowa lista z serwera: id, których już w niej nie ma, przestają być ukryte. Inaczej produkt dodany ponownie
+  // (np. w innej karcie) zostałby schowany do przeładowania strony. Id wciąż obecne (usuwanie w toku) zostają.
+  const [prevEntries, setPrevEntries] = useState(entries)
+  if (entries !== prevEntries) {
+    setPrevEntries(entries)
+    const present = new Set(entries.map((entry) => entry.productId))
+    setHiddenIds((current) => new Set([...current].filter((id) => present.has(id))))
+  }
   const visible = entries.filter((entry) => !hiddenIds.has(entry.productId))
 
   if (visible.length === 0) return <WishlistEmptyState />
