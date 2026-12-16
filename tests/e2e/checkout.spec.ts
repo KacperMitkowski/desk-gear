@@ -15,11 +15,11 @@ test("guest checkout", async ({ page }) => {
     },
   })
 
-  // Podziękowanie: nagłówek i status „Oczekuje na płatność”.
+  // Podziękowanie: nagłówek i status „Opłacone” (opłaca webhook Stripe).
   await expect(
     page.getByRole("heading", { level: 1, name: "Dziękujemy za zamówienie", exact: true }),
   ).toBeVisible()
-  await expect(page.getByText("Oczekuje na płatność", { exact: true })).toBeVisible()
+  await expect(page.getByText("Opłacone", { exact: true })).toBeVisible()
 
   // Po złożeniu zamówienia koszyk jest pusty: licznik w nagłówku bez liczby pozycji.
   await expect(
@@ -49,7 +49,7 @@ test("guest checkout with invoice and a separate invoice address", async ({ page
   await expect(
     page.getByRole("heading", { level: 1, name: "Dziękujemy za zamówienie", exact: true }),
   ).toBeVisible()
-  await expect(page.getByText("Oczekuje na płatność", { exact: true })).toBeVisible()
+  await expect(page.getByText("Opłacone", { exact: true })).toBeVisible()
   await expect(page.getByText("Faktura", { exact: true })).toBeVisible()
   await expect(page.getByText("Firma Testowa Sp. z o.o.", { exact: true })).toBeVisible()
   await expect(page.getByText("NIP: 1234563218", { exact: true })).toBeVisible()

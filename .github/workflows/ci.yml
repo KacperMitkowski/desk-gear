@@ -115,14 +115,14 @@ jobs:
       ADMIN_SEED_EMAIL: admin@desk-gear.local
       ADMIN_SEED_PASSWORD: ChangeMe1234!
       # Placeholdery pary Resend dla `npm run build` / `npm run start` (NODE_ENV=production).
-      # E2E woła Resend z tym placeholderem przy każdym zamówieniu (mail potwierdzenia) i dostaje 401, który jest
-      # logowany; to nieszkodliwe, bo wysyłka idzie przez after(), już po odpowiedzi akcji (R11).
+      # Mail potwierdzenia wysyła webhook Stripe po opłaceniu zamówienia; E2E dostaje 401 od Resend z tym
+      # placeholderem, który jest logowany; to nieszkodliwe, bo wysyłka idzie przez after(), już po odpowiedzi webhooka (R13).
       RESEND_API_KEY: re_ci_placeholder
       EMAIL_FROM: "Desk Gear <onboarding@resend.dev>"
       # Klucz testowy Stripe z sekretu GitHuba (R12): e2e przechodzi przez prawdziwy Stripe Checkout w trybie
-      # testowym. Sekret webhooka to placeholder, potrzebny tylko parze wymaganej przez env.ts na produkcji.
+      # testowym, a `stripe listen` przekazuje jego zdarzenia do webhooka. STRIPE_WEBHOOK_SECRET nie jest tu
+      # placeholderem: step „Stripe listen” ustawia go w GITHUB_ENV z `stripe listen --print-secret`, przed seedem.
       STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-      STRIPE_WEBHOOK_SECRET: whsec_ci_placeholder
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -130,6 +130,26 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Kroki Stripe stoją przed migracją i seedem: seed ładuje env.ts, który wymaga pary
+      # STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET, a sekret webhooka ustawia dopiero „Stripe listen”.
+      - name: Install Stripe CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/stripe"
+          gh release download --repo stripe/stripe-cli --pattern 'stripe_*_linux_x86_64.tar.gz' --dir "$RUNNER_TEMP/stripe"
+          tar -xzf "$RUNNER_TEMP"/stripe/stripe_*_linux_x86_64.tar.gz -C "$RUNNER_TEMP/stripe"
+          sudo install "$RUNNER_TEMP/stripe/stripe" /usr/local/bin/stripe
+          stripe version
+      # Sekret podpisu z `stripe listen --print-secret` trafia do STRIPE_WEBHOOK_SECRET w kolejnych krokach
+      # (seed, build i start). Potem `stripe listen` działa w tle i przekazuje zdarzenia Stripe na webhook aplikacji
+      # (port 3000, na którym Playwright uruchamia `npm run start`).
+      - name: Stripe listen (set STRIPE_WEBHOOK_SECRET, forward events to the webhook)
+        run: |
+          secret="$(stripe listen --print-secret --api-key "$STRIPE_SECRET_KEY")"
+          echo "::add-mask::$secret"
+          echo "STRIPE_WEBHOOK_SECRET=$secret" >> "$GITHUB_ENV"
+          setsid stripe listen --api-key "$STRIPE_SECRET_KEY" --events checkout.session.completed,checkout.session.expired --forward-to http://localhost:3000/api/webhooks/stripe > "$RUNNER_TEMP/stripe-listen.log" 2>&1 &
       - run: npx prisma migrate deploy
       - run: npx prisma db seed
       - run: npx playwright install --with-deps chromium
@@ -137,6 +157,10 @@ jobs:
       # uruchamia `npm run start` w trybie CI (playwright.config.ts), który wymaga `.next/`.
       - run: npm run build
       - run: npm run test:e2e
+      # Log `stripe listen` (połączenie, przekazane zdarzenia i kody odpowiedzi webhooka) do diagnozy płatności w e2e.
+      - name: Stripe listen log
+        if: always()
+        run: cat "$RUNNER_TEMP/stripe-listen.log" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

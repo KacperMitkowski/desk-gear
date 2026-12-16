@@ -20,6 +20,12 @@ vi.mock("next/headers", () => ({
   })),
 }))
 
+// useRouter wymaga zamontowanego routera aplikacji, którego renderToStaticMarkup nie ma; notFound() zostaje prawdziwe.
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ refresh: vi.fn() }),
+}))
+
 import { notFound } from "next/navigation"
 
 import ThankYouPage from "@/app/checkout/[orderNumber]/thank-you/page"
@@ -45,6 +51,7 @@ const NUMBERS = {
   guest: "DG-9001-0003",
   guestNewer: "DG-9001-0004",
   invoiced: "DG-9001-0005",
+  pending: "DG-9001-0006",
   unknown: "DG-9001-9999",
 }
 const ATTRS_A = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
@@ -81,13 +88,14 @@ async function createOrder(
   orderNumber: string,
   userId: string | null,
   invoice?: { vatId: string; billingAddress: typeof ADDRESS },
+  status: "PENDING" | "PAID" = "PAID",
 ) {
   await prisma.order.create({
     data: {
       orderNumber,
       userId,
       email: ORDER_EMAIL,
-      status: "PAID",
+      status,
       subtotal: "44.98",
       shipping: "0.00",
       total: "44.98",
@@ -154,6 +162,7 @@ beforeAll(async () => {
     vatId: "1234563218",
     billingAddress: INVOICE_ADDRESS,
   })
+  await createOrder(NUMBERS.pending, null, undefined, "PENDING")
 })
 
 beforeEach(() => {
@@ -295,5 +304,27 @@ describe("wpis „Faktura” na stronie podziękowania", () => {
     const details = detailsOf(await renderPage(NUMBERS.owned))
 
     expect(details.map((entry) => entry.term)).not.toContain("Faktura")
+  })
+})
+
+describe("komunikat o potwierdzaniu płatności na stronie podziękowania", () => {
+  it("zamówienie PENDING ma pełną stronę, status „Oczekuje na płatność” i komunikat pod nagłówkiem, a opłacone nie ma komunikatu", async () => {
+    cookieJar.value = issued(NUMBERS.pending)
+    const pending = await renderPage(NUMBERS.pending)
+    const text = textOf(pending)
+
+    expect(text).toContain("Oczekuje na płatność")
+    expect(text).toContain("Potwierdzamy płatność…")
+    expect(text).toContain(NUMBERS.pending)
+    expect(text).toContain("Klawiatura ze snapshotu")
+    expect(text).toContain("44,98 zł")
+    expect(pending.indexOf("</h1>")).toBeLessThan(pending.indexOf("Potwierdzamy płatność…"))
+    expect(pending.indexOf("Potwierdzamy płatność…")).toBeLessThan(pending.indexOf("<dl"))
+
+    session.userId = userIds.owner
+    const paid = textOf(await renderPage(NUMBERS.owned))
+    expect(paid).toContain("Opłacone")
+    expect(paid).not.toContain("Potwierdzamy płatność…")
+    expect(paid).not.toContain("Płatność jest jeszcze potwierdzana")
   })
 })

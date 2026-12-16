@@ -4,6 +4,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-entry"
 import { OrderItems } from "@/features/orders/components/order-items"
+import { OrderPaymentPending } from "@/features/orders/components/order-payment-pending"
 import { OrderShippingAddress } from "@/features/orders/components/order-shipping-address"
 import { OrderSummary } from "@/features/orders/components/order-summary"
 import { getOrderForViewer } from "@/features/orders/services/order.service"
@@ -40,6 +41,8 @@ export default async function ThankYouPage({
       <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
         {t("checkout.thankYou.title")}
       </h1>
+
+      {order.status === "PENDING" && <OrderPaymentPending />}
 
       <dl className="mt-8 grid max-w-[65ch] gap-4 sm:grid-cols-[auto_1fr] sm:gap-x-8">
         <dt className="text-sm leading-5 text-muted-foreground">

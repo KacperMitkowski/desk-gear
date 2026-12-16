@@ -32,7 +32,7 @@
 6. [Walidacja i obsługa błędów](#6-walidacja-i-obsługa-błędów)
 7. [Autentykacja i autoryzacja](#7-autentykacja-i-autoryzacja)
 8. [Koszyk: strategia gość → zalogowany](#8-koszyk-strategia-gość--zalogowany)
-9. [Checkout i płatności (faza 1 vs faza 2)](#9-checkout-i-płatności-faza-1-vs-faza-2)
+9. [Checkout i płatności](#9-checkout-i-płatności)
 10. [Komponenty UI: warstwa shadcn + wrappery RHF](#10-komponenty-ui-warstwa-shadcn--wrappery-rhf)
 11. [Internacjonalizacja (i18n)](#11-internacjonalizacja-i18n)
 12. [Strategia testów](#12-strategia-testów)
@@ -61,7 +61,7 @@
 | Świadomie odkładamy              | Powód                                                                                         |
 | -------------------------------- | --------------------------------------------------------------------------------------------- |
 | OAuth (Google/Apple)             | Brak business value w fazie 1, dodaje powierzchnię błędów. Mockup ignorujemy.                 |
-| Stripe (real payments)           | Faza 2 — najpierw checkout flow + fake "PAID" status.                                         |
+| Stripe (real payments)           | Faza 2 — najpierw checkout flow + status PENDING; PAID ustawia webhook Stripe (§9.2).         |
 | i18n EN                          | Faza 2 — najpierw polski, ale **kod od początku gotowy na i18n** (klucze, pliki per feature). |
 | Storybook                        | Faza 3 — w fazie 1 dokumentacja komponentów = testy + Tailwind classes inline.                |
 | Multi-environment (staging/prod) | Faza 2 — w fazie 1 jedno środowisko na Vercel.                                                |
@@ -758,7 +758,7 @@ enum UserRole {
 
 enum OrderStatus {
   PENDING          // utworzone, czeka na płatność
-  PAID             // faza 1: ustawiane od razu po submit (fake)
+  PAID             // ustawiane przez webhook Stripe (checkout.session.completed) albo ręcznie przez admina
   PROCESSING       // pakowanie / przygotowanie do wysyłki
   SHIPPED
   DELIVERED
@@ -1783,9 +1783,9 @@ Cron (faza 2, Vercel Cron) — usuwa cart guestów z `expiresAt < now()`.
 
 ---
 
-## 9. Checkout i płatności (faza 1 vs faza 2)
+## 9. Checkout i płatności
 
-### 9.1. Faza 1 — "Fake PAID"
+### 9.1. Przebieg płatności — Stripe Checkout
 
 Flow:
 
@@ -1797,27 +1797,33 @@ Flow:
      - Blokada wiersza cartu, potem `SELECT ... FOR UPDATE` wariantów z cartu w rosnącej kolejności id
      - Stworzenie `Order` ze statusem `PENDING` i wiersza historii `null → PENDING`
      - Stworzenie `OrderItem[]` ze snapshotami ceny (`priceGross` wariantu), nazwy produktu i atrybutów wariantu
-     - Przejście do `PAID` (fake) przez `changeStatus` z tą samą transakcją: wiersz historii `PENDING → PAID`, powód "fake payment"
-     - Dekrement `ProductVariant.stockQuantity`
+     - Dekrement `ProductVariant.stockQuantity` (towar zarezerwowany od razu; zwracany przy CANCELLED)
      - Usunięcie cartu wraz z pozycjami
    - Numer zamówienia: `DG-<rok>-<n>`, gdzie `<rok>` to rok chwili utworzenia w strefie Europe/Warsaw, a `<n>` to następna wartość sekwencji Postgresa `order_number_seq`, dopełniona zerami do co najmniej 4 cyfr (powyżej 9999 cyfr przybywa); sekwencja nie jest zerowana co roku (np. `DG-2026-0001`, `DG-2027-0002`). Zamówienia z seedu zachowują numery `ORD-…`
-   - Po sukcesie, dla gościa: kasowane jest cookie koszyka gościa i ustawiane httpOnly cookie `__dg_order` z numerem zamówienia, ważne 24 godziny (trzyma tylko ostatni numer: kolejne zamówienie gościa nadpisuje poprzedni); zalogowany użytkownik nie dostaje cookie
+   - Po złożeniu zamówienia, jeszcze przed utworzeniem sesji Stripe (także gdy ono się nie uda), dla gościa: kasowane jest cookie koszyka gościa i ustawiane httpOnly cookie `__dg_order` z numerem zamówienia, ważne 24 godziny (trzyma tylko ostatni numer: kolejne zamówienie gościa nadpisuje poprzedni); zalogowany użytkownik nie dostaje cookie
    - `revalidatePath("/", "layout")` odświeża layout, więc badge koszyka w headerze pokazuje 0
-   - Kraj ("Polska") i dostawa (`COURIER`, 0,00 zł) są stałe, klient ich nie wybiera. Faktura jest opcjonalna: na kroku "Adres" klient zaznacza "Chcę fakturę na firmę" i podaje nazwę firmy oraz NIP (10 cyfr, z sumą kontrolną), a pole "Adres do faktury taki sam jak adres dostawy" (domyślnie zaznaczone) kopiuje adres dostawy, odznaczone pokazuje osobny adres faktury (ulica, numer mieszkania, kod pocztowy, miasto, kraj "Polska"). Pola faktury ukryte lub niezaznaczone zachowują wartości, ale nie są walidowane ani wysyłane (zamówienie bez faktury ma `invoiceRequired: false`); nazwa firmy trafia do `billingAddress.fullName`; akcja zwraca `ActionResult` z URL-em `/checkout/{orderNumber}/thank-you` i sama nie przekierowuje
-4. Klient przechodzi na zwrócony URL: strona `/checkout/[orderNumber]/thank-you` (Server Component) pokazuje po polsku nagłówek "Dziękujemy za zamówienie", numer, status, e-mail, adres dostawy, pod nim wpis "Faktura" (nazwa firmy, "NIP: " i 10 cyfr NIP-u, adres do faktury; brak wpisu, gdy zamówienie jest bez faktury), pozycje ze snapshotów zamówienia (nazwa, atrybuty wariantu, ilość, cena jednostkowa), sumy (wartość produktów, dostawa "Kurier" 0,00 zł, razem) i link "Kontynuuj zakupy" do `/products`. Dostęp:
+   - Po transakcji `createCheckoutSession(orderNumber)` (`features/orders/services/checkout-session.service.ts`) tworzy sesję Stripe Checkout: tryb płatności tylko kartą, PLN, pozycje w groszach, `customer_email`, `client_reference_id` = id zamówienia, wygasa po 30 minutach (`expires_at`), `success_url` = strona podziękowania, `cancel_url` = `/checkout/<numer>/payment`. Id sesji zapisuje się w `Order.stripeCheckoutSessionId` (ostatnia sesja zamówienia). Porażka utworzenia sesji nie cofa zamówienia: błąd idzie do Sentry, a klient trafia na stronę płatności z flagą problemu i przyciskiem "Zapłać ponownie" (nowa sesja dla tego samego zamówienia PENDING).
+   - Kraj ("Polska") i dostawa (`COURIER`, 0,00 zł) są stałe, klient ich nie wybiera. Faktura jest opcjonalna: na kroku "Adres" klient zaznacza "Chcę fakturę na firmę" i podaje nazwę firmy oraz NIP (10 cyfr, z sumą kontrolną), a pole "Adres do faktury taki sam jak adres dostawy" (domyślnie zaznaczone) kopiuje adres dostawy, odznaczone pokazuje osobny adres faktury (ulica, numer mieszkania, kod pocztowy, miasto, kraj "Polska"). Pola faktury ukryte lub niezaznaczone zachowują wartości, ale nie są walidowane ani wysyłane (zamówienie bez faktury ma `invoiceRequired: false`); nazwa firmy trafia do `billingAddress.fullName`; akcja zwraca `ActionResult` z URL-em sesji Stripe (przy porażce sesji z URL-em strony płatności z flagą problemu) i sama nie przekierowuje; przekierowanie robi formularz
+4. Klient płaci na stronie Stripe; po płatności Stripe wraca na `success_url`, czyli stronę `/checkout/[orderNumber]/thank-you` (Server Component), która pokazuje po polsku nagłówek "Dziękujemy za zamówienie", numer, status, e-mail, adres dostawy, pod nim wpis "Faktura" (nazwa firmy, "NIP: " i 10 cyfr NIP-u, adres do faktury; brak wpisu, gdy zamówienie jest bez faktury), pozycje ze snapshotów zamówienia (nazwa, atrybuty wariantu, ilość, cena jednostkowa), sumy (wartość produktów, dostawa "Kurier" 0,00 zł, razem) i link "Kontynuuj zakupy" do `/products`. Dostęp:
    - zalogowany użytkownik widzi zamówienie tylko, gdy jego `userId` równa się `userId` zamówienia
    - gość widzi je tylko, gdy cookie `__dg_order` niesie ten numer zamówienia (po nadpisaniu cookie nowszym zamówieniem wcześniejsze daje 404)
    - w każdym innym przypadku (nieznany numer, cudze zamówienie, zalogowany przy zamówieniu gościa, brak albo obce cookie) strona odpowiada 404 przez `notFound()`, nie zdradzając, czy zamówienie istnieje
 
-### 9.2. Faza 2 — Stripe
+Dla zamówienia PENDING strona zachowuje całą swoją treść, pod nagłówkiem pokazuje komunikat "Potwierdzamy płatność…" ze wskaźnikiem ładowania i odświeża się co 2 sekundy przez najwyżej 30 sekund od otwarcia. Po 30 sekundach komunikat zmienia się na "Płatność jest jeszcze potwierdzana. Gdy ją otrzymamy, wyślemy potwierdzenie zamówienia na Twój adres e-mail.". Wiersz statusu pokazuje "Oczekuje na płatność"; gdy status się zmieni (webhook albo admin), pokazuje nowy status (np. "Opłacone") i komunikat znika.
 
-- **Stripe Checkout Sessions** (redirect-based)
-- Server Action `createCheckoutSession` → zwraca `url` → redirect
-- Webhook `/api/webhooks/stripe`:
-  - `checkout.session.completed` → status `PAID` + decrement stock
-  - `payment_intent.payment_failed` → status `PENDING` / `CANCELLED`
-- **Idempotency**: `stripeEventId` w osobnej tabeli
-- **Order tworzony PRZED Stripe** ze statusem `PENDING` → webhook tylko przesuwa status
+Zdarzenia Stripe (`checkout.session.completed` i `checkout.session.expired`) zmieniają status PENDING i zapisują się w `ProcessedStripeEvent`; szczegóły w §9.2.
+
+### 9.2. Webhook Stripe — zmiany statusu zamówienia
+
+- Route Handler `/api/webhooks/stripe` w runtime Node: podpis sprawdzany na surowym body przez `STRIPE_WEBHOOK_SECRET`; zły albo brakujący podpis → 400. Brak `STRIPE_WEBHOOK_SECRET` → nic nie jest przetwarzane, log i raport `reportError` (błąd konfiguracji), odpowiedź 500.
+- Obsługiwane zdarzenia: `checkout.session.completed` i `checkout.session.expired`; inne typy (np. `payment_intent.payment_failed`) → 200 z logiem, bez zmian.
+- `checkout.session.completed` z `payment_status = paid`: zamówienie o id równym `client_reference_id` przechodzi z PENDING do PAID, bez względu na to, która z sesji zamówienia to jest. Wiersz historii nie ma autora i ma powód "Stripe: płatność potwierdzona". Stan magazynowy nie jest dekrementowany, bo towar został zarezerwowany przy złożeniu zamówienia. E-mail z potwierdzeniem wychodzi po zapisaniu PAID, a odpowiedź 200 na niego nie czeka. Gdy `payment_status` nie jest `paid`, zdarzenie tylko się loguje.
+- `checkout.session.expired` liczy się tylko dla ostatniej sesji zamówienia (`Order.stripeCheckoutSessionId`) i tylko gdy zamówienie jest PENDING: wtedy CANCELLED z powodem "Stripe: sesja płatności wygasła", zwrot stanu magazynowego jak przy anulowaniu, bez e-maila. Starsza sesja nie zmienia nic. Rezygnacja na stronie Stripe nie zmienia nic.
+- Zdarzenie bez `client_reference_id` albo z zamówieniem spoza tej bazy → 200, tylko log (bez raportu Sentry i bez wiersza `ProcessedStripeEvent`).
+- Zamówienie, które nie jest już PENDING (np. anulowane przez admina, a potem opłacone w nadal otwartej sesji) → 200 bez zmian, log i raport `reportError` z tagiem `source: stripe-webhook`, żeby płatność wymagającą zwrotu było widać.
+- Idempotencja: wiersz `ProcessedStripeEvent` (id zdarzenia Stripe) zapisuje się w tej samej transakcji co zmiana statusu, więc oba albo żadne; powtórne zdarzenie nic nie zmienia. Zdarzenie, które niczego nie zmieniło, nie zapisuje wiersza.
+- Nieoczekiwany błąd → `reportError` i odpowiedź 500, żeby Stripe ponowił zdarzenie.
+- Ręczne "Opłacone" w panelu admina nie wysyła e-maila, a zamówienie, którego sesja wygasła, też nie dostaje e-maila.
 
 ### 9.3. Stany zamówienia (state machine)
 
@@ -2629,7 +2635,7 @@ Stan na 2026-12-03: zakres MVP dostarczony, Faza 1 zamknięta ([Gate Fazy 1](#ga
 | Layout: Header, Footer, responsywność                                   |      ✅      |          |
 | Wrappery RHF: text, password, checkbox, textarea, select, radio, number |      ✅      |          |
 | **Checkout flow (stepper, formularz)**                                  |              |    ✅    |
-| **Składanie zamówienia ("Fake PAID")**                                  |              |    ✅    |
+| **Składanie zamówienia (PENDING, płatność Stripe)**                     |              |    ✅    |
 | **Historia zamówień użytkownika**                                       |              |    ✅    |
 | **Admin panel: CRUD produktów (z `FormFieldArray`)**                    |              |    ✅    |
 | **Admin panel: zarządzanie zamówieniami**                               |              |    ✅    |
@@ -3071,7 +3077,7 @@ Zamknięty 2026-12-03 (#45).
 - [x] Stepper checkout (1 form RHF, conditional steps)
 - [x] Order, OrderItem, OrderStatusChange + state machine
 - [x] Order creation z transakcją + decrement stock (`SELECT FOR UPDATE`)
-- [x] "Fake PAID" status po submit
+- [x] Status PENDING po submit, bez fake PAID (PAID ustawia webhook Stripe albo admin, §9.2)
 - [x] Strona `/checkout/[orderNumber]/thank-you`
 - [x] Strona `/account/orders` (historia)
 - [x] Admin: middleware + layout + dashboard
@@ -3084,7 +3090,7 @@ Zamknięty 2026-12-03 (#45).
 
 ### Faza 3 — Stripe + Observability + EN + UploadThing (open scope)
 
-- Stripe Checkout Sessions + webhook
+- Stripe Checkout Sessions + webhook: zbudowane w issue #73 (§9.1–9.2)
 - ~~Sentry (error tracking + traceId integration)~~: zrobione w fazie 2 (#72)
 - next-intl + tłumaczenia EN
 - Image upload (UploadThing) dla admin
@@ -3152,7 +3158,7 @@ Lista decyzji wraz z odrzuconymi alternatywami. **ADR-y są append-only** — gd
 
 ### ADR-005: "Fake PAID" w fazie 1, Stripe w fazie 2
 
-**Status**: Accepted
+**Status**: Superseded przez Stripe Checkout i webhook (§9.1–9.2, issue #73); PAID ustawia webhook albo admin, nie checkout
 **Decyzja**: order po submit dostaje `status=PAID`. Stripe to osobna faza.
 
 ### ADR-006: Testing Trophy zamiast piramidy

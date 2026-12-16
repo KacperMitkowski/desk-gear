@@ -236,7 +236,7 @@ describe("placeOrderAction: sesja Stripe Checkout", () => {
     )
   })
 
-  it("gdy Stripe odrzuca utworzenie sesji, zgłasza błąd do Sentry, zostawia zamówienie PENDING z zarezerwowanym stanem i zwraca stronę płatności z flagą problemu, a cookies, odświeżenie layoutu i mail idą jak przy sukcesie", async () => {
+  it("gdy Stripe odrzuca utworzenie sesji, zgłasza błąd do Sentry, zostawia zamówienie PENDING z zarezerwowanym stanem i zwraca stronę płatności z flagą problemu, a cookies i odświeżenie layoutu idą jak przy sukcesie, bez maila i bez after()", async () => {
     envOverrides.STRIPE_SECRET_KEY = "sk_test_msw"
     server.use(stripeSessionFailureHandler)
     await prisma.cart.create({
@@ -265,6 +265,6 @@ describe("placeOrderAction: sesja Stripe Checkout", () => {
     expect(cookieDelete).toHaveBeenCalledTimes(1)
     expect(cookieSet).toHaveBeenCalledWith("__dg_order", expect.any(String), expect.anything())
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
-    expect(after).toHaveBeenCalledTimes(1)
+    expect(after).not.toHaveBeenCalled()
   })
 })

@@ -285,3 +285,10 @@ model PasswordResetToken {
   @@index([expiresAt])
   @@map("password_reset_token")
 }
+
+// === Webhook Stripe ===
+// Przetworzone zdarzenia Stripe (klucz: id zdarzenia). Wiersz powstaje tylko razem ze zmianą statusu zamówienia (R6).
+model ProcessedStripeEvent {
+  stripeEventId String   @id @map("stripe_event_id")
+  processedAt   DateTime @default(now()) @map("processed_at") @db.Timestamptz(6)
+}

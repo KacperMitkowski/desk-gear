@@ -153,12 +153,14 @@ Aplikacja raportuje nieoczekiwane błędy do Sentry (`@sentry/nextjs`). Konfigur
 
 ## Płatności (Stripe)
 
-Zamówienie jest płacone przez Stripe Checkout. Sklep używa własnego konta Stripe w **trybie testowym**; na Production i Preview też idą klucze testowe, więc nic nie obciąża prawdziwych kart.
+Zamówienie jest płacone przez Stripe Checkout, a jego status zmienia webhook `/api/webhooks/stripe`: po opłaceniu sesji (`checkout.session.completed`) zamówienie przechodzi na "Opłacone", a po wygaśnięciu ostatniej sesji (`checkout.session.expired`) zostaje anulowane. Sklep używa własnego konta Stripe w **trybie testowym**; na Production i Preview też idą klucze testowe, więc nic nie obciąża prawdziwych kart.
 
 1. **Konto testowe**: załóż konto na [dashboard.stripe.com](https://dashboard.stripe.com), przełącz na **tryb testowy** i skopiuj klucz tajny (`sk_test_...`) z Developers → API keys.
 2. **Zmienne środowiskowe**: `STRIPE_SECRET_KEY` i `STRIPE_WEBHOOK_SECRET` to para opcjonalna: oba albo żadne, a na produkcji wymagane (`env.ts`). Ustaw obie w Vercel (Settings → Environment Variables) dla **Production** i **Preview**, z kluczami testowymi. Lokalnie wpisz je do `.env.local`. Bez `STRIPE_SECRET_KEY` złożenie zamówienia kończy się błędem i nie tworzy zamówienia, więc lokalny dev i e2e potrzebują klucza testowego.
-3. **Webhook lokalnie** (używany od kolejnej fazy): `stripe listen --forward-to localhost:3000/api/webhooks/stripe` wypisuje `whsec_...` dla `STRIPE_WEBHOOK_SECRET`.
-4. **E2E w CI**: dodaj w GitHubie (Settings → Secrets and variables → Actions) sekret `STRIPE_SECRET_KEY` z kluczem testowym. Job e2e przechodzi przez prawdziwą stronę Stripe w trybie testowym (karta `4242 4242 4242 4242`). `STRIPE_WEBHOOK_SECRET` w CI jest placeholderem.
+3. **Webhook lokalnie**: bez niego opłacone zamówienie zostaje PENDING. Uruchom `stripe listen --events checkout.session.completed,checkout.session.expired --forward-to localhost:3000/api/webhooks/stripe` (Stripe CLI; nowsze wersje wymagają `--events` przy `--forward-to`); wypisze `whsec_...`, który wpisz jako `STRIPE_WEBHOOK_SECRET` w `.env.local`.
+4. **Webhook na produkcji** (jednorazowo): w Stripe Dashboard (tryb testowy) wejdź w Developers → Webhooks → Add endpoint, podaj `https://<domena produkcyjna>/api/webhooks/stripe` i zaznacz zdarzenia `checkout.session.completed` oraz `checkout.session.expired`. Skopiuj **Signing secret** endpointu (`whsec_...`) i ustaw go jako `STRIPE_WEBHOOK_SECRET` w Vercel dla **Production**, potem zrób redeploy. Bez tego opłacone zamówienia na produkcji zostają PENDING, a wygasłe nie oddają zarezerwowanego stocku.
+5. **E2E w CI**: dodaj w GitHubie (Settings → Secrets and variables → Actions) sekret `STRIPE_SECRET_KEY` z kluczem testowym. Job e2e przechodzi przez prawdziwą stronę Stripe w trybie testowym (karta `4242 4242 4242 4242`). W jobie e2e `stripe listen` (z `--api-key` z `STRIPE_SECRET_KEY`) przekazuje zdarzenia do aplikacji, a `STRIPE_WEBHOOK_SECRET` to `whsec_...` wypisany przez `stripe listen --print-secret` przy starcie tego joba, a nie sekret z GitHuba.
+6. **Preview**: webhook jest zarejestrowany tylko dla domeny produkcyjnej, więc zamówienia na Preview zostają PENDING, nawet po opłaceniu na stronie Stripe. Klucze na Preview ustawiasz jak wyżej (para z `env.ts`).
 
 ## Preview deployments (Neon branch per PR)
 

@@ -202,6 +202,49 @@ export async function saveCheckoutSessionId(orderId: string, sessionId: string):
   return count === 1
 }
 
+// Numer zamówienia o tym id; brak zamówienia -> null.
+export async function findOrderNumberById(tx: OrderTx, orderId: string): Promise<string | null> {
+  const order = await tx.order.findUnique({ where: { id: orderId }, select: { orderNumber: true } })
+  return order?.orderNumber ?? null
+}
+
+export type LockedOrder = {
+  orderNumber: string
+  status: OrderStatus
+  stripeCheckoutSessionId: string | null
+}
+
+// `SELECT ... FOR UPDATE` wiersza zamówienia do końca transakcji; brak zamówienia -> null. Równoległa zmiana
+// statusu (np. opłacenie) albo zapis nowej sesji Checkout czeka na zatwierdzenie, więc odczytany status i id
+// ostatniej sesji zostają prawdziwe aż do zapisu zmiany w tej transakcji.
+export async function lockOrder(tx: OrderTx, orderId: string): Promise<LockedOrder | null> {
+  const [row] = await tx.$queryRaw<
+    Array<{ orderNumber: string; status: OrderStatus; sessionId: string | null }>
+  >`
+    SELECT order_number AS "orderNumber", status::text AS status,
+      stripe_checkout_session_id AS "sessionId"
+    FROM "order"
+    WHERE id = ${orderId}::uuid
+    FOR UPDATE`
+  if (!row) return null
+  return {
+    orderNumber: row.orderNumber,
+    status: row.status,
+    stripeCheckoutSessionId: row.sessionId,
+  }
+}
+
+// Zapisuje zdarzenie Stripe jako przetworzone (R6); true tylko przy nowym wierszu. ON CONFLICT DO NOTHING:
+// gdy wiersz już jest, zwraca false bez błędu, a równoległy zapis tego samego id czeka na zatwierdzenie
+// pierwszej transakcji i dopiero wtedy zwraca false, więc powtórzone zdarzenie nie przejdzie drugi raz.
+export async function createProcessedStripeEvent(tx: OrderTx, eventId: string): Promise<boolean> {
+  const { count } = await tx.processedStripeEvent.createMany({
+    data: { stripeEventId: eventId },
+    skipDuplicates: true,
+  })
+  return count === 1
+}
+
 // Zamówienie po numerze razem z pozycjami (snapshoty), czasem utworzenia i historią statusów (R18, D1); nieznany numer -> null. Tylko odczyt, bez
 // sprawdzania, kto pyta: dostęp rozstrzyga serwis (R17). Decimal mapujemy na Money tutaj.
 export async function findOrderByNumber(orderNumber: string): Promise<OrderView | null> {

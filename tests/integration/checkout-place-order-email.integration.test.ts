@@ -1,19 +1,8 @@
-import { http, HttpResponse } from "msw"
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-  type MockInstance,
-} from "vitest"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
-// Realna baza (Prisma → DATABASE_URL), Resend odpowiada MSW (tests/mocks/handlers.ts). Sesja, cookies,
+// Realna baza (Prisma → DATABASE_URL), Stripe i Resend odpowiadają MSW (tests/mocks/handlers.ts). Sesja, cookies,
 // revalidatePath i after() są mockowane: next/headers i next/server nie działają w node-owym Vitest.
-// after() zbiera callbacki, a test uruchamia je sam, żeby sprawdzić, że mail idzie dopiero po odpowiedzi akcji.
+// Złożenie zamówienia nie wysyła maila (R13.3): test sprawdza, że after() nie jest wołane, a Resend nie dostaje żądania.
 const session = vi.hoisted(() => ({ userId: null as string | null }))
 vi.mock("@/lib/auth/auth", () => ({
   auth: vi.fn(async () => (session.userId ? { user: { id: session.userId } } : null)),
@@ -35,12 +24,10 @@ vi.mock("next/headers", () => ({
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 
-const scheduled = vi.hoisted(() => ({ callbacks: [] as Array<() => unknown> }))
-vi.mock("next/server", () => ({
-  after: vi.fn((callback: () => unknown) => {
-    scheduled.callbacks.push(callback)
-  }),
-}))
+vi.mock("next/server", () => ({ after: vi.fn() }))
+
+const captureException = vi.hoisted(() => vi.fn())
+vi.mock("@sentry/nextjs", () => ({ captureException, flush: vi.fn(async () => true) }))
 
 // env.ts waliduje process.env raz, przy imporcie — testy włączają Resend przez nakładkę na env.
 const envOverrides = vi.hoisted(() => ({}) as Record<string, string | undefined>)
@@ -52,8 +39,11 @@ vi.mock("@/env", async (importOriginal) => {
   return { env }
 })
 
+import { after } from "next/server"
+
 import { placeOrderAction } from "@/features/orders/actions/place-order.action"
 import { prisma } from "@/lib/db/prisma"
+import { stripeSessionFailureHandler } from "../mocks/handlers"
 import { server } from "../mocks/server"
 
 const CUSTOMER_EMAIL = "checkout-email-customer@desk-gear.test"
@@ -121,12 +111,11 @@ afterAll(async () => {
 })
 
 let resendRequests: Request[] = []
-let consoleError: MockInstance<typeof console.error>
 
 beforeEach(async () => {
   session.userId = null
   cookieJar.guestToken = undefined
-  scheduled.callbacks = []
+  vi.mocked(after).mockClear()
   for (const key of Object.keys(envOverrides)) delete envOverrides[key]
   envOverrides.STRIPE_SECRET_KEY = "sk_test_msw"
   envOverrides.RESEND_API_KEY = "re_test_key"
@@ -136,7 +125,6 @@ beforeEach(async () => {
   server.events.on("request:match", ({ request }) => {
     if (request.url === RESEND_URL) resendRequests.push(request.clone())
   })
-  consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
   await prisma.order.deleteMany({ where: { email: { in: [ORDER_EMAIL, CUSTOMER_EMAIL] } } })
   await prisma.cart.deleteMany({
     where: { OR: [{ guestToken: GUEST_TOKEN }, { userId: customerId }] },
@@ -148,12 +136,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function runScheduled() {
-  for (const callback of scheduled.callbacks) await callback()
-}
-
-describe("placeOrderAction: mail z potwierdzeniem", () => {
-  it("gość: planuje wysyłkę przez after(), przed jego uruchomieniem nie woła Resend, a po nim wysyła jeden mail na adres z zamówienia", async () => {
+describe("placeOrderAction: brak maila przy złożeniu zamówienia", () => {
+  it("gość: nie planuje nic przez after() i nie woła Resend, a akcja zwraca URL Stripe Checkout", async () => {
     await prisma.cart.create({
       data: { guestToken: GUEST_TOKEN, items: { create: [{ variantId, quantity: 1 }] } },
     })
@@ -161,20 +145,13 @@ describe("placeOrderAction: mail z potwierdzeniem", () => {
 
     const result = await placeOrderAction(VALID_INPUT)
 
-    const order = await prisma.order.findFirstOrThrow({ where: { email: ORDER_EMAIL } })
     expect(result).toEqual({ status: "success", data: STRIPE_CHECKOUT_URL })
-    expect(scheduled.callbacks).toHaveLength(1)
+    expect(await prisma.order.count({ where: { email: ORDER_EMAIL } })).toBe(1)
+    expect(after).not.toHaveBeenCalled()
     expect(resendRequests).toHaveLength(0)
-
-    await runScheduled()
-
-    expect(resendRequests).toHaveLength(1)
-    const body = (await resendRequests[0]!.json()) as { to: string | string[]; subject: string }
-    expect([body.to].flat()).toEqual([ORDER_EMAIL])
-    expect(body.subject).toBe(`Potwierdzenie zamówienia ${order.orderNumber}`)
   })
 
-  it("zalogowany klient: wysyła jeden mail na adres z formularza zamówienia", async () => {
+  it("zalogowany klient: nie planuje nic przez after() i nie woła Resend", async () => {
     await prisma.cart.create({
       data: { userId: customerId, items: { create: [{ variantId, quantity: 2 }] } },
     })
@@ -183,35 +160,25 @@ describe("placeOrderAction: mail z potwierdzeniem", () => {
     const result = await placeOrderAction(VALID_INPUT)
 
     expect(result.status).toBe("success")
-    expect(scheduled.callbacks).toHaveLength(1)
+    expect(after).not.toHaveBeenCalled()
     expect(resendRequests).toHaveLength(0)
-
-    await runScheduled()
-
-    expect(resendRequests).toHaveLength(1)
-    const body = (await resendRequests[0]!.json()) as { to: string | string[] }
-    expect([body.to].flat()).toEqual([ORDER_EMAIL])
   })
 
-  it("gdy Resend odpowiada 500, zamówienie zostaje zapisane, akcja zwraca sukces z URL Stripe Checkout, a błąd jest logowany", async () => {
-    server.use(
-      http.post(RESEND_URL, () =>
-        HttpResponse.json({ name: "application_error", message: "boom" }, { status: 500 }),
-      ),
-    )
+  it("gdy Stripe odrzuca utworzenie sesji, zamówienie zostaje, a after() i Resend nie są wołane", async () => {
+    server.use(stripeSessionFailureHandler)
     await prisma.cart.create({
       data: { guestToken: GUEST_TOKEN, items: { create: [{ variantId, quantity: 1 }] } },
     })
     cookieJar.guestToken = GUEST_TOKEN
 
     const result = await placeOrderAction(VALID_INPUT)
-    await expect(runScheduled()).resolves.toBeUndefined()
 
     const order = await prisma.order.findFirstOrThrow({ where: { email: ORDER_EMAIL } })
-    expect(result).toEqual({ status: "success", data: STRIPE_CHECKOUT_URL })
-    expect(consoleError).toHaveBeenCalledWith("[order-confirmation] Nie udało się wysłać maila", {
-      orderNumber: order.orderNumber,
-      error: expect.any(Error),
+    expect(result).toEqual({
+      status: "success",
+      data: `/checkout/${order.orderNumber}/payment?paymentProblem=1`,
     })
+    expect(after).not.toHaveBeenCalled()
+    expect(resendRequests).toHaveLength(0)
   })
 })
