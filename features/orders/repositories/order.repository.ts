@@ -248,8 +248,17 @@ export async function createProcessedStripeEvent(tx: OrderTx, eventId: string): 
 // Zamówienie po numerze razem z pozycjami (snapshoty), czasem utworzenia i historią statusów (R18, D1); nieznany numer -> null. Tylko odczyt, bez
 // sprawdzania, kto pyta: dostęp rozstrzyga serwis (R17). Decimal mapujemy na Money tutaj.
 export async function findOrderByNumber(orderNumber: string): Promise<OrderView | null> {
+  return findOrderView({ orderNumber })
+}
+
+// Zamówienie po id w tym samym kształcie co `findOrderByNumber` (mail o zmianie statusu zna tylko id); nieznane id -> null.
+export async function findOrderById(orderId: string): Promise<OrderView | null> {
+  return findOrderView({ id: orderId })
+}
+
+async function findOrderView(where: Prisma.OrderWhereUniqueInput): Promise<OrderView | null> {
   const order = await prisma.order.findUnique({
-    where: { orderNumber },
+    where,
     select: {
       id: true,
       orderNumber: true,

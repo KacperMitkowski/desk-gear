@@ -78,5 +78,19 @@
     "shippingAddress": "Adres dostawy",
     "invoice": "Faktura",
     "button": "Zobacz zamówienie"
+  },
+  "statusEmail": {
+    "shipped": {
+      "subject": "Zamówienie {orderNumber} zostało wysłane",
+      "preview": "Twoje zamówienie {orderNumber} jest w drodze",
+      "heading": "Twoje zamówienie jest w drodze",
+      "sentence": "Przekazaliśmy Twoje zamówienie kurierowi. Wkrótce dotrze na adres podany poniżej."
+    },
+    "delivered": {
+      "subject": "Zamówienie {orderNumber} zostało doręczone",
+      "preview": "Twoje zamówienie {orderNumber} dotarło",
+      "heading": "Twoje zamówienie zostało doręczone",
+      "sentence": "Zamówienie dotarło na adres podany poniżej. Dziękujemy za zakupy w Desk Gear!"
+    }
   }
 }

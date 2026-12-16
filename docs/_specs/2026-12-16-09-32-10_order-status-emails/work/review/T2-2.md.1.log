@@ -1,0 +1,20 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/order-status-email.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌁ auth for agents [www.vestauth.com]
+
+ ✓ |integration| tests/integration/order-status-email.integration.test.ts (5 tests) 1544ms
+   ✓ sendOrderStatusEmail (5)
+     ✓ dla zamówienia z kontem wysyła mail o wysyłce na adres z zamówienia, bez cen i faktury, z przyciskiem  333ms
+     ✓ dla zamówienia gościa wysyła mail o doręczeniu bez przycisku 58ms
+     ✓ dla nieznanego id nie woła Resend, loguje błąd i raportuje go z tagiem źródła 28ms
+     ✓ bez konfiguracji Resend nie woła Resend, poza produkcją loguje numer i adresata, na produkcji nie 105ms
+     ✓ gdy Resend odpowiada 500, kończy się bez wyjątku, loguje błąd i raportuje go z tagiem źródła 57ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  09:46:35
+   Duration  3.37s (transform 368ms, setup 466ms, import 1.12s, tests 1.54s, environment 0ms)
+
+exit=0

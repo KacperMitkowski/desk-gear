@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "90b35e66b49651c99d3194d66e968428491385a2",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -18,20 +18,26 @@
       "notes": []
     },
     "2": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 0,
+      "seq": 4,
       "open": null,
       "after": [1],
-      "extra": [],
+      "extra": ["features/orders/services/order-status-email.service.test.ts"],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T2-1.md",
+      "previous": "fix/T2-1.md",
+      "report": "review/T2-4.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | how to read an order by id (the action knows only the id) | added `findOrderById` to the repository; it and `findOrderByNumber` now share one private `findOrderView(where)`, so the select and mapping exist once",
+        "- decision | new i18n keys | `orders.statusEmail.{shipped,delivered}.{subject,preview,heading,sentence}`; shared labels reuse `orders.confirmationEmail.*`",
+        "- decision | red run | task has only the integration seam (no unit/composite test), so no red run was made",
+        "- review | Critical by kind | Test 1",
+        "- decision | fix T2-1: where the four branch decisions are proven | new unit test features/orders/services/order-status-email.service.test.ts (outside Files, needed by the finding); the template module is partially mocked (real orderStatusEmailKey, mocked OrderStatusEmail) so the R9 branch is read from the orderUrl it receives"
+      ]
     },
     "3": {
       "state": "todo",

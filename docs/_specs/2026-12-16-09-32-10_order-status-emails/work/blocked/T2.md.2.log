@@ -1,0 +1,16 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/order-status-email.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌁ auth for agents [www.vestauth.com]
+
+ ✓ |integration| tests/integration/order-status-email.integration.test.ts (1 test) 1170ms
+   ✓ sendOrderStatusEmail (1)
+     ✓ dla zamówienia z kontem wysyła mail o wysyłce na adres z zamówienia, bez cen i faktury, z przyciskiem  331ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  09:50:52
+   Duration  3.09s (transform 366ms, setup 471ms, import 1.18s, tests 1.17s, environment 0ms)
+
+exit=0
