@@ -2,6 +2,13 @@
 
 Issue: #75
 
+## Summary
+
+Delivered: R1-R4, R6-R7 (faktura `FV/<rok>/<n>` z sekwencji `invoice_number_seq` powstaje w transakcji zmiany na PAID, z webhooka i ręcznie przez admina, tylko dla `invoiceRequired = true`; błąd zapisu cofa zmianę statusu, więc webhook daje 500), R5 i R16-R18 oraz R22 (`GET /orders/<numer>/invoice` zwraca PDF generowany przy każdym pobraniu, z dostępem jak strony zamówienia i 404 w pozostałych przypadkach, także po anulowaniu), R8-R15 (PDF po polsku z VAT 23%, sprzedawcą, nabywcą, tabelą pozycji, dostawą tylko gdy płatna i podsumowaniem), R19-R21 (sekcja „Faktura” na stronach konta, admina i podziękowania pokazuje numer i przycisk pobrania, komunikat dla PENDING, a dla zamówień sprzed wdrożenia same dane nabywcy).
+Not delivered: none
+Spec drift: none
+Next: testy nie były uruchomione w tej sesji (facts: tests SKIP), więc pełny przebieg trzeba puścić przed scaleniem. Migrację `20261216120000_add_invoice` zastosowano tylko na gałęzi dev Neon, produkcja jej jeszcze nie ma. Tabela PDF z T4 nie miała własnego uruchomienia, pokrywa ją test integracyjny pobrania z T3. Finding końcowego review (Minor) nadal stoi: ARCHITECTURE.md (model `Order` w okolicy linii 872 i diagram ER około linii 595) nie zawiera relacji `invoice`, modelu `Invoice` ani sekwencji `invoice_number_seq`. Faza P2 (faktura w mailu) poza tym runem.
+
 ## Tasks
 
 - T1 - Dodaj model Invoice i sekwencję invoice_number_seq: done f9497db
@@ -51,6 +58,10 @@ Issue: #75
 - decision | Zakres testów integracyjnych | Po jednym teście na stronę (numer + link z rekordu faktury) i jeden w `order-view-invoice`; komunikat PENDING i R21 pokrywa test jednostkowy komponentu.
 - decision | Logi | Log 1 to uruchomienie samych testów jednostkowych po kodzie, log 2 pełny Verify (31 testów zielone).
 
+### Close
+
+- final review | Minor | ARCHITECTURE.md:872 | The data model in ARCHITECTURE.md is out of date. The `model Order` listing (lines 872-895) and the ER diagram entity (around line 595) still show `Order` without the `invoice Invoice?` relation that prisma/schema.prisma:235 adds. Neither section documents the new `Invoice` model (prisma/schema.prisma:279) or the `invoice_number_seq` sequence.
+
 ## Phases
 
 Wspólne dla faz:
@@ -64,7 +75,7 @@ Wspólne dla faz:
 - PDF przez `@react-pdf/renderer` z fontem Roboto w repo (Q7).
 - Poza zakresem: KSeF, korekty, proforma, uzupełnianie wstecz.
 
-### P1 - Wystawienie faktury i PDF do pobrania
+### P1 - Wystawienie faktury i PDF do pobrania (built)
 
 - Rekord faktury i numeracja w transakcji PAID, wyliczenie VAT, PDF z treścią z I11, route handler `GET /orders/<numer>/invoice` z dostępem jak strony zamówienia i 404 w pozostałych przypadkach (Q9).
 - Sekcja „Faktura” na stronach konta, admina i podziękowania: numer i przycisk po wystawieniu, komunikat dla PENDING, nic dodatkowego dla zamówień sprzed wdrożenia (Q9, Q12, Q13).
