@@ -1,0 +1,63 @@
+diff --git a/prisma/migrations/20261216120000_add_invoice/migration.sql b/prisma/migrations/20261216120000_add_invoice/migration.sql
+new file mode 100644
+index 0000000..89702f7
+--- /dev/null
++++ b/prisma/migrations/20261216120000_add_invoice/migration.sql
+@@ -0,0 +1,23 @@
++-- CreateSequence
++-- Sekwencja numerów faktur (FV/<rok>/<n>); nigdy nie resetowana per rok (D3, R6, R7).
++CREATE SEQUENCE "invoice_number_seq";
++
++-- CreateTable
++CREATE TABLE "invoice" (
++    "id" UUID NOT NULL,
++    "order_id" UUID NOT NULL,
++    "number" TEXT NOT NULL,
++    "issued_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
++    "sale_date" DATE NOT NULL,
++
++    CONSTRAINT "invoice_pkey" PRIMARY KEY ("id")
++);
++
++-- CreateIndex
++CREATE UNIQUE INDEX "invoice_order_id_key" ON "invoice"("order_id");
++
++-- CreateIndex
++CREATE UNIQUE INDEX "invoice_number_key" ON "invoice"("number");
++
++-- AddForeignKey
++ALTER TABLE "invoice" ADD CONSTRAINT "invoice_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "order"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+diff --git a/prisma/schema.prisma b/prisma/schema.prisma
+index 251c2e4..0ac349d 100644
+--- a/prisma/schema.prisma
++++ b/prisma/schema.prisma
+@@ -232,6 +232,7 @@ model Order {
+   user          User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+   items         OrderItem[]
+   statusChanges OrderStatusChange[]
++  invoice       Invoice?
+ 
+   @@index([userId, status])
+   @@index([status, createdAt])
+@@ -272,6 +273,21 @@ model OrderStatusChange {
+   @@map("order_status_change")
+ }
+ 
++// === Faktura VAT ===
++// Rekord 1:1 z zamówieniem. Numer `FV/<rok>/<n>` z sekwencji `invoice_number_seq` (zarządzanej przez migration.sql, nie schema.prisma).
++// sale_date to dzień zmiany na PAID w Europe/Warsaw (kolumna DATE, bez czasu).
++model Invoice {
++  id       String   @id @default(uuid(7)) @db.Uuid
++  orderId  String   @unique @map("order_id") @db.Uuid
++  number   String   @unique
++  issuedAt DateTime @default(now()) @map("issued_at") @db.Timestamptz(6)
++  saleDate DateTime @map("sale_date") @db.Date
++
++  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
++
++  @@map("invoice")
++}
++
+ model PasswordResetToken {
+   id        String    @id @default(uuid(7)) @db.Uuid
+   userId    String    @map("user_id") @db.Uuid

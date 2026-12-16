@@ -4,11 +4,21 @@ Issue: #75
 
 ## Tasks
 
-- T1 - Dodaj model Invoice i sekwencję invoice_number_seq: todo
+- T1 - Dodaj model Invoice i sekwencję invoice_number_seq: done
 - T2 - Wystawiaj fakturę przy każdej zmianie zamówienia na PAID: todo
 - T3 - Udostępnij PDF faktury pod /orders/<numer>/invoice: todo
 - T4 - Dodaj do PDF faktury pozycje z VAT 23% i podsumowanie: todo
 - T5 - Pokaż numer faktury i pobieranie w sekcji Faktura: todo
+
+## Notes
+
+### T1
+
+- decision | Typ kolumny sale_date (open: DATE czy timestamp) | @db.Date, bo R4 mówi o dniu zmiany na PAID w Europe/Warsaw; app ma podać wartość jawnie (brak default).
+- decision | issuedAt: czy ma default | default(now()) jak created_at; app może nadpisać wartością z tej samej transakcji.
+- decision | Nazwa tabeli i kolumn | tabela "invoice" (@@map), kolumny snake_case zgodnie z resztą schematu; unikalne indeksy invoice_order_id_key i invoice_number_key (generowane przez Prisma).
+- decision | Sekwencja w tej samej migracji co tabela | Plik 20261216120000_add_invoice/migration.sql zawiera CREATE SEQUENCE "invoice_number_seq" oraz CREATE TABLE; migracja spoza Files taska, zgłoszona w FILES: (DoD.2 bez niej niespełnialne).
+- decision | Migracja bez połączenia z bazą | SQL wygenerowany przez `prisma migrate diff --from-schema/--to-schema` (stary schemat z HEAD vs nowy), nie przez migrate dev; baza nie była dotykana.
 
 ## Phases
 

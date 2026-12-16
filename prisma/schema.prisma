@@ -232,6 +232,7 @@ model Order {
   user          User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   items         OrderItem[]
   statusChanges OrderStatusChange[]
+  invoice       Invoice?
 
   @@index([userId, status])
   @@index([status, createdAt])
@@ -270,6 +271,21 @@ model OrderStatusChange {
   @@index([orderId])
   @@index([changedById])
   @@map("order_status_change")
+}
+
+// === Faktura VAT ===
+// Rekord 1:1 z zamówieniem. Numer `FV/<rok>/<n>` z sekwencji `invoice_number_seq` (zarządzanej przez migration.sql, nie schema.prisma).
+// sale_date to dzień zmiany na PAID w Europe/Warsaw (kolumna DATE, bez czasu).
+model Invoice {
+  id       String   @id @default(uuid(7)) @db.Uuid
+  orderId  String   @unique @map("order_id") @db.Uuid
+  number   String   @unique
+  issuedAt DateTime @default(now()) @map("issued_at") @db.Timestamptz(6)
+  saleDate DateTime @map("sale_date") @db.Date
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("invoice")
 }
 
 model PasswordResetToken {
