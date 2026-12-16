@@ -10,6 +10,7 @@ import { getBySlug } from "./product.service"
 const mockFindBySlug = vi.mocked(productRepository.findBySlug)
 
 const product: productRepository.ProductDetail = {
+  id: "p1",
   slug: "mx-keys",
   name: "MX Keys",
   brand: null,

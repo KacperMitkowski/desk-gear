@@ -3,7 +3,10 @@ import { AddToCartForm } from "@/features/cart/components/add-to-cart-form"
 import { ProductGallery } from "@/features/products/components/product-gallery"
 import { getStartingVariant } from "@/features/products/starting-variant"
 import { getBySlug } from "@/features/products/services/product.service"
+import { WishlistHeart } from "@/features/wishlist/components/wishlist-heart"
+import { getWishlistedProductIds } from "@/features/wishlist/services/wishlist.service"
 import { t } from "@/i18n/translate"
+import { auth } from "@/lib/auth/auth"
 import { formatMoney } from "@/lib/money/format"
 
 const DESCRIPTION_MAX_LENGTH = 160
@@ -29,6 +32,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   // Cena i dostępność wariantu startowego (R6); liczby sztuk nie pokazujemy (R7).
   const startingVariant = getStartingVariant(product.variants)
   const inStock = startingVariant.stock > 0
+  // Serce obok „Dodaj do koszyka” (R1.2): stan z listy życzeń zalogowanego; gość dostaje serce prowadzące na logowanie (R9.2).
+  const userId = (await auth())?.user?.id
+  const inWishlist = userId
+    ? (await getWishlistedProductIds(userId, [product.id])).includes(product.id)
+    : false
 
   return (
     <div className="mx-auto grid w-full max-w-[1280px] gap-8 px-4 py-8 sm:px-6 md:grid-cols-2 md:gap-12 md:py-12">
@@ -61,7 +69,18 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </p>
         </div>
         {/* Dodaje wariant startowy (R16, D8); wybór wariantu dojdzie z #28 P2. */}
-        <AddToCartForm variantId={startingVariant.id} stock={startingVariant.stock} />
+        <div className="flex items-end gap-3">
+          <div className="min-w-0 flex-1 sm:flex-none">
+            <AddToCartForm variantId={startingVariant.id} stock={startingVariant.stock} />
+          </div>
+          {/* Wysokość serca równa przyciskowi (h-11), żeby stały w jednej linii. */}
+          <WishlistHeart
+            productId={product.id}
+            initialInWishlist={inWishlist}
+            isAuthenticated={Boolean(userId)}
+            className="size-11 shrink-0 border"
+          />
+        </div>
       </div>
     </div>
   )

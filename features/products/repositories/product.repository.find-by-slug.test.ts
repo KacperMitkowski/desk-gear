@@ -17,7 +17,7 @@ const KEYBOARD_ATTRS = {
 describe("findBySlug", () => {
   beforeEach(() => product.findFirst.mockReset())
 
-  it("zwraca slug, nazwę, markę, opis, aktywność, warianty (SKU, stan, cena jako Money) i zdjęcia produktu o danym slugu", async () => {
+  it("zwraca id, slug, nazwę, markę, opis, aktywność, warianty (SKU, stan, cena jako Money) i zdjęcia produktu o danym slugu", async () => {
     product.findFirst.mockResolvedValue({
       id: "p1",
       slug: "mx-keys",
@@ -55,6 +55,7 @@ describe("findBySlug", () => {
     })
 
     await expect(findBySlug("mx-keys")).resolves.toEqual({
+      id: "p1",
       slug: "mx-keys",
       name: "MX Keys",
       brand: "Logitech",

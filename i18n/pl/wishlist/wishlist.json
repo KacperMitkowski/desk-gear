@@ -1,0 +1,18 @@
+{
+  "heart": {
+    "add": "Dodaj do listy życzeń",
+    "remove": "Usuń z listy życzeń"
+  },
+  "page": {
+    "title": "Lista życzeń",
+    "listLabel": "Produkty na liście życzeń",
+    "unavailable": "Niedostępny",
+    "remove": "Usuń",
+    "removeLabel": "Usuń z listy życzeń: {name}"
+  },
+  "empty": {
+    "title": "Twoja lista życzeń jest pusta",
+    "description": "Dodaj produkty sercem, a znajdziesz je tutaj.",
+    "action": "Przeglądaj produkty"
+  }
+}

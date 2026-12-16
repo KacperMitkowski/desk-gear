@@ -1,6 +1,6 @@
 "use client"
 
-import { LayoutDashboard, LogOut, Package, User } from "lucide-react"
+import { Heart, LayoutDashboard, LogOut, Package, User } from "lucide-react"
 import Link from "next/link"
 
 import {
@@ -44,6 +44,12 @@ export function UserMenu({ email, role }: { email: string; role?: UserRole | nul
           <Link href={ROUTES.ACCOUNT_ORDERS}>
             <Package />
             {t("nav.orders")}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={ROUTES.ACCOUNT_WISHLIST}>
+            <Heart />
+            {t("nav.wishlist")}
           </Link>
         </DropdownMenuItem>
         {role === "ADMIN" && (

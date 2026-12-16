@@ -15,6 +15,7 @@ import terms from "./pl/common/terms.json"
 import orders from "./pl/orders/orders.json"
 import productsDetail from "./pl/products/detail.json"
 import productsList from "./pl/products/list.json"
+import wishlist from "./pl/wishlist/wishlist.json"
 
 // Namespace `auth` zbiera klucze logowania, rejestracji i resetu hasła (rozłączne podobiekty: login.*, register.*, forgotPassword.*, resetPassword.*, resetEmail.*;
 // wspólne komunikaty hasła z rejestracji i resetu leżą w errors.* z login.json).
@@ -39,6 +40,7 @@ export const messages = {
   checkout,
   orders,
   admin,
+  wishlist,
 } as const
 
 export type Messages = typeof messages

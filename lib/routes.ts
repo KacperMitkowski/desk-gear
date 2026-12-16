@@ -19,6 +19,8 @@ export const ROUTES = {
   // Historia zamówień zalogowanego klienta i adres szczegółów zamówienia: `/account/orders/[orderNumber]`.
   ACCOUNT_ORDERS: "/account/orders",
   ACCOUNT_ORDER: (orderNumber: string) => `/account/orders/${orderNumber}`,
+  // Lista życzeń zalogowanego klienta.
+  ACCOUNT_WISHLIST: "/account/wishlist",
   REGISTER: "/register",
   ADMIN: "/admin",
   // Lista zamówień w panelu i szczegóły zamówienia: `/admin/orders/[orderNumber]`.

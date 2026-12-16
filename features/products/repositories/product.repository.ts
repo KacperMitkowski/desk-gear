@@ -48,6 +48,13 @@ function buildVariantFilter(filters: ListProductsFilters): Prisma.ProductVariant
 // Na liście są tylko aktywne produkty z co najmniej jednym wariantem: bez wariantu nie ma ceny "od".
 const LISTED = { isActive: true, variants: { some: {} } } satisfies Prisma.ProductWhereInput
 
+// Czy produkt o danym id jest aktywny i ma co najmniej jeden wariant (jak na liście produktów); stan magazynu
+// nie rozstrzyga. Nieistniejące id to false.
+export async function isProductListed(productId: string): Promise<boolean> {
+  const count = await prisma.product.count({ where: { id: productId, ...LISTED } })
+  return count > 0
+}
+
 function buildWhere(filters: ListProductsFilters): Prisma.ProductWhereInput {
   const where: Prisma.ProductWhereInput = {
     ...LISTED,
@@ -78,10 +85,18 @@ function toListItem(p: ProductRow): ProductListItem {
   }
 }
 
-const INCLUDE = {
+// Dołączane do produktu pod kartę listy (zdjęcie główne i warianty do ceny „od”); używa też lista życzeń.
+export const LIST_INCLUDE = {
   images: { where: { isPrimary: true }, take: 1 },
   variants: { select: { priceGross: true, stockQuantity: true } },
 } satisfies Prisma.ProductInclude
+
+// Produkt z wiersza bazy jako pozycja listy albo null, gdy nie jest na liście produktów (wyłączony albo bez
+// wariantów, jak warunek `LISTED`): lista życzeń pokazuje i takie produkty, ale bez ceny i linku.
+export function toListItemIfListed(p: ProductRow): ProductListItem | null {
+  if (!p.isActive || p.variants.length === 0) return null
+  return toListItem(p)
+}
 
 export async function findMany(
   filters: ListProductsFilters,
@@ -98,7 +113,7 @@ export async function findMany(
     const [rows, total] = await Promise.all([
       prisma.product.findMany({
         where,
-        include: INCLUDE,
+        include: LIST_INCLUDE,
         // `id` rozstrzyga remisy: bez tego produkty z równym createdAt mogą się powtarzać między stronami.
         orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         skip,
@@ -110,7 +125,11 @@ export async function findMany(
   }
 
   // Sortowanie w JS jest stabilne, więc `orderBy: id` rozstrzyga remisy cenowe.
-  const rows = await prisma.product.findMany({ where, include: INCLUDE, orderBy: { id: "asc" } })
+  const rows = await prisma.product.findMany({
+    where,
+    include: LIST_INCLUDE,
+    orderBy: { id: "asc" },
+  })
   const items = rows.map(toListItem)
   items.sort((a, b) =>
     filters.sort === "price-asc"
@@ -146,9 +165,10 @@ export async function getFilterOptions(): Promise<{
   }
 }
 
-// DTO strony produktu (PDP): slug, nazwa, marka, opis, aktywność, warianty (SKU, stan, cena jako Money)
+// DTO strony produktu (PDP): id, slug, nazwa, marka, opis, aktywność, warianty (SKU, stan, cena jako Money)
 // (atrybuty sparsowane przez `variantAttributesSchema`) i zdjęcia (główne pierwsze, reszta wg position).
 export type ProductDetail = {
+  id: string
   slug: string
   name: string
   brand: string | null
@@ -181,6 +201,7 @@ export async function findBySlug(slug: string): Promise<ProductDetail | null> {
   if (!product) return null
 
   return {
+    id: product.id,
     slug: product.slug,
     name: product.name,
     brand: product.brand,

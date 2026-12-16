@@ -7,6 +7,8 @@ import { ProductsEmptyState } from "@/features/products/components/products-empt
 import { ProductsSort } from "@/features/products/components/products-sort"
 import { listProductsSchema } from "@/features/products/schemas"
 import { listProducts, getProductFilterOptions } from "@/features/products/services/product.service"
+import { getWishlistedProductIds } from "@/features/wishlist/services/wishlist.service"
+import { auth } from "@/lib/auth/auth"
 import { Pagination } from "@/components/shared/pagination"
 import { buildProductsQuery } from "@/features/products/filters-url"
 import { firstValue, type SearchParams } from "@/lib/url/search-params"
@@ -27,12 +29,24 @@ export default async function ProductsPage({
     sort: firstValue(raw.sort),
   })
 
-  const [{ items, total, page, pageCount }, options] = await Promise.all([
+  const [{ items, total, page, pageCount }, options, session] = await Promise.all([
     listProducts(filters),
     getProductFilterOptions(),
+    auth(),
   ])
 
   if (page > pageCount) redirect(buildProductsQuery({ ...filters, page: pageCount }))
+
+  // Stan serc (R1.1): lista życzeń zalogowanego tylko dla produktów tej strony; gość jej nie czyta (R9.1).
+  const userId = session?.user?.id
+  const wishlisted = new Set(
+    userId
+      ? await getWishlistedProductIds(
+          userId,
+          items.map((item) => item.id),
+        )
+      : [],
+  )
 
   return (
     <div className="mx-auto max-w-[1280px] px-6 py-8">
@@ -68,7 +82,13 @@ export default async function ProductsPage({
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
                 {items.map((product, index) => (
                   // Pierwszy rząd siatki (do 3 kolumn na xl) jest widoczny bez przewijania.
-                  <ProductCard key={product.id} product={product} aboveFold={index < 3} />
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    inWishlist={wishlisted.has(product.id)}
+                    isAuthenticated={Boolean(userId)}
+                    aboveFold={index < 3}
+                  />
                 ))}
               </div>
             </>
