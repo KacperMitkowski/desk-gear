@@ -2,6 +2,13 @@
 
 Issue: #78
 
+## Summary
+
+Delivered: zalogowany klient ma stronę `/account/wishlist` z własnymi pozycjami od ostatnio dodanej, ze zdjęciem, nazwą, ceną „od”, linkiem i przyciskiem „Usuń”, z pustym stanem i obsługą produktu wyłączonego (R1-R5, R7); strona chroniona jak zamówienia (R6); „Usuń” działa od razu, z cofnięciem i toastem przy błędzie (R8), a usunięcie odświeża stronę (R9); link „Lista życzeń” w menu użytkownika (R10); zbędny test PDP usunięty (R11); testy E2E obu przebiegów (R12); ARCHITECTURE.md z `WishlistItem` i oznaczeniem zrobione oraz `features/wishlist/CLAUDE.md` (R13, R14). Wszystkie 7 zadań gotowe.
+Not delivered: none
+Spec drift: none
+Next: nic z zadań nie zostało wstrzymane; test verdict w facts to SKIP, więc testy nie zostały uruchomione w tym przebiegu i warto puścić pełny zestaw (integracyjne, jednostkowe, Playwright). W notatce T3 jest wpis recenzji „Critical by kind | Test 1” bez opisu rozstrzygnięcia, do sprawdzenia.
+
 ## Tasks
 
 - T1 - Strona /account/wishlist z pozycjami listy życzeń: done fab0a72
@@ -56,7 +63,7 @@ Issue: #78
 - Testy integracyjne akcji dodania i usunięcia (Q9).
 - Musi dalej działać: karta PLP prowadzi do PDP, „Dodaj do koszyka” bez zmian.
 
-### P2 - Strona listy życzeń
+### P2 - Strona listy życzeń (built)
 
 - Strona `/account/wishlist`: kolejność od ostatnio dodanego; pozycja ma zdjęcie główne, nazwę, cenę jak na karcie PLP, link do PDP i przycisk „Usuń”; bez stronicowania, bez limitu, bez dodawania do koszyka; pusta lista: „Twoja lista życzeń jest pusta” i link do `/products` (Q4); odrzucona opcja: siatka kart PLP.
 - Wyłączony produkt zostaje na liście ze zdjęciem i nazwą, bez ceny i linku, z etykietą „Niedostępny”, można go usunąć; brak stanu magazynowego bez osobnego oznaczenia (Q3); odrzucone opcje: etykieta „Brak w magazynie”, ukrywanie wyłączonych.
