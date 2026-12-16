@@ -6,3 +6,10 @@ export const addToWishlistSchema = z.object({
 })
 
 export type AddToWishlistInput = z.infer<typeof addToWishlistSchema>
+
+// Wejście removeFromWishlistAction (R2, R8): samo UUID; produkt wyłączony lub nieistniejący też przechodzi.
+export const removeFromWishlistSchema = z.object({
+  productId: z.uuid(),
+})
+
+export type RemoveFromWishlistInput = z.infer<typeof removeFromWishlistSchema>

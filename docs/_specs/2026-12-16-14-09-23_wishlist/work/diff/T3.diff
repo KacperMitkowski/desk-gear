@@ -1,0 +1,225 @@
+diff --git a/features/wishlist/actions/remove-from-wishlist.action.ts b/features/wishlist/actions/remove-from-wishlist.action.ts
+new file mode 100644
+index 0000000..e40fbb5
+--- /dev/null
++++ b/features/wishlist/actions/remove-from-wishlist.action.ts
+@@ -0,0 +1,22 @@
++"use server"
++
++import type { ActionResult } from "@/lib/actions/action-result"
++import { toActionResult } from "@/lib/actions/to-action-result"
++import { requireRole } from "@/lib/auth/require-role"
++
++import { type RemoveFromWishlistInput, removeFromWishlistSchema } from "../schemas"
++import { removeFromWishlist } from "../services/wishlist.service"
++
++// Usunięcie produktu z listy życzeń zalogowanego klienta albo admina (R2, R6, R8): sesja przed walidacją,
++// potem serwis. Sukces bez danych: toast tylko przy błędzie (D3).
++export async function removeFromWishlistAction(
++  input: RemoveFromWishlistInput,
++): Promise<ActionResult<null>> {
++  return toActionResult(async () => {
++    const session = await requireRole(["CUSTOMER", "ADMIN"])
++    const data = removeFromWishlistSchema.parse(input)
++
++    await removeFromWishlist(session.user.id, data.productId)
++    return null
++  })
++}
+diff --git a/features/wishlist/repositories/wishlist.repository.ts b/features/wishlist/repositories/wishlist.repository.ts
+index e6e60ea..7193c73 100644
+--- a/features/wishlist/repositories/wishlist.repository.ts
++++ b/features/wishlist/repositories/wishlist.repository.ts
+@@ -6,6 +6,12 @@ export async function createIfAbsent(userId: string, productId: string): Promise
+   await prisma.wishlistItem.createMany({ data: [{ userId, productId }], skipDuplicates: true })
+ }
+ 
++// Usuwa wpis użytkownika dla produktu; brak wpisu to nie błąd (R6, D2). `deleteMany` nie rzuca przy braku
++// rekordu i nie dotyka wpisów innych użytkowników ani innych produktów.
++export async function deleteByUserAndProduct(userId: string, productId: string): Promise<void> {
++  await prisma.wishlistItem.deleteMany({ where: { userId, productId } })
++}
++
+ // Spośród podanych id produktów te, które są na liście życzeń użytkownika (R5). Wpisy innych użytkowników pomija.
+ export async function findProductIds(userId: string, productIds: string[]): Promise<string[]> {
+   if (productIds.length === 0) return []
+diff --git a/features/wishlist/schemas.ts b/features/wishlist/schemas.ts
+index 0eeebab..90216cc 100644
+--- a/features/wishlist/schemas.ts
++++ b/features/wishlist/schemas.ts
+@@ -6,3 +6,10 @@ export const addToWishlistSchema = z.object({
+ })
+ 
+ export type AddToWishlistInput = z.infer<typeof addToWishlistSchema>
++
++// Wejście removeFromWishlistAction (R2, R8): samo UUID; produkt wyłączony lub nieistniejący też przechodzi.
++export const removeFromWishlistSchema = z.object({
++  productId: z.uuid(),
++})
++
++export type RemoveFromWishlistInput = z.infer<typeof removeFromWishlistSchema>
+diff --git a/features/wishlist/services/wishlist.service.ts b/features/wishlist/services/wishlist.service.ts
+index 2bbde05..61a776d 100644
+--- a/features/wishlist/services/wishlist.service.ts
++++ b/features/wishlist/services/wishlist.service.ts
+@@ -1,7 +1,11 @@
+ import { isProductListed } from "@/features/products/repositories/product.repository"
+ import { AppErrors } from "@/lib/errors/app-error"
+ 
+-import { createIfAbsent, findProductIds } from "../repositories/wishlist.repository"
++import {
++  createIfAbsent,
++  deleteByUserAndProduct,
++  findProductIds,
++} from "../repositories/wishlist.repository"
+ 
+ // Dodanie produktu do listy życzeń (R2). Produkt nieaktywny, bez wariantów albo nieistniejący to jeden błąd
+ // (R7); powtórzone dodanie to sukces bez drugiego wpisu (R5, D2).
+@@ -10,6 +14,12 @@ export async function addToWishlist(userId: string, productId: string): Promise<
+   await createIfAbsent(userId, productId)
+ }
+ 
++// Usunięcie produktu z listy życzeń (R2). Bez sprawdzania produktu: wyłączony i nieistniejący też da się
++// usunąć (R8), a nieobecny na liście to sukces (R6, D2).
++export async function removeFromWishlist(userId: string, productId: string): Promise<void> {
++  await deleteByUserAndProduct(userId, productId)
++}
++
+ // Id produktów z `productIds`, które użytkownik ma na liście życzeń (R5): stan serca zgodny z bazą.
+ export async function getWishlistedProductIds(
+   userId: string,
+diff --git a/tests/integration/wishlist-remove.integration.test.ts b/tests/integration/wishlist-remove.integration.test.ts
+new file mode 100644
+index 0000000..3b659e1
+--- /dev/null
++++ b/tests/integration/wishlist-remove.integration.test.ts
+@@ -0,0 +1,129 @@
++import { randomUUID } from "node:crypto"
++import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
++
++// Realna baza (Prisma → DATABASE_URL). Sesja (auth) jest mockowana: next-auth nie działa w node-owym Vitest.
++type MockSession = { user: { id: string; role: "ADMIN" | "CUSTOMER" } } | null
++const session = vi.hoisted(() => ({ value: null as MockSession }))
++vi.mock("@/lib/auth/auth", () => ({
++  auth: vi.fn(async () => session.value),
++  signIn: vi.fn(),
++  signOut: vi.fn(),
++}))
++
++import { removeFromWishlistAction } from "@/features/wishlist/actions/remove-from-wishlist.action"
++import { prisma } from "@/lib/db/prisma"
++
++const CATEGORY_SLUG = "wishlist-remove"
++const PRODUCT_SLUG_PREFIX = "wishlist-remove-"
++const EMAILS = {
++  customer: "wishlist-remove-customer@desk-gear.test",
++  other: "wishlist-remove-other@desk-gear.test",
++}
++const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
++
++let categoryId: string
++let customerId: string
++let otherId: string
++let firstId: string
++let secondId: string
++let inactiveId: string
++
++async function purgeTestData() {
++  await prisma.user.deleteMany({ where: { email: { in: Object.values(EMAILS) } } })
++  await prisma.product.deleteMany({ where: { slug: { startsWith: PRODUCT_SLUG_PREFIX } } })
++}
++
++async function createProduct(slug: string, isActive: boolean) {
++  return prisma.product.create({
++    data: {
++      slug: `${PRODUCT_SLUG_PREFIX}${slug}`,
++      name: slug,
++      description: "Opis.",
++      categoryId,
++      isActive,
++      variants: {
++        create: [
++          { sku: `WISHLIST-REMOVE-${slug}`, attributes: ATTRS, priceGross: "99", stockQuantity: 5 },
++        ],
++      },
++    },
++  })
++}
++
++function asCustomer() {
++  session.value = { user: { id: customerId, role: "CUSTOMER" } }
++}
++
++beforeAll(async () => {
++  await purgeTestData()
++  await prisma.category.deleteMany({ where: { slug: CATEGORY_SLUG } })
++  categoryId = (
++    await prisma.category.create({ data: { slug: CATEGORY_SLUG, name: "Wishlist remove" } })
++  ).id
++
++  const hash = "test-not-a-real-hash"
++  customerId = (await prisma.user.create({ data: { email: EMAILS.customer, passwordHash: hash } }))
++    .id
++  otherId = (await prisma.user.create({ data: { email: EMAILS.other, passwordHash: hash } })).id
++
++  firstId = (await createProduct("first", true)).id
++  secondId = (await createProduct("second", true)).id
++  inactiveId = (await createProduct("inactive", false)).id
++})
++
++beforeEach(() => {
++  session.value = null
++})
++
++afterEach(async () => {
++  await prisma.wishlistItem.deleteMany({ where: { userId: { in: [customerId, otherId] } } })
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.category.deleteMany({ where: { slug: CATEGORY_SLUG } })
++  await prisma.$disconnect()
++})
++
++describe("removeFromWishlistAction", () => {
++  it("usuwa tylko wpis klienta dla tego produktu, wpisy innych produktów i użytkowników zostają (R2)", async () => {
++    await prisma.wishlistItem.createMany({
++      data: [
++        { userId: customerId, productId: firstId },
++        { userId: customerId, productId: secondId },
++        { userId: otherId, productId: firstId },
++      ],
++    })
++    asCustomer()
++
++    const result = await removeFromWishlistAction({ productId: firstId })
++
++    expect(result).toEqual({ status: "success", data: null })
++    const customerRows = await prisma.wishlistItem.findMany({ where: { userId: customerId } })
++    expect(customerRows.map((r) => r.productId)).toEqual([secondId])
++    expect(await prisma.wishlistItem.count({ where: { userId: otherId, productId: firstId } })).toBe(
++      1,
++    )
++  })
++
++  it("usunięcie produktu spoza listy kończy się sukcesem (R6, D2)", async () => {
++    asCustomer()
++
++    const result = await removeFromWishlistAction({ productId: firstId })
++
++    expect(result).toEqual({ status: "success", data: null })
++    expect(await prisma.wishlistItem.count({ where: { userId: customerId } })).toBe(0)
++  })
++
++  it("usuwa wpis produktu wyłączonego (R8.1) i kończy sukcesem dla nieistniejącego productId (R8.2)", async () => {
++    await prisma.wishlistItem.create({ data: { userId: customerId, productId: inactiveId } })
++    asCustomer()
++
++    const inactive = await removeFromWishlistAction({ productId: inactiveId })
++    const missing = await removeFromWishlistAction({ productId: randomUUID() })
++
++    expect(inactive).toEqual({ status: "success", data: null })
++    expect(missing).toEqual({ status: "success", data: null })
++    expect(await prisma.wishlistItem.count({ where: { userId: customerId } })).toBe(0)
++  })
++})

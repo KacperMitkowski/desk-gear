@@ -5,8 +5,8 @@ Issue: #78
 ## Tasks
 
 - T1 - Model WishlistItem z migracją add_wishlist i kaskadą: done d791c36
-- T2 - Akcja dodania produktu do listy życzeń: done
-- T3 - Akcja usunięcia produktu z listy życzeń: todo
+- T2 - Akcja dodania produktu do listy życzeń: done ad4d7c9
+- T3 - Akcja usunięcia produktu z listy życzeń: done
 - T4 - Komponent serca listy życzeń: todo
 - T5 - Serce na karcie produktu na liście produktów: todo
 - T6 - Serce na stronie produktu obok Dodaj do koszyka: todo
@@ -27,6 +27,11 @@ Issue: #78
 - decision | Idempotencja dodania | createMany z skipDuplicates (INSERT ON CONFLICT DO NOTHING), więc równoległe dodania nie rzucają P2002
 - decision | Odczyt serwisu | getWishlistedProductIds(userId, productIds) zwraca przecięcie z listą użytkownika; pusta lista wejściowa nie woła bazy
 - Minor | - | No red run: red log docs/\_specs/2026-12-16-14-09-23_wishlist/work/blocked/T2.md.red.log does not exist; the test is integration-only, so it was judged by reading (all four cases import modules and codes the diff adds, so each fails without the code)
+
+### T3
+
+- decision | Walidacja produktu przy usunięciu | brak sprawdzania istnienia/aktywności; removeFromWishlist to samo deleteMany(userId, productId), więc R6 i R8 dają sukces bez osobnych gałęzi
+- decision | Role w akcji | requireRole(["CUSTOMER","ADMIN"]) jak w dodaniu; schemat osobny removeFromWishlistSchema (z.uuid)
 
 ## Phases
 
