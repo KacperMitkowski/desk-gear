@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "04717afbdad75a2846db688d76045241239a6f50",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -21,20 +21,22 @@
       ]
     },
     "2": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T2-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | message form of the PDF failure log | console.error(`[order-confirmation] Nie udało się wygenerować faktury PDF dla zamówienia <number>`, error): number in the message, error as the second argument, like the send-failure log."
+      ]
     },
     "3": {
       "state": "done",

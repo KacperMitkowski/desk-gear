@@ -1,0 +1,30 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/orders/services/order-confirmation.service.test.ts (3 tests | 1 failed) 10ms
+   ❯ sendOrderConfirmation (3)
+     ✓ raportuje brak zamówienia do Sentry, loguje go i kończy się bez błędu 3ms
+     ✓ raportuje porażkę wysyłki maila do Sentry, loguje ją i kończy się bez błędu 1ms
+     × wysyła mail bez załącznika i bez numeru faktury, gdy PDF faktury się nie wygeneruje, a błąd loguje i raportuje 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/orders/services/order-confirmation.service.test.ts > sendOrderConfirmation > wysyła mail bez załącznika i bez numeru faktury, gdy PDF faktury się nie wygeneruje, a błąd loguje i raportuje
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ features/orders/services/order-confirmation.service.test.ts:77:22
+     75|     await expect(sendOrderConfirmation("DG-7")).resolves.toBeUndefined…
+     76|
+     77|     expect(mockSend).toHaveBeenCalledTimes(1)
+       |                      ^
+     78|     expect(mockSend.mock.calls[0]?.[0]).not.toHaveProperty("attachment…
+     79|     expect(vi.mocked(OrderConfirmationEmail).mock.calls[0]?.[0]).toMat…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+   Start at  12:27:11
+   Duration  3.00s (transform 202ms, setup 609ms, import 226ms, tests 10ms, environment 1.90s)
+
+exit=1

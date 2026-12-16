@@ -34,7 +34,17 @@ export async function sendOrderConfirmation(orderNumber: string): Promise<void> 
     const orderUrl =
       order.userId === null ? null : `${env.AUTH_URL}${ROUTES.ACCOUNT_ORDER(order.orderNumber)}`
     // Zamówienie z fakturą niesie jej PDF w załączniku i numer w treści (R1, R3); bez rekordu faktury mail jest jak dotąd (R5).
-    const invoicePdf = await buildInvoicePdf(order)
+    // Gdy PDF się nie wygeneruje, mail idzie bez załącznika i bez zdania o fakturze, a błąd jest logowany i raportowany (R4, D3).
+    let invoicePdf: Awaited<ReturnType<typeof buildInvoicePdf>> = null
+    try {
+      invoicePdf = await buildInvoicePdf(order)
+    } catch (error) {
+      console.error(
+        `[order-confirmation] Nie udało się wygenerować faktury PDF dla zamówienia ${orderNumber}`,
+        error,
+      )
+      await reportError(error, { source: "order-confirmation" })
+    }
     await sendEmail({
       to: order.email,
       subject: t("orders.confirmationEmail.subject", { orderNumber: order.orderNumber }),
