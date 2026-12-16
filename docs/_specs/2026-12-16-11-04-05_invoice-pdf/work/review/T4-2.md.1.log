@@ -1,0 +1,17 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/invoice-vat.test.ts (5 tests) 6ms
+   ✓ calculateInvoice (5)
+     ✓ liczy dla pozycji brutto z ilości, netto z brutto dzielonego przez 1,23 i VAT jako różnicę 2ms
+     ✓ zaokrągla netto pozycji z jej brutto, a cenę jednostkową netto z ceny jednostkowej brutto 1ms
+     ✓ nie dodaje pozycji dostawy, gdy dostawa kosztuje 0,00 zł 0ms
+     ✓ dodaje na końcu pozycję dostawy z ilością 1, gdy dostawa kosztuje więcej niż 0,00 zł 0ms
+     ✓ podaje razem netto i VAT jako sumy pozycji, a razem brutto jako total zamówienia 0ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  11:32:27
+   Duration  2.60s (transform 69ms, setup 607ms, import 45ms, tests 6ms, environment 1.70s)
+
+exit=0

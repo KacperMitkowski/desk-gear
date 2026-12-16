@@ -110,11 +110,40 @@ export type InvoiceRecord = {
   saleDate: Date
 }
 
-// Treść PDF faktury (R11, R12): rekord faktury, numer zamówienia i nabywca z zapisanego zamówienia.
+// Kwoty pozycji faktury (R8): brutto, netto, VAT i cena jednostkowa netto; VAT to brutto minus netto.
+export type InvoiceLineAmounts = {
+  quantity: number
+  unitNet: Money
+  net: Money
+  vat: Money
+  gross: Money
+}
+
+// Pozycja faktury (R13, R14): produkt ze snapshotu zamówienia albo dostawa (tylko gdy płatna).
+export type InvoiceLine =
+  | ({
+      kind: "product"
+      productName: string
+      attributes: Record<string, unknown>
+    } & InvoiceLineAmounts)
+  | ({ kind: "shipping" } & InvoiceLineAmounts)
+
+// Pozycje i sumy faktury (R9): razem netto i VAT to sumy pozycji, razem brutto to `total` zamówienia.
+export type InvoiceCalculation = {
+  lines: InvoiceLine[]
+  totalNet: Money
+  totalVat: Money
+  totalGross: Money
+}
+
+// Treść PDF faktury (R11-R15): rekord faktury, numer zamówienia, nabywca z zapisanego zamówienia, metoda dostawy
+// (nazwa pozycji dostawy) i wyliczone pozycje z sumami.
 export type InvoiceDocumentData = {
   invoice: InvoiceRecord
   orderNumber: string
   buyer: OrderInvoice
+  shippingMethod: string
+  calculation: InvoiceCalculation
 }
 
 // PDF faktury do pobrania (R16): nazwa pliku załącznika i bajty dokumentu.

@@ -3,10 +3,13 @@ import path from "node:path"
 import { Document, Font, Page, StyleSheet, Text, View } from "@react-pdf/renderer"
 
 import { t } from "@/i18n/translate"
+import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
 import { formatDate } from "@/lib/date/format"
+import { formatMoney } from "@/lib/money/format"
 
 import { INVOICE_SELLER } from "../invoice-seller"
-import type { InvoiceDocumentData } from "../types"
+import { VAT_RATE_PERCENT } from "../invoice-vat"
+import type { InvoiceDocumentData, InvoiceLine } from "../types"
 
 // Standardowe fonty PDF nie mają polskich znaków, więc PDF używa Roboto z repo (D6). Ścieżka od katalogu
 // projektu: next.config.ts dołącza te pliki do funkcji route'a (outputFileTracingIncludes).
@@ -59,14 +62,77 @@ const styles = StyleSheet.create({
   },
   partyName: { fontWeight: 700 },
   note: { marginTop: 8, fontSize: 11, color: COLOR_MUTED },
+  table: { marginTop: 32 },
+  tableHeader: {
+    flexDirection: "row",
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: COLOR_TEXT,
+  },
+  tableRow: {
+    flexDirection: "row",
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: COLOR_BORDER,
+  },
+  headerCell: { fontSize: 8, lineHeight: 1.25, color: COLOR_MUTED },
+  cell: { fontSize: 9, lineHeight: 1.3 },
+  cellRight: { textAlign: "right" },
+  cellMuted: { color: COLOR_MUTED },
+  colPosition: { width: 24 },
+  colName: { flex: 1, paddingRight: 8 },
+  colQuantity: { width: 30 },
+  colUnit: { width: 30, paddingLeft: 6 },
+  colUnitNet: { width: 58 },
+  colNet: { width: 60 },
+  colRate: { width: 36 },
+  colVat: { width: 54 },
+  colGross: { width: 62 },
+  summary: { marginTop: 24, alignItems: "flex-end" },
+  summaryRow: { flexDirection: "row", width: 220, justifyContent: "space-between", marginTop: 4 },
+  summaryLabel: { fontSize: 11, color: COLOR_MUTED },
+  summaryValue: { fontSize: 11 },
+  summaryTotal: {
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: COLOR_BORDER,
+  },
+  summaryTotalLabel: { fontSize: 12, fontWeight: 700 },
+  summaryTotalValue: { fontSize: 14, fontWeight: 700 },
+  payment: { marginTop: 16, alignItems: "flex-end" },
+  paymentText: { fontSize: 11, color: COLOR_MUTED },
+  paidText: { marginTop: 4, fontSize: 12, fontWeight: 700 },
 })
+
+// Nazwa pozycji (R13): produkt z wariantem pod nazwą, dostawa z nazwą metody (jak w podsumowaniu zamówienia).
+function lineName(line: InvoiceLine, shippingMethod: string) {
+  if (line.kind === "shipping") {
+    const key = `orders.details.shippingMethods.${shippingMethod}`
+    const label = t(key)
+    return {
+      title: t("orders.invoicePdf.table.shipping", {
+        method: label === key ? shippingMethod : label,
+      }),
+      variant: "",
+    }
+  }
+  return { title: line.productName, variant: formatVariantAttributes(line.attributes) }
+}
 
 // PDF faktury (R12): nagłówek z numerem, daty wystawienia i sprzedaży, numer zamówienia, a pod nimi kolumny
 // Sprzedawca (R10, stałe z invoice-seller.ts) i Nabywca (R11, z zapisanego zamówienia). `creationDate` to chwila
 // wystawienia, nie bieżąca: od niej zależy też identyfikator pliku, więc każde pobranie daje te same bajty (R5).
-export function InvoicePdfDocument({ invoice, orderNumber, buyer }: InvoiceDocumentData) {
+export function InvoicePdfDocument({
+  invoice,
+  orderNumber,
+  buyer,
+  shippingMethod,
+  calculation,
+}: InvoiceDocumentData) {
   const title = t("orders.invoicePdf.title", { number: invoice.number })
   const address = buyer.billingAddress
+  const vatRate = t("orders.invoicePdf.table.rate", { rate: VAT_RATE_PERCENT })
 
   return (
     <Document title={title} language="pl-PL" creationDate={invoice.issuedAt}>
@@ -111,6 +177,96 @@ export function InvoicePdfDocument({ invoice, orderNumber, buyer }: InvoiceDocum
             </Text>
             <Text>{address.country}</Text>
             <Text>{t("orders.invoicePdf.vatId", { vatId: buyer.vatId })}</Text>
+          </View>
+        </View>
+
+        <View style={styles.table}>
+          <View style={styles.tableHeader} fixed>
+            <Text style={[styles.headerCell, styles.colPosition]}>
+              {t("orders.invoicePdf.table.position")}
+            </Text>
+            <Text style={[styles.headerCell, styles.colName]}>
+              {t("orders.invoicePdf.table.name")}
+            </Text>
+            <Text style={[styles.headerCell, styles.colQuantity, styles.cellRight]}>
+              {t("orders.invoicePdf.table.quantity")}
+            </Text>
+            <Text style={[styles.headerCell, styles.colUnit]}>
+              {t("orders.invoicePdf.table.unit")}
+            </Text>
+            <Text style={[styles.headerCell, styles.colUnitNet, styles.cellRight]}>
+              {t("orders.invoicePdf.table.unitNet")}
+            </Text>
+            <Text style={[styles.headerCell, styles.colNet, styles.cellRight]}>
+              {t("orders.invoicePdf.table.net")}
+            </Text>
+            <Text style={[styles.headerCell, styles.colRate, styles.cellRight]}>
+              {t("orders.invoicePdf.table.vatRate")}
+            </Text>
+            <Text style={[styles.headerCell, styles.colVat, styles.cellRight]}>
+              {t("orders.invoicePdf.table.vat")}
+            </Text>
+            <Text style={[styles.headerCell, styles.colGross, styles.cellRight]}>
+              {t("orders.invoicePdf.table.gross")}
+            </Text>
+          </View>
+          {calculation.lines.map((line, index) => {
+            const name = lineName(line, shippingMethod)
+            return (
+              <View key={index} style={styles.tableRow} wrap={false}>
+                <Text style={[styles.cell, styles.colPosition]}>{index + 1}</Text>
+                <View style={styles.colName}>
+                  <Text style={styles.cell}>{name.title}</Text>
+                  {name.variant ? (
+                    <Text style={[styles.cell, styles.cellMuted]}>{name.variant}</Text>
+                  ) : null}
+                </View>
+                <Text style={[styles.cell, styles.colQuantity, styles.cellRight]}>
+                  {line.quantity}
+                </Text>
+                <Text style={[styles.cell, styles.cellMuted, styles.colUnit]}>
+                  {t("orders.invoicePdf.table.unitValue")}
+                </Text>
+                <Text style={[styles.cell, styles.colUnitNet, styles.cellRight]}>
+                  {formatMoney(line.unitNet)}
+                </Text>
+                <Text style={[styles.cell, styles.colNet, styles.cellRight]}>
+                  {formatMoney(line.net)}
+                </Text>
+                <Text style={[styles.cell, styles.colRate, styles.cellRight]}>{vatRate}</Text>
+                <Text style={[styles.cell, styles.colVat, styles.cellRight]}>
+                  {formatMoney(line.vat)}
+                </Text>
+                <Text style={[styles.cell, styles.colGross, styles.cellRight]}>
+                  {formatMoney(line.gross)}
+                </Text>
+              </View>
+            )
+          })}
+        </View>
+
+        <View style={styles.summary} wrap={false}>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>{t("orders.invoicePdf.summary.totalNet")}</Text>
+            <Text style={styles.summaryValue}>{formatMoney(calculation.totalNet)}</Text>
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>
+              {t("orders.invoicePdf.summary.vat", { rate: VAT_RATE_PERCENT })}
+            </Text>
+            <Text style={styles.summaryValue}>{formatMoney(calculation.totalVat)}</Text>
+          </View>
+          <View style={[styles.summaryRow, styles.summaryTotal]}>
+            <Text style={styles.summaryTotalLabel}>
+              {t("orders.invoicePdf.summary.totalGross")}
+            </Text>
+            <Text style={styles.summaryTotalValue}>{formatMoney(calculation.totalGross)}</Text>
+          </View>
+          <View style={styles.payment}>
+            <Text style={styles.paymentText}>{t("orders.invoicePdf.summary.paymentMethod")}</Text>
+            <Text style={styles.paidText}>
+              {t("orders.invoicePdf.summary.paid", { amount: formatMoney(calculation.totalGross) })}
+            </Text>
           </View>
         </View>
       </Page>

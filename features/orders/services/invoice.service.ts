@@ -2,6 +2,7 @@ import { createElement, type ReactElement } from "react"
 import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer"
 
 import { InvoicePdfDocument } from "../components/invoice-pdf-document"
+import { calculateInvoice } from "../invoice-vat"
 import { findInvoiceByOrderId, findOrderByNumber } from "../repositories/order.repository"
 import type { InvoicePdf, InvoiceViewer } from "../types"
 
@@ -33,6 +34,8 @@ export async function getInvoicePdf(
     invoice,
     orderNumber: order.orderNumber,
     buyer: order.invoice,
+    shippingMethod: order.shippingMethod,
+    calculation: calculateInvoice(order),
   }) as unknown as ReactElement<DocumentProps>
   return { fileName: invoiceFileName(invoice.number), content: await renderToBuffer(document) }
 }

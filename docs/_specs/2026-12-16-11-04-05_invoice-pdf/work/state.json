@@ -53,7 +53,7 @@
       "open": null,
       "after": [1, 2],
       "extra": [],
-      "sha": null,
+      "sha": "01a77e4dc26c7cd656afc95349c715d5f8039abd",
       "fix": null,
       "previous": null,
       "report": "review/T3-2.md",
@@ -69,20 +69,24 @@
       ]
     },
     "4": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [3],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T4-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Kształt obliczeń | `calculateInvoice({items, shipping, total})` w invoice-vat.ts liczy w groszach (liczby całkowite, połówki w górę); netto pozycji z jej brutto (nie cena jedn. netto × ilość), razem brutto = `total` zamówienia bez przeliczania. Stała `VAT_RATE_PERCENT = 23` eksportowana stąd i używana też w PDF.",
+        "- decision | Przekazanie do PDF | Service liczy `calculateInvoice(order)` i przekazuje do `InvoicePdfDocument` `calculation` oraz `shippingMethod` (typ `InvoiceDocumentData`); nazwa pozycji dostawy \"Dostawa: {metoda}\" jak w podsumowaniu zamówienia.",
+        "- decision | Red run | Stub zwracał pusty wynik, żeby red był na asercjach; log w blocked/T4.md.red.log."
+      ]
     },
     "5": {
       "state": "todo",

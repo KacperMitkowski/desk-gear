@@ -69,7 +69,28 @@
     "orderNumber": "Numer zamówienia",
     "seller": "Sprzedawca",
     "buyer": "Nabywca",
-    "vatId": "NIP: {vatId}"
+    "vatId": "NIP: {vatId}",
+    "table": {
+      "position": "Lp.",
+      "name": "Nazwa",
+      "quantity": "Ilość",
+      "unit": "j.m.",
+      "unitValue": "szt.",
+      "unitNet": "Cena jedn. netto",
+      "net": "Wartość netto",
+      "vatRate": "Stawka VAT",
+      "vat": "Kwota VAT",
+      "gross": "Wartość brutto",
+      "rate": "{rate}%",
+      "shipping": "Dostawa: {method}"
+    },
+    "summary": {
+      "totalNet": "Razem netto",
+      "vat": "VAT {rate}%",
+      "totalGross": "Razem brutto",
+      "paymentMethod": "Sposób płatności: karta (Stripe)",
+      "paid": "Zapłacono: {amount}"
+    }
   },
   "confirmationEmail": {
     "subject": "Potwierdzenie zamówienia {orderNumber}",

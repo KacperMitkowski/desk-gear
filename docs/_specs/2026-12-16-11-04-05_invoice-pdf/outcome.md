@@ -6,8 +6,8 @@ Issue: #75
 
 - T1 - Dodaj model Invoice i sekwencję invoice_number_seq: done f9497db
 - T2 - Wystawiaj fakturę przy każdej zmianie zamówienia na PAID: done 07f97c9
-- T3 - Udostępnij PDF faktury pod /orders/<numer>/invoice: done
-- T4 - Dodaj do PDF faktury pozycje z VAT 23% i podsumowanie: todo
+- T3 - Udostępnij PDF faktury pod /orders/<numer>/invoice: done 01a77e4
+- T4 - Dodaj do PDF faktury pozycje z VAT 23% i podsumowanie: done
 - T5 - Pokaż numer faktury i pobieranie w sekcji Faktura: todo
 
 ## Notes
@@ -36,6 +36,12 @@ Issue: #75
 - decision | next.config.ts | @react-pdf/renderer jest już na domyślnej liście serverExternalPackages Next 16; dodane tylko outputFileTracingIncludes dla fontów route'a.
 - decision | Font | Roboto v2.138 (googlefonts/roboto, release roboto-unhinted.zip, Apache 2.0), pliki statyczne Regular i Bold.
 - decision | Red run | Seam to tylko test integracyjny route'a, brak testów unit/composite, więc według tdd.md brak red run i brak logu red.
+
+### T4
+
+- decision | Kształt obliczeń | `calculateInvoice({items, shipping, total})` w invoice-vat.ts liczy w groszach (liczby całkowite, połówki w górę); netto pozycji z jej brutto (nie cena jedn. netto × ilość), razem brutto = `total` zamówienia bez przeliczania. Stała `VAT_RATE_PERCENT = 23` eksportowana stąd i używana też w PDF.
+- decision | Przekazanie do PDF | Service liczy `calculateInvoice(order)` i przekazuje do `InvoicePdfDocument` `calculation` oraz `shippingMethod` (typ `InvoiceDocumentData`); nazwa pozycji dostawy "Dostawa: {metoda}" jak w podsumowaniu zamówienia.
+- decision | Red run | Stub zwracał pusty wynik, żeby red był na asercjach; log w blocked/T4.md.red.log.
 
 ## Phases
 
