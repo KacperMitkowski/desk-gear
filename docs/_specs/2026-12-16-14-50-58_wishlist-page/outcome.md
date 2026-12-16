@@ -9,7 +9,7 @@ Issue: #78
 - T3 - Odświeżanie /account/wishlist po usunięciu z listy życzeń: done c01111e
 - T4 - Link Lista życzeń w menu użytkownika: done b9c84f2
 - T5 - Usuń zbędny test przycisku Dodaj do koszyka na PDP: done db47945
-- T6 - Testy E2E przebiegów listy życzeń: done
+- T6 - Testy E2E przebiegów listy życzeń: done 416b7cd
 - T7 - Dokumentacja listy życzeń w ARCHITECTURE.md i zasady modułu: done c80d872
 
 ## Notes
