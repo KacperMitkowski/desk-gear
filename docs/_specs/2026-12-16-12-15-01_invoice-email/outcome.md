@@ -5,7 +5,7 @@ Issue: #75
 ## Tasks
 
 - T1 - Dołącz PDF faktury do maila z potwierdzeniem zamówienia: done 04717af
-- T2 - Wyślij mail bez faktury, gdy PDF się nie wygeneruje: done
+- T2 - Wyślij mail bez faktury, gdy PDF się nie wygeneruje: done d8379eb
 - T3 - Opisz model Invoice w dokumentacji architektury: done f6763dc
 
 ## Notes
