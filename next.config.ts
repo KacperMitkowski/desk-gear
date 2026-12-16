@@ -7,9 +7,10 @@ import "./env"
 
 const nextConfig: NextConfig = {
   // PDF faktury czyta font Roboto z dysku ścieżką liczoną w runtime, której śledzenie plików nie widzi:
-  // dołączamy fonty do funkcji route'a jawnie (D6).
+  // dołączamy fonty jawnie do funkcji route'a pobrania (D6) i webhooka Stripe, który generuje PDF do maila.
   outputFileTracingIncludes: {
     "/orders/[orderNumber]/invoice": ["./features/orders/fonts/*.ttf"],
+    "/api/webhooks/stripe": ["./features/orders/fonts/*.ttf"],
   },
 }
 
