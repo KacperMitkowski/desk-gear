@@ -6,7 +6,7 @@ Issue: #74
 
 - T1 - Udostępnij komponent Address maila z potwierdzeniem: done 90b35e6
 - T2 - Wysyłaj mail o wysyłce i doręczeniu zamówienia: done a1d7a94
-- T3 - Wysyłaj mail o statusie po zmianie przez admina: done
+- T3 - Wysyłaj mail o statusie po zmianie przez admina: done 9117af9
 
 ## Notes
 
