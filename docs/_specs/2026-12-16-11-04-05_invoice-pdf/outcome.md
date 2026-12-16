@@ -8,7 +8,7 @@ Issue: #75
 - T2 - Wystawiaj fakturę przy każdej zmianie zamówienia na PAID: done 07f97c9
 - T3 - Udostępnij PDF faktury pod /orders/<numer>/invoice: done 01a77e4
 - T4 - Dodaj do PDF faktury pozycje z VAT 23% i podsumowanie: done e7d2185
-- T5 - Pokaż numer faktury i pobieranie w sekcji Faktura: done
+- T5 - Pokaż numer faktury i pobieranie w sekcji Faktura: done eef3ea3
 
 ## Notes
 
