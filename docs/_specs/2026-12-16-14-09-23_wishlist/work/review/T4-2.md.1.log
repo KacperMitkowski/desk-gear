@@ -1,0 +1,22 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/wishlist/components/wishlist-heart.test.tsx (10 tests) 692ms
+   ✓ WishlistHeart (10)
+     ✓ puste serce ma etykietę dodania, wypełnione etykietę usunięcia 105ms
+     ✓ klik pustego serca dodaje produkt i zmienia etykietę, zanim akcja się skończy 76ms
+     ✓ klik wypełnionego serca usuwa produkt i zmienia etykietę, zanim akcja się skończy 42ms
+     ✓ przy sukcesie zostawia nowy stan i nie pokazuje toastu 47ms
+     ✓ gdy akcja zwraca błąd, puste serce wraca do poprzedniego stanu i pokazuje toast 84ms
+     ✓ gdy akcja zwraca błąd, wypełnione serce wraca do poprzedniego stanu i pokazuje toast 86ms
+     ✓ gdy żądanie akcji się nie powiedzie, serce wraca do poprzedniego stanu i pokazuje toast 75ms
+     ✓ błąd niedostępnego produktu pokazuje jego komunikat i zostawia puste serce 67ms
+     ✓ niezalogowany klik przenosi na logowanie z bieżącą ścieżką i parametrami, bez akcji 59ms
+     ✓ niezalogowany klik na ścieżce bez parametrów przekazuje samą ścieżkę 47ms
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  14:32:33
+   Duration  3.86s (transform 238ms, setup 563ms, import 562ms, tests 692ms, environment 1.77s)
+
+exit=0

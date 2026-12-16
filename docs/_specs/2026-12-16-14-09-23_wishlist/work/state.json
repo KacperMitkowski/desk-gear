@@ -53,7 +53,7 @@
       "open": null,
       "after": [2],
       "extra": [],
-      "sha": null,
+      "sha": "7540e8fa0f015328ae3066f3098e5a316525998e",
       "fix": null,
       "previous": null,
       "report": "review/T3-2.md",
@@ -64,20 +64,24 @@
       ]
     },
     "4": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2, 3],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T4-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Props serca (task ich nie podaje) | productId, initialInWishlist, isAuthenticated, className? ; rodzic (PLP/PDP) podaje stan z getWishlistedProductIds i sesji oraz pozycjonuje serce przez className",
+        "- decision | Przekierowanie gościa | router.push na ROUTES.LOGIN?callbackUrl=<encodeURIComponent(ścieżka[?query])> z usePathname/useSearchParams, jak HeaderAuth",
+        "- decision | Obsługa błędu akcji | toast.error(t(error.message, error.params)) dla każdego typu błędu (WISHLIST_PRODUCT_UNAVAILABLE -> „Ten produkt jest niedostępny\"); odrzucona obietnica akcji -> errors.unexpected; bez importu showCartActionError z featuru koszyka"
+      ]
     },
     "5": {
       "state": "todo",

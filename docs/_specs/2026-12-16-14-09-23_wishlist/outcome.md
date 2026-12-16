@@ -6,8 +6,8 @@ Issue: #78
 
 - T1 - Model WishlistItem z migracją add_wishlist i kaskadą: done d791c36
 - T2 - Akcja dodania produktu do listy życzeń: done ad4d7c9
-- T3 - Akcja usunięcia produktu z listy życzeń: done
-- T4 - Komponent serca listy życzeń: todo
+- T3 - Akcja usunięcia produktu z listy życzeń: done 7540e8f
+- T4 - Komponent serca listy życzeń: done
 - T5 - Serce na karcie produktu na liście produktów: todo
 - T6 - Serce na stronie produktu obok Dodaj do koszyka: todo
 
@@ -32,6 +32,12 @@ Issue: #78
 
 - decision | Walidacja produktu przy usunięciu | brak sprawdzania istnienia/aktywności; removeFromWishlist to samo deleteMany(userId, productId), więc R6 i R8 dają sukces bez osobnych gałęzi
 - decision | Role w akcji | requireRole(["CUSTOMER","ADMIN"]) jak w dodaniu; schemat osobny removeFromWishlistSchema (z.uuid)
+
+### T4
+
+- decision | Props serca (task ich nie podaje) | productId, initialInWishlist, isAuthenticated, className? ; rodzic (PLP/PDP) podaje stan z getWishlistedProductIds i sesji oraz pozycjonuje serce przez className
+- decision | Przekierowanie gościa | router.push na ROUTES.LOGIN?callbackUrl=<encodeURIComponent(ścieżka[?query])> z usePathname/useSearchParams, jak HeaderAuth
+- decision | Obsługa błędu akcji | toast.error(t(error.message, error.params)) dla każdego typu błędu (WISHLIST_PRODUCT_UNAVAILABLE -> „Ten produkt jest niedostępny"); odrzucona obietnica akcji -> errors.unexpected; bez importu showCartActionError z featuru koszyka
 
 ## Phases
 

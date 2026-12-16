@@ -1,0 +1,465 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/wishlist/components/wishlist-heart.test.tsx (10 tests | 10 failed) 170ms
+   ❯ WishlistHeart (10)
+     × puste serce ma etykietę dodania, wypełnione etykietę usunięcia 89ms
+     × klik pustego serca dodaje produkt i zmienia etykietę, zanim akcja się skończy 13ms
+     × klik wypełnionego serca usuwa produkt i zmienia etykietę, zanim akcja się skończy 11ms
+     × przy sukcesie zostawia nowy stan i nie pokazuje toastu 10ms
+     × gdy akcja zwraca błąd, puste serce wraca do poprzedniego stanu i pokazuje toast 10ms
+     × gdy akcja zwraca błąd, wypełnione serce wraca do poprzedniego stanu i pokazuje toast 9ms
+     × gdy żądanie akcji się nie powiedzie, serce wraca do poprzedniego stanu i pokazuje toast 6ms
+     × błąd niedostępnego produktu pokazuje jego komunikat i zostawia puste serce 6ms
+     × niezalogowany klik przenosi na logowanie z bieżącą ścieżką i parametrami, bez akcji 7ms
+     × niezalogowany klik na ścieżce bez parametrów przekazuje samą ścieżkę 6ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/wishlist/components/wishlist-heart.test.tsx > WishlistHeart > puste serce ma etykietę dodania, wypełnione etykietę usunięcia
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Dodaj do listy życzeń"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Notifications alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Notifications alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Notifications alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/wishlist/components/wishlist-heart.test.tsx:71:19
+     69|   it("puste serce ma etykietę dodania, wypełnione etykietę usunięcia",…
+     70|     const { unmount } = renderHeart(false)
+     71|     expect(screen.getByRole("button", { name: ADD_LABEL })).toBeInTheD…
+       |                   ^
+     72|     unmount()
+     73|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/10]⎯
+
+ FAIL  |unit| features/wishlist/components/wishlist-heart.test.tsx > WishlistHeart > klik pustego serca dodaje produkt i zmienia etykietę, zanim akcja się skończy
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Dodaj do listy życzeń"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Notifications alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Notifications alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Notifications alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/wishlist/components/wishlist-heart.test.tsx:83:29
+     81|     renderHeart(false)
+     82|
+     83|     await user.click(screen.getByRole("button", { name: ADD_LABEL }))
+       |                             ^
+     84|
+     85|     expect(addToWishlistAction).toHaveBeenCalledWith({ productId: PROD…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/10]⎯
+
+ FAIL  |unit| features/wishlist/components/wishlist-heart.test.tsx > WishlistHeart > klik wypełnionego serca usuwa produkt i zmienia etykietę, zanim akcja się skończy
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Usuń z listy życzeń"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Notifications alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Notifications alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Notifications alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/wishlist/components/wishlist-heart.test.tsx:95:29
+     93|     renderHeart(true)
+     94|
+     95|     await user.click(screen.getByRole("button", { name: REMOVE_LABEL }…
+       |                             ^
+     96|
+     97|     expect(removeFromWishlistAction).toHaveBeenCalledWith({ productId:…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/10]⎯
+
+ FAIL  |unit| features/wishlist/components/wishlist-heart.test.tsx > WishlistHeart > przy sukcesie zostawia nowy stan i nie pokazuje toastu
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Dodaj do listy życzeń"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Notifications alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Notifications alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Notifications alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/wishlist/components/wishlist-heart.test.tsx:107:29
+    105|     renderHeart(false)
+    106|
+    107|     await user.click(screen.getByRole("button", { name: ADD_LABEL }))
+       |                             ^
+    108|
+    109|     expect(screen.getByRole("button", { name: REMOVE_LABEL })).toBeInT…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/10]⎯
+
+ FAIL  |unit| features/wishlist/components/wishlist-heart.test.tsx > WishlistHeart > gdy akcja zwraca błąd, puste serce wraca do poprzedniego stanu i pokazuje toast
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Dodaj do listy życzeń"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Notifications alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Notifications alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Notifications alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/wishlist/components/wishlist-heart.test.tsx:124:31
+    122|       renderHeart(initial)
+    123|
+    124|       await user.click(screen.getByRole("button", { name: labelBefore …
+       |                               ^
+    125|       expect(screen.getByRole("button", { name: labelAfterClick })).to…
+    126|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/10]⎯
+
+ FAIL  |unit| features/wishlist/components/wishlist-heart.test.tsx > WishlistHeart > gdy akcja zwraca błąd, wypełnione serce wraca do poprzedniego stanu i pokazuje toast
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Usuń z listy życzeń"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Notifications alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Notifications alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Notifications alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/wishlist/components/wishlist-heart.test.tsx:124:31
+    122|       renderHeart(initial)
+    123|
+    124|       await user.click(screen.getByRole("button", { name: labelBefore …
+       |                               ^
+    125|       expect(screen.getByRole("button", { name: labelAfterClick })).to…
+    126|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/10]⎯
+
+ FAIL  |unit| features/wishlist/components/wishlist-heart.test.tsx > WishlistHeart > gdy żądanie akcji się nie powiedzie, serce wraca do poprzedniego stanu i pokazuje toast
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Dodaj do listy życzeń"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Notifications alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Notifications alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Notifications alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/wishlist/components/wishlist-heart.test.tsx:144:29
+    142|     renderHeart(false)
+    143|
+    144|     await user.click(screen.getByRole("button", { name: ADD_LABEL }))
+       |                             ^
+    145|
+    146|     expect(await screen.findByRole("button", { name: ADD_LABEL })).toB…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/10]⎯
+
+ FAIL  |unit| features/wishlist/components/wishlist-heart.test.tsx > WishlistHeart > błąd niedostępnego produktu pokazuje jego komunikat i zostawia puste serce
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Dodaj do listy życzeń"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Notifications alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Notifications alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Notifications alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/wishlist/components/wishlist-heart.test.tsx:158:29
+    156|     renderHeart(false)
+    157|
+    158|     await user.click(screen.getByRole("button", { name: ADD_LABEL }))
+       |                             ^
+    159|
+    160|     expect(await screen.findByText("Ten produkt jest niedostępny")).to…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/10]⎯
+
+ FAIL  |unit| features/wishlist/components/wishlist-heart.test.tsx > WishlistHeart > niezalogowany klik przenosi na logowanie z bieżącą ścieżką i parametrami, bez akcji
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Dodaj do listy życzeń"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Notifications alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Notifications alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Notifications alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/wishlist/components/wishlist-heart.test.tsx:169:29
+    167|     renderHeart(false, false)
+    168|
+    169|     await user.click(screen.getByRole("button", { name: ADD_LABEL }))
+       |                             ^
+    170|
+    171|     expect(navigation.push).toHaveBeenCalledWith(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/10]⎯
+
+ FAIL  |unit| features/wishlist/components/wishlist-heart.test.tsx > WishlistHeart > niezalogowany klik na ścieżce bez parametrów przekazuje samą ścieżkę
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Dodaj do listy życzeń"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Notifications alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Notifications alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Notifications alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/wishlist/components/wishlist-heart.test.tsx:184:29
+    182|     renderHeart(false, false)
+    183|
+    184|     await user.click(screen.getByRole("button", { name: ADD_LABEL }))
+       |                             ^
+    185|
+    186|     expect(navigation.push).toHaveBeenCalledWith("/login?callbackUrl=%…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/10]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  10 failed (10)
+   Start at  14:31:29
+   Duration  3.40s (transform 93ms, setup 627ms, import 297ms, tests 170ms, environment 2.00s)
+
+exit=1
