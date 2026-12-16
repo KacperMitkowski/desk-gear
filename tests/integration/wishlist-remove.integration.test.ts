@@ -10,6 +10,9 @@ vi.mock("@/lib/auth/auth", () => ({
   signOut: vi.fn(),
 }))
 
+const revalidatePath = vi.hoisted(() => vi.fn())
+vi.mock("next/cache", () => ({ revalidatePath }))
+
 import { removeFromWishlistAction } from "@/features/wishlist/actions/remove-from-wishlist.action"
 import { prisma } from "@/lib/db/prisma"
 
@@ -73,6 +76,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   session.value = null
+  revalidatePath.mockClear()
 })
 
 afterEach(async () => {
@@ -99,6 +103,7 @@ describe("removeFromWishlistAction", () => {
     const result = await removeFromWishlistAction({ productId: firstId })
 
     expect(result).toEqual({ status: "success", data: null })
+    expect(revalidatePath).toHaveBeenCalledWith("/account/wishlist")
     const customerRows = await prisma.wishlistItem.findMany({ where: { userId: customerId } })
     expect(customerRows.map((r) => r.productId)).toEqual([secondId])
     expect(
