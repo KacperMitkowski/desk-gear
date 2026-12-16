@@ -8,7 +8,7 @@ Issue: #78
 - T2 - Akcja dodania produktu do listy życzeń: done ad4d7c9
 - T3 - Akcja usunięcia produktu z listy życzeń: done 7540e8f
 - T4 - Komponent serca listy życzeń: done bdd90b1
-- T5 - Serce na karcie produktu na liście produktów: done
+- T5 - Serce na karcie produktu na liście produktów: done 738d673
 - T6 - Serce na stronie produktu obok Dodaj do koszyka: done 3990c9a
 
 ## Notes
