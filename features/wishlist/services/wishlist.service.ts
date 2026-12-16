@@ -4,7 +4,9 @@ import { AppErrors } from "@/lib/errors/app-error"
 import {
   createIfAbsent,
   deleteByUserAndProduct,
+  findByUser,
   findProductIds,
+  type WishlistEntry,
 } from "../repositories/wishlist.repository"
 
 // Dodanie produktu do listy życzeń (R2). Produkt nieaktywny, bez wariantów albo nieistniejący to jeden błąd
@@ -26,4 +28,10 @@ export async function getWishlistedProductIds(
   productIds: string[],
 ): Promise<string[]> {
   return findProductIds(userId, productIds)
+}
+
+// Wszystkie pozycje listy życzeń użytkownika, od ostatnio dodanej (R1, R3); produkty wyłączone zostają na liście
+// jako niedostępne (R5.1).
+export async function getWishlistItems(userId: string): Promise<WishlistEntry[]> {
+  return findByUser(userId)
 }

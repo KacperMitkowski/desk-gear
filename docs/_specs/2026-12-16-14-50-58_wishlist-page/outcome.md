@@ -4,15 +4,21 @@ Issue: #78
 
 ## Tasks
 
-- T1 - Strona /account/wishlist z pozycjami listy życzeń: coder
+- T1 - Strona /account/wishlist z pozycjami listy życzeń: done
 - T2 - Natychmiastowe usuwanie pozycji z widoku listy życzeń: todo
 - T3 - Odświeżanie /account/wishlist po usunięciu z listy życzeń: todo
 - T4 - Link Lista życzeń w menu użytkownika: todo
 - T5 - Usuń zbędny test przycisku Dodaj do koszyka na PDP: done db47945
 - T6 - Testy E2E przebiegów listy życzeń: todo
-- T7 - Dokumentacja listy życzeń w ARCHITECTURE.md i zasady modułu: done
+- T7 - Dokumentacja listy życzeń w ARCHITECTURE.md i zasady modułu: done c80d872
 
 ## Notes
+
+### T1
+
+- decision | Test layer for TDD: required with Tests: integration only | no unit/composite tests and no red run (task names only the page seam via an integration test); written after the code.
+- decision | "Usuń" button behaviour in T1 | WishlistList is already a client component calling removeFromWishlistAction (error toast only); no router.refresh/optimism: the refresh comes from R9 (T3) and the optimistic view from T2, which extends this file.
+- decision | Empty state placement | WishlistList renders WishlistEmptyState itself when entries is empty, so T2's R8.3 needs no page change.
 
 ### T7
 

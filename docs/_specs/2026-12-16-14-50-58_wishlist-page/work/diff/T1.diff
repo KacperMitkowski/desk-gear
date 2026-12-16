@@ -1,0 +1,558 @@
+diff --git a/app/account/wishlist/page.tsx b/app/account/wishlist/page.tsx
+new file mode 100644
+index 0000000..1141264
+--- /dev/null
++++ b/app/account/wishlist/page.tsx
+@@ -0,0 +1,33 @@
++import type { Metadata } from "next"
++import { redirect } from "next/navigation"
++
++import { WishlistList } from "@/features/wishlist/components/wishlist-list"
++import { getWishlistItems } from "@/features/wishlist/services/wishlist.service"
++import { t } from "@/i18n/translate"
++import { auth } from "@/lib/auth/auth"
++import { ROUTES } from "@/lib/routes"
++
++export const metadata: Metadata = {
++  title: `${t("wishlist.page.title")} | DeskGear`,
++}
++
++// Lista życzeń zalogowanego klienta (R1-R7): czytana po stronie serwera z serwisu po `userId` z sesji. Dostęp
++// zalogowanym pilnuje proxy; brak sesji tu to tylko zabezpieczenie przed odczytem bez właściciela (R6).
++export default async function AccountWishlistPage() {
++  const userId = (await auth())?.user?.id
++  if (!userId) {
++    redirect(`${ROUTES.LOGIN}?callbackUrl=${encodeURIComponent(ROUTES.ACCOUNT_WISHLIST)}`)
++  }
++  const entries = await getWishlistItems(userId)
++
++  return (
++    <div className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 md:py-12">
++      <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
++        {t("wishlist.page.title")}
++      </h1>
++      <div className="mt-6">
++        <WishlistList entries={entries} />
++      </div>
++    </div>
++  )
++}
+diff --git a/features/products/repositories/product.repository.ts b/features/products/repositories/product.repository.ts
+index c0cddb2..95b7df3 100644
+--- a/features/products/repositories/product.repository.ts
++++ b/features/products/repositories/product.repository.ts
+@@ -85,11 +85,19 @@ function toListItem(p: ProductRow): ProductListItem {
+   }
+ }
+ 
+-const INCLUDE = {
++// Dołączane do produktu pod kartę listy (zdjęcie główne i warianty do ceny „od”); używa też lista życzeń.
++export const LIST_INCLUDE = {
+   images: { where: { isPrimary: true }, take: 1 },
+   variants: { select: { priceGross: true, stockQuantity: true } },
+ } satisfies Prisma.ProductInclude
+ 
++// Produkt z wiersza bazy jako pozycja listy albo null, gdy nie jest na liście produktów (wyłączony albo bez
++// wariantów, jak warunek `LISTED`): lista życzeń pokazuje i takie produkty, ale bez ceny i linku.
++export function toListItemIfListed(p: ProductRow): ProductListItem | null {
++  if (!p.isActive || p.variants.length === 0) return null
++  return toListItem(p)
++}
++
+ export async function findMany(
+   filters: ListProductsFilters,
+ ): Promise<{ items: ProductListItem[]; total: number }> {
+@@ -105,7 +113,7 @@ export async function findMany(
+     const [rows, total] = await Promise.all([
+       prisma.product.findMany({
+         where,
+-        include: INCLUDE,
++        include: LIST_INCLUDE,
+         // `id` rozstrzyga remisy: bez tego produkty z równym createdAt mogą się powtarzać między stronami.
+         orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+         skip,
+@@ -117,7 +125,11 @@ export async function findMany(
+   }
+ 
+   // Sortowanie w JS jest stabilne, więc `orderBy: id` rozstrzyga remisy cenowe.
+-  const rows = await prisma.product.findMany({ where, include: INCLUDE, orderBy: { id: "asc" } })
++  const rows = await prisma.product.findMany({
++    where,
++    include: LIST_INCLUDE,
++    orderBy: { id: "asc" },
++  })
+   const items = rows.map(toListItem)
+   items.sort((a, b) =>
+     filters.sort === "price-asc"
+diff --git a/features/wishlist/components/wishlist-empty-state.tsx b/features/wishlist/components/wishlist-empty-state.tsx
+new file mode 100644
+index 0000000..347863e
+--- /dev/null
++++ b/features/wishlist/components/wishlist-empty-state.tsx
+@@ -0,0 +1,27 @@
++import { Heart } from "lucide-react"
++import Link from "next/link"
++
++import { Button } from "@/components/ui/button"
++import { t } from "@/i18n/translate"
++import { ROUTES } from "@/lib/routes"
++
++// Stan pusty listy życzeń (R4): wzorowany na pustym stanie historii zamówień, z ikoną serca jak na karcie produktu.
++export function WishlistEmptyState() {
++  return (
++    <div className="flex min-h-[420px] flex-col items-center justify-center rounded-xl border border-dashed bg-muted/30 px-6 py-16 text-center">
++      <div
++        className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"
++        aria-hidden="true"
++      >
++        <Heart className="size-6" />
++      </div>
++      <h2 className="mt-5 text-lg font-semibold text-foreground">{t("wishlist.empty.title")}</h2>
++      <p className="mt-2 max-w-sm text-sm text-muted-foreground">
++        {t("wishlist.empty.description")}
++      </p>
++      <Button asChild className="mt-6">
++        <Link href={ROUTES.PRODUCTS}>{t("wishlist.empty.action")}</Link>
++      </Button>
++    </div>
++  )
++}
+diff --git a/features/wishlist/components/wishlist-list.tsx b/features/wishlist/components/wishlist-list.tsx
+new file mode 100644
+index 0000000..6342ec8
+--- /dev/null
++++ b/features/wishlist/components/wishlist-list.tsx
+@@ -0,0 +1,100 @@
++"use client"
++
++import Image from "next/image"
++import Link from "next/link"
++import { useState } from "react"
++import { toast } from "sonner"
++
++import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
++import { Button } from "@/components/ui/button"
++import { removeFromWishlistAction } from "@/features/wishlist/actions/remove-from-wishlist.action"
++import { t } from "@/i18n/translate"
++import { formatMoney } from "@/lib/money/format"
++
++import type { WishlistEntry } from "../repositories/wishlist.repository"
++import { WishlistEmptyState } from "./wishlist-empty-state"
++
++function EntryImage({ entry }: { entry: WishlistEntry }) {
++  return (
++    <div className="relative size-24 shrink-0 overflow-hidden rounded-lg bg-muted sm:size-28">
++      {entry.primaryImage ? (
++        <Image
++          src={entry.primaryImage.path}
++          alt={entry.primaryImage.alt}
++          fill
++          sizes="112px"
++          className="object-cover"
++        />
++      ) : (
++        <ProductImagePlaceholder />
++      )}
++    </div>
++  )
++}
++
++// Lista życzeń jako własny układ pozycji (R2, D1), nie siatka kart: zdjęcie, nazwa, cena „od” i „Usuń”. Produkt
++// wyłączony zostaje bez ceny i linku, z etykietą „Niedostępny” (R5.1); brak stanu magazynowego nie ma oznaczenia
++// (R5.2). Wszystkie pozycje naraz, bez dodawania do koszyka (R3). Pusta lista to stan pusty (R4).
++export function WishlistList({ entries }: { entries: WishlistEntry[] }) {
++  const [pendingId, setPendingId] = useState<string | null>(null)
++
++  if (entries.length === 0) return <WishlistEmptyState />
++
++  async function onRemove(productId: string) {
++    setPendingId(productId)
++    try {
++      // Nieudane żądanie odrzuca obietnicę akcji zamiast zwrócić ActionResult.
++      const result = await removeFromWishlistAction({ productId }).catch(() => null)
++      if (result?.status === "success") {
++        // Widok odświeża `revalidatePath` w akcji (R9).
++        return
++      }
++      toast.error(result ? t(result.error.message, result.error.params) : t("errors.unexpected"))
++    } finally {
++      setPendingId(null)
++    }
++  }
++
++  return (
++    <ul aria-label={t("wishlist.page.listLabel")} className="divide-y border-y">
++      {entries.map((entry) => (
++        <li key={entry.productId} className="flex items-center gap-4 py-4">
++          <EntryImage entry={entry} />
++          <div className="flex min-w-0 flex-1 flex-col gap-1">
++            {entry.available ? (
++              <>
++                <Link
++                  href={`/products/${entry.slug}`}
++                  className="line-clamp-2 text-base font-medium leading-6 text-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
++                >
++                  {entry.name}
++                </Link>
++                <p className="text-lg font-semibold text-foreground">
++                  {t("products.list.priceFrom", { price: formatMoney(entry.priceFrom) })}
++                </p>
++              </>
++            ) : (
++              <>
++                <p className="line-clamp-2 text-base font-medium leading-6 text-foreground">
++                  {entry.name}
++                </p>
++                <p className="text-sm font-medium text-muted-foreground">
++                  {t("wishlist.page.unavailable")}
++                </p>
++              </>
++            )}
++          </div>
++          <Button
++            type="button"
++            variant="outline"
++            disabled={pendingId === entry.productId}
++            aria-label={t("wishlist.page.removeLabel", { name: entry.name })}
++            onClick={() => onRemove(entry.productId)}
++          >
++            {t("wishlist.page.remove")}
++          </Button>
++        </li>
++      ))}
++    </ul>
++  )
++}
+diff --git a/features/wishlist/repositories/wishlist.repository.ts b/features/wishlist/repositories/wishlist.repository.ts
+index 7193c73..7b78b0d 100644
+--- a/features/wishlist/repositories/wishlist.repository.ts
++++ b/features/wishlist/repositories/wishlist.repository.ts
+@@ -1,4 +1,9 @@
++import {
++  LIST_INCLUDE,
++  toListItemIfListed,
++} from "@/features/products/repositories/product.repository"
+ import { prisma } from "@/lib/db/prisma"
++import type { Money } from "@/lib/money/types"
+ 
+ // Wpis listy życzeń użytkownika; istniejący wpis zostaje bez zmian (R5, D2). `skipDuplicates` to jedno
+ // INSERT ... ON CONFLICT DO NOTHING na unikalnym (userId, productId), więc równoległe dodania nie rzucają.
+@@ -21,3 +26,34 @@ export async function findProductIds(userId: string, productIds: string[]): Prom
+   })
+   return rows.map((row) => row.productId)
+ }
++
++// Pozycja listy życzeń do wyświetlenia (R2, R5): produkt dostępny ma slug i cenę „od”, wyłączony (albo bez
++// wariantów) tylko zdjęcie i nazwę. Money jest stringiem, więc pozycja przechodzi do komponentu klienta.
++export type WishlistEntry = {
++  productId: string
++  name: string
++  primaryImage: { path: string; alt: string } | null
++} & ({ available: true; slug: string; priceFrom: Money } | { available: false })
++
++// Wszystkie pozycje użytkownika (R1, R3), od ostatnio dodanej; `id` (UUID v7, rosnący w czasie) rozstrzyga remisy
++// `createdAt`. Dostępność i cenę „od” rozstrzyga `product.repository`, tak jak na liście produktów.
++export async function findByUser(userId: string): Promise<WishlistEntry[]> {
++  const rows = await prisma.wishlistItem.findMany({
++    where: { userId },
++    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
++    include: { product: { include: LIST_INCLUDE } },
++  })
++  return rows.map(({ product }): WishlistEntry => {
++    const base = {
++      productId: product.id,
++      name: product.name,
++      primaryImage: product.images[0]
++        ? { path: product.images[0].path, alt: product.images[0].alt }
++        : null,
++    }
++    const listed = toListItemIfListed(product)
++    return listed
++      ? { ...base, available: true, slug: listed.slug, priceFrom: listed.priceFrom }
++      : { ...base, available: false }
++  })
++}
+diff --git a/features/wishlist/services/wishlist.service.ts b/features/wishlist/services/wishlist.service.ts
+index 61a776d..a3eb35c 100644
+--- a/features/wishlist/services/wishlist.service.ts
++++ b/features/wishlist/services/wishlist.service.ts
+@@ -4,7 +4,9 @@ import { AppErrors } from "@/lib/errors/app-error"
+ import {
+   createIfAbsent,
+   deleteByUserAndProduct,
++  findByUser,
+   findProductIds,
++  type WishlistEntry,
+ } from "../repositories/wishlist.repository"
+ 
+ // Dodanie produktu do listy życzeń (R2). Produkt nieaktywny, bez wariantów albo nieistniejący to jeden błąd
+@@ -27,3 +29,9 @@ export async function getWishlistedProductIds(
+ ): Promise<string[]> {
+   return findProductIds(userId, productIds)
+ }
++
++// Wszystkie pozycje listy życzeń użytkownika, od ostatnio dodanej (R1, R3); produkty wyłączone zostają na liście
++// jako niedostępne (R5.1).
++export async function getWishlistItems(userId: string): Promise<WishlistEntry[]> {
++  return findByUser(userId)
++}
+diff --git a/i18n/pl/wishlist/wishlist.json b/i18n/pl/wishlist/wishlist.json
+index 9ff2061..ea2d989 100644
+--- a/i18n/pl/wishlist/wishlist.json
++++ b/i18n/pl/wishlist/wishlist.json
+@@ -2,5 +2,17 @@
+   "heart": {
+     "add": "Dodaj do listy życzeń",
+     "remove": "Usuń z listy życzeń"
++  },
++  "page": {
++    "title": "Lista życzeń",
++    "listLabel": "Produkty na liście życzeń",
++    "unavailable": "Niedostępny",
++    "remove": "Usuń",
++    "removeLabel": "Usuń z listy życzeń: {name}"
++  },
++  "empty": {
++    "title": "Twoja lista życzeń jest pusta",
++    "description": "Dodaj produkty sercem, a znajdziesz je tutaj.",
++    "action": "Przeglądaj produkty"
+   }
+ }
+diff --git a/lib/routes.ts b/lib/routes.ts
+index a7e09cc..dac203e 100644
+--- a/lib/routes.ts
++++ b/lib/routes.ts
+@@ -19,6 +19,8 @@ export const ROUTES = {
+   // Historia zamówień zalogowanego klienta i adres szczegółów zamówienia: `/account/orders/[orderNumber]`.
+   ACCOUNT_ORDERS: "/account/orders",
+   ACCOUNT_ORDER: (orderNumber: string) => `/account/orders/${orderNumber}`,
++  // Lista życzeń zalogowanego klienta.
++  ACCOUNT_WISHLIST: "/account/wishlist",
+   REGISTER: "/register",
+   ADMIN: "/admin",
+   // Lista zamówień w panelu i szczegóły zamówienia: `/admin/orders/[orderNumber]`.
+diff --git a/tests/integration/account-wishlist.integration.test.ts b/tests/integration/account-wishlist.integration.test.ts
+new file mode 100644
+index 0000000..8825ca9
+--- /dev/null
++++ b/tests/integration/account-wishlist.integration.test.ts
+@@ -0,0 +1,219 @@
++import { renderToStaticMarkup } from "react-dom/server"
++import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
++
++// Realna baza (Prisma → DATABASE_URL), bez mockowania Prismy. Sesja (auth) jest mockowana jak w
++// account-orders: next-auth nie działa w node-owym Vitest.
++const session = vi.hoisted(() => ({ userId: null as string | null }))
++vi.mock("@/lib/auth/auth", () => ({
++  auth: vi.fn(async () => (session.userId ? { user: { id: session.userId } } : null)),
++  signIn: vi.fn(),
++  signOut: vi.fn(),
++}))
++
++import AccountWishlistPage, { metadata } from "@/app/account/wishlist/page"
++import { prisma } from "@/lib/db/prisma"
++
++const CATEGORY_SLUG = "account-wishlist"
++const PRODUCT_SLUG_PREFIX = "account-wishlist-"
++const EMAILS = {
++  owner: "account-wishlist-owner@desk-gear.test",
++  other: "account-wishlist-other@desk-gear.test",
++  empty: "account-wishlist-empty@desk-gear.test",
++}
++const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
++
++const userIds = { owner: "", other: "", empty: "" }
++const productIds = {
++  available: "",
++  nostock: "",
++  inactive: "",
++  novariants: "",
++  foreign: "",
++}
++let categoryId: string
++
++async function purgeTestData() {
++  await prisma.user.deleteMany({ where: { email: { in: Object.values(EMAILS) } } })
++  await prisma.product.deleteMany({ where: { slug: { startsWith: PRODUCT_SLUG_PREFIX } } })
++}
++
++async function createProduct(
++  key: keyof typeof productIds,
++  options: { isActive: boolean; variants: { price: string; stock: number }[]; image?: boolean },
++) {
++  const product = await prisma.product.create({
++    data: {
++      slug: `${PRODUCT_SLUG_PREFIX}${key}`,
++      name: `Produkt ${key}`,
++      description: "Opis.",
++      categoryId,
++      isActive: options.isActive,
++      variants: {
++        create: options.variants.map((v, i) => ({
++          sku: `ACCOUNT-WISHLIST-${key}-${i}`,
++          attributes: ATTRS,
++          priceGross: v.price,
++          stockQuantity: v.stock,
++        })),
++      },
++      images: options.image
++        ? {
++            create: [
++              { path: `/images/${key}-primary.jpg`, alt: `Zdjecie ${key}`, isPrimary: true },
++              { path: `/images/${key}-second.jpg`, alt: "Drugie", position: 1 },
++            ],
++          }
++        : undefined,
++    },
++  })
++  productIds[key] = product.id
++}
++
++async function render() {
++  return renderToStaticMarkup(await AccountWishlistPage())
++}
++
++// Pozycje listy w kolejności na stronie: każda `<li>` osobno.
++function itemsOf(markup: string) {
++  return markup.split("<li ").slice(1)
++}
++
++beforeAll(async () => {
++  await purgeTestData()
++  await prisma.category.deleteMany({ where: { slug: CATEGORY_SLUG } })
++  categoryId = (
++    await prisma.category.create({ data: { slug: CATEGORY_SLUG, name: "Account wishlist" } })
++  ).id
++
++  const hash = "test-not-a-real-hash"
++  userIds.owner = (
++    await prisma.user.create({ data: { email: EMAILS.owner, passwordHash: hash } })
++  ).id
++  userIds.other = (
++    await prisma.user.create({ data: { email: EMAILS.other, passwordHash: hash } })
++  ).id
++  userIds.empty = (
++    await prisma.user.create({ data: { email: EMAILS.empty, passwordHash: hash } })
++  ).id
++
++  // Dwa warianty: „od” bierze najtańszy, niezależnie od kolejności.
++  await createProduct("available", {
++    isActive: true,
++    image: true,
++    variants: [
++      { price: "120.00", stock: 3 },
++      { price: "99.50", stock: 1 },
++    ],
++  })
++  await createProduct("nostock", { isActive: true, variants: [{ price: "45.00", stock: 0 }] })
++  await createProduct("inactive", {
++    isActive: false,
++    image: true,
++    variants: [{ price: "30.00", stock: 5 }],
++  })
++  await createProduct("novariants", { isActive: true, variants: [] })
++  await createProduct("foreign", { isActive: true, variants: [{ price: "10.00", stock: 1 }] })
++
++  // Wstawione poza kolejnością: od ostatnio dodanej to inactive, available, novariants, nostock.
++  const at = (iso: string) => new Date(iso)
++  await prisma.wishlistItem.createMany({
++    data: [
++      {
++        userId: userIds.owner,
++        productId: productIds.available,
++        createdAt: at("2026-03-02T10:00:00Z"),
++      },
++      {
++        userId: userIds.owner,
++        productId: productIds.nostock,
++        createdAt: at("2026-01-01T10:00:00Z"),
++      },
++      {
++        userId: userIds.owner,
++        productId: productIds.inactive,
++        createdAt: at("2026-04-01T10:00:00Z"),
++      },
++      {
++        userId: userIds.owner,
++        productId: productIds.novariants,
++        createdAt: at("2026-02-01T10:00:00Z"),
++      },
++      {
++        userId: userIds.other,
++        productId: productIds.foreign,
++        createdAt: at("2026-05-01T10:00:00Z"),
++      },
++    ],
++  })
++})
++
++beforeEach(() => {
++  session.userId = null
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.category.deleteMany({ where: { slug: CATEGORY_SLUG } })
++  await prisma.$disconnect()
++})
++
++describe("strona /account/wishlist", () => {
++  it("pokazuje tylko pozycje zalogowanego, od ostatnio dodanej, z dostępnością wyliczoną jak na liście produktów", async () => {
++    session.userId = userIds.owner
++
++    const markup = await render()
++
++    expect(metadata.title).toBe("Lista życzeń | DeskGear")
++    expect(markup).toMatch(/<h1[^>]*>Lista życzeń<\/h1>/)
++    const items = itemsOf(markup)
++    expect(items.map((item) => /Produkt (\w+)/.exec(item)?.[1])).toEqual([
++      "inactive",
++      "available",
++      "novariants",
++      "nostock",
++    ])
++    expect(markup).not.toContain("Produkt foreign")
++    // Bez dodawania do koszyka i bez liczby pozycji w nagłówku.
++    expect(markup).not.toMatch(/koszyk/i)
++
++    const [inactive, available, novariants, nostock] = items
++    // R2: zdjęcie główne, nazwa, cena „od” najtańszego wariantu, link do produktu i „Usuń”.
++    expect(available).toContain("available-primary.jpg")
++    expect(available).not.toContain("available-second.jpg")
++    expect(available).toContain("Produkt available")
++    expect(available).toContain("od 99,50")
++    expect(available).toContain('href="/products/account-wishlist-available"')
++    expect(available).toContain("Usuń")
++    expect(available).not.toContain("Niedostępny")
++    // R5.1: wyłączony i bez wariantów: nazwa, etykieta i „Usuń”, bez ceny i linku.
++    expect(inactive).toContain("inactive-primary.jpg")
++    for (const unavailable of [inactive, novariants]) {
++      expect(unavailable).toContain("Niedostępny")
++      expect(unavailable).toContain("Usuń")
++      expect(unavailable).not.toContain("od ")
++      expect(unavailable).not.toContain("<a ")
++    }
++    // R5.2: brak stanu magazynowego wygląda jak produkt dostępny.
++    expect(nostock).toContain("od 45,00")
++    expect(nostock).toContain('href="/products/account-wishlist-nostock"')
++    expect(nostock).not.toContain("Niedostępny")
++  })
++
++  it("pokazuje użytkownikowi bez pozycji stan pusty z linkiem do produktów", async () => {
++    session.userId = userIds.empty
++
++    const markup = await render()
++
++    expect(markup).toContain("Twoja lista życzeń jest pusta")
++    expect(markup).toContain('href="/products"')
++    expect(itemsOf(markup)).toHaveLength(0)
++  })
++
++  it("przekierowuje sesję bez id użytkownika na logowanie z powrotem na listę życzeń", async () => {
++    await expect(AccountWishlistPage()).rejects.toMatchObject({
++      digest: expect.stringContaining(
++        `;/login?callbackUrl=${encodeURIComponent("/account/wishlist")};`,
++      ),
++    })
++  })
++})

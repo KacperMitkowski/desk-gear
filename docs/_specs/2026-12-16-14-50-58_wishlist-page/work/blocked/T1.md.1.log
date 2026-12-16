@@ -1,0 +1,45 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/account-wishlist.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+ ❯ |integration| tests/integration/account-wishlist.integration.test.ts (3 tests | 2 failed) 2640ms
+   ❯ strona /account/wishlist (3)
+     × pokazuje tylko pozycje zalogowanego, od ostatnio dodanej, z dostępnością wyliczoną jak na liście produktów 260ms
+     × pokazuje użytkownikowi bez pozycji stan pusty z linkiem do produktów 78ms
+     ✓ przekierowuje sesję bez id użytkownika na logowanie z powrotem na listę życzeń 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| tests/integration/account-wishlist.integration.test.ts > strona /account/wishlist > pokazuje tylko pozycje zalogowanego, od ostatnio dodanej, z dostępnością wyliczoną jak na liście produktów
+ FAIL  |integration| tests/integration/account-wishlist.integration.test.ts > strona /account/wishlist > pokazuje użytkownikowi bez pozycji stan pusty z linkiem do produktów
+Error: invariant expected app router to be mounted
+ ❯ useRouter node_modules/next/src/client/components/navigation.ts:179:10
+ ❯ WishlistList features/wishlist/components/wishlist-list.tsx:40:18
+     38| // (R5.2). Wszystkie pozycje naraz, bez dodawania do koszyka (R3). Pus…
+     39| export function WishlistList({ entries }: { entries: WishlistEntry[] }…
+     40|   const router = useRouter()
+       |                  ^
+     41|   const [pendingId, setPendingId] = useState<string | null>(null)
+     42|
+ ❯ Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:9808:18
+ ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5062:19
+ ❯ renderElement node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5497:23
+ ❯ retryNode node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6428:21
+ ❯ renderNodeDestructive node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6367:11
+ ❯ renderNode node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6905:18
+ ❯ renderElement node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5619:18
+ ❯ retryNode node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6428:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { __NEXT_ERROR_CODE: 'E238' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  15:02:23
+   Duration  6.02s (transform 442ms, setup 497ms, import 2.63s, tests 2.64s, environment 0ms)
+
+exit=1

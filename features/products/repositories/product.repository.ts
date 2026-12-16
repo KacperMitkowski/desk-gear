@@ -85,10 +85,18 @@ function toListItem(p: ProductRow): ProductListItem {
   }
 }
 
-const INCLUDE = {
+// Dołączane do produktu pod kartę listy (zdjęcie główne i warianty do ceny „od”); używa też lista życzeń.
+export const LIST_INCLUDE = {
   images: { where: { isPrimary: true }, take: 1 },
   variants: { select: { priceGross: true, stockQuantity: true } },
 } satisfies Prisma.ProductInclude
+
+// Produkt z wiersza bazy jako pozycja listy albo null, gdy nie jest na liście produktów (wyłączony albo bez
+// wariantów, jak warunek `LISTED`): lista życzeń pokazuje i takie produkty, ale bez ceny i linku.
+export function toListItemIfListed(p: ProductRow): ProductListItem | null {
+  if (!p.isActive || p.variants.length === 0) return null
+  return toListItem(p)
+}
 
 export async function findMany(
   filters: ListProductsFilters,
@@ -105,7 +113,7 @@ export async function findMany(
     const [rows, total] = await Promise.all([
       prisma.product.findMany({
         where,
-        include: INCLUDE,
+        include: LIST_INCLUDE,
         // `id` rozstrzyga remisy: bez tego produkty z równym createdAt mogą się powtarzać między stronami.
         orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         skip,
@@ -117,7 +125,11 @@ export async function findMany(
   }
 
   // Sortowanie w JS jest stabilne, więc `orderBy: id` rozstrzyga remisy cenowe.
-  const rows = await prisma.product.findMany({ where, include: INCLUDE, orderBy: { id: "asc" } })
+  const rows = await prisma.product.findMany({
+    where,
+    include: LIST_INCLUDE,
+    orderBy: { id: "asc" },
+  })
   const items = rows.map(toListItem)
   items.sort((a, b) =>
     filters.sort === "price-asc"
