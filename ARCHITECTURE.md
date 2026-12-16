@@ -3094,7 +3094,7 @@ Zamknięty 2026-12-03 (#45).
 - ~~Sentry (error tracking + traceId integration)~~: zrobione w fazie 2 (#72)
 - next-intl + tłumaczenia EN
 - Image upload (UploadThing) dla admin
-- Email: faktura VAT PDF, statusy wysyłki
+- Email: faktura VAT PDF (otwarte); ~~statusy wysyłki~~: zrobione (maile przy Wysłane i Dostarczone, wysyłane przez `after()` po zmianie statusu przez admina)
 - Wishlist
 - Reviews/ratings
 

@@ -1,0 +1,35 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/admin-change-order-status.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+stderr | tests/integration/admin-change-order-status.integration.test.ts > changeOrderStatusAction > niedozwolone przejście zwraca ORDER_INVALID_STATUS_TRANSITION bez zmiany, a nieznane id błąd nieoczekiwany
+[Server Action] {
+  traceId: 'c19a70e5-1c5c-4f03-91b4-5c1df633c615',
+  err: Error: NEXT_HTTP_ERROR_FALLBACK;404
+      at notFound (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\next\dist\client\components\not-found.js:27:41)
+      at applyStatusChange (C:/Users/Dell/Desktop/Projekty/desk-gear/features/orders/services/order.service.ts:68:20)
+      at processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at Proxy._transactionWithCallback (C:\Users\Dell\Desktop\Projekty\desk-gear\lib\generated\prisma\runtime\client.js:79:4800)
+      at C:/Users/Dell/Desktop/Projekty/desk-gear/features/admin/actions/change-order-status.action.ts:37:21
+      at toActionResult (C:/Users/Dell/Desktop/Projekty/desk-gear/lib/actions/to-action-result.ts:13:18)
+      at C:/Users/Dell/Desktop/Projekty/desk-gear/tests/integration/admin-change-order-status.integration.test.ts:182:21
+      at file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20 {
+    digest: 'NEXT_HTTP_ERROR_FALLBACK;404'
+  }
+}
+
+ ✓ |integration| tests/integration/admin-change-order-status.integration.test.ts (4 tests) 3186ms
+   ✓ changeOrderStatusAction (4)
+     ✓ zmiana przez admina zapisuje status i wiersz historii z adminem jako autorem, odświeża listę i szczegóły, a anulowanie zwraca stock o ilości pozycji  627ms
+     ✓ bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, z tekstami z errors.json i bez zmiany statusu 227ms
+     ✓ niedozwolone przejście zwraca ORDER_INVALID_STATUS_TRANSITION bez zmiany, a nieznane id błąd nieoczekiwany  555ms
+     ✓ zmiana na SHIPPED i DELIVERED planuje przez after() mail o statusie z id zamówienia i nowym statusem, a zmiana na PAID, PROCESSING, CANCELLED i nieudana zmiana nie planują nic  999ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  09:54:04
+   Duration  5.77s (transform 286ms, setup 469ms, import 1.86s, tests 3.19s, environment 0ms)
+
+exit=0

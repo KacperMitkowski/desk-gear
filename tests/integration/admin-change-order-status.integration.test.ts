@@ -14,6 +14,18 @@ vi.mock("@/lib/auth/auth", () => ({
 const revalidatePath = vi.hoisted(() => vi.fn())
 vi.mock("next/cache", () => ({ revalidatePath }))
 
+// after() zbiera callbacki, a test uruchamia je sam: mail o statusie (granica do Resend, osobno przetestowana
+// w order-status-email) idzie dopiero po odpowiedzi akcji.
+const scheduled = vi.hoisted(() => ({ callbacks: [] as Array<() => unknown> }))
+vi.mock("next/server", () => ({
+  after: vi.fn((callback: () => unknown) => {
+    scheduled.callbacks.push(callback)
+  }),
+}))
+
+const sendOrderStatusEmail = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock("@/features/orders/services/order-status-email.service", () => ({ sendOrderStatusEmail }))
+
 import { changeOrderStatusAction } from "@/features/admin/actions/change-order-status.action"
 import { prisma } from "@/lib/db/prisma"
 import type { OrderStatus } from "@/lib/generated/prisma"
@@ -182,5 +194,38 @@ describe("changeOrderStatusAction", () => {
       error: { type: "server", message: "errors.unexpected" },
     })
     expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("zmiana na SHIPPED i DELIVERED planuje przez after() mail o statusie z id zamówienia i nowym statusem, a zmiana na PAID, PROCESSING, CANCELLED i nieudana zmiana nie planują nic", async () => {
+    const order = await createOrder("PENDING")
+
+    await changeOrderStatusAction({ orderId: order.id, toStatus: "PAID" })
+    await changeOrderStatusAction({ orderId: order.id, toStatus: "PROCESSING" })
+    const invalid = await changeOrderStatusAction({ orderId: order.id, toStatus: "DELIVERED" })
+
+    expect(invalid).toMatchObject({ status: "error", error: { type: "business" } })
+    expect(scheduled.callbacks).toHaveLength(0)
+
+    const shipped = await changeOrderStatusAction({ orderId: order.id, toStatus: "SHIPPED" })
+
+    expect(shipped).toEqual({ status: "success", data: { status: "SHIPPED" } })
+    expect(scheduled.callbacks).toHaveLength(1)
+    expect(sendOrderStatusEmail).not.toHaveBeenCalled()
+    await scheduled.callbacks[0]!()
+    expect(sendOrderStatusEmail).toHaveBeenCalledExactlyOnceWith(order.id, "SHIPPED")
+
+    scheduled.callbacks = []
+    sendOrderStatusEmail.mockClear()
+    const delivered = await changeOrderStatusAction({ orderId: order.id, toStatus: "DELIVERED" })
+
+    expect(delivered).toEqual({ status: "success", data: { status: "DELIVERED" } })
+    expect(scheduled.callbacks).toHaveLength(1)
+    await scheduled.callbacks[0]!()
+    expect(sendOrderStatusEmail).toHaveBeenCalledExactlyOnceWith(order.id, "DELIVERED")
+
+    const cancellable = await createOrder("PENDING")
+    scheduled.callbacks = []
+    await changeOrderStatusAction({ orderId: cancellable.id, toStatus: "CANCELLED" })
+    expect(scheduled.callbacks).toHaveLength(0)
   })
 })

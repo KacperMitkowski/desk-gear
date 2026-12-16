@@ -26,7 +26,7 @@
       "open": null,
       "after": [1],
       "extra": ["features/orders/services/order-status-email.service.test.ts"],
-      "sha": null,
+      "sha": "a1d7a94a91491d8ba75729ca09fa341bc4a70ba3",
       "fix": "fix/T2-1.md",
       "previous": "fix/T2-1.md",
       "report": "review/T2-4.md",
@@ -40,20 +40,23 @@
       ]
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T3-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | red run | task has only the integration seam (no unit/composite test), so no red run was made",
+        "- decision | how the seam test proves the email | `next/server` `after` collects callbacks and `sendOrderStatusEmail` is mocked at its module (Resend boundary is covered by order-status-email tests); the test runs the callback to prove id + status args"
+      ]
     }
   },
   "close": {
