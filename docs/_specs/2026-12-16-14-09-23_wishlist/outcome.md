@@ -8,8 +8,8 @@ Issue: #78
 - T2 - Akcja dodania produktu do listy życzeń: done ad4d7c9
 - T3 - Akcja usunięcia produktu z listy życzeń: done 7540e8f
 - T4 - Komponent serca listy życzeń: done bdd90b1
-- T5 - Serce na karcie produktu na liście produktów: coder
-- T6 - Serce na stronie produktu obok Dodaj do koszyka: done
+- T5 - Serce na karcie produktu na liście produktów: done
+- T6 - Serce na stronie produktu obok Dodaj do koszyka: done 3990c9a
 
 ## Notes
 
@@ -38,6 +38,11 @@ Issue: #78
 - decision | Props serca (task ich nie podaje) | productId, initialInWishlist, isAuthenticated, className? ; rodzic (PLP/PDP) podaje stan z getWishlistedProductIds i sesji oraz pozycjonuje serce przez className
 - decision | Przekierowanie gościa | router.push na ROUTES.LOGIN?callbackUrl=<encodeURIComponent(ścieżka[?query])> z usePathname/useSearchParams, jak HeaderAuth
 - decision | Obsługa błędu akcji | toast.error(t(error.message, error.params)) dla każdego typu błędu (WISHLIST_PRODUCT_UNAVAILABLE -> „Ten produkt jest niedostępny"); odrzucona obietnica akcji -> errors.unexpected; bez importu showCartActionError z featuru koszyka
+
+### T5
+
+- decision | Props ProductCard (task ich nie podaje) | inWishlist i isAuthenticated wymagane (bez domyślnych, by pominięcie nie dało cichego stanu gościa); serce w kontenerze `relative flex` obok Link, className `absolute right-2 top-2`
+- decision | Skąd stan serc na PLP | page.tsx: auth() równolegle z listProducts; getWishlistedProductIds(userId, id kart tej strony) tylko z sesją; isAuthenticated = Boolean(userId) (admin też)
 
 ### T6
 

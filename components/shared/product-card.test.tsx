@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import userEvent from "@testing-library/user-event"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 // next/image i next/link sprowadzamy do prostych elementów DOM (jsdom nie ma routera/optymalizacji obrazów).
 vi.mock("next/image", () => ({
@@ -17,6 +18,19 @@ vi.mock("next/link", () => ({
       {children}
     </a>
   ),
+}))
+// Serce karty to WishlistHeart: akcje to granica z bazą i cookies, a router i adres bieżącej strony to otoczenie Next.js.
+vi.mock("@/features/wishlist/actions/add-to-wishlist.action", () => ({
+  addToWishlistAction: vi.fn(),
+}))
+vi.mock("@/features/wishlist/actions/remove-from-wishlist.action", () => ({
+  removeFromWishlistAction: vi.fn(),
+}))
+const navigation = vi.hoisted(() => ({ push: vi.fn<(href: string) => void>() }))
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/products",
+  useSearchParams: () => new URLSearchParams("category=keyboards&page=2"),
+  useRouter: () => ({ push: navigation.push }),
 }))
 
 import type { ProductListItem } from "@/features/products/repositories/product.repository"
@@ -38,9 +52,18 @@ function makeProduct(overrides: Partial<ProductListItem> = {}): ProductListItem 
   }
 }
 
+// Domyślnie gość i produkt poza listą życzeń; test podaje tylko to, co go interesuje.
+function renderCard(props: Partial<React.ComponentProps<typeof ProductCard>> = {}) {
+  return render(
+    <ProductCard product={makeProduct()} inWishlist={false} isAuthenticated={false} {...props} />,
+  )
+}
+
 describe("ProductCard", () => {
+  beforeEach(() => navigation.push.mockReset())
+
   it("renderuje nazwę, markę i cenę 'od'", () => {
-    render(<ProductCard product={makeProduct()} />)
+    renderCard()
 
     expect(screen.getByText("Mechaniczna Klawiatura 1")).toBeInTheDocument()
     expect(screen.getByText("Keychron")).toBeInTheDocument()
@@ -48,46 +71,88 @@ describe("ProductCard", () => {
   })
 
   it("pokazuje badge 'Bestseller' gdy produkt jest wyróżniony", () => {
-    render(<ProductCard product={makeProduct({ isFeatured: true })} />)
+    renderCard({ product: makeProduct({ isFeatured: true }) })
     expect(screen.getByText("Bestseller")).toBeInTheDocument()
   })
 
   it("nie pokazuje badge gdy produkt nie jest wyróżniony", () => {
-    render(<ProductCard product={makeProduct({ isFeatured: false })} />)
+    renderCard({ product: makeProduct({ isFeatured: false }) })
     expect(screen.queryByText("Bestseller")).not.toBeInTheDocument()
   })
 
   it("linkuje do PDP po slug", () => {
-    render(<ProductCard product={makeProduct({ slug: "mouse-3" })} />)
+    renderCard({ product: makeProduct({ slug: "mouse-3" }) })
     expect(screen.getByRole("link")).toHaveAttribute("href", "/products/mouse-3")
   })
 
   it("renderuje obrazek główny z alt", () => {
-    render(<ProductCard product={makeProduct()} />)
+    renderCard()
     expect(screen.getByAltText("Zdjęcie główne")).toBeInTheDocument()
   })
 
   it("aboveFold ładuje obrazek od razu z wysokim priorytetem (kandydat na LCP)", () => {
-    render(<ProductCard product={makeProduct()} aboveFold />)
+    renderCard({ aboveFold: true })
     const img = screen.getByAltText("Zdjęcie główne")
     expect(img).toHaveAttribute("loading", "eager")
     expect(img).toHaveAttribute("fetchpriority", "high")
   })
 
   it("bez aboveFold zostawia domyślne leniwe ładowanie", () => {
-    render(<ProductCard product={makeProduct()} />)
+    renderCard()
     const img = screen.getByAltText("Zdjęcie główne")
     expect(img).not.toHaveAttribute("loading")
     expect(img).not.toHaveAttribute("fetchpriority")
   })
 
   it("pokazuje placeholder zamiast obrazka gdy brak primaryImage", () => {
-    render(<ProductCard product={makeProduct({ primaryImage: null })} />)
+    renderCard({ product: makeProduct({ primaryImage: null }) })
     expect(screen.getByRole("img", { name: "Brak zdjęcia" })).toBeInTheDocument()
   })
 
   it("nie renderuje marki gdy brand jest null", () => {
-    render(<ProductCard product={makeProduct({ brand: null })} />)
+    renderCard({ product: makeProduct({ brand: null }) })
     expect(screen.queryByText("Keychron")).not.toBeInTheDocument()
+  })
+
+  it("serce stoi obok linku karty, a nie w nim, więc kliknięcie serca nie otwiera produktu", () => {
+    renderCard()
+
+    const link = screen.getByRole("link")
+    const heart = screen.getByRole("button", { name: "Dodaj do listy życzeń" })
+    expect(link.contains(heart)).toBe(false)
+    expect(heart.closest("a")).toBeNull()
+  })
+
+  it("link karty nadal obejmuje całą kartę i prowadzi do produktu", () => {
+    renderCard({ product: makeProduct({ slug: "mouse-3" }) })
+
+    const link = screen.getByRole("link")
+    expect(link).toHaveAttribute("href", "/products/mouse-3")
+    expect(link).toContainElement(screen.getByAltText("Zdjęcie główne"))
+    expect(link).toContainElement(screen.getByText("Mechaniczna Klawiatura 1"))
+    expect(link).toContainElement(screen.getByText(/249,00/))
+  })
+
+  it("serce produktu z listy życzeń oferuje usunięcie", () => {
+    renderCard({ inWishlist: true, isAuthenticated: true })
+
+    expect(screen.getByRole("button", { name: "Usuń z listy życzeń" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Dodaj do listy życzeń" })).not.toBeInTheDocument()
+  })
+
+  it("serce produktu spoza listy życzeń oferuje dodanie", () => {
+    renderCard({ inWishlist: false, isAuthenticated: true })
+
+    expect(screen.getByRole("button", { name: "Dodaj do listy życzeń" })).toBeInTheDocument()
+  })
+
+  it("serce niezalogowanego przenosi na logowanie z adresem bieżącej listy", async () => {
+    renderCard({ isAuthenticated: false })
+
+    await userEvent.click(screen.getByRole("button", { name: "Dodaj do listy życzeń" }))
+
+    expect(navigation.push).toHaveBeenCalledWith(
+      `/login?callbackUrl=${encodeURIComponent("/products?category=keyboards&page=2")}`,
+    )
   })
 })

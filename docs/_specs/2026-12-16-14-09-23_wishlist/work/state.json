@@ -84,20 +84,23 @@
       ]
     },
     "5": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T5.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [2, 4],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T5-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Props ProductCard (task ich nie podaje) | inWishlist i isAuthenticated wymagane (bez domyślnych, by pominięcie nie dało cichego stanu gościa); serce w kontenerze `relative flex` obok Link, className `absolute right-2 top-2`",
+        "- decision | Skąd stan serc na PLP | page.tsx: auth() równolegle z listProducts; getWishlistedProductIds(userId, id kart tej strony) tylko z sesją; isAuthenticated = Boolean(userId) (admin też)"
+      ]
     },
     "6": {
       "state": "done",
@@ -108,7 +111,7 @@
       "open": null,
       "after": [2, 4],
       "extra": [],
-      "sha": null,
+      "sha": "3990c9ae274e63ec59d5283b911f972362bac885",
       "fix": null,
       "previous": null,
       "report": "review/T6-2.md",

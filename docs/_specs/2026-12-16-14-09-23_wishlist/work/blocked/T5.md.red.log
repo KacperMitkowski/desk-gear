@@ -1,0 +1,811 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| components/shared/product-card.test.tsx (14 tests | 4 failed) 344ms
+   ❯ ProductCard (14)
+     ✓ renderuje nazwę, markę i cenę 'od' 64ms
+     ✓ pokazuje badge 'Bestseller' gdy produkt jest wyróżniony 7ms
+     ✓ nie pokazuje badge gdy produkt nie jest wyróżniony 5ms
+     ✓ linkuje do PDP po slug 120ms
+     ✓ renderuje obrazek główny z alt 4ms
+     ✓ aboveFold ładuje obrazek od razu z wysokim priorytetem (kandydat na LCP) 3ms
+     ✓ bez aboveFold zostawia domyślne leniwe ładowanie 3ms
+     ✓ pokazuje placeholder zamiast obrazka gdy brak primaryImage 18ms
+     ✓ nie renderuje marki gdy brand jest null 4ms
+     × serce stoi obok linku karty, a nie w nim, więc kliknięcie serca nie otwiera produktu 40ms
+     ✓ link karty nadal obejmuje całą kartę i prowadzi do produktu 8ms
+     × serce produktu z listy życzeń oferuje usunięcie 22ms
+     × serce produktu spoza listy życzeń oferuje dodanie 22ms
+     × serce niezalogowanego przenosi na logowanie z adresem bieżącej listy 20ms
+ ❯ |unit| app/products/(list)/page.test.tsx (2 tests | 2 failed) 381ms
+   ❯ ProductsPage (2)
+     × wypełnia serca tylko na kartach produktów z listy życzeń zalogowanego klienta 58ms
+     × bez sesji pokazuje serca gościa na każdej karcie i nie czyta listy życzeń 320ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| components/shared/product-card.test.tsx > ProductCard > serce stoi obok linku karty, a nie w nim, więc kliknięcie serca nie otwiera produktu
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Dodaj do listy życzeń"
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Zdjęcie główne Keychron Mechaniczna Klawiatura 1 od 249,00 zł":
+  [36m<a[39m
+    [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+    [33mhref[39m=[32m"/products/keyboard-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  img:
+
+  Name "Zdjęcie główne":
+  [36m<img[39m
+    [33malt[39m=[32m"Zdjęcie główne"[39m
+    [33mclass[39m=[32m"object-cover transition-transform duration-300 group-hover:scale-105"[39m
+    [33msizes[39m=[32m"(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 320px"[39m
+    [33msrc[39m=[32m"/products/keyboards-1.jpg"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Mechaniczna Klawiatura 1":
+  [36m<h3[39m
+    [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<a[39m
+      [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+      [33mhref[39m=[32m"/products/keyboard-1"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"relative h-64 overflow-hidden bg-muted"[39m
+      [36m>[39m
+        [36m<img[39m
+          [33malt[39m=[32m"Zdjęcie główne"[39m
+          [33mclass[39m=[32m"object-cover transition-transform duration-300 group-hover:scale-105"[39m
+          [33msizes[39m=[32m"(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 320px"[39m
+          [33msrc[39m=[32m"/products/keyboards-1.jpg"[39m
+        [36m/>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex flex-1 flex-col gap-1 p-4"[39m
+      [36m>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+        [36m>[39m
+          [0mKeychron[0m
+        [36m</p>[39m
+        [36m<h3[39m
+          [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+        [36m>[39m
+          [0mMechaniczna Klawiatura 1[0m
+        [36m</h3>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+        [36m>[39m
+          [0mod 249,00 zł[0m
+        [36m</p>[39m
+      [36m</div>[39m
+    [36m</a>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/shared/product-card.test.tsx:121:26
+    119|
+    120|     const link = screen.getByRole("link")
+    121|     const heart = screen.getByRole("button", { name: "Dodaj do listy ż…
+       |                          ^
+    122|     expect(link.contains(heart)).toBe(false)
+    123|     expect(heart.closest("a")).toBeNull()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  |unit| components/shared/product-card.test.tsx > ProductCard > serce produktu z listy życzeń oferuje usunięcie
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Usuń z listy życzeń"
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Zdjęcie główne Keychron Mechaniczna Klawiatura 1 od 249,00 zł":
+  [36m<a[39m
+    [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+    [33mhref[39m=[32m"/products/keyboard-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  img:
+
+  Name "Zdjęcie główne":
+  [36m<img[39m
+    [33malt[39m=[32m"Zdjęcie główne"[39m
+    [33mclass[39m=[32m"object-cover transition-transform duration-300 group-hover:scale-105"[39m
+    [33msizes[39m=[32m"(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 320px"[39m
+    [33msrc[39m=[32m"/products/keyboards-1.jpg"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Mechaniczna Klawiatura 1":
+  [36m<h3[39m
+    [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<a[39m
+      [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+      [33mhref[39m=[32m"/products/keyboard-1"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"relative h-64 overflow-hidden bg-muted"[39m
+      [36m>[39m
+        [36m<img[39m
+          [33malt[39m=[32m"Zdjęcie główne"[39m
+          [33mclass[39m=[32m"object-cover transition-transform duration-300 group-hover:scale-105"[39m
+          [33msizes[39m=[32m"(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 320px"[39m
+          [33msrc[39m=[32m"/products/keyboards-1.jpg"[39m
+        [36m/>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex flex-1 flex-col gap-1 p-4"[39m
+      [36m>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+        [36m>[39m
+          [0mKeychron[0m
+        [36m</p>[39m
+        [36m<h3[39m
+          [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+        [36m>[39m
+          [0mMechaniczna Klawiatura 1[0m
+        [36m</h3>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+        [36m>[39m
+          [0mod 249,00 zł[0m
+        [36m</p>[39m
+      [36m</div>[39m
+    [36m</a>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/shared/product-card.test.tsx:139:19
+    137|     renderCard({ inWishlist: true, isAuthenticated: true })
+    138|
+    139|     expect(screen.getByRole("button", { name: "Usuń z listy życzeń" })…
+       |                   ^
+    140|     expect(screen.queryByRole("button", { name: "Dodaj do listy życzeń…
+    141|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  |unit| components/shared/product-card.test.tsx > ProductCard > serce produktu spoza listy życzeń oferuje dodanie
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Dodaj do listy życzeń"
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Zdjęcie główne Keychron Mechaniczna Klawiatura 1 od 249,00 zł":
+  [36m<a[39m
+    [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+    [33mhref[39m=[32m"/products/keyboard-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  img:
+
+  Name "Zdjęcie główne":
+  [36m<img[39m
+    [33malt[39m=[32m"Zdjęcie główne"[39m
+    [33mclass[39m=[32m"object-cover transition-transform duration-300 group-hover:scale-105"[39m
+    [33msizes[39m=[32m"(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 320px"[39m
+    [33msrc[39m=[32m"/products/keyboards-1.jpg"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Mechaniczna Klawiatura 1":
+  [36m<h3[39m
+    [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<a[39m
+      [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+      [33mhref[39m=[32m"/products/keyboard-1"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"relative h-64 overflow-hidden bg-muted"[39m
+      [36m>[39m
+        [36m<img[39m
+          [33malt[39m=[32m"Zdjęcie główne"[39m
+          [33mclass[39m=[32m"object-cover transition-transform duration-300 group-hover:scale-105"[39m
+          [33msizes[39m=[32m"(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 320px"[39m
+          [33msrc[39m=[32m"/products/keyboards-1.jpg"[39m
+        [36m/>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex flex-1 flex-col gap-1 p-4"[39m
+      [36m>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+        [36m>[39m
+          [0mKeychron[0m
+        [36m</p>[39m
+        [36m<h3[39m
+          [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+        [36m>[39m
+          [0mMechaniczna Klawiatura 1[0m
+        [36m</h3>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+        [36m>[39m
+          [0mod 249,00 zł[0m
+        [36m</p>[39m
+      [36m</div>[39m
+    [36m</a>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/shared/product-card.test.tsx:146:19
+    144|     renderCard({ inWishlist: false, isAuthenticated: true })
+    145|
+    146|     expect(screen.getByRole("button", { name: "Dodaj do listy życzeń" …
+       |                   ^
+    147|   })
+    148|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  |unit| components/shared/product-card.test.tsx > ProductCard > serce niezalogowanego przenosi na logowanie z adresem bieżącej listy
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Dodaj do listy życzeń"
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Zdjęcie główne Keychron Mechaniczna Klawiatura 1 od 249,00 zł":
+  [36m<a[39m
+    [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+    [33mhref[39m=[32m"/products/keyboard-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  img:
+
+  Name "Zdjęcie główne":
+  [36m<img[39m
+    [33malt[39m=[32m"Zdjęcie główne"[39m
+    [33mclass[39m=[32m"object-cover transition-transform duration-300 group-hover:scale-105"[39m
+    [33msizes[39m=[32m"(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 320px"[39m
+    [33msrc[39m=[32m"/products/keyboards-1.jpg"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Mechaniczna Klawiatura 1":
+  [36m<h3[39m
+    [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<a[39m
+      [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+      [33mhref[39m=[32m"/products/keyboard-1"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"relative h-64 overflow-hidden bg-muted"[39m
+      [36m>[39m
+        [36m<img[39m
+          [33malt[39m=[32m"Zdjęcie główne"[39m
+          [33mclass[39m=[32m"object-cover transition-transform duration-300 group-hover:scale-105"[39m
+          [33msizes[39m=[32m"(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 320px"[39m
+          [33msrc[39m=[32m"/products/keyboards-1.jpg"[39m
+        [36m/>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex flex-1 flex-col gap-1 p-4"[39m
+      [36m>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+        [36m>[39m
+          [0mKeychron[0m
+        [36m</p>[39m
+        [36m<h3[39m
+          [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+        [36m>[39m
+          [0mMechaniczna Klawiatura 1[0m
+        [36m</h3>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+        [36m>[39m
+          [0mod 249,00 zł[0m
+        [36m</p>[39m
+      [36m</div>[39m
+    [36m</a>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/shared/product-card.test.tsx:152:34
+    150|     renderCard({ isAuthenticated: false })
+    151|
+    152|     await userEvent.click(screen.getByRole("button", { name: "Dodaj do…
+       |                                  ^
+    153|
+    154|     expect(navigation.push).toHaveBeenCalledWith(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  |unit| app/products/(list)/page.test.tsx > ProductsPage > wypełnia serca tylko na kartach produktów z listy życzeń zalogowanego klienta
+AssertionError: expected "vi.fn()" to be called with arguments: [ 'user-1', [ 'a', 'b', 'c' ] ]
+
+Number of calls: 0
+
+ ❯ app/products/(list)/page.test.tsx:108:28
+    106|     await renderPage()
+    107|
+    108|     expect(mockWishlisted).toHaveBeenCalledWith("user-1", ["a", "b", "…
+       |                            ^
+    109|     expect(heartOf("Produkt a")).toHaveAccessibleName(REMOVE_LABEL)
+    110|     expect(heartOf("Produkt b")).toHaveAccessibleName(ADD_LABEL)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  |unit| app/products/(list)/page.test.tsx > ProductsPage > bez sesji pokazuje serca gościa na każdej karcie i nie czyta listy życzeń
+TestingLibraryElementError: Unable to find an accessible element with the role "button"
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Brak zdjęcia Produkt a od 100,00 zł":
+  [36m<a[39m
+    [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+    [33mhref[39m=[32m"/products/product-a"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  img:
+
+  Name "Brak zdjęcia":
+  [36m<div[39m
+    [33maria-label[39m=[32m"Brak zdjęcia"[39m
+    [33mclass[39m=[32m"flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground"[39m
+    [33mrole[39m=[32m"img"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Produkt a":
+  [36m<h3[39m
+    [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------link:
+
+  Name "Brak zdjęcia Produkt b od 100,00 zł":
+  [36m<a[39m
+    [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+    [33mhref[39m=[32m"/products/product-b"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  img:
+
+  Name "Brak zdjęcia":
+  [36m<div[39m
+    [33maria-label[39m=[32m"Brak zdjęcia"[39m
+    [33mclass[39m=[32m"flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground"[39m
+    [33mrole[39m=[32m"img"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Produkt b":
+  [36m<h3[39m
+    [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------link:
+
+  Name "Brak zdjęcia Produkt c od 100,00 zł":
+  [36m<a[39m
+    [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+    [33mhref[39m=[32m"/products/product-c"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  img:
+
+  Name "Brak zdjęcia":
+  [36m<div[39m
+    [33maria-label[39m=[32m"Brak zdjęcia"[39m
+    [33mclass[39m=[32m"flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground"[39m
+    [33mrole[39m=[32m"img"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Produkt c":
+  [36m<h3[39m
+    [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<div[39m
+  [33mclass[39m=[32m"grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3"[39m
+[36m>[39m
+  [36m<a[39m
+    [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+    [33mhref[39m=[32m"/products/product-a"[39m
+  [36m>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"relative h-64 overflow-hidden bg-muted"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"Brak zdjęcia"[39m
+        [33mclass[39m=[32m"flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground"[39m
+        [33mrole[39m=[32m"img"[39m
+      [36m>[39m
+        [36m<svg[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"lucide lucide-image-off size-8"[39m
+          [33mfill[39m=[32m"none"[39m
+          [33mheight[39m=[32m"24"[39m
+          [33mstroke[39m=[32m"currentColor"[39m
+          [33mstroke-linecap[39m=[32m"round"[39m
+          [33mstroke-linejoin[39m=[32m"round"[39m
+          [33mstroke-width[39m=[32m"2"[39m
+          [33mviewBox[39m=[32m"0 0 24 24"[39m
+          [33mwidth[39m=[32m"24"[39m
+          [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+        [36m>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"2"[39m
+            [33mx2[39m=[32m"22"[39m
+            [33my1[39m=[32m"2"[39m
+            [33my2[39m=[32m"22"[39m
+          [36m/>[39m
+          [36m<path[39m
+            [33md[39m=[32m"M10.41 10.41a2 2 0 1 1-2.83-2.83"[39m
+          [36m/>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"13.5"[39m
+            [33mx2[39m=[32m"6"[39m
+            [33my1[39m=[32m"13.5"[39m
+            [33my2[39m=[32m"21"[39m
+          [36m/>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"18"[39m
+            [33mx2[39m=[32m"21"[39m
+            [33my1[39m=[32m"12"[39m
+            [33my2[39m=[32m"15"[39m
+          [36m/>[39m
+          [36m<path[39m
+            [33md[39m=[32m"M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59"[39m
+          [36m/>[39m
+          [36m<path[39m
+            [33md[39m=[32m"M21 15V5a2 2 0 0 0-2-2H9"[39m
+          [36m/>[39m
+        [36m</svg>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"flex flex-1 flex-col gap-1 p-4"[39m
+    [36m>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+      [36m/>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+      [36m>[39m
+        [0mProdukt a[0m
+      [36m</h3>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+      [36m>[39m
+        [0mod 100,00 zł[0m
+      [36m</p>[39m
+    [36m</div>[39m
+  [36m</a>[39m
+  [36m<a[39m
+    [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+    [33mhref[39m=[32m"/products/product-b"[39m
+  [36m>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"relative h-64 overflow-hidden bg-muted"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"Brak zdjęcia"[39m
+        [33mclass[39m=[32m"flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground"[39m
+        [33mrole[39m=[32m"img"[39m
+      [36m>[39m
+        [36m<svg[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"lucide lucide-image-off size-8"[39m
+          [33mfill[39m=[32m"none"[39m
+          [33mheight[39m=[32m"24"[39m
+          [33mstroke[39m=[32m"currentColor"[39m
+          [33mstroke-linecap[39m=[32m"round"[39m
+          [33mstroke-linejoin[39m=[32m"round"[39m
+          [33mstroke-width[39m=[32m"2"[39m
+          [33mviewBox[39m=[32m"0 0 24 24"[39m
+          [33mwidth[39m=[32m"24"[39m
+          [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+        [36m>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"2"[39m
+            [33mx2[39m=[32m"22"[39m
+            [33my1[39m=[32m"2"[39m
+            [33my2[39m=[32m"22"[39m
+          [36m/>[39m
+          [36m<path[39m
+            [33md[39m=[32m"M10.41 10.41a2 2 0 1 1-2.83-2.83"[39m
+          [36m/>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"13.5"[39m
+            [33mx2[39m=[32m"6"[39m
+            [33my1[39m=[32m"13.5"[39m
+            [33my2[39m=[32m"21"[39m
+          [36m/>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"18"[39m
+            [33mx2[39m=[32m"21"[39m
+            [33my1[39m=[32m"12"[39m
+            [33my2[39m=[32m"15"[39m
+          [36m/>[39m
+          [36m<path[39m
+            [33md[39m=[32m"M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59"[39m
+          [36m/>[39m
+          [36m<path[39m
+            [33md[39m=[32m"M21 15V5a2 2 0 0 0-2-2H9"[39m
+          [36m/>[39m
+        [36m</svg>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"flex flex-1 flex-col gap-1 p-4"[39m
+    [36m>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+      [36m/>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+      [36m>[39m
+        [0mProdukt b[0m
+      [36m</h3>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+      [36m>[39m
+        [0mod 100,00 zł[0m
+      [36m</p>[39m
+    [36m</div>[39m
+  [36m</a>[39m
+  [36m<a[39m
+    [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+    [33mhref[39m=[32m"/products/product-c"[39m
+  [36m>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"relative h-64 overflow-hidden bg-muted"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"Brak zdjęcia"[39m
+        [33mclass[39m=[32m"flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground"[39m
+        [33mrole[39m=[32m"img"[39m
+      [36m>[39m
+        [36m<svg[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"lucide lucide-image-off size-8"[39m
+          [33mfill[39m=[32m"none"[39m
+          [33mheight[39m=[32m"24"[39m
+          [33mstroke[39m=[32m"currentColor"[39m
+          [33mstroke-linecap[39m=[32m"round"[39m
+          [33mstroke-linejoin[39m=[32m"round"[39m
+          [33mstroke-width[39m=[32m"2"[39m
+          [33mviewBox[39m=[32m"0 0 24 24"[39m
+          [33mwidth[39m=[32m"24"[39m
+          [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+        [36m>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"2"[39m
+            [33mx2[39m=[32m"22"[39m
+            [33my1[39m=[32m"2"[39m
+            [33my2[39m=[32m"22"[39m
+          [36m/>[39m
+          [36m<path[39m
+            [33md[39m=[32m"M10.41 10.41a2 2 0 1 1-2.83-2.83"[39m
+          [36m/>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"13.5"[39m
+            [33mx2[39m=[32m"6"[39m
+            [33my1[39m=[32m"13.5"[39m
+            [33my2[39m=[32m"21"[39m
+          [36m/>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"18"[39m
+            [33mx2[39m=[32m"21"[39m
+            [33my1[39m=[32m"12"[39m
+            [33my2[39m=[32m"15"[39m
+          [36m/>[39m
+          [36m<path[39m
+            [33md[39m=[32m"M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59"[39m
+          [36m/>[39m
+          [36m<path[39m
+            [33md[39m=[32m"M21 15V5a2 2 0 0 0-2-2H9"[39m
+          [36m/>[39m
+        [36m</svg>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"flex flex-1 flex-col gap-1 p-4"[39m
+    [36m>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+      [36m/>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+      [36m>[39m
+        [0mProdukt c[0m
+      [36m</h3>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+      [36m>[39m
+        [0mod 100,00 zł[0m
+      [36m</p>[39m
+    [36m</div>[39m
+  [36m</a>[39m
+[36m</div>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ heartOf app/products/(list)/page.test.tsx:85:52
+     83| function heartOf(productName: string) {
+     84|   const link = screen.getByRole("link", { name: new RegExp(productName…
+     85|   return within(link.parentElement as HTMLElement).getByRole("button")
+       |                                                    ^
+     86| }
+     87|
+ ❯ app/products/(list)/page.test.tsx:120:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  6 failed | 10 passed (16)
+   Start at  14:34:33
+   Duration  4.95s (transform 460ms, setup 1.38s, import 1.66s, tests 725ms, environment 4.91s)
+
+exit=1

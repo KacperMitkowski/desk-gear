@@ -1,0 +1,30 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| components/shared/product-card.test.tsx (14 tests) 369ms
+   ✓ ProductCard (14)
+     ✓ renderuje nazwę, markę i cenę 'od' 73ms
+     ✓ pokazuje badge 'Bestseller' gdy produkt jest wyróżniony 7ms
+     ✓ nie pokazuje badge gdy produkt nie jest wyróżniony 6ms
+     ✓ linkuje do PDP po slug 114ms
+     ✓ renderuje obrazek główny z alt 8ms
+     ✓ aboveFold ładuje obrazek od razu z wysokim priorytetem (kandydat na LCP) 6ms
+     ✓ bez aboveFold zostawia domyślne leniwe ładowanie 6ms
+     ✓ pokazuje placeholder zamiast obrazka gdy brak primaryImage 30ms
+     ✓ nie renderuje marki gdy brand jest null 4ms
+     ✓ serce stoi obok linku karty, a nie w nim, więc kliknięcie serca nie otwiera produktu 18ms
+     ✓ link karty nadal obejmuje całą kartę i prowadzi do produktu 13ms
+     ✓ serce produktu z listy życzeń oferuje usunięcie 12ms
+     ✓ serce produktu spoza listy życzeń oferuje dodanie 12ms
+     ✓ serce niezalogowanego przenosi na logowanie z adresem bieżącej listy 55ms
+ ✓ |unit| app/products/(list)/page.test.tsx (2 tests) 358ms
+   ✓ ProductsPage (2)
+     ✓ wypełnia serca tylko na kartach produktów z listy życzeń zalogowanego klienta 233ms
+     ✓ bez sesji pokazuje serca gościa na każdej karcie i nie czyta listy życzeń 122ms
+
+ Test Files  2 passed (2)
+      Tests  16 passed (16)
+   Start at  14:36:22
+   Duration  4.84s (transform 484ms, setup 1.40s, import 1.90s, tests 726ms, environment 4.60s)
+
+exit=0

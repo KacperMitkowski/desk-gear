@@ -1,0 +1,449 @@
+diff --git a/app/products/(list)/page.test.tsx b/app/products/(list)/page.test.tsx
+new file mode 100644
+index 0000000..a3fb425
+--- /dev/null
++++ b/app/products/(list)/page.test.tsx
+@@ -0,0 +1,126 @@
++import { render, screen, within } from "@testing-library/react"
++import userEvent from "@testing-library/user-event"
++import { beforeEach, describe, expect, it, vi } from "vitest"
++
++vi.mock("next/image", () => ({
++  default: (props: Record<string, unknown>) => {
++    const imgProps = { ...props }
++    delete imgProps.fill
++    // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
++    return <img {...imgProps} />
++  },
++}))
++vi.mock("next/link", () => ({
++  default: ({ href, children, ...rest }: { href: unknown; children: React.ReactNode }) => (
++    <a href={typeof href === "string" ? href : "#"} {...rest}>
++      {children}
++    </a>
++  ),
++}))
++// Router i adres bieżącej strony to otoczenie Next.js; serca kart czytają je w kliknięciu gościa.
++const navigation = vi.hoisted(() => ({ push: vi.fn<(href: string) => void>() }))
++vi.mock("next/navigation", () => ({
++  redirect: vi.fn(),
++  usePathname: () => "/products",
++  useSearchParams: () => new URLSearchParams("category=keyboards"),
++  useRouter: () => ({ push: navigation.push }),
++}))
++// Filtry i sortowanie nie są przedmiotem testu (Radix Select/formularz), a nie wpływają na serca.
++vi.mock("@/features/products/components/filter-sidebar", () => ({ FilterSidebar: () => null }))
++vi.mock("@/features/products/components/products-sort", () => ({ ProductsSort: () => null }))
++// Serwis produktów i sesja to granica z bazą; akcje serc to granica z bazą i cookies.
++vi.mock("@/features/products/services/product.service", () => ({
++  listProducts: vi.fn(),
++  getProductFilterOptions: vi.fn(),
++}))
++vi.mock("@/features/wishlist/services/wishlist.service", () => ({
++  getWishlistedProductIds: vi.fn(),
++}))
++vi.mock("@/lib/auth/auth", () => ({ auth: vi.fn() }))
++vi.mock("@/features/wishlist/actions/add-to-wishlist.action", () => ({
++  addToWishlistAction: vi.fn(),
++}))
++vi.mock("@/features/wishlist/actions/remove-from-wishlist.action", () => ({
++  removeFromWishlistAction: vi.fn(),
++}))
++
++import * as productService from "@/features/products/services/product.service"
++import type { ProductListItem } from "@/features/products/repositories/product.repository"
++import * as wishlistService from "@/features/wishlist/services/wishlist.service"
++import { auth } from "@/lib/auth/auth"
++import { toMoney } from "@/lib/money/types"
++import "@/lib/validation/zod-error-map"
++
++import ProductsPage from "./page"
++
++const mockListProducts = vi.mocked(productService.listProducts)
++const mockFilterOptions = vi.mocked(productService.getProductFilterOptions)
++const mockWishlisted = vi.mocked(wishlistService.getWishlistedProductIds)
++// auth() ma przeciążenia (middleware), więc typ zwrotny zawężamy do sesji.
++const mockAuth = auth as unknown as ReturnType<typeof vi.fn<() => Promise<unknown>>>
++
++const ADD_LABEL = "Dodaj do listy życzeń"
++const REMOVE_LABEL = "Usuń z listy życzeń"
++
++function makeProduct(id: string): ProductListItem {
++  return {
++    id,
++    slug: `product-${id}`,
++    name: `Produkt ${id}`,
++    brand: null,
++    isFeatured: false,
++    primaryImage: null,
++    priceFrom: toMoney("100.00"),
++    inStock: true,
++  }
++}
++
++async function renderPage() {
++  return render(await ProductsPage({ searchParams: Promise.resolve({}) }))
++}
++
++// Serce karty produktu o danej nazwie: przycisk w tym samym kafelku co link do produktu.
++function heartOf(productName: string) {
++  const link = screen.getByRole("link", { name: new RegExp(productName) })
++  return within(link.parentElement as HTMLElement).getByRole("button")
++}
++
++describe("ProductsPage", () => {
++  beforeEach(() => {
++    navigation.push.mockReset()
++    mockWishlisted.mockReset()
++    mockAuth.mockReset()
++    mockListProducts.mockResolvedValue({
++      items: [makeProduct("a"), makeProduct("b"), makeProduct("c")],
++      total: 3,
++      page: 1,
++      pageCount: 1,
++    })
++    mockFilterOptions.mockResolvedValue({ categories: [], brands: [] })
++  })
++
++  it("wypełnia serca tylko na kartach produktów z listy życzeń zalogowanego klienta", async () => {
++    mockAuth.mockResolvedValue({ user: { id: "user-1" } })
++    mockWishlisted.mockResolvedValue(["a", "c"])
++
++    await renderPage()
++
++    expect(mockWishlisted).toHaveBeenCalledWith("user-1", ["a", "b", "c"])
++    expect(heartOf("Produkt a")).toHaveAccessibleName(REMOVE_LABEL)
++    expect(heartOf("Produkt b")).toHaveAccessibleName(ADD_LABEL)
++    expect(heartOf("Produkt c")).toHaveAccessibleName(REMOVE_LABEL)
++  })
++
++  it("bez sesji pokazuje serca gościa na każdej karcie i nie czyta listy życzeń", async () => {
++    mockAuth.mockResolvedValue(null)
++
++    await renderPage()
++
++    expect(mockWishlisted).not.toHaveBeenCalled()
++    await userEvent.click(heartOf("Produkt b"))
++    expect(navigation.push).toHaveBeenCalledWith(
++      `/login?callbackUrl=${encodeURIComponent("/products?category=keyboards")}`,
++    )
++    expect(screen.getAllByRole("button", { name: ADD_LABEL })).toHaveLength(3)
++  })
++})
+diff --git a/app/products/(list)/page.tsx b/app/products/(list)/page.tsx
+index 12e4ec1..a51d0e0 100644
+--- a/app/products/(list)/page.tsx
++++ b/app/products/(list)/page.tsx
+@@ -7,6 +7,8 @@ import { ProductsEmptyState } from "@/features/products/components/products-empt
+ import { ProductsSort } from "@/features/products/components/products-sort"
+ import { listProductsSchema } from "@/features/products/schemas"
+ import { listProducts, getProductFilterOptions } from "@/features/products/services/product.service"
++import { getWishlistedProductIds } from "@/features/wishlist/services/wishlist.service"
++import { auth } from "@/lib/auth/auth"
+ import { Pagination } from "@/components/shared/pagination"
+ import { buildProductsQuery } from "@/features/products/filters-url"
+ import { firstValue, type SearchParams } from "@/lib/url/search-params"
+@@ -27,13 +29,25 @@ export default async function ProductsPage({
+     sort: firstValue(raw.sort),
+   })
+ 
+-  const [{ items, total, page, pageCount }, options] = await Promise.all([
++  const [{ items, total, page, pageCount }, options, session] = await Promise.all([
+     listProducts(filters),
+     getProductFilterOptions(),
++    auth(),
+   ])
+ 
+   if (page > pageCount) redirect(buildProductsQuery({ ...filters, page: pageCount }))
+ 
++  // Stan serc (R1.1): lista życzeń zalogowanego tylko dla produktów tej strony; gość jej nie czyta (R9.1).
++  const userId = session?.user?.id
++  const wishlisted = new Set(
++    userId
++      ? await getWishlistedProductIds(
++          userId,
++          items.map((item) => item.id),
++        )
++      : [],
++  )
++
+   return (
+     <div className="mx-auto max-w-[1280px] px-6 py-8">
+       <header className="mb-6">
+@@ -68,7 +82,13 @@ export default async function ProductsPage({
+               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                 {items.map((product, index) => (
+                   // Pierwszy rząd siatki (do 3 kolumn na xl) jest widoczny bez przewijania.
+-                  <ProductCard key={product.id} product={product} aboveFold={index < 3} />
++                  <ProductCard
++                    key={product.id}
++                    product={product}
++                    inWishlist={wishlisted.has(product.id)}
++                    isAuthenticated={Boolean(userId)}
++                    aboveFold={index < 3}
++                  />
+                 ))}
+               </div>
+             </>
+diff --git a/components/shared/product-card.test.tsx b/components/shared/product-card.test.tsx
+index 754e5a5..3e73881 100644
+--- a/components/shared/product-card.test.tsx
++++ b/components/shared/product-card.test.tsx
+@@ -1,5 +1,6 @@
+ import { render, screen } from "@testing-library/react"
+-import { describe, expect, it, vi } from "vitest"
++import userEvent from "@testing-library/user-event"
++import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
+ // next/image i next/link sprowadzamy do prostych elementów DOM (jsdom nie ma routera/optymalizacji obrazów).
+ vi.mock("next/image", () => ({
+@@ -18,6 +19,19 @@ vi.mock("next/link", () => ({
+     </a>
+   ),
+ }))
++// Serce karty to WishlistHeart: akcje to granica z bazą i cookies, a router i adres bieżącej strony to otoczenie Next.js.
++vi.mock("@/features/wishlist/actions/add-to-wishlist.action", () => ({
++  addToWishlistAction: vi.fn(),
++}))
++vi.mock("@/features/wishlist/actions/remove-from-wishlist.action", () => ({
++  removeFromWishlistAction: vi.fn(),
++}))
++const navigation = vi.hoisted(() => ({ push: vi.fn<(href: string) => void>() }))
++vi.mock("next/navigation", () => ({
++  usePathname: () => "/products",
++  useSearchParams: () => new URLSearchParams("category=keyboards&page=2"),
++  useRouter: () => ({ push: navigation.push }),
++}))
+ 
+ import type { ProductListItem } from "@/features/products/repositories/product.repository"
+ import { toMoney } from "@/lib/money/types"
+@@ -38,9 +52,18 @@ function makeProduct(overrides: Partial<ProductListItem> = {}): ProductListItem
+   }
+ }
+ 
++// Domyślnie gość i produkt poza listą życzeń; test podaje tylko to, co go interesuje.
++function renderCard(props: Partial<React.ComponentProps<typeof ProductCard>> = {}) {
++  return render(
++    <ProductCard product={makeProduct()} inWishlist={false} isAuthenticated={false} {...props} />,
++  )
++}
++
+ describe("ProductCard", () => {
++  beforeEach(() => navigation.push.mockReset())
++
+   it("renderuje nazwę, markę i cenę 'od'", () => {
+-    render(<ProductCard product={makeProduct()} />)
++    renderCard()
+ 
+     expect(screen.getByText("Mechaniczna Klawiatura 1")).toBeInTheDocument()
+     expect(screen.getByText("Keychron")).toBeInTheDocument()
+@@ -48,46 +71,88 @@ describe("ProductCard", () => {
+   })
+ 
+   it("pokazuje badge 'Bestseller' gdy produkt jest wyróżniony", () => {
+-    render(<ProductCard product={makeProduct({ isFeatured: true })} />)
++    renderCard({ product: makeProduct({ isFeatured: true }) })
+     expect(screen.getByText("Bestseller")).toBeInTheDocument()
+   })
+ 
+   it("nie pokazuje badge gdy produkt nie jest wyróżniony", () => {
+-    render(<ProductCard product={makeProduct({ isFeatured: false })} />)
++    renderCard({ product: makeProduct({ isFeatured: false }) })
+     expect(screen.queryByText("Bestseller")).not.toBeInTheDocument()
+   })
+ 
+   it("linkuje do PDP po slug", () => {
+-    render(<ProductCard product={makeProduct({ slug: "mouse-3" })} />)
++    renderCard({ product: makeProduct({ slug: "mouse-3" }) })
+     expect(screen.getByRole("link")).toHaveAttribute("href", "/products/mouse-3")
+   })
+ 
+   it("renderuje obrazek główny z alt", () => {
+-    render(<ProductCard product={makeProduct()} />)
++    renderCard()
+     expect(screen.getByAltText("Zdjęcie główne")).toBeInTheDocument()
+   })
+ 
+   it("aboveFold ładuje obrazek od razu z wysokim priorytetem (kandydat na LCP)", () => {
+-    render(<ProductCard product={makeProduct()} aboveFold />)
++    renderCard({ aboveFold: true })
+     const img = screen.getByAltText("Zdjęcie główne")
+     expect(img).toHaveAttribute("loading", "eager")
+     expect(img).toHaveAttribute("fetchpriority", "high")
+   })
+ 
+   it("bez aboveFold zostawia domyślne leniwe ładowanie", () => {
+-    render(<ProductCard product={makeProduct()} />)
++    renderCard()
+     const img = screen.getByAltText("Zdjęcie główne")
+     expect(img).not.toHaveAttribute("loading")
+     expect(img).not.toHaveAttribute("fetchpriority")
+   })
+ 
+   it("pokazuje placeholder zamiast obrazka gdy brak primaryImage", () => {
+-    render(<ProductCard product={makeProduct({ primaryImage: null })} />)
++    renderCard({ product: makeProduct({ primaryImage: null }) })
+     expect(screen.getByRole("img", { name: "Brak zdjęcia" })).toBeInTheDocument()
+   })
+ 
+   it("nie renderuje marki gdy brand jest null", () => {
+-    render(<ProductCard product={makeProduct({ brand: null })} />)
++    renderCard({ product: makeProduct({ brand: null }) })
+     expect(screen.queryByText("Keychron")).not.toBeInTheDocument()
+   })
++
++  it("serce stoi obok linku karty, a nie w nim, więc kliknięcie serca nie otwiera produktu", () => {
++    renderCard()
++
++    const link = screen.getByRole("link")
++    const heart = screen.getByRole("button", { name: "Dodaj do listy życzeń" })
++    expect(link.contains(heart)).toBe(false)
++    expect(heart.closest("a")).toBeNull()
++  })
++
++  it("link karty nadal obejmuje całą kartę i prowadzi do produktu", () => {
++    renderCard({ product: makeProduct({ slug: "mouse-3" }) })
++
++    const link = screen.getByRole("link")
++    expect(link).toHaveAttribute("href", "/products/mouse-3")
++    expect(link).toContainElement(screen.getByAltText("Zdjęcie główne"))
++    expect(link).toContainElement(screen.getByText("Mechaniczna Klawiatura 1"))
++    expect(link).toContainElement(screen.getByText(/249,00/))
++  })
++
++  it("serce produktu z listy życzeń oferuje usunięcie", () => {
++    renderCard({ inWishlist: true, isAuthenticated: true })
++
++    expect(screen.getByRole("button", { name: "Usuń z listy życzeń" })).toBeInTheDocument()
++    expect(screen.queryByRole("button", { name: "Dodaj do listy życzeń" })).not.toBeInTheDocument()
++  })
++
++  it("serce produktu spoza listy życzeń oferuje dodanie", () => {
++    renderCard({ inWishlist: false, isAuthenticated: true })
++
++    expect(screen.getByRole("button", { name: "Dodaj do listy życzeń" })).toBeInTheDocument()
++  })
++
++  it("serce niezalogowanego przenosi na logowanie z adresem bieżącej listy", async () => {
++    renderCard({ isAuthenticated: false })
++
++    await userEvent.click(screen.getByRole("button", { name: "Dodaj do listy życzeń" }))
++
++    expect(navigation.push).toHaveBeenCalledWith(
++      `/login?callbackUrl=${encodeURIComponent("/products?category=keyboards&page=2")}`,
++    )
++  })
+ })
+diff --git a/components/shared/product-card.tsx b/components/shared/product-card.tsx
+index 203f97f..56c84f4 100644
+--- a/components/shared/product-card.tsx
++++ b/components/shared/product-card.tsx
+@@ -3,55 +3,72 @@ import Link from "next/link"
+ 
+ import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
+ import { t } from "@/i18n/translate"
++import { WishlistHeart } from "@/features/wishlist/components/wishlist-heart"
+ import type { ProductListItem } from "@/features/products/repositories/product.repository"
+ import { formatMoney } from "@/lib/money/format"
+ 
+ // aboveFold: karta widoczna bez przewijania; jej zdjęcie jest kandydatem na LCP, więc ładujemy je od razu.
++// Serce listy życzeń (R1.1) stoi obok linku karty, nie w nim (przycisk w <a> jest niepoprawny, a klik serca
++// nie może otwierać produktu); w rogu obrazka leży dzięki pozycjonowaniu względem kontenera karty.
+ export function ProductCard({
+   product,
++  inWishlist,
++  isAuthenticated,
+   aboveFold = false,
+ }: {
+   product: ProductListItem
++  /** Czy produkt jest na liście życzeń zalogowanego klienta (R1). */
++  inWishlist: boolean
++  /** Gość po kliknięciu serca idzie na logowanie (R9.1). */
++  isAuthenticated: boolean
+   aboveFold?: boolean
+ }) {
+   return (
+-    <Link
+-      href={`/products/${product.slug}`}
+-      className="group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"
+-    >
+-      <div className="relative h-64 overflow-hidden bg-muted">
+-        {product.primaryImage ? (
+-          <Image
+-            src={product.primaryImage.path}
+-            alt={product.primaryImage.alt}
+-            fill
+-            sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 320px"
+-            loading={aboveFold ? "eager" : undefined}
+-            fetchPriority={aboveFold ? "high" : undefined}
+-            className="object-cover transition-transform duration-300 group-hover:scale-105"
+-          />
+-        ) : (
+-          <ProductImagePlaceholder />
+-        )}
++    <div className="relative flex">
++      <Link
++        href={`/products/${product.slug}`}
++        className="group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"
++      >
++        <div className="relative h-64 overflow-hidden bg-muted">
++          {product.primaryImage ? (
++            <Image
++              src={product.primaryImage.path}
++              alt={product.primaryImage.alt}
++              fill
++              sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 320px"
++              loading={aboveFold ? "eager" : undefined}
++              fetchPriority={aboveFold ? "high" : undefined}
++              className="object-cover transition-transform duration-300 group-hover:scale-105"
++            />
++          ) : (
++            <ProductImagePlaceholder />
++          )}
+ 
+-        {product.isFeatured && (
+-          <span className="absolute left-2 top-2 rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground">
+-            {t("products.list.bestseller")}
+-          </span>
+-        )}
+-      </div>
++          {product.isFeatured && (
++            <span className="absolute left-2 top-2 rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground">
++              {t("products.list.bestseller")}
++            </span>
++          )}
++        </div>
+ 
+-      <div className="flex flex-1 flex-col gap-1 p-4">
+-        <p className="line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+-          {product.brand ?? ""}
+-        </p>
+-        <h3 className="line-clamp-2 min-h-[3rem] text-base font-medium text-foreground">
+-          {product.name}
+-        </h3>
+-        <p className="mt-auto pt-2 text-lg font-semibold text-foreground">
+-          {t("products.list.priceFrom", { price: formatMoney(product.priceFrom) })}
+-        </p>
+-      </div>
+-    </Link>
++        <div className="flex flex-1 flex-col gap-1 p-4">
++          <p className="line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground">
++            {product.brand ?? ""}
++          </p>
++          <h3 className="line-clamp-2 min-h-[3rem] text-base font-medium text-foreground">
++            {product.name}
++          </h3>
++          <p className="mt-auto pt-2 text-lg font-semibold text-foreground">
++            {t("products.list.priceFrom", { price: formatMoney(product.priceFrom) })}
++          </p>
++        </div>
++      </Link>
++      <WishlistHeart
++        productId={product.id}
++        initialInWishlist={inWishlist}
++        isAuthenticated={isAuthenticated}
++        className="absolute right-2 top-2"
++      />
++    </div>
+   )
+ }
