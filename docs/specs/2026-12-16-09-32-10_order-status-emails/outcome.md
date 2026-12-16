@@ -2,6 +2,13 @@
 
 Issue: #74
 
+## Summary
+
+Delivered: R1 i R2 (mail do klienta po zmianie statusu przez admina na SHIPPED i DELIVERED, wysyłany przez `after()` po zapisie, R4), R3 (żadna inna zmiana statusu nie wysyła maila), R5-R7 (błędy logowane i raportowane bez wpływu na status, brak Resend tylko console.info, odbiorca z zamówienia), R8-R12 (szablon z produktami i adresem bez cen, przycisk tylko dla zamówienia z kontem, teksty w `orders.statusEmail.*`, wspólne napisy z potwierdzenia), R13 (dokumentacja).
+Not delivered: none
+Spec drift: none
+Next: nothing. Uwaga: testy nie były uruchamiane w tym przebiegu (facts: tests SKIP).
+
 ## Tasks
 
 - T1 - Udostępnij komponent Address maila z potwierdzeniem: done 90b35e6
