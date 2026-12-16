@@ -74,7 +74,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "db47945f37881f51adb1f7d817423b1f836b1a9e",
       "fix": null,
       "previous": null,
       "report": null,
@@ -98,12 +98,12 @@
       "notes": []
     },
     "7": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 1,
-      "open": "T7.coder.1",
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
@@ -111,7 +111,11 @@
       "previous": null,
       "report": null,
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | R13.4 \"lista zadań w dalszej części dokumentu\" (spec.md:85-86 wskazuje ARCHITECTURE.md:3290) | pozycja 3 w §18 \"Otwarte pytania\" (lista, na której jest Wishlist), oznaczona jako zrobiona przez przekreślenie, jak w §16",
+        "- decision | Verify: ARCHITECTURE.md w working copy miał końce linii CRLF (core.autocrlf=true, w indeksie LF), a prettier (endOfLine lf) zgłaszał cały plik; po samej zmianie końców linii treść była czysta | working copy ARCHITECTURE.md zapisany z LF; `git diff --stat` bez zmian (25 insertions, 2 deletions); pozostałe pliki working copy nietknięte",
+        "- decision | język features/wishlist/CLAUDE.md | angielski jak features/cart/CLAUDE.md, teksty UI cytowane po polsku dosłownie"
+      ]
     }
   },
   "close": {

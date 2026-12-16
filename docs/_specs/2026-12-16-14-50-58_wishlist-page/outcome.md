@@ -8,9 +8,17 @@ Issue: #78
 - T2 - Natychmiastowe usuwanie pozycji z widoku listy życzeń: todo
 - T3 - Odświeżanie /account/wishlist po usunięciu z listy życzeń: todo
 - T4 - Link Lista życzeń w menu użytkownika: todo
-- T5 - Usuń zbędny test przycisku Dodaj do koszyka na PDP: done
+- T5 - Usuń zbędny test przycisku Dodaj do koszyka na PDP: done db47945
 - T6 - Testy E2E przebiegów listy życzeń: todo
-- T7 - Dokumentacja listy życzeń w ARCHITECTURE.md i zasady modułu: coder
+- T7 - Dokumentacja listy życzeń w ARCHITECTURE.md i zasady modułu: done
+
+## Notes
+
+### T7
+
+- decision | R13.4 "lista zadań w dalszej części dokumentu" (spec.md:85-86 wskazuje ARCHITECTURE.md:3290) | pozycja 3 w §18 "Otwarte pytania" (lista, na której jest Wishlist), oznaczona jako zrobiona przez przekreślenie, jak w §16
+- decision | Verify: ARCHITECTURE.md w working copy miał końce linii CRLF (core.autocrlf=true, w indeksie LF), a prettier (endOfLine lf) zgłaszał cały plik; po samej zmianie końców linii treść była czysta | working copy ARCHITECTURE.md zapisany z LF; `git diff --stat` bez zmian (25 insertions, 2 deletions); pozostałe pliki working copy nietknięte
+- decision | język features/wishlist/CLAUDE.md | angielski jak features/cart/CLAUDE.md, teksty UI cytowane po polsku dosłownie
 
 ## Phases
 
