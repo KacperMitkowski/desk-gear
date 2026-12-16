@@ -1,0 +1,49 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/products/services/product.service.get-by-slug.test.ts (5 tests) 13ms
+   ✓ getBySlug (5)
+     ✓ zwraca produkt aktywny i z wariantem, który daje repozytorium 5ms
+     ✓ rzuca błąd not-found Next.js (404), gdy nie ma produktu o takim slugu 2ms
+     ✓ rzuca błąd not-found Next.js (404), gdy produkt jest nieaktywny 1ms
+     ✓ rzuca błąd not-found Next.js (404), gdy produkt nie ma wariantów 0ms
+     ✓ przepuszcza błąd repozytorium (np. wadliwe atrybuty wariantu), a nie zamienia go w not-found 1ms
+ ✓ |unit| features/products/repositories/product.repository.find-by-slug.test.ts (5 tests) 19ms
+   ✓ findBySlug (5)
+     ✓ zwraca id, slug, nazwę, markę, opis, aktywność, warianty (SKU, stan, cena jako Money) i zdjęcia produktu o danym slugu 7ms
+     ✓ zwraca też produkt nieaktywny i produkt bez wariantów (o widoczności decyduje serwis) 5ms
+     ✓ odrzuca, gdy `attributes` jednego z wariantów nie pasuje do variantAttributesSchema 3ms
+     ✓ nie parsuje wariantów nieaktywnego produktu, więc błędne `attributes` nie rzucają (404, nie error) 1ms
+     ✓ zwraca null, gdy nie ma produktu o takim slugu 1ms
+ ✓ |unit| app/products/[slug]/page.test.tsx (21 tests) 660ms
+   ✓ ProductPage (12)
+     ✓ pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu 155ms
+     ✓ nie pokazuje elementu marki dla produktu bez marki 23ms
+     ✓ pokazuje cenę wariantu startowego: najtańszego dostępnego, a nie najtańszego w ogóle 12ms
+     ✓ przy wariancie startowym ze stanem: stan > 0 pokazuje dostępność bez liczby sztuk 11ms
+     ✓ przy wariancie startowym ze stanem: stan 0 pokazuje dostępność bez liczby sztuk 12ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan > 0 jest wyłączony: 7 40ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan 0 jest wyłączony: 0 23ms
+     ✓ „Dodaj do koszyka” dodaje wariant startowy, nie najtańszy w ogóle 59ms
+     ✓ pozwala wpisać ilość najwyżej równą stanowi wariantu startowego 161ms
+     ✓ pokazuje galerię ze zdjęciami produktu: pierwsze duże i miniatury pod nim 35ms
+     ✓ dla produktu bez zdjęć pokazuje placeholder 13ms
+     ✓ odrzuca błąd serwisu zamiast go łapać, więc pokazuje się wspólny app/products/error.tsx 1ms
+   ✓ ProductPage: serce listy życzeń (4)
+     ✓ dla zalogowanego z produktem na liście pokazuje wypełnione serce obok „Dodaj do koszyka” 20ms
+     ✓ dla zalogowanego bez produktu na liście pokazuje puste serce 18ms
+     ✓ dla gościa pokazuje serce w stanie gościa: klik przenosi na logowanie z callbackUrl i nie czyta listy 54ms
+     ✓ nie zmienia przycisku „Dodaj do koszyka”: ten sam wariant i stan co bez serca 18ms
+   ✓ generateMetadata (5)
+     ✓ czyta produkt przez getBySlug i podaje tytuł „{nazwa} | DeskGear” 0ms
+     ✓ dla opisu dłuższego niż 160 znaków podaje dokładnie pierwsze 160 znaków 1ms
+     ✓ nie rozcina emoji na granicy 160 znaków 0ms
+     ✓ dla opisu krótszego niż 160 znaków podaje cały opis 0ms
+     ✓ dla opisu równego 160 znakom podaje cały opis 0ms
+
+ Test Files  3 passed (3)
+      Tests  31 passed (31)
+   Start at  14:35:03
+   Duration  5.59s (transform 677ms, setup 2.22s, import 2.20s, tests 692ms, environment 7.37s)
+
+exit=0

@@ -7,9 +7,9 @@ Issue: #78
 - T1 - Model WishlistItem z migracją add_wishlist i kaskadą: done d791c36
 - T2 - Akcja dodania produktu do listy życzeń: done ad4d7c9
 - T3 - Akcja usunięcia produktu z listy życzeń: done 7540e8f
-- T4 - Komponent serca listy życzeń: done
-- T5 - Serce na karcie produktu na liście produktów: todo
-- T6 - Serce na stronie produktu obok Dodaj do koszyka: todo
+- T4 - Komponent serca listy życzeń: done bdd90b1
+- T5 - Serce na karcie produktu na liście produktów: coder
+- T6 - Serce na stronie produktu obok Dodaj do koszyka: done
 
 ## Notes
 
@@ -38,6 +38,16 @@ Issue: #78
 - decision | Props serca (task ich nie podaje) | productId, initialInWishlist, isAuthenticated, className? ; rodzic (PLP/PDP) podaje stan z getWishlistedProductIds i sesji oraz pozycjonuje serce przez className
 - decision | Przekierowanie gościa | router.push na ROUTES.LOGIN?callbackUrl=<encodeURIComponent(ścieżka[?query])> z usePathname/useSearchParams, jak HeaderAuth
 - decision | Obsługa błędu akcji | toast.error(t(error.message, error.params)) dla każdego typu błędu (WISHLIST_PRODUCT_UNAVAILABLE -> „Ten produkt jest niedostępny"); odrzucona obietnica akcji -> errors.unexpected; bez importu showCartActionError z featuru koszyka
+
+### T6
+
+- decision | Układ serca na PDP (task nie podaje) | AddToCartForm (bez zmian) owinięty w div `min-w-0 flex-1 sm:flex-none` i obok niego serce `size-11 border` w kontenerze `flex items-end gap-3`; size-11 = wysokość przycisku h-11, a items-end trzyma serce na linii przycisku także gdy pole ilości jest nad nim (mobile)
+- decision | Skąd isAuthenticated | `auth()` na stronie; userId z sesji (klient lub admin) -> getWishlistedProductIds(userId, [product.id]); brak sesji -> serce gościa bez zapytania do listy
+- malformed | Critical | app/products/[slug]/page.test.tsx:178 | Test | The new test "nie zmienia przycisku „Dodaj do koszyka”: ten sam wariant i stan co bez serca" proves no decision of the diff: it repeats at the same layer the existing parameterised case "przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan 0 jest wyłączony" (stock 0 -> disabled) and adds an assertion on a constant attribute, which `## Earned` says never to test:
+  expect(add).toBeDisabled()
+  expect(add).toHaveAttribute("type", "submit")
+  | Delete this test; DoD.4 is already held by the existing "przycisk „Dodaj do koszyka” ... jest wyłączony" cases, which still pass with the wrapper div.
+- review | returned FAIL with no finding a coder can act on
 
 ## Phases
 

@@ -72,7 +72,7 @@
       "open": null,
       "after": [2, 3],
       "extra": [],
-      "sha": null,
+      "sha": "bdd90b153c77b3aa091f246120204282fff199d2",
       "fix": null,
       "previous": null,
       "report": "review/T4-2.md",
@@ -84,12 +84,12 @@
       ]
     },
     "5": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T5.coder.1",
       "after": [2, 4],
       "extra": [],
       "sha": null,
@@ -100,20 +100,25 @@
       "notes": []
     },
     "6": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2, 4],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T6-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Układ serca na PDP (task nie podaje) | AddToCartForm (bez zmian) owinięty w div `min-w-0 flex-1 sm:flex-none` i obok niego serce `size-11 border` w kontenerze `flex items-end gap-3`; size-11 = wysokość przycisku h-11, a items-end trzyma serce na linii przycisku także gdy pole ilości jest nad nim (mobile)",
+        "- decision | Skąd isAuthenticated | `auth()` na stronie; userId z sesji (klient lub admin) -> getWishlistedProductIds(userId, [product.id]); brak sesji -> serce gościa bez zapytania do listy",
+        "- malformed | Critical | app/products/[slug]/page.test.tsx:178 | Test | The new test \"nie zmienia przycisku „Dodaj do koszyka”: ten sam wariant i stan co bez serca\" proves no decision of the diff: it repeats at the same layer the existing parameterised case \"przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan 0 jest wyłączony\" (stock 0 -> disabled) and adds an assertion on a constant attribute, which `## Earned` says never to test:\n    expect(add).toBeDisabled()\n    expect(add).toHaveAttribute(\"type\", \"submit\")\n  | Delete this test; DoD.4 is already held by the existing \"przycisk „Dodaj do koszyka” ... jest wyłączony\" cases, which still pass with the wrapper div.",
+        "- review | returned FAIL with no finding a coder can act on"
+      ]
     }
   },
   "close": {

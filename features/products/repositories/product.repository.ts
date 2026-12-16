@@ -153,9 +153,10 @@ export async function getFilterOptions(): Promise<{
   }
 }
 
-// DTO strony produktu (PDP): slug, nazwa, marka, opis, aktywność, warianty (SKU, stan, cena jako Money)
+// DTO strony produktu (PDP): id, slug, nazwa, marka, opis, aktywność, warianty (SKU, stan, cena jako Money)
 // (atrybuty sparsowane przez `variantAttributesSchema`) i zdjęcia (główne pierwsze, reszta wg position).
 export type ProductDetail = {
+  id: string
   slug: string
   name: string
   brand: string | null
@@ -188,6 +189,7 @@ export async function findBySlug(slug: string): Promise<ProductDetail | null> {
   if (!product) return null
 
   return {
+    id: product.id,
     slug: product.slug,
     name: product.name,
     brand: product.brand,

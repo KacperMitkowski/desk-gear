@@ -17,8 +17,28 @@ vi.mock("@/features/products/services/product.service", () => ({ getBySlug: vi.f
 const addToCartAction = vi.hoisted(() => vi.fn())
 vi.mock("@/features/cart/actions/add-to-cart.action", () => ({ addToCartAction }))
 
+// Serce listy życzeń: akcje to granica z bazą (klik w tych testach tylko u gościa), sesja i serwis listy są mockowane.
+vi.mock("@/features/wishlist/actions/add-to-wishlist.action", () => ({
+  addToWishlistAction: vi.fn(),
+}))
+vi.mock("@/features/wishlist/actions/remove-from-wishlist.action", () => ({
+  removeFromWishlistAction: vi.fn(),
+}))
+vi.mock("@/features/wishlist/services/wishlist.service", () => ({
+  getWishlistedProductIds: vi.fn(),
+}))
+vi.mock("@/lib/auth/auth", () => ({ auth: vi.fn() }))
+const navigation = vi.hoisted(() => ({ push: vi.fn<(href: string) => void>() }))
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/products/desk",
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: navigation.push }),
+}))
+
 import * as productService from "@/features/products/services/product.service"
 import { toMoney } from "@/lib/money/types"
+import * as wishlistService from "@/features/wishlist/services/wishlist.service"
+import { auth } from "@/lib/auth/auth"
 import "@/lib/validation/zod-error-map"
 import ProductPage, { generateMetadata } from "./page"
 
@@ -30,6 +50,8 @@ const ATTRS = {
 } as const
 
 const mockGetBySlug = vi.mocked(productService.getBySlug)
+const mockAuth = vi.mocked(auth) as unknown as { mockResolvedValue: (value: unknown) => void }
+const mockWishlisted = vi.mocked(wishlistService.getWishlistedProductIds)
 
 async function renderPage(slug: string) {
   return render(await ProductPage({ params: Promise.resolve({ slug }) }))
@@ -40,6 +62,8 @@ describe("ProductPage", () => {
 
   it("pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu", async () => {
     mockGetBySlug.mockResolvedValue({
+      id: "p-1",
+
       slug: "mx-keys",
       name: "MX Keys",
       brand: "Logitech",
@@ -61,6 +85,8 @@ describe("ProductPage", () => {
 
   it("nie pokazuje elementu marki dla produktu bez marki", async () => {
     mockGetBySlug.mockResolvedValue({
+      id: "p-1",
+
       slug: "cable",
       name: "Kabel USB",
       brand: null,
@@ -81,6 +107,8 @@ describe("ProductPage", () => {
 
   it("pokazuje cenę wariantu startowego: najtańszego dostępnego, a nie najtańszego w ogóle", async () => {
     mockGetBySlug.mockResolvedValue({
+      id: "p-1",
+
       slug: "chair",
       name: "Krzesło",
       brand: null,
@@ -107,6 +135,8 @@ describe("ProductPage", () => {
     "przy wariancie startowym ze stanem: %s pokazuje dostępność bez liczby sztuk",
     async (_case, stock, shown, hidden) => {
       mockGetBySlug.mockResolvedValue({
+        id: "p-1",
+
         slug: "desk",
         name: "Biurko",
         brand: null,
@@ -131,6 +161,8 @@ describe("ProductPage", () => {
     "przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: %s jest wyłączony: %s",
     async (_case, stock, disabled) => {
       mockGetBySlug.mockResolvedValue({
+        id: "p-1",
+
         slug: "desk",
         name: "Biurko",
         brand: null,
@@ -152,6 +184,8 @@ describe("ProductPage", () => {
     addToCartAction.mockReset()
     addToCartAction.mockResolvedValue({ status: "success", data: null })
     mockGetBySlug.mockResolvedValue({
+      id: "p-1",
+
       slug: "chair",
       name: "Krzesło",
       brand: null,
@@ -173,6 +207,8 @@ describe("ProductPage", () => {
   it("pozwala wpisać ilość najwyżej równą stanowi wariantu startowego", async () => {
     addToCartAction.mockReset()
     mockGetBySlug.mockResolvedValue({
+      id: "p-1",
+
       slug: "desk",
       name: "Biurko",
       brand: null,
@@ -195,6 +231,8 @@ describe("ProductPage", () => {
 
   it("pokazuje galerię ze zdjęciami produktu: pierwsze duże i miniatury pod nim", async () => {
     mockGetBySlug.mockResolvedValue({
+      id: "p-1",
+
       slug: "desk",
       name: "Biurko",
       brand: null,
@@ -218,6 +256,8 @@ describe("ProductPage", () => {
 
   it("dla produktu bez zdjęć pokazuje placeholder", async () => {
     mockGetBySlug.mockResolvedValue({
+      id: "p-1",
+
       slug: "desk",
       name: "Biurko",
       brand: null,
@@ -240,11 +280,87 @@ describe("ProductPage", () => {
   })
 })
 
+describe("ProductPage: serce listy życzeń", () => {
+  const HEART_ADD = "Dodaj do listy życzeń"
+  const HEART_REMOVE = "Usuń z listy życzeń"
+
+  beforeEach(() => {
+    mockGetBySlug.mockReset()
+    mockWishlisted.mockReset()
+    mockAuth.mockResolvedValue(null)
+    navigation.push.mockReset()
+    mockGetBySlug.mockResolvedValue({
+      id: "p-1",
+      slug: "desk",
+      name: "Biurko",
+      brand: null,
+      description: "Opis.",
+      isActive: true,
+      variants: [{ id: "v1", sku: "DESK", stock: 3, price: toMoney("899.00"), attributes: ATTRS }],
+      images: [],
+    })
+  })
+
+  it("dla zalogowanego z produktem na liście pokazuje wypełnione serce obok „Dodaj do koszyka”", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "u1", role: "CUSTOMER" } })
+    mockWishlisted.mockResolvedValue(["p-1"])
+
+    await renderPage("desk")
+
+    const heart = screen.getByRole("button", { name: HEART_REMOVE })
+    expect(mockWishlisted).toHaveBeenCalledWith("u1", ["p-1"])
+    expect(heart.querySelector("svg")).toHaveClass("fill-current")
+    expect(screen.getByRole("button", { name: "Dodaj do koszyka" }).closest("div.flex")).toBe(
+      heart.parentElement,
+    )
+  })
+
+  it("dla zalogowanego bez produktu na liście pokazuje puste serce", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "u1", role: "CUSTOMER" } })
+    mockWishlisted.mockResolvedValue([])
+
+    await renderPage("desk")
+
+    const heart = screen.getByRole("button", { name: HEART_ADD })
+    expect(heart.querySelector("svg")).not.toHaveClass("fill-current")
+  })
+
+  it("dla gościa pokazuje serce w stanie gościa: klik przenosi na logowanie z callbackUrl i nie czyta listy", async () => {
+    await renderPage("desk")
+
+    await userEvent.setup().click(screen.getByRole("button", { name: HEART_ADD }))
+
+    expect(mockWishlisted).not.toHaveBeenCalled()
+    expect(navigation.push).toHaveBeenCalledWith("/login?callbackUrl=%2Fproducts%2Fdesk")
+  })
+
+  it("nie zmienia przycisku „Dodaj do koszyka”: ten sam wariant i stan co bez serca", async () => {
+    mockGetBySlug.mockResolvedValue({
+      id: "p-1",
+      slug: "desk",
+      name: "Biurko",
+      brand: null,
+      description: "Opis.",
+      isActive: true,
+      variants: [{ id: "v1", sku: "DESK", stock: 0, price: toMoney("899.00"), attributes: ATTRS }],
+      images: [],
+    })
+
+    await renderPage("desk")
+
+    const add = screen.getByRole("button", { name: "Dodaj do koszyka" })
+    expect(add).toBeDisabled()
+    expect(add).toHaveAttribute("type", "submit")
+  })
+})
+
 describe("generateMetadata", () => {
   beforeEach(() => mockGetBySlug.mockReset())
 
   function productWith(description: string) {
     return {
+      id: "p-1",
+
       slug: "desk",
       name: "Biurko",
       brand: null,
