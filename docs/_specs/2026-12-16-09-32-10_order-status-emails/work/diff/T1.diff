@@ -1,0 +1,20 @@
+diff --git a/lib/email/templates/order-confirmation.tsx b/lib/email/templates/order-confirmation.tsx
+index da4eb03..5e6c94a 100644
+--- a/lib/email/templates/order-confirmation.tsx
++++ b/lib/email/templates/order-confirmation.tsx
+@@ -25,11 +25,11 @@ type OrderConfirmationEmailProps = {
+   orderUrl: string | null
+ }
+ 
+-const TEXT = { fontSize: 15, lineHeight: "22px", margin: "0 0 4px" }
+-const MUTED = { ...TEXT, color: "#71717a", fontSize: 14, lineHeight: "20px" }
+-const SECTION_TITLE = { fontSize: 16, margin: "24px 0 8px" }
++export const TEXT = { fontSize: 15, lineHeight: "22px", margin: "0 0 4px" }
++export const MUTED = { ...TEXT, color: "#71717a", fontSize: 14, lineHeight: "20px" }
++export const SECTION_TITLE = { fontSize: 16, margin: "24px 0 8px" }
+ 
+-function Address({ address }: { address: OrderAddress }) {
++export function Address({ address }: { address: OrderAddress }) {
+   return (
+     <>
+       <Text style={TEXT}>{address.fullName}</Text>
