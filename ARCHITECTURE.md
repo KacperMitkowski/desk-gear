@@ -633,7 +633,7 @@ erDiagram
     Invoice {
         string id PK
         string orderId FK "unique (1:1)"
-        string number UK "FV/2026/1 z invoice_number_seq"
+        string number UK "FV/2026/0001 z invoice_number_seq"
         datetime issuedAt
         date saleDate
     }
@@ -910,7 +910,7 @@ model Order {
 model Invoice {
   id       String   @id @default(uuid(7)) @db.Uuid
   orderId  String   @unique @map("order_id") @db.Uuid
-  number   String   @unique                              // "FV/2026/1"
+  number   String   @unique                              // "FV/2026/0001"
   issuedAt DateTime @default(now()) @map("issued_at") @db.Timestamptz(6)
   saleDate DateTime @map("sale_date") @db.Date           // dzień zmiany na PAID w Europe/Warsaw
   order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
