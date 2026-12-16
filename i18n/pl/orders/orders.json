@@ -110,6 +110,7 @@
     "total": "Razem {price}",
     "shippingAddress": "Adres dostawy",
     "invoice": "Faktura",
+    "invoiceAttached": "W załączniku przesyłamy fakturę VAT nr {invoiceNumber}.",
     "button": "Zobacz zamówienie"
   },
   "statusEmail": {

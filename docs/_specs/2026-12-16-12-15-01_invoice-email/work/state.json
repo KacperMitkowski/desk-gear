@@ -2,20 +2,23 @@
   "base": "c8df509bea0d1e8346817c5597138fcfa035e215",
   "tasks": {
     "1": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T1.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T1-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | how the mail shares the PDF build with getInvoicePdf | exported `buildInvoicePdf(order: OrderView)` from invoice.service.ts (no viewer check); getInvoicePdf calls it after access checks. The mail passes `invoiceNumber` to the template only when the PDF was built (T2 adds the failure path: a throw from buildInvoicePdf is currently caught by the outer catch, so no mail is sent until T2).",
+        "- decision | TDD red run | task has only an integration test at the seam, so no unit/composite test and no red run."
+      ]
     },
     "2": {
       "state": "todo",
@@ -42,7 +45,7 @@
       "open": null,
       "after": [],
       "extra": ["docs/_specs/2026-12-16-12-15-01_invoice-email/work/notes/T3.md"],
-      "sha": null,
+      "sha": "f6763dcec9ba56828b50da2e4172e307d3d71c57",
       "fix": null,
       "previous": null,
       "report": null,

@@ -4,11 +4,16 @@ Issue: #75
 
 ## Tasks
 
-- T1 - Dołącz PDF faktury do maila z potwierdzeniem zamówienia: coder
+- T1 - Dołącz PDF faktury do maila z potwierdzeniem zamówienia: done
 - T2 - Wyślij mail bez faktury, gdy PDF się nie wygeneruje: todo
-- T3 - Opisz model Invoice w dokumentacji architektury: done
+- T3 - Opisz model Invoice w dokumentacji architektury: done f6763dc
 
 ## Notes
+
+### T1
+
+- decision | how the mail shares the PDF build with getInvoicePdf | exported `buildInvoicePdf(order: OrderView)` from invoice.service.ts (no viewer check); getInvoicePdf calls it after access checks. The mail passes `invoiceNumber` to the template only when the PDF was built (T2 adds the failure path: a throw from buildInvoicePdf is currently caught by the outer catch, so no mail is sent until T2).
+- decision | TDD red run | task has only an integration test at the seam, so no unit/composite test and no red run.
 
 ### T3
 

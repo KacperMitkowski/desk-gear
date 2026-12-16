@@ -4,7 +4,7 @@ import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer"
 import { InvoicePdfDocument } from "../components/invoice-pdf-document"
 import { calculateInvoice } from "../invoice-vat"
 import { findInvoiceByOrderId, findOrderByNumber } from "../repositories/order.repository"
-import type { InvoicePdf, InvoiceViewer } from "../types"
+import type { InvoicePdf, InvoiceViewer, OrderView } from "../types"
 
 // Nazwa pliku załącznika (R16): `FV/2027/0001` -> `faktura-FV-2027-0001.pdf`.
 function invoiceFileName(invoiceNumber: string): string {
@@ -25,6 +25,13 @@ export async function getInvoicePdf(
   const order = await findOrderByNumber(orderNumber)
   if (!order) return null
   if (viewer.kind === "user" && order.userId !== viewer.userId) return null
+  return buildInvoicePdf(order)
+}
+
+// PDF faktury zamówienia bez kontroli dostępu widza (D1): wspólne budowanie dokumentu dla pobrania (`getInvoicePdf`,
+// po kontroli dostępu) i dla maila z potwierdzeniem (zamówienie z jego własnego odczytu). Zamówienie bez rekordu
+// faktury daje null. Te same dane dają te same bajty (R2).
+export async function buildInvoicePdf(order: OrderView): Promise<InvoicePdf | null> {
   if (!order.invoice) return null
   const invoice = await findInvoiceByOrderId(order.id)
   if (!invoice) return null

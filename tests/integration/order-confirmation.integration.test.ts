@@ -28,6 +28,7 @@ vi.mock("@/env", async (importOriginal) => {
 // nie ładuje się w Vitest (next/server), a sesja nie ma tu znaczenia.
 vi.mock("@/lib/auth/auth", () => ({ auth: vi.fn(async () => null) }))
 
+import { getInvoicePdf } from "@/features/orders/services/invoice.service"
 import { sendOrderConfirmation } from "@/features/orders/services/order-confirmation.service"
 import { prisma } from "@/lib/db/prisma"
 import { server } from "../mocks/server"
@@ -38,6 +39,7 @@ const PRODUCT_SLUG = "order-confirmation-product"
 const ACCOUNT_ORDER_NUMBER = "DG-9003-0001"
 const GUEST_ORDER_NUMBER = "DG-9003-0002"
 const UNKNOWN_ORDER_NUMBER = "DG-9003-9999"
+const INVOICE_NUMBER = "FV/1999/9401"
 const AUTH_URL = "https://deskgear.test"
 const EMAIL_FROM = "Desk Gear <onboarding@resend.dev>"
 const RESEND_URL = "https://api.resend.com/emails"
@@ -120,6 +122,14 @@ beforeAll(async () => {
       invoiceRequired: true,
       vatId: "1234563218",
       items,
+      // Faktura poza sekwencją numerów (rok 1999), żeby nie zderzyć się z fakturami wystawionymi przez changeStatus.
+      invoice: {
+        create: {
+          number: INVOICE_NUMBER,
+          issuedAt: new Date("2026-07-01T10:05:00Z"),
+          saleDate: new Date("2026-07-01T00:00:00Z"),
+        },
+      },
     },
   })
   await prisma.order.create({
@@ -171,7 +181,12 @@ function enableResend() {
   envOverrides.EMAIL_FROM = EMAIL_FROM
 }
 
-async function sentBody(): Promise<{ to: string | string[]; subject: string; html: string }> {
+async function sentBody(): Promise<{
+  to: string | string[]
+  subject: string
+  html: string
+  attachments?: { filename: string; content: string }[]
+}> {
   expect(resendRequests).toHaveLength(1)
   return resendRequests[0]!.json()
 }
@@ -191,6 +206,7 @@ describe("sendOrderConfirmation", () => {
     const html = body.html
     const inOrder = [
       "Dziękujemy za zamówienie",
+      `W załączniku przesyłamy fakturę VAT nr ${INVOICE_NUMBER}.`,
       `Numer zamówienia: ${ACCOUNT_ORDER_NUMBER}`,
       "Data złożenia: 01.07.2026, 12:05",
       "Klawiatura ze snapshotu",
@@ -218,6 +234,15 @@ describe("sendOrderConfirmation", () => {
     expect(positions).toEqual([...positions].sort((a, b) => a - b))
     expect(html).toContain(`href="${AUTH_URL}/account/orders/${ACCOUNT_ORDER_NUMBER}"`)
     expect(html).not.toContain("<img")
+
+    // Załącznik: PDF faktury pod nazwą z jej numeru, bajt w bajt jak PDF do pobrania.
+    const download = await getInvoicePdf(ACCOUNT_ORDER_NUMBER, { kind: "admin" })
+    expect(download).not.toBeNull()
+    expect(body.attachments).toHaveLength(1)
+    expect(body.attachments![0]!.filename).toBe("faktura-FV-1999-9401.pdf")
+    expect(Buffer.from(body.attachments![0]!.content, "base64").equals(download!.content)).toBe(
+      true,
+    )
   })
 
   it("dla zamówienia gościa bez faktury wysyła mail bez bloku faktury i bez linku do zamówienia", async () => {
@@ -232,6 +257,8 @@ describe("sendOrderConfirmation", () => {
     expect(body.html).not.toContain("NIP")
     expect(body.html).not.toContain("Zobacz zamówienie")
     expect(body.html).not.toContain("/account/orders")
+    expect(body.html).not.toContain("W załączniku")
+    expect(body.attachments ?? []).toHaveLength(0)
   })
 
   it("dla nieznanego numeru nie woła Resend i loguje błąd z numerem zamówienia", async () => {
