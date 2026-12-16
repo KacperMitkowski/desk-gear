@@ -1,0 +1,61 @@
+diff --git a/components/layout/user-menu.test.tsx b/components/layout/user-menu.test.tsx
+index e4279f9..e7b8cea 100644
+--- a/components/layout/user-menu.test.tsx
++++ b/components/layout/user-menu.test.tsx
+@@ -26,6 +26,20 @@ describe("UserMenu", () => {
+     )
+   })
+ 
++  it.each<UserRole | null | undefined>(["CUSTOMER", "ADMIN"])(
++    "przy roli %s Lista życzeń prowadzi do /account/wishlist bezpośrednio pod Zamówieniami",
++    async (role) => {
++      await openMenu(role)
++
++      const items = screen.getAllByRole("menuitem")
++      const orders = items.findIndex((item) => item.textContent === "Zamówienia")
++      const wishlist = screen.getByRole("menuitem", { name: "Lista życzeń" })
++
++      expect(wishlist.getAttribute("href")).toBe("/account/wishlist")
++      expect(items.indexOf(wishlist)).toBe(orders + 1)
++    },
++  )
++
+   it("admin widzi pozycję Panel prowadzącą do /admin", async () => {
+     await openMenu("ADMIN")
+ 
+diff --git a/components/layout/user-menu.tsx b/components/layout/user-menu.tsx
+index e4814c7..009de4f 100644
+--- a/components/layout/user-menu.tsx
++++ b/components/layout/user-menu.tsx
+@@ -1,6 +1,6 @@
+ "use client"
+ 
+-import { LayoutDashboard, LogOut, Package, User } from "lucide-react"
++import { Heart, LayoutDashboard, LogOut, Package, User } from "lucide-react"
+ import Link from "next/link"
+ 
+ import {
+@@ -46,6 +46,12 @@ export function UserMenu({ email, role }: { email: string; role?: UserRole | nul
+             {t("nav.orders")}
+           </Link>
+         </DropdownMenuItem>
++        <DropdownMenuItem asChild>
++          <Link href={ROUTES.ACCOUNT_WISHLIST}>
++            <Heart />
++            {t("nav.wishlist")}
++          </Link>
++        </DropdownMenuItem>
+         {role === "ADMIN" && (
+           <DropdownMenuItem asChild>
+             <Link href={ROUTES.ADMIN}>
+diff --git a/i18n/pl/common/nav.json b/i18n/pl/common/nav.json
+index 4add37f..b860859 100644
+--- a/i18n/pl/common/nav.json
++++ b/i18n/pl/common/nav.json
+@@ -6,5 +6,6 @@
+   "login": "Zaloguj się",
+   "profile": "Profil",
+   "orders": "Zamówienia",
++  "wishlist": "Lista życzeń",
+   "menuLabel": "Menu użytkownika"
+ }

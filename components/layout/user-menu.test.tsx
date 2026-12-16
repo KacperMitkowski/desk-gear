@@ -26,6 +26,20 @@ describe("UserMenu", () => {
     )
   })
 
+  it.each<UserRole | null | undefined>(["CUSTOMER", "ADMIN"])(
+    "przy roli %s Lista życzeń prowadzi do /account/wishlist bezpośrednio pod Zamówieniami",
+    async (role) => {
+      await openMenu(role)
+
+      const items = screen.getAllByRole("menuitem")
+      const orders = items.findIndex((item) => item.textContent === "Zamówienia")
+      const wishlist = screen.getByRole("menuitem", { name: "Lista życzeń" })
+
+      expect(wishlist.getAttribute("href")).toBe("/account/wishlist")
+      expect(items.indexOf(wishlist)).toBe(orders + 1)
+    },
+  )
+
   it("admin widzi pozycję Panel prowadzącą do /admin", async () => {
     await openMenu("ADMIN")
 
