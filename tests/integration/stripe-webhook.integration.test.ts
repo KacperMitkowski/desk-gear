@@ -66,7 +66,7 @@ async function stock() {
   return (await prisma.productVariant.findUniqueOrThrow({ where: { id: variantId } })).stockQuantity
 }
 
-async function createPendingOrder() {
+async function createPendingOrder({ invoiceRequired = false } = {}) {
   sequence += 1
   return prisma.order.create({
     data: {
@@ -84,6 +84,7 @@ async function createPendingOrder() {
         postalCode: "00-001",
         country: "Polska",
       },
+      invoiceRequired,
       stripeCheckoutSessionId: LATEST_SESSION_ID,
       statusChanges: { create: { fromStatus: null, toStatus: "PENDING" } },
       items: {
@@ -275,6 +276,42 @@ describe("POST /api/webhooks/stripe", () => {
     expect((await orderState(order.id)).history).toHaveLength(2)
     expect(await processedEvents(eventId)).toHaveLength(1)
     expect(scheduled.callbacks).toHaveLength(0)
+  })
+
+  it("opłacona sesja zamówienia z fakturą zapisuje PAID razem z rekordem faktury; gdy rekord nie powstaje, 500 i zamówienie zostaje PENDING bez wiersza zdarzenia", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const order = await createPendingOrder({ invoiceRequired: true })
+    const eventId = `${EVENT_PREFIX}paid-invoice`
+
+    const response = await POST(signed(paidSessionEvent(eventId, order.id, LATEST_SESSION_ID)))
+
+    expect(response.status).toBe(200)
+    expect((await orderState(order.id)).status).toBe("PAID")
+    const invoice = await prisma.invoice.findUnique({ where: { orderId: order.id } })
+    expect(invoice?.number).toMatch(/^FV\/\d{4}\/\d{4,}$/)
+
+    // Istniejąca faktura zamówienia: drugi rekord łamie unikalne `order_id`, więc zmiana na PAID się cofa.
+    const blocked = await createPendingOrder({ invoiceRequired: true })
+    await prisma.invoice.create({
+      data: {
+        orderId: blocked.id,
+        number: `${ORDER_PREFIX}FV-${Date.now()}`,
+        saleDate: new Date("2026-12-16T00:00:00Z"),
+      },
+    })
+    const blockedEventId = `${EVENT_PREFIX}paid-invoice-failed`
+
+    const failed = await POST(
+      signed(paidSessionEvent(blockedEventId, blocked.id, LATEST_SESSION_ID)),
+    )
+
+    expect(failed.status).toBe(500)
+    const state = await orderState(blocked.id)
+    expect(state.status).toBe("PENDING")
+    expect(state.history).toHaveLength(1)
+    expect(await processedEvents(blockedEventId)).toHaveLength(0)
+    // Tylko mail pierwszego, udanego opłacenia.
+    expect(scheduled.callbacks).toHaveLength(1)
   })
 
   it("dwie równoległe dostawy tego samego zdarzenia: obie 200, jedna zmiana na PAID, jeden wiersz zdarzenia i jeden mail", async () => {

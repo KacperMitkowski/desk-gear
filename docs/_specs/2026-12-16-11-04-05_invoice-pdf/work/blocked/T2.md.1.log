@@ -1,0 +1,86 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/services/invoice-number.test.ts (4 tests) 4ms
+   ✓ buildInvoiceNumber (4)
+     ✓ z chwili wystawienia 2026-12-31T23:30:00Z i wartości sekwencji 1 buduje numer FV/2027/0001 1ms
+     ✓ z chwili wystawienia 2026-06-01T10:00:00Z i wartości sekwencji 42 buduje numer FV/2026/0042 0ms
+     ✓ z chwili wystawienia 2026-06-01T10:00:00Z i wartości sekwencji 9999 buduje numer FV/2026/9999 0ms
+     ✓ z chwili wystawienia 2026-06-01T10:00:00Z i wartości sekwencji 12345 buduje numer FV/2026/12345 0ms
+stdout | tests/integration/order-change-status.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ override existing { override: true }
+
+ ✓ |integration| tests/integration/order-change-status.integration.test.ts (8 tests) 6980ms
+   ✓ changeStatus (8)
+     ✓ wykonuje każde dozwolone przejście bez transakcji z zewnątrz: zapisuje status, zwraca go i dopisuje jeden systemowy wiersz historii  1821ms
+     ✓ zapisuje podane changedById i reason, bez sprawdzania roli 221ms
+     ✓ w transakcji z zewnątrz wycofuje zmianę razem z nią, a bez wycofania zatwierdza ją razem z transakcją  480ms
+     ✓ odrzuca przejście spoza R1 błędem ORDER_INVALID_STATUS_TRANSITION z from i to, bez zmiany zamówienia i historii  812ms
+     ✓ dla id nieistniejącego zamówienia kończy się notFound() z next/navigation, nie AppError, i nie zapisuje historii 149ms
+     ✓ anulowanie z PENDING, PAID i PROCESSING zwiększa stock każdego wariantu o ilości wszystkich pozycji, także gdy dwie pozycje mają ten sam wariant  1074ms
+     ✓ przejście na status inny niż CANCELLED nie zmienia stocku żadnego wariantu  1200ms
+     ✓ anulowanie w transakcji z zewnątrz, która potem rzuca, wycofuje stock razem ze statusem i historią  442ms
+stdout | tests/integration/stripe-webhook.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ override existing { override: true }
+
+<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+stdout | tests/integration/stripe-webhook.integration.test.ts > POST /api/webhooks/stripe > wygaśnięcie ostatniej sesji równolegle z opłaceniem starszej: wygrywa jedna zmiana, a jej status, zwrot stanu i wiersz zdarzenia zapisują się razem
+[stripe-webhook] Opłacona sesja Checkout zamówienia, które nie jest już PENDING, bez zmian {
+  eventId: 'evt_test_swh_race-paid',
+  orderNumber: 'TEST-SWH-1797416268568-7'
+}
+
+ ✓ |integration| tests/integration/stripe-webhook.integration.test.ts (11 tests) 7262ms
+   ✓ POST /api/webhooks/stripe (11)
+     ✓ odrzuca zdarzenie bez podpisu, z podpisem innym sekretem i ze zmienionym ciałem: 400, zamówienie zostaje PENDING bez wpisu zdarzenia  308ms
+     ✓ opłacona starsza sesja zmienia zamówienie na PAID z systemowym wpisem historii i jednym wierszem zdarzenia, mail idzie przez after(); powtórzone zdarzenie niczego nie zmienia  984ms
+     ✓ opłacona sesja zamówienia z fakturą zapisuje PAID razem z rekordem faktury; gdy rekord nie powstaje, 500 i zamówienie zostaje PENDING bez wiersza zdarzenia  1012ms
+     ✓ dwie równoległe dostawy tego samego zdarzenia: obie 200, jedna zmiana na PAID, jeden wiersz zdarzenia i jeden mail  496ms
+     ✓ wygaśnięcie starszej sesji niczego nie zmienia i loguje; wygaśnięcie ostatniej anuluje zamówienie z systemowym wpisem historii, zwrotem stanu i jednym wierszem zdarzenia, bez maila; powtórzone zdarzenie niczego nie zmienia  937ms
+     ✓ wygaśnięcie ostatniej sesji równolegle z opłaceniem starszej: wygrywa jedna zmiana, a jej status, zwrot stanu i wiersz zdarzenia zapisują się razem  587ms
+     ✓ opłacona sesja zamówienia, które nie jest już PENDING: 200 bez zmian i bez wiersza zdarzenia, log i zgłoszenie do Sentry; wygaśnięcie takiego zamówienia tylko loguje  636ms
+     ✓ zdarzenie nieobsługiwanego typu: 200 bez zmian i bez wiersza zdarzenia, log bez zgłoszenia do Sentry  308ms
+     ✓ zdarzenie bez client_reference_id, z zamówieniem spoza bazy albo z sesją nieopłaconą: 200 bez zmian i bez wiersza zdarzenia, tylko log  496ms
+     ✓ nieoczekiwany błąd przy obsłudze podpisanego zdarzenia: 500, log i zgłoszenie do Sentry, zamówienie zostaje PENDING bez wiersza zdarzenia i bez maila 292ms
+     ✓ brak STRIPE_WEBHOOK_SECRET: żadne zdarzenie nie jest przetwarzane, 500, log i zgłoszenie błędu konfiguracji do Sentry 275ms
+stdout | tests/integration/admin-change-order-status.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+stderr | tests/integration/admin-change-order-status.integration.test.ts > changeOrderStatusAction > niedozwolone przejście zwraca ORDER_INVALID_STATUS_TRANSITION bez zmiany, a nieznane id błąd nieoczekiwany
+[Server Action] {
+  traceId: '08f4e457-ceea-46d1-9b1f-2a946699285d',
+  err: Error: NEXT_HTTP_ERROR_FALLBACK;404
+      at notFound (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\next\dist\client\components\not-found.js:27:41)
+      at applyStatusChange (C:/Users/Dell/Desktop/Projekty/desk-gear/features/orders/services/order.service.ts:72:20)
+      at processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at Proxy._transactionWithCallback (C:\Users\Dell\Desktop\Projekty\desk-gear\lib\generated\prisma\runtime\client.js:79:4800)
+      at C:/Users/Dell/Desktop/Projekty/desk-gear/features/admin/actions/change-order-status.action.ts:37:21
+      at toActionResult (C:/Users/Dell/Desktop/Projekty/desk-gear/lib/actions/to-action-result.ts:13:18)
+      at C:/Users/Dell/Desktop/Projekty/desk-gear/tests/integration/admin-change-order-status.integration.test.ts:193:21
+      at file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20 {
+    digest: 'NEXT_HTTP_ERROR_FALLBACK;404'
+  }
+}
+
+ ✓ |integration| tests/integration/admin-change-order-status.integration.test.ts (5 tests) 3245ms
+   ✓ changeOrderStatusAction (5)
+     ✓ zmiana przez admina zapisuje status i wiersz historii z adminem jako autorem, odświeża listę i szczegóły, a anulowanie zwraca stock o ilości pozycji  651ms
+     ✓ ręczna zmiana na PAID zamówienia z fakturą zapisuje rekord faktury  348ms
+     ✓ bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, z tekstami z errors.json i bez zmiany statusu 226ms
+     ✓ niedozwolone przejście zwraca ORDER_INVALID_STATUS_TRANSITION bez zmiany, a nieznane id błąd nieoczekiwany  336ms
+     ✓ zmiana na SHIPPED i DELIVERED planuje przez after() mail o statusie z id zamówienia i nowym statusem, a zmiana na PAID, PROCESSING, CANCELLED i nieudana zmiana nie planują nic  974ms
+stdout | tests/integration/invoice-issue.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+ ✓ |integration| tests/integration/invoice-issue.integration.test.ts (3 tests) 1556ms
+   ✓ changeStatus na PAID: faktura (3)
+     ✓ zamówienie z fakturą dostaje rekord z numerem z sekwencji, chwilą wystawienia i dniem sprzedaży w Europe/Warsaw; zamówienie bez faktury nie dostaje rekordu  488ms
+     ✓ gdy rekordu faktury nie da się zapisać, rzuca błąd, a zamówienie zostaje PENDING bez wiersza historii  323ms
+     ✓ równoległe zmiany na PAID kilku zamówień z fakturą dają rekordy o różnych numerach  412ms
+
+ Test Files  5 passed (5)
+      Tests  31 passed (31)
+   Start at  11:17:30
+   Duration  28.52s (transform 623ms, setup 2.23s, import 4.22s, tests 19.05s, environment 1.84s)
+
+exit=0

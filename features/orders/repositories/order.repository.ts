@@ -47,6 +47,32 @@ export async function createStatusChange(
   await tx.orderStatusChange.create({ data })
 }
 
+// Czy zamówienie chce faktury (`invoiceRequired`); brak zamówienia -> false.
+export async function findOrderInvoiceRequired(tx: OrderTx, orderId: string): Promise<boolean> {
+  const order = await tx.order.findUnique({
+    where: { id: orderId },
+    select: { invoiceRequired: true },
+  })
+  return order?.invoiceRequired ?? false
+}
+
+// Następna wartość sekwencji numerów faktur (R6, R7). `nextval` nie cofa się i nie powtarza nawet przy
+// równoległych transakcjach, więc dwie płatności nie dostaną tej samej wartości.
+export async function nextInvoiceSequenceValue(tx: OrderTx): Promise<number> {
+  const [row] = await tx.$queryRaw<Array<{ value: string }>>`
+    SELECT nextval('invoice_number_seq')::text AS value`
+  return Number(row!.value)
+}
+
+// Rekord faktury zamówienia (R1, R4). Unikalne `order_id` i `number`: druga faktura tego samego zamówienia
+// albo powtórzony numer kończą się błędem, który cofa transakcję zmiany statusu (R2).
+export async function createInvoice(
+  tx: OrderTx,
+  data: { orderId: string; number: string; issuedAt: Date; saleDate: Date },
+): Promise<void> {
+  await tx.invoice.create({ data })
+}
+
 // Zwraca na stan ilości ze wszystkich pozycji zamówienia (R10); pozycje tego samego wariantu sumują się.
 // `increment` liczy po stronie bazy, więc równoległa zmiana stocku nie ginie.
 export async function returnItemsToStock(tx: OrderTx, orderId: string): Promise<void> {

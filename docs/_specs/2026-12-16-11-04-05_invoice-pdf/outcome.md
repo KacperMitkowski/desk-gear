@@ -4,8 +4,8 @@ Issue: #75
 
 ## Tasks
 
-- T1 - Dodaj model Invoice i sekwencję invoice_number_seq: done
-- T2 - Wystawiaj fakturę przy każdej zmianie zamówienia na PAID: todo
+- T1 - Dodaj model Invoice i sekwencję invoice_number_seq: done f9497db
+- T2 - Wystawiaj fakturę przy każdej zmianie zamówienia na PAID: done
 - T3 - Udostępnij PDF faktury pod /orders/<numer>/invoice: todo
 - T4 - Dodaj do PDF faktury pozycje z VAT 23% i podsumowanie: todo
 - T5 - Pokaż numer faktury i pobieranie w sekcji Faktura: todo
@@ -19,6 +19,13 @@ Issue: #75
 - decision | Nazwa tabeli i kolumn | tabela "invoice" (@@map), kolumny snake_case zgodnie z resztą schematu; unikalne indeksy invoice_order_id_key i invoice_number_key (generowane przez Prisma).
 - decision | Sekwencja w tej samej migracji co tabela | Plik 20261216120000_add_invoice/migration.sql zawiera CREATE SEQUENCE "invoice_number_seq" oraz CREATE TABLE; migracja spoza Files taska, zgłoszona w FILES: (DoD.2 bez niej niespełnialne).
 - decision | Migracja bez połączenia z bazą | SQL wygenerowany przez `prisma migrate diff --from-schema/--to-schema` (stary schemat z HEAD vs nowy), nie przez migrate dev; baza nie była dotykana.
+
+### T2
+
+- decision | Gdzie liczyć datę sprzedaży | Czysta `warsawSaleDate(paidAt)` w invoice-number.ts: dzień Europe/Warsaw jako północ UTC (kolumna DATE, Prisma zapisuje część UTC). Pokryta tylko przez seam changeStatus (invoice-issue: vi.setSystemTime na 2026-12-31T23:30Z -> sale_date 2027-01-01), bo seam unitowy to tylko buildInvoiceNumber.
+- decision | Kolejność w applyStatusChange | Faktura po zmianie statusu i wierszu historii; błąd zapisu faktury rzuca i cofa całą transakcję (własną albo wołającego - webhook -> 500).
+- decision | issuedAt | Podawane jawnie z kodu (ta sama chwila co saleDate), nie default(now()) bazy.
+- decision | order-change-status.integration.test.ts | Bez zmian: testy changeStatus z fakturą są w nowym invoice-issue.integration.test.ts; istniejące zamówienia mają invoiceRequired=false i dalej przechodzą.
 
 ## Phases
 

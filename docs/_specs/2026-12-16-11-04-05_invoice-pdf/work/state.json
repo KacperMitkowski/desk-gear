@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": ["prisma/migrations/20261216120000_add_invoice/migration.sql"],
-      "sha": null,
+      "sha": "f9497dba2b26270a089baf4e7d5a18d7cb89a93f",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -24,20 +24,25 @@
       ]
     },
     "2": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T2-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Gdzie liczyć datę sprzedaży | Czysta `warsawSaleDate(paidAt)` w invoice-number.ts: dzień Europe/Warsaw jako północ UTC (kolumna DATE, Prisma zapisuje część UTC). Pokryta tylko przez seam changeStatus (invoice-issue: vi.setSystemTime na 2026-12-31T23:30Z -> sale_date 2027-01-01), bo seam unitowy to tylko buildInvoiceNumber.",
+        "- decision | Kolejność w applyStatusChange | Faktura po zmianie statusu i wierszu historii; błąd zapisu faktury rzuca i cofa całą transakcję (własną albo wołającego - webhook -> 500).",
+        "- decision | issuedAt | Podawane jawnie z kodu (ta sama chwila co saleDate), nie default(now()) bazy.",
+        "- decision | order-change-status.integration.test.ts | Bez zmian: testy changeStatus z fakturą są w nowym invoice-issue.integration.test.ts; istniejące zamówienia mają invoiceRequired=false i dalej przechodzą."
+      ]
     },
     "3": {
       "state": "todo",
