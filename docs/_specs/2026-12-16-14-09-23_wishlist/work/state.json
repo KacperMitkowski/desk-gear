@@ -2,20 +2,24 @@
   "base": "1e3f4791e206d30df3ec442b0be2b2d63026b7cd",
   "tasks": {
     "1": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [],
-      "extra": [],
+      "extra": ["prisma/migrations/20261216130000_add_wishlist/migration.sql"],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T1-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Nazwa migracji i jej znacznik czasu | 20261216130000_add_wishlist, czyli po ostatniej istniejącej migracji (20261216120000_add_invoice)",
+        "- decision | Nazwa tabeli i kolumn WishlistItem | wishlist_item, user_id, product_id, created_at (konwencja snake_case jak w reszcie schematu); unique i indeks mapowane na (user_id, product_id) i (user_id, created_at)",
+        "- decision | Jak powstał SQL migracji | prisma migrate diff --from-schema (kopia schematu sprzed zmiany -> obecny schema.prisma), bez bazy; tylko CREATE TABLE, indeksy i dwa FK z ON DELETE CASCADE"
+      ]
     },
     "2": {
       "state": "todo",

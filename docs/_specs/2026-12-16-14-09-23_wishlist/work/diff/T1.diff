@@ -1,0 +1,187 @@
+diff --git a/prisma/migrations/20261216130000_add_wishlist/migration.sql b/prisma/migrations/20261216130000_add_wishlist/migration.sql
+new file mode 100644
+index 0000000..520bf39
+--- /dev/null
++++ b/prisma/migrations/20261216130000_add_wishlist/migration.sql
+@@ -0,0 +1,24 @@
++-- Lista życzeń: wpisy znikają razem z użytkownikiem albo produktem (R11).
++
++-- CreateTable
++CREATE TABLE "wishlist_item" (
++    "id" UUID NOT NULL,
++    "user_id" UUID NOT NULL,
++    "product_id" UUID NOT NULL,
++    "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
++
++    CONSTRAINT "wishlist_item_pkey" PRIMARY KEY ("id")
++);
++
++-- CreateIndex
++CREATE INDEX "wishlist_item_user_id_created_at_idx" ON "wishlist_item"("user_id", "created_at");
++
++-- CreateIndex
++CREATE UNIQUE INDEX "wishlist_item_user_id_product_id_key" ON "wishlist_item"("user_id", "product_id");
++
++-- AddForeignKey
++ALTER TABLE "wishlist_item" ADD CONSTRAINT "wishlist_item_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
++
++-- AddForeignKey
++ALTER TABLE "wishlist_item" ADD CONSTRAINT "wishlist_item_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "product"("id") ON DELETE CASCADE ON UPDATE CASCADE;
++
+diff --git a/prisma/schema.prisma b/prisma/schema.prisma
+index 0ac349d..628e9f0 100644
+--- a/prisma/schema.prisma
++++ b/prisma/schema.prisma
+@@ -47,6 +47,7 @@ model User {
+   cart                Cart?
+   passwordResetTokens PasswordResetToken[]
+   statusChanges       OrderStatusChange[]  @relation("StatusChangedBy")
++  wishlistItems       WishlistItem[]
+ 
+   @@map("user")
+ }
+@@ -118,8 +119,9 @@ model Product {
+   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ 
+   category Category         @relation(fields: [categoryId], references: [id])
+-  images   ProductImage[]
+-  variants ProductVariant[]
++  images        ProductImage[]
++  variants      ProductVariant[]
++  wishlistItems WishlistItem[]
+ 
+   @@index([categoryId, isActive])
+   @@index([brand])
+@@ -302,6 +304,22 @@ model PasswordResetToken {
+   @@map("password_reset_token")
+ }
+ 
++// === Lista życzeń ===
++// Wpis to para (użytkownik, produkt). Kaskada usuwa wpisy razem z użytkownikiem albo produktem (R11).
++model WishlistItem {
++  id        String   @id @default(uuid(7)) @db.Uuid
++  userId    String   @map("user_id") @db.Uuid
++  productId String   @map("product_id") @db.Uuid
++  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
++
++  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
++  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
++
++  @@unique([userId, productId])
++  @@index([userId, createdAt])
++  @@map("wishlist_item")
++}
++
+ // === Webhook Stripe ===
+ // Przetworzone zdarzenia Stripe (klucz: id zdarzenia). Wiersz powstaje tylko razem ze zmianą statusu zamówienia (R6).
+ model ProcessedStripeEvent {
+diff --git a/tests/integration/wishlist-cascade.integration.test.ts b/tests/integration/wishlist-cascade.integration.test.ts
+new file mode 100644
+index 0000000..9a2e263
+--- /dev/null
++++ b/tests/integration/wishlist-cascade.integration.test.ts
+@@ -0,0 +1,104 @@
++import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
++
++import { prisma } from "@/lib/db/prisma"
++
++// Kaskada `onDelete: Cascade` na WishlistItem.userId i WishlistItem.productId (R11).
++// Realna baza: Postgres ma sam usunąć wpisy rodzica, a wpisy pozostałych rekordów zostają.
++
++const CATEGORY_SLUG = "wishlist-cascade"
++const PRODUCT_SLUG_PREFIX = "wishlist-cascade-"
++const EMAILS = ["wishlist-cascade-a@desk-gear.test", "wishlist-cascade-b@desk-gear.test"]
++
++let categoryId: string
++
++async function purgeTestData() {
++  await prisma.user.deleteMany({ where: { email: { in: EMAILS } } })
++  await prisma.product.deleteMany({ where: { slug: { startsWith: PRODUCT_SLUG_PREFIX } } })
++}
++
++async function createUser(email: string) {
++  return prisma.user.create({ data: { email, passwordHash: "test-not-a-real-hash" } })
++}
++
++async function createProduct(slug: string) {
++  return prisma.product.create({
++    data: { slug: `${PRODUCT_SLUG_PREFIX}${slug}`, name: slug, description: "Opis.", categoryId },
++  })
++}
++
++beforeAll(async () => {
++  await purgeTestData()
++  await prisma.category.deleteMany({ where: { slug: CATEGORY_SLUG } })
++  const category = await prisma.category.create({
++    data: { slug: CATEGORY_SLUG, name: "Wishlist cascade" },
++  })
++  categoryId = category.id
++})
++
++afterEach(async () => {
++  await purgeTestData()
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.category.deleteMany({ where: { slug: CATEGORY_SLUG } })
++  await prisma.$disconnect()
++})
++
++describe("WishlistItem – kaskada (R11)", () => {
++  it("usunięcie użytkownika usuwa jego wpisy, wpisy innych użytkowników zostają", async () => {
++    const [removed, kept] = [await createUser(EMAILS[0]!), await createUser(EMAILS[1]!)]
++    const p1 = await createProduct("p1")
++    const p2 = await createProduct("p2")
++    await prisma.wishlistItem.createMany({
++      data: [
++        { userId: removed.id, productId: p1.id },
++        { userId: removed.id, productId: p2.id },
++        { userId: kept.id, productId: p1.id },
++        { userId: kept.id, productId: p2.id },
++      ],
++    })
++
++    await prisma.user.delete({ where: { id: removed.id } })
++
++    const rows = await prisma.wishlistItem.findMany({
++      where: { userId: { in: [removed.id, kept.id] } },
++      select: { userId: true, productId: true },
++    })
++    expect(rows).toHaveLength(2)
++    expect(rows).toEqual(
++      expect.arrayContaining([
++        { userId: kept.id, productId: p1.id },
++        { userId: kept.id, productId: p2.id },
++      ]),
++    )
++  })
++
++  it("usunięcie produktu usuwa wpisy tego produktu, wpisy innych produktów zostają", async () => {
++    const [a, b] = [await createUser(EMAILS[0]!), await createUser(EMAILS[1]!)]
++    const removedProduct = await createProduct("removed")
++    const keptProduct = await createProduct("kept")
++    await prisma.wishlistItem.createMany({
++      data: [
++        { userId: a.id, productId: removedProduct.id },
++        { userId: b.id, productId: removedProduct.id },
++        { userId: a.id, productId: keptProduct.id },
++        { userId: b.id, productId: keptProduct.id },
++      ],
++    })
++
++    await prisma.product.delete({ where: { id: removedProduct.id } })
++
++    const rows = await prisma.wishlistItem.findMany({
++      where: { productId: { in: [removedProduct.id, keptProduct.id] } },
++      select: { userId: true, productId: true },
++    })
++    expect(rows).toHaveLength(2)
++    expect(rows).toEqual(
++      expect.arrayContaining([
++        { userId: a.id, productId: keptProduct.id },
++        { userId: b.id, productId: keptProduct.id },
++      ]),
++    )
++  })
++})

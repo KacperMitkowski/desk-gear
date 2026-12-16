@@ -4,12 +4,20 @@ Issue: #78
 
 ## Tasks
 
-- T1 - Model WishlistItem z migracją add_wishlist i kaskadą: todo
+- T1 - Model WishlistItem z migracją add_wishlist i kaskadą: done
 - T2 - Akcja dodania produktu do listy życzeń: todo
 - T3 - Akcja usunięcia produktu z listy życzeń: todo
 - T4 - Komponent serca listy życzeń: todo
 - T5 - Serce na karcie produktu na liście produktów: todo
 - T6 - Serce na stronie produktu obok Dodaj do koszyka: todo
+
+## Notes
+
+### T1
+
+- decision | Nazwa migracji i jej znacznik czasu | 20261216130000_add_wishlist, czyli po ostatniej istniejącej migracji (20261216120000_add_invoice)
+- decision | Nazwa tabeli i kolumn WishlistItem | wishlist_item, user_id, product_id, created_at (konwencja snake_case jak w reszcie schematu); unique i indeks mapowane na (user_id, product_id) i (user_id, created_at)
+- decision | Jak powstał SQL migracji | prisma migrate diff --from-schema (kopia schematu sprzed zmiany -> obecny schema.prisma), bez bazy; tylko CREATE TABLE, indeksy i dwa FK z ON DELETE CASCADE
 
 ## Phases
 

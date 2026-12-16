@@ -47,6 +47,7 @@ model User {
   cart                Cart?
   passwordResetTokens PasswordResetToken[]
   statusChanges       OrderStatusChange[]  @relation("StatusChangedBy")
+  wishlistItems       WishlistItem[]
 
   @@map("user")
 }
@@ -118,8 +119,9 @@ model Product {
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   category Category         @relation(fields: [categoryId], references: [id])
-  images   ProductImage[]
-  variants ProductVariant[]
+  images        ProductImage[]
+  variants      ProductVariant[]
+  wishlistItems WishlistItem[]
 
   @@index([categoryId, isActive])
   @@index([brand])
@@ -300,6 +302,22 @@ model PasswordResetToken {
   @@index([userId])
   @@index([expiresAt])
   @@map("password_reset_token")
+}
+
+// === Lista życzeń ===
+// Wpis to para (użytkownik, produkt). Kaskada usuwa wpisy razem z użytkownikiem albo produktem (R11).
+model WishlistItem {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId, createdAt])
+  @@map("wishlist_item")
 }
 
 // === Webhook Stripe ===
