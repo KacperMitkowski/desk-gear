@@ -22,36 +22,39 @@
       ]
     },
     "2": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T2.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [1],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T2-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | How to keep a removed item hidden after success without a prop refresh | local `hiddenIds` set in WishlistList; success leaves the id hidden, error deletes it (item returns in its original order from `entries`). Not useOptimistic, which would restore the item once the transition ends.",
+        "- decision | Per-row `disabled` (pendingId) from T1 | removed: the row vanishes on click, so double-click cannot happen."
+      ]
     },
     "3": {
       "state": "review",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 2,
-      "open": "T3.review.2",
+      "seq": 4,
+      "open": "T3.review.4",
       "after": [],
       "extra": [],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": "review/T3-2.md",
+      "fix": "fix/T3-1.md",
+      "previous": "fix/T3-1.md",
+      "report": "review/T3-4.md",
       "why": "",
-      "notes": []
+      "notes": ["- review | Critical by kind | Test 1"]
     },
     "4": {
       "state": "done",
@@ -62,7 +65,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "b9c84f295310b9e852d6e4409c4b31df65b987e2",
       "fix": null,
       "previous": null,
       "report": "review/T4-2.md",

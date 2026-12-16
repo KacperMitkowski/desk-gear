@@ -1,0 +1,18 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/wishlist/components/wishlist-list.test.tsx (6 tests) 447ms
+   ✓ WishlistList (6)
+     ✓ klik „Usuń” zdejmuje pozycję z widoku, zanim akcja się skończy 191ms
+     ✓ przy sukcesie pozycja nie wraca i nie pojawia się toast 57ms
+     ✓ gdy akcja zwróci błąd, pozycja wraca na swoje miejsce i pojawia się toast z komunikatem 73ms
+     ✓ gdy żądanie akcji się nie powiedzie, pozycja wraca i pojawia się toast 51ms
+     ✓ po zdjęciu ostatniej pozycji widok pokazuje pusty stan 33ms
+     ✓ błąd usunięcia ostatniej pozycji przywraca ją zamiast pustego stanu 39ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  15:07:13
+   Duration  4.21s (transform 302ms, setup 604ms, import 985ms, tests 447ms, environment 1.90s)
+
+exit=0

@@ -5,9 +5,9 @@ Issue: #78
 ## Tasks
 
 - T1 - Strona /account/wishlist z pozycjami listy życzeń: done fab0a72
-- T2 - Natychmiastowe usuwanie pozycji z widoku listy życzeń: coder
+- T2 - Natychmiastowe usuwanie pozycji z widoku listy życzeń: done
 - T3 - Odświeżanie /account/wishlist po usunięciu z listy życzeń: review
-- T4 - Link Lista życzeń w menu użytkownika: done
+- T4 - Link Lista życzeń w menu użytkownika: done b9c84f2
 - T5 - Usuń zbędny test przycisku Dodaj do koszyka na PDP: done db47945
 - T6 - Testy E2E przebiegów listy życzeń: todo
 - T7 - Dokumentacja listy życzeń w ARCHITECTURE.md i zasady modułu: done c80d872
@@ -19,6 +19,15 @@ Issue: #78
 - decision | Test layer for TDD: required with Tests: integration only | no unit/composite tests and no red run (task names only the page seam via an integration test); written after the code.
 - decision | "Usuń" button behaviour in T1 | WishlistList is already a client component calling removeFromWishlistAction (error toast only); no router.refresh/optimism: the refresh comes from R9 (T3) and the optimistic view from T2, which extends this file.
 - decision | Empty state placement | WishlistList renders WishlistEmptyState itself when entries is empty, so T2's R8.3 needs no page change.
+
+### T2
+
+- decision | How to keep a removed item hidden after success without a prop refresh | local `hiddenIds` set in WishlistList; success leaves the id hidden, error deletes it (item returns in its original order from `entries`). Not useOptimistic, which would restore the item once the transition ends.
+- decision | Per-row `disabled` (pendingId) from T1 | removed: the row vanishes on click, so double-click cannot happen.
+
+### T3
+
+- review | Critical by kind | Test 1
 
 ### T7
 

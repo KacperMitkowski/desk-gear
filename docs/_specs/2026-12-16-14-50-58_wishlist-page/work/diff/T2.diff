@@ -1,0 +1,229 @@
+diff --git a/features/wishlist/components/wishlist-list.test.tsx b/features/wishlist/components/wishlist-list.test.tsx
+new file mode 100644
+index 0000000..3d9b939
+--- /dev/null
++++ b/features/wishlist/components/wishlist-list.test.tsx
+@@ -0,0 +1,151 @@
++import { act, render, screen } from "@testing-library/react"
++import userEvent from "@testing-library/user-event"
++import { beforeEach, describe, expect, it, vi } from "vitest"
++
++import type { ActionResult } from "@/lib/actions/action-result"
++import { toMoney } from "@/lib/money/types"
++
++import type { WishlistEntry } from "../repositories/wishlist.repository"
++
++// Server Action to granica z bazą i cookies (przetestowana osobno), więc mockowana.
++const removeFromWishlistAction = vi.hoisted(() =>
++  vi.fn<(input: unknown) => Promise<ActionResult<null>>>(),
++)
++vi.mock("@/features/wishlist/actions/remove-from-wishlist.action", () => ({
++  removeFromWishlistAction,
++}))
++
++import { Toaster } from "@/components/ui/sonner"
++import { WishlistList } from "./wishlist-list"
++
++const MOUSE: WishlistEntry = {
++  productId: "6f1c1c1e-2d0e-4c1f-9d57-0d3a4f6c8a11",
++  name: "Mysz Alfa",
++  primaryImage: null,
++  available: true,
++  slug: "mysz-alfa",
++  priceFrom: toMoney("249.00"),
++}
++const KEYBOARD: WishlistEntry = {
++  productId: "7a2d2d2f-3e1f-4d20-8e68-1e4b5a7d9b22",
++  name: "Klawiatura Beta",
++  primaryImage: null,
++  available: true,
++  slug: "klawiatura-beta",
++  priceFrom: toMoney("399.00"),
++}
++
++const ERROR_RESULT: ActionResult<null> = {
++  status: "error",
++  error: { type: "server", message: "errors.unexpected" },
++}
++
++// Sonner sprawdza matchMedia przy montowaniu; jsdom go nie ma.
++beforeEach(() => {
++  removeFromWishlistAction.mockReset()
++  window.matchMedia ??= ((query: string) => ({
++    matches: false,
++    media: query,
++    addEventListener: () => {},
++    removeEventListener: () => {},
++    addListener: () => {},
++    removeListener: () => {},
++    onchange: null,
++    dispatchEvent: () => false,
++  })) as unknown as typeof window.matchMedia
++})
++
++function renderList(entries: WishlistEntry[]) {
++  return render(
++    <>
++      <WishlistList entries={entries} />
++      <Toaster />
++    </>,
++  )
++}
++
++const removeButton = (name: string) =>
++  screen.getByRole("button", { name: `Usuń z listy życzeń: ${name}` })
++
++describe("WishlistList", () => {
++  it("klik „Usuń” zdejmuje pozycję z widoku, zanim akcja się skończy", async () => {
++    removeFromWishlistAction.mockReturnValue(new Promise(() => {}))
++    const user = userEvent.setup()
++    renderList([MOUSE, KEYBOARD])
++
++    await user.click(removeButton("Mysz Alfa"))
++
++    expect(removeFromWishlistAction).toHaveBeenCalledWith({ productId: MOUSE.productId })
++    expect(screen.queryByText("Mysz Alfa")).not.toBeInTheDocument()
++    expect(screen.getByText("Klawiatura Beta")).toBeInTheDocument()
++  })
++
++  it("przy sukcesie pozycja nie wraca i nie pojawia się toast", async () => {
++    removeFromWishlistAction.mockResolvedValue({ status: "success", data: null })
++    const user = userEvent.setup()
++    renderList([MOUSE, KEYBOARD])
++
++    await user.click(removeButton("Mysz Alfa"))
++
++    expect(screen.queryByText("Mysz Alfa")).not.toBeInTheDocument()
++    expect(document.querySelector("[data-sonner-toast]")).toBeNull()
++  })
++
++  it("gdy akcja zwróci błąd, pozycja wraca na swoje miejsce i pojawia się toast z komunikatem", async () => {
++    let resolve!: (result: ActionResult<null>) => void
++    removeFromWishlistAction.mockReturnValue(new Promise((r) => (resolve = r)))
++    const user = userEvent.setup()
++    renderList([MOUSE, KEYBOARD])
++
++    await user.click(removeButton("Mysz Alfa"))
++    expect(screen.queryByText("Mysz Alfa")).not.toBeInTheDocument()
++
++    await act(async () => resolve(ERROR_RESULT))
++
++    const names = screen.getAllByRole("listitem").map((item) => item.textContent)
++    expect(names[0]).toContain("Mysz Alfa")
++    expect(names[1]).toContain("Klawiatura Beta")
++    expect(await screen.findByText("Coś poszło nie tak. Spróbuj ponownie.")).toBeInTheDocument()
++  })
++
++  it("gdy żądanie akcji się nie powiedzie, pozycja wraca i pojawia się toast", async () => {
++    let reject!: (reason: Error) => void
++    removeFromWishlistAction.mockReturnValue(new Promise((_, r) => (reject = r)))
++    const user = userEvent.setup()
++    renderList([MOUSE, KEYBOARD])
++
++    await user.click(removeButton("Mysz Alfa"))
++    expect(screen.queryByText("Mysz Alfa")).not.toBeInTheDocument()
++
++    await act(async () => reject(new Error("network")))
++
++    expect(await screen.findByText("Mysz Alfa")).toBeInTheDocument()
++    expect(await screen.findByText("Coś poszło nie tak. Spróbuj ponownie.")).toBeInTheDocument()
++  })
++
++  it("po zdjęciu ostatniej pozycji widok pokazuje pusty stan", async () => {
++    removeFromWishlistAction.mockResolvedValue({ status: "success", data: null })
++    const user = userEvent.setup()
++    renderList([MOUSE])
++
++    await user.click(removeButton("Mysz Alfa"))
++
++    expect(screen.getByText("Twoja lista życzeń jest pusta")).toBeInTheDocument()
++    expect(screen.queryByRole("list")).not.toBeInTheDocument()
++  })
++
++  it("błąd usunięcia ostatniej pozycji przywraca ją zamiast pustego stanu", async () => {
++    let resolve!: (result: ActionResult<null>) => void
++    removeFromWishlistAction.mockReturnValue(new Promise((r) => (resolve = r)))
++    const user = userEvent.setup()
++    renderList([MOUSE])
++
++    await user.click(removeButton("Mysz Alfa"))
++    expect(screen.getByText("Twoja lista życzeń jest pusta")).toBeInTheDocument()
++
++    await act(async () => resolve(ERROR_RESULT))
++
++    expect(await screen.findByText("Mysz Alfa")).toBeInTheDocument()
++    expect(screen.queryByText("Twoja lista życzeń jest pusta")).not.toBeInTheDocument()
++  })
++})
+diff --git a/features/wishlist/components/wishlist-list.tsx b/features/wishlist/components/wishlist-list.tsx
+index 6342ec8..f3cf602 100644
+--- a/features/wishlist/components/wishlist-list.tsx
++++ b/features/wishlist/components/wishlist-list.tsx
+@@ -34,30 +34,44 @@ function EntryImage({ entry }: { entry: WishlistEntry }) {
+ 
+ // Lista życzeń jako własny układ pozycji (R2, D1), nie siatka kart: zdjęcie, nazwa, cena „od” i „Usuń”. Produkt
+ // wyłączony zostaje bez ceny i linku, z etykietą „Niedostępny” (R5.1); brak stanu magazynowego nie ma oznaczenia
+-// (R5.2). Wszystkie pozycje naraz, bez dodawania do koszyka (R3). Pusta lista to stan pusty (R4).
++// (R5.2). Wszystkie pozycje naraz, bez dodawania do koszyka (R3). Pusta lista to stan pusty (R4, R8.3).
++// „Usuń” zdejmuje pozycję z widoku od razu, a błąd ją przywraca z toastem (R8, D4).
+ export function WishlistList({ entries }: { entries: WishlistEntry[] }) {
+-  const [pendingId, setPendingId] = useState<string | null>(null)
++  // Pozycje zdjęte z widoku, których akcja jeszcze trwa albo się udała; po błędzie wracają. Przy sukcesie zostają
++  // ukryte, dopóki odświeżenie z R9 nie zwróci listy bez nich.
++  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(new Set())
++  const visible = entries.filter((entry) => !hiddenIds.has(entry.productId))
+ 
+-  if (entries.length === 0) return <WishlistEmptyState />
++  if (visible.length === 0) return <WishlistEmptyState />
++
++  function setHidden(productId: string, hidden: boolean) {
++    setHiddenIds((current) => {
++      const next = new Set(current)
++      if (hidden) next.add(productId)
++      else next.delete(productId)
++      return next
++    })
++  }
+ 
+   async function onRemove(productId: string) {
+-    setPendingId(productId)
+-    try {
+-      // Nieudane żądanie odrzuca obietnicę akcji zamiast zwrócić ActionResult.
+-      const result = await removeFromWishlistAction({ productId }).catch(() => null)
+-      if (result?.status === "success") {
+-        // Widok odświeża `revalidatePath` w akcji (R9).
+-        return
+-      }
+-      toast.error(result ? t(result.error.message, result.error.params) : t("errors.unexpected"))
+-    } finally {
+-      setPendingId(null)
++    setHidden(productId, true)
++    // Nieudane żądanie odrzuca obietnicę akcji zamiast zwrócić ActionResult.
++    const result = await removeFromWishlistAction({ productId }).catch(() => null)
++    if (result?.status === "success") return
++
++    setHidden(productId, false)
++    if (!result) {
++      toast.error(t("errors.unexpected"))
++      return
+     }
++    toast.error(t(result.error.message, result.error.params), {
++      description: result.error.traceId ? `ID błędu: ${result.error.traceId}` : undefined,
++    })
+   }
+ 
+   return (
+     <ul aria-label={t("wishlist.page.listLabel")} className="divide-y border-y">
+-      {entries.map((entry) => (
++      {visible.map((entry) => (
+         <li key={entry.productId} className="flex items-center gap-4 py-4">
+           <EntryImage entry={entry} />
+           <div className="flex min-w-0 flex-1 flex-col gap-1">
+@@ -87,7 +101,6 @@ export function WishlistList({ entries }: { entries: WishlistEntry[] }) {
+           <Button
+             type="button"
+             variant="outline"
+-            disabled={pendingId === entry.productId}
+             aria-label={t("wishlist.page.removeLabel", { name: entry.name })}
+             onClick={() => onRemove(entry.productId)}
+           >

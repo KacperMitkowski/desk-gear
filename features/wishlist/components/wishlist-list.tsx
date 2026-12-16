@@ -34,30 +34,44 @@ function EntryImage({ entry }: { entry: WishlistEntry }) {
 
 // Lista życzeń jako własny układ pozycji (R2, D1), nie siatka kart: zdjęcie, nazwa, cena „od” i „Usuń”. Produkt
 // wyłączony zostaje bez ceny i linku, z etykietą „Niedostępny” (R5.1); brak stanu magazynowego nie ma oznaczenia
-// (R5.2). Wszystkie pozycje naraz, bez dodawania do koszyka (R3). Pusta lista to stan pusty (R4).
+// (R5.2). Wszystkie pozycje naraz, bez dodawania do koszyka (R3). Pusta lista to stan pusty (R4, R8.3).
+// „Usuń” zdejmuje pozycję z widoku od razu, a błąd ją przywraca z toastem (R8, D4).
 export function WishlistList({ entries }: { entries: WishlistEntry[] }) {
-  const [pendingId, setPendingId] = useState<string | null>(null)
+  // Pozycje zdjęte z widoku, których akcja jeszcze trwa albo się udała; po błędzie wracają. Przy sukcesie zostają
+  // ukryte, dopóki odświeżenie z R9 nie zwróci listy bez nich.
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(new Set())
+  const visible = entries.filter((entry) => !hiddenIds.has(entry.productId))
 
-  if (entries.length === 0) return <WishlistEmptyState />
+  if (visible.length === 0) return <WishlistEmptyState />
+
+  function setHidden(productId: string, hidden: boolean) {
+    setHiddenIds((current) => {
+      const next = new Set(current)
+      if (hidden) next.add(productId)
+      else next.delete(productId)
+      return next
+    })
+  }
 
   async function onRemove(productId: string) {
-    setPendingId(productId)
-    try {
-      // Nieudane żądanie odrzuca obietnicę akcji zamiast zwrócić ActionResult.
-      const result = await removeFromWishlistAction({ productId }).catch(() => null)
-      if (result?.status === "success") {
-        // Widok odświeża `revalidatePath` w akcji (R9).
-        return
-      }
-      toast.error(result ? t(result.error.message, result.error.params) : t("errors.unexpected"))
-    } finally {
-      setPendingId(null)
+    setHidden(productId, true)
+    // Nieudane żądanie odrzuca obietnicę akcji zamiast zwrócić ActionResult.
+    const result = await removeFromWishlistAction({ productId }).catch(() => null)
+    if (result?.status === "success") return
+
+    setHidden(productId, false)
+    if (!result) {
+      toast.error(t("errors.unexpected"))
+      return
     }
+    toast.error(t(result.error.message, result.error.params), {
+      description: result.error.traceId ? `ID błędu: ${result.error.traceId}` : undefined,
+    })
   }
 
   return (
     <ul aria-label={t("wishlist.page.listLabel")} className="divide-y border-y">
-      {entries.map((entry) => (
+      {visible.map((entry) => (
         <li key={entry.productId} className="flex items-center gap-4 py-4">
           <EntryImage entry={entry} />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -87,7 +101,6 @@ export function WishlistList({ entries }: { entries: WishlistEntry[] }) {
           <Button
             type="button"
             variant="outline"
-            disabled={pendingId === entry.productId}
             aria-label={t("wishlist.page.removeLabel", { name: entry.name })}
             onClick={() => onRemove(entry.productId)}
           >
