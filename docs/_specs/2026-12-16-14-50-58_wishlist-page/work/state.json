@@ -49,7 +49,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "c01111ecbc9374c455fe23f4ba07ec0d888c5837",
       "fix": "fix/T3-1.md",
       "previous": "fix/T3-1.md",
       "report": "review/T3-4.md",
@@ -89,11 +89,11 @@
       "notes": []
     },
     "6": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 1,
       "open": null,
       "after": [1, 2],
       "extra": [],
@@ -102,7 +102,10 @@
       "previous": null,
       "report": null,
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Konto zalogowanego klienta w R12.1 | Własne konto per run zakładane przez rejestrację w UI (/register), jak w user-journey.spec.ts, usuwane w afterAll przez prisma; bez haszowania hasła w teście.",
+        "- decision | Trwałość „Usuń” w R12.1 | Po kliknięciu „Usuń” sprawdzam znikanie z widoku, a potem stan z serwera na PDP (serce „Dodaj do listy życzeń”) w toPass, bo widok usuwa optymistycznie i nawigacja mogła wyprzedzić akcję."
+      ]
     },
     "7": {
       "state": "done",

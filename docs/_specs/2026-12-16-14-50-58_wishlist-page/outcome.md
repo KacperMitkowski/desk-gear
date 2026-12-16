@@ -6,10 +6,10 @@ Issue: #78
 
 - T1 - Strona /account/wishlist z pozycjami listy życzeń: done fab0a72
 - T2 - Natychmiastowe usuwanie pozycji z widoku listy życzeń: done 87bfc16
-- T3 - Odświeżanie /account/wishlist po usunięciu z listy życzeń: done
+- T3 - Odświeżanie /account/wishlist po usunięciu z listy życzeń: done c01111e
 - T4 - Link Lista życzeń w menu użytkownika: done b9c84f2
 - T5 - Usuń zbędny test przycisku Dodaj do koszyka na PDP: done db47945
-- T6 - Testy E2E przebiegów listy życzeń: todo
+- T6 - Testy E2E przebiegów listy życzeń: done
 - T7 - Dokumentacja listy życzeń w ARCHITECTURE.md i zasady modułu: done c80d872
 
 ## Notes
@@ -28,6 +28,11 @@ Issue: #78
 ### T3
 
 - review | Critical by kind | Test 1
+
+### T6
+
+- decision | Konto zalogowanego klienta w R12.1 | Własne konto per run zakładane przez rejestrację w UI (/register), jak w user-journey.spec.ts, usuwane w afterAll przez prisma; bez haszowania hasła w teście.
+- decision | Trwałość „Usuń” w R12.1 | Po kliknięciu „Usuń” sprawdzam znikanie z widoku, a potem stan z serwera na PDP (serce „Dodaj do listy życzeń”) w toPass, bo widok usuwa optymistycznie i nawigacja mogła wyprzedzić akcję.
 
 ### T7
 
