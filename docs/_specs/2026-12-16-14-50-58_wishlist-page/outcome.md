@@ -4,13 +4,13 @@ Issue: #78
 
 ## Tasks
 
-- T1 - Strona /account/wishlist z pozycjami listy życzeń: todo
+- T1 - Strona /account/wishlist z pozycjami listy życzeń: coder
 - T2 - Natychmiastowe usuwanie pozycji z widoku listy życzeń: todo
 - T3 - Odświeżanie /account/wishlist po usunięciu z listy życzeń: todo
 - T4 - Link Lista życzeń w menu użytkownika: todo
-- T5 - Usuń zbędny test przycisku Dodaj do koszyka na PDP: todo
+- T5 - Usuń zbędny test przycisku Dodaj do koszyka na PDP: done
 - T6 - Testy E2E przebiegów listy życzeń: todo
-- T7 - Dokumentacja listy życzeń w ARCHITECTURE.md i zasady modułu: todo
+- T7 - Dokumentacja listy życzeń w ARCHITECTURE.md i zasady modułu: coder
 
 ## Phases
 
