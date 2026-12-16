@@ -56,7 +56,11 @@ export default async function ThankYouPage({
         <dt className="text-sm leading-5 text-muted-foreground">{t("orders.details.email")}</dt>
         <dd className="break-all text-base leading-6">{order.email}</dd>
         <OrderShippingAddress address={order.shippingAddress} />
-        <OrderInvoiceEntry invoice={order.invoice} />
+        <OrderInvoiceEntry
+          invoice={order.invoice}
+          orderNumber={order.orderNumber}
+          status={order.status}
+        />
       </dl>
 
       <OrderItems items={order.items} />

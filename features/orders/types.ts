@@ -50,10 +50,12 @@ export type OrderItemView = {
   unitPrice: Money
 }
 
-// Faktura zamówienia (D1): NIP i adres do faktury, w którym `fullName` to nazwa firmy.
+// Faktura zamówienia (D1): NIP i adres do faktury, w którym `fullName` to nazwa firmy, oraz numer z rekordu faktury
+// (`null`, gdy zamówienie go nie ma: PENDING albo opłacone przed wdrożeniem, R19, R21).
 export type OrderInvoice = {
   vatId: string
   billingAddress: OrderAddress
+  number: string | null
 }
 
 // Wpis historii statusów zamówienia (D1): nowy status i moment zmiany.
@@ -99,6 +101,58 @@ export type AdminOrderView = Omit<OrderView, "userId" | "statusHistory"> & {
 export type OrderViewer =
   | { kind: "user"; userId: string }
   | { kind: "guest"; cookieOrderNumber: string | null }
+
+// Kto pobiera PDF faktury (R17): admin dla każdego zamówienia albo widz jak na stronach zamówienia (`OrderViewer`).
+export type InvoiceViewer = { kind: "admin" } | OrderViewer
+
+// Rekord faktury zamówienia (R4): numer `FV/<rok>/<n>`, chwila wystawienia i dzień sprzedaży (północ UTC dnia z Europe/Warsaw).
+export type InvoiceRecord = {
+  number: string
+  issuedAt: Date
+  saleDate: Date
+}
+
+// Kwoty pozycji faktury (R8): brutto, netto, VAT i cena jednostkowa netto; VAT to brutto minus netto.
+export type InvoiceLineAmounts = {
+  quantity: number
+  unitNet: Money
+  net: Money
+  vat: Money
+  gross: Money
+}
+
+// Pozycja faktury (R13, R14): produkt ze snapshotu zamówienia albo dostawa (tylko gdy płatna).
+export type InvoiceLine =
+  | ({
+      kind: "product"
+      productName: string
+      attributes: Record<string, unknown>
+    } & InvoiceLineAmounts)
+  | ({ kind: "shipping" } & InvoiceLineAmounts)
+
+// Pozycje i sumy faktury (R9): razem netto i VAT to sumy pozycji, razem brutto to `total` zamówienia.
+export type InvoiceCalculation = {
+  lines: InvoiceLine[]
+  totalNet: Money
+  totalVat: Money
+  totalGross: Money
+}
+
+// Treść PDF faktury (R11-R15): rekord faktury, numer zamówienia, nabywca z zapisanego zamówienia, metoda dostawy
+// (nazwa pozycji dostawy) i wyliczone pozycje z sumami.
+export type InvoiceDocumentData = {
+  invoice: InvoiceRecord
+  orderNumber: string
+  buyer: OrderInvoice
+  shippingMethod: string
+  calculation: InvoiceCalculation
+}
+
+// PDF faktury do pobrania (R16): nazwa pliku załącznika i bajty dokumentu.
+export type InvoicePdf = {
+  fileName: string
+  content: Buffer
+}
 
 // Wiersz listy zamówień klienta (R8): tylko to, co pokazuje tabela; kwota jako `Money`, data jako moment.
 export type OrderListItem = {

@@ -23,6 +23,8 @@ type OrderConfirmationEmailProps = {
   order: OrderView
   // Bezwzględny adres zamówienia w koncie; null dla zamówienia gościa (bez przycisku).
   orderUrl: string | null
+  // Numer faktury, której PDF jest w załączniku maila; null lub brak, gdy załącznika nie ma (bez zdania o fakturze).
+  invoiceNumber?: string | null
 }
 
 export const TEXT = { fontSize: 15, lineHeight: "22px", margin: "0 0 4px" }
@@ -47,7 +49,11 @@ export function Address({ address }: { address: OrderAddress }) {
 }
 
 // Mail z potwierdzeniem zamówienia (R4): tylko tekst, bez zdjęć produktów (R7). Style inline jak w mailu resetu hasła.
-export function OrderConfirmationEmail({ order, orderUrl }: OrderConfirmationEmailProps) {
+export function OrderConfirmationEmail({
+  order,
+  orderUrl,
+  invoiceNumber,
+}: OrderConfirmationEmailProps) {
   const shippingMethodKey = `orders.details.shippingMethods.${order.shippingMethod}`
   const shippingMethodLabel = t(shippingMethodKey)
 
@@ -62,6 +68,11 @@ export function OrderConfirmationEmail({ order, orderUrl }: OrderConfirmationEma
           <Heading as="h1" style={{ fontSize: 22, margin: "0 0 16px" }}>
             {t("orders.confirmationEmail.heading")}
           </Heading>
+          {invoiceNumber && (
+            <Text style={{ ...TEXT, margin: "0 0 16px" }}>
+              {t("orders.confirmationEmail.invoiceAttached", { invoiceNumber })}
+            </Text>
+          )}
           <Text style={TEXT}>
             {t("orders.confirmationEmail.orderNumber", { orderNumber: order.orderNumber })}
           </Text>

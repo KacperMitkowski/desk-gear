@@ -7,6 +7,7 @@ import { warsawDayRange } from "@/lib/date/warsaw-day-week-start"
 import { AppErrors } from "@/lib/errors/app-error"
 
 import {
+  createInvoice,
   createPendingOrder,
   createStatusChange,
   decrementStock,
@@ -14,11 +15,13 @@ import {
   findCartLines,
   findOrderByNumber,
   findOrderForAdmin,
+  findOrderInvoiceRequired,
   findOrderStatus,
   findOrdersByUserId,
   findOrdersForAdmin,
   lockCart,
   lockVariants,
+  nextInvoiceSequenceValue,
   nextOrderSequenceValue,
   returnItemsToStock,
   updateOrderStatus,
@@ -27,6 +30,7 @@ import {
 import type { AdminOrderFilters } from "../admin-order-filters"
 import { ADMIN_ORDERS_PAGE_SIZE, ORDERS_PAGE_SIZE } from "../constants"
 import { isTransitionAllowed } from "../transitions"
+import { buildInvoiceNumber, warsawSaleDate } from "./invoice-number"
 import { buildOrderNumber } from "./order-number"
 import type { CartContext } from "@/features/cart/types"
 import type {
@@ -74,7 +78,18 @@ async function applyStatusChange(
   }
   await createStatusChange(tx, { orderId, fromStatus, toStatus, changedById, reason })
   if (toStatus === "CANCELLED") await returnItemsToStock(tx, orderId)
+  if (toStatus === "PAID") await issueInvoiceIfRequired(tx, orderId)
   return { status: toStatus }
+}
+
+// Faktura przy każdej zmianie na PAID, z webhooka i od admina (R1, D1), tylko dla zamówienia z `invoiceRequired`
+// (R3). Numer z `invoice_number_seq` i rekord powstają w transakcji zmiany statusu: błąd zapisu cofa też zmianę
+// na PAID i wiersz historii (R2). Data sprzedaży to dzień wystawienia w Europe/Warsaw (R4).
+async function issueInvoiceIfRequired(tx: OrderTx, orderId: string): Promise<void> {
+  if (!(await findOrderInvoiceRequired(tx, orderId))) return
+  const issuedAt = new Date()
+  const number = buildInvoiceNumber(issuedAt, await nextInvoiceSequenceValue(tx))
+  await createInvoice(tx, { orderId, number, issuedAt, saleDate: warsawSaleDate(issuedAt) })
 }
 
 // Składa zamówienie z koszyka ctx w jednej transakcji (R1): blokada koszyka (R12), blokada wariantów

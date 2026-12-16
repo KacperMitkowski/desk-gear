@@ -28,6 +28,7 @@ const NUMBERS = {
   account: "DG-9005-0001",
   guest: "DG-9005-0002",
   deletedAuthor: "DG-9005-0003",
+  numbered: "DG-9005-0004",
   unknown: "DG-9005-9999",
 }
 const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
@@ -131,6 +132,18 @@ beforeAll(async () => {
     },
   })
   await createOrder(NUMBERS.guest, null)
+  await createOrder(NUMBERS.numbered, null, {
+    invoiceRequired: true,
+    vatId: "1234563218",
+    billingAddress: INVOICE_ADDRESS,
+    invoice: {
+      create: {
+        number: "FV/9005/0001",
+        issuedAt: new Date("2026-07-02T08:30:00Z"),
+        saleDate: new Date("2026-07-02"),
+      },
+    },
+  })
 })
 
 afterAll(async () => {
@@ -204,9 +217,24 @@ describe("strona szczegółów zamówienia /admin/orders/[number]", () => {
     expect(entries.map((entry) => entry.term)).not.toContain("Faktura")
   })
 
+  it("zamówienie z rekordem faktury pokazuje w sekcji „Faktura” numer, link pobrania i dane nabywcy", async () => {
+    const markup = await renderPage(NUMBERS.numbered)
+
+    expect(detailsOf(markup).find((entry) => entry.term === "Faktura")!.description).toBe(
+      "Numer faktury: FV/9005/0001 Pobierz fakturę (PDF) Acme Sp. z o.o. NIP: 1234563218 ul. Firmowa 5 30-001 Kraków Polska",
+    )
+    expect(markup).toMatch(
+      new RegExp(
+        `<a[^>]*href="/orders/${NUMBERS.numbered}/invoice"[^>]*>Pobierz fakturę \\(PDF\\)</a>`,
+      ),
+    )
+  })
+
   it("czyta zamówienie dla panelu z autorem zmiany statusu i odpowiada 404 dla nieznanego numeru", async () => {
     const order = await getOrderForAdmin(NUMBERS.account)
     expect(order.hasAccount).toBe(true)
+    expect(order.invoice?.number).toBeNull()
+    expect((await getOrderForAdmin(NUMBERS.numbered)).invoice?.number).toBe("FV/9005/0001")
     expect(order.statusHistory.map((entry) => [entry.status, entry.authorEmail])).toEqual([
       ["PENDING", null],
       ["PAID", AUTHOR_EMAIL],

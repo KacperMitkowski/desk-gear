@@ -515,6 +515,7 @@ erDiagram
     Cart ||--o{ CartItem : "contains"
     Order ||--o{ OrderItem : "contains"
     Order ||--o{ OrderStatusChange : "audit-log"
+    Order ||--o| Invoice : "has (1:1)"
 
     User {
         string id PK
@@ -627,6 +628,14 @@ erDiagram
         string reason "nullable"
         string changedById FK "nullable"
         datetime changedAt
+    }
+
+    Invoice {
+        string id PK
+        string orderId FK "unique (1:1)"
+        string number UK "FV/2026/0001 z invoice_number_seq"
+        datetime issuedAt
+        date saleDate
     }
 
     Account {
@@ -887,11 +896,26 @@ model Order {
   user            User?       @relation(fields: [userId], references: [id])
   items           OrderItem[]
   statusChanges   OrderStatusChange[]
+  invoice         Invoice?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
   @@index([userId, status])
   @@index([status, createdAt])
+}
+
+// Faktura VAT: rekord 1:1 z zamówieniem. Numer `FV/<rok>/<n>` pochodzi z sekwencji Postgresa
+// `invoice_number_seq` (CREATE SEQUENCE w migracji 20261216120000_add_invoice, nie w schema.prisma);
+// sekwencja nie jest zerowana co roku.
+model Invoice {
+  id       String   @id @default(uuid(7)) @db.Uuid
+  orderId  String   @unique @map("order_id") @db.Uuid
+  number   String   @unique                              // "FV/2026/0001"
+  issuedAt DateTime @default(now()) @map("issued_at") @db.Timestamptz(6)
+  saleDate DateTime @map("sale_date") @db.Date           // dzień zmiany na PAID w Europe/Warsaw
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("invoice")
 }
 ```
 
@@ -1804,7 +1828,7 @@ Flow:
    - `revalidatePath("/", "layout")` odświeża layout, więc badge koszyka w headerze pokazuje 0
    - Po transakcji `createCheckoutSession(orderNumber)` (`features/orders/services/checkout-session.service.ts`) tworzy sesję Stripe Checkout: tryb płatności tylko kartą, PLN, pozycje w groszach, `customer_email`, `client_reference_id` = id zamówienia, wygasa po 30 minutach (`expires_at`), `success_url` = strona podziękowania, `cancel_url` = `/checkout/<numer>/payment`. Id sesji zapisuje się w `Order.stripeCheckoutSessionId` (ostatnia sesja zamówienia). Porażka utworzenia sesji nie cofa zamówienia: błąd idzie do Sentry, a klient trafia na stronę płatności z flagą problemu i przyciskiem "Zapłać ponownie" (nowa sesja dla tego samego zamówienia PENDING).
    - Kraj ("Polska") i dostawa (`COURIER`, 0,00 zł) są stałe, klient ich nie wybiera. Faktura jest opcjonalna: na kroku "Adres" klient zaznacza "Chcę fakturę na firmę" i podaje nazwę firmy oraz NIP (10 cyfr, z sumą kontrolną), a pole "Adres do faktury taki sam jak adres dostawy" (domyślnie zaznaczone) kopiuje adres dostawy, odznaczone pokazuje osobny adres faktury (ulica, numer mieszkania, kod pocztowy, miasto, kraj "Polska"). Pola faktury ukryte lub niezaznaczone zachowują wartości, ale nie są walidowane ani wysyłane (zamówienie bez faktury ma `invoiceRequired: false`); nazwa firmy trafia do `billingAddress.fullName`; akcja zwraca `ActionResult` z URL-em sesji Stripe (przy porażce sesji z URL-em strony płatności z flagą problemu) i sama nie przekierowuje; przekierowanie robi formularz
-4. Klient płaci na stronie Stripe; po płatności Stripe wraca na `success_url`, czyli stronę `/checkout/[orderNumber]/thank-you` (Server Component), która pokazuje po polsku nagłówek "Dziękujemy za zamówienie", numer, status, e-mail, adres dostawy, pod nim wpis "Faktura" (nazwa firmy, "NIP: " i 10 cyfr NIP-u, adres do faktury; brak wpisu, gdy zamówienie jest bez faktury), pozycje ze snapshotów zamówienia (nazwa, atrybuty wariantu, ilość, cena jednostkowa), sumy (wartość produktów, dostawa "Kurier" 0,00 zł, razem) i link "Kontynuuj zakupy" do `/products`. Dostęp:
+4. Klient płaci na stronie Stripe; po płatności Stripe wraca na `success_url`, czyli stronę `/checkout/[orderNumber]/thank-you` (Server Component), która pokazuje po polsku nagłówek "Dziękujemy za zamówienie", numer, status, e-mail, adres dostawy, pod nim wpis "Faktura" (po wystawieniu faktury "Numer faktury: FV/<rok>/<n>" i przycisk-link "Pobierz fakturę (PDF)" do route'a `GET /orders/<numer>/invoice`, który zwraca PDF jako załącznik `faktura-FV-<rok>-<n>.pdf` (dostęp jak do strony podziękowania: admin, właściciel albo gość z cookie zamówienia, każdy inny przypadek to 404); dla zamówienia PENDING komunikat "Faktura zostanie wystawiona po opłaceniu zamówienia."; dla zamówienia opłaconego przed wdrożeniem faktur, bez rekordu faktury, bez numeru, przycisku i komunikatu; pod spodem nazwa firmy, "NIP: " i 10 cyfr NIP-u, adres do faktury; brak wpisu, gdy zamówienie jest bez faktury; ten sam wpis jest na stronie zamówienia w koncie i u admina), pozycje ze snapshotów zamówienia (nazwa, atrybuty wariantu, ilość, cena jednostkowa), sumy (wartość produktów, dostawa "Kurier" 0,00 zł, razem) i link "Kontynuuj zakupy" do `/products`. Dostęp:
    - zalogowany użytkownik widzi zamówienie tylko, gdy jego `userId` równa się `userId` zamówienia
    - gość widzi je tylko, gdy cookie `__dg_order` niesie ten numer zamówienia (po nadpisaniu cookie nowszym zamówieniem wcześniejsze daje 404)
    - w każdym innym przypadku (nieznany numer, cudze zamówienie, zalogowany przy zamówieniu gościa, brak albo obce cookie) strona odpowiada 404 przez `notFound()`, nie zdradzając, czy zamówienie istnieje

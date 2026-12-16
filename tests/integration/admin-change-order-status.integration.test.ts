@@ -49,13 +49,14 @@ async function purgeTestData() {
 }
 
 // Zamówienie z jedną pozycją (3 szt. wariantu testowego).
-async function createOrder(status: OrderStatus) {
+async function createOrder(status: OrderStatus, { invoiceRequired = false } = {}) {
   sequence += 1
   return prisma.order.create({
     data: {
       orderNumber: `${ORDER_PREFIX}${sequence}`,
       email: CUSTOMER_EMAIL,
       status,
+      invoiceRequired,
       subtotal: "30.00",
       shipping: "10.00",
       total: "40.00",
@@ -149,6 +150,16 @@ describe("changeOrderStatusAction", () => {
     expect(afterCancel.status).toBe("CANCELLED")
     expect(afterCancel.history).toHaveLength(2)
     expect(await stock()).toBe(stockBefore + 3)
+  })
+
+  it("ręczna zmiana na PAID zamówienia z fakturą zapisuje rekord faktury", async () => {
+    const order = await createOrder("PENDING", { invoiceRequired: true })
+
+    const paid = await changeOrderStatusAction({ orderId: order.id, toStatus: "PAID" })
+
+    expect(paid).toEqual({ status: "success", data: { status: "PAID" } })
+    const invoice = await prisma.invoice.findUnique({ where: { orderId: order.id } })
+    expect(invoice?.number).toMatch(/^FV\/\d{4}\/\d{4,}$/)
   })
 
   it("bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, z tekstami z errors.json i bez zmiany statusu", async () => {

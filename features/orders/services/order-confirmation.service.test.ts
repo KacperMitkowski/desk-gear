@@ -6,11 +6,14 @@ vi.mock("../repositories/order.repository", () => ({ findOrderByNumber: vi.fn() 
 vi.mock("@/lib/email/resend", () => ({ isEmailEnabled: vi.fn(), sendEmail: vi.fn() }))
 vi.mock("@/lib/email/templates/order-confirmation", () => ({ OrderConfirmationEmail: vi.fn() }))
 vi.mock("@/lib/observability/report-error", () => ({ reportError: vi.fn() }))
+vi.mock("./invoice.service", () => ({ buildInvoicePdf: vi.fn() }))
 
 import { isEmailEnabled, sendEmail } from "@/lib/email/resend"
+import { OrderConfirmationEmail } from "@/lib/email/templates/order-confirmation"
 import { reportError } from "@/lib/observability/report-error"
 
 import { findOrderByNumber } from "../repositories/order.repository"
+import { buildInvoicePdf } from "./invoice.service"
 import { sendOrderConfirmation } from "./order-confirmation.service"
 
 const mockFind = vi.mocked(findOrderByNumber)
@@ -22,9 +25,12 @@ describe("sendOrderConfirmation", () => {
   beforeEach(() => {
     mockFind.mockReset()
     mockSend.mockReset()
+    vi.mocked(buildInvoicePdf).mockReset().mockResolvedValue(null)
+    vi.mocked(OrderConfirmationEmail).mockReset()
     vi.mocked(isEmailEnabled).mockReset().mockReturnValue(true)
     vi.mocked(reportError).mockReset().mockResolvedValue(undefined)
     consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
+    consoleError.mockClear()
   })
 
   it("raportuje brak zamówienia do Sentry, loguje go i kończy się bez błędu", async () => {
@@ -54,5 +60,32 @@ describe("sendOrderConfirmation", () => {
     expect(reportError).toHaveBeenCalledTimes(1)
     expect(vi.mocked(reportError).mock.calls[0]?.[0]).toBe(boom)
     expect(consoleError).toHaveBeenCalled()
+  })
+
+  it("wysyła mail bez załącznika i bez numeru faktury, gdy PDF faktury się nie wygeneruje, a błąd loguje i raportuje", async () => {
+    const pdfError = new Error("render failed")
+    mockFind.mockResolvedValue({
+      orderNumber: "DG-7",
+      email: "a@b.pl",
+      userId: null,
+      invoice: { number: "FV/2026/0001" },
+    } as unknown as Awaited<ReturnType<typeof findOrderByNumber>>)
+    vi.mocked(buildInvoicePdf).mockRejectedValue(pdfError)
+    mockSend.mockResolvedValue(undefined as never)
+
+    await expect(sendOrderConfirmation("DG-7")).resolves.toBeUndefined()
+
+    expect(mockSend).toHaveBeenCalledTimes(1)
+    expect(mockSend.mock.calls[0]?.[0]).not.toHaveProperty("attachments")
+    expect(vi.mocked(OrderConfirmationEmail).mock.calls[0]?.[0]).toMatchObject({
+      invoiceNumber: null,
+    })
+    expect(consoleError).toHaveBeenCalledTimes(1)
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[order-confirmation\] Nie udało się wygenerować faktury PDF.*DG-7/),
+      pdfError,
+    )
+    expect(reportError).toHaveBeenCalledTimes(1)
+    expect(reportError).toHaveBeenCalledWith(pdfError, { source: "order-confirmation" })
   })
 })

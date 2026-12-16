@@ -35,6 +35,9 @@
     "email": "E-mail",
     "shippingAddress": "Adres dostawy",
     "invoice": "Faktura",
+    "invoiceNumber": "Numer faktury: {number}",
+    "invoiceDownload": "Pobierz fakturę (PDF)",
+    "invoicePending": "Faktura zostanie wystawiona po opłaceniu zamówienia.",
     "vatId": "NIP: {vatId}",
     "address": {
       "postalCity": "{postalCode} {city}"
@@ -62,6 +65,36 @@
       "retry": "Spróbuj ponownie"
     }
   },
+  "invoicePdf": {
+    "title": "Faktura VAT nr {number}",
+    "issuedAt": "Data wystawienia",
+    "saleDate": "Data sprzedaży",
+    "orderNumber": "Numer zamówienia",
+    "seller": "Sprzedawca",
+    "buyer": "Nabywca",
+    "vatId": "NIP: {vatId}",
+    "table": {
+      "position": "Lp.",
+      "name": "Nazwa",
+      "quantity": "Ilość",
+      "unit": "j.m.",
+      "unitValue": "szt.",
+      "unitNet": "Cena jedn. netto",
+      "net": "Wartość netto",
+      "vatRate": "Stawka VAT",
+      "vat": "Kwota VAT",
+      "gross": "Wartość brutto",
+      "rate": "{rate}%",
+      "shipping": "Dostawa: {method}"
+    },
+    "summary": {
+      "totalNet": "Razem netto",
+      "vat": "VAT {rate}%",
+      "totalGross": "Razem brutto",
+      "paymentMethod": "Sposób płatności: karta (Stripe)",
+      "paid": "Zapłacono: {amount}"
+    }
+  },
   "confirmationEmail": {
     "subject": "Potwierdzenie zamówienia {orderNumber}",
     "preview": "Przyjęliśmy Twoje zamówienie {orderNumber}",
@@ -77,6 +110,7 @@
     "total": "Razem {price}",
     "shippingAddress": "Adres dostawy",
     "invoice": "Faktura",
+    "invoiceAttached": "W załączniku przesyłamy fakturę VAT nr {invoiceNumber}.",
     "button": "Zobacz zamówienie"
   },
   "statusEmail": {

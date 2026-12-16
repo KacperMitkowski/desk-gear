@@ -6,6 +6,7 @@ import { reportError } from "@/lib/observability/report-error"
 import { ROUTES } from "@/lib/routes"
 
 import { findOrderByNumber } from "../repositories/order.repository"
+import { buildInvoicePdf } from "./invoice.service"
 
 // Mail z potwierdzeniem złożonego zamówienia (R1, R3, R4), wysyłany na adres z zamówienia.
 // Nigdy nie rzuca: zamówienie jest już zapisane, więc brak zamówienia, brak konfiguracji Resend
@@ -32,10 +33,29 @@ export async function sendOrderConfirmation(orderNumber: string): Promise<void> 
     // Link tylko dla zamówienia z kontem (R6): gość nie ma do niego dostępu z maila.
     const orderUrl =
       order.userId === null ? null : `${env.AUTH_URL}${ROUTES.ACCOUNT_ORDER(order.orderNumber)}`
+    // Zamówienie z fakturą niesie jej PDF w załączniku i numer w treści (R1, R3); bez rekordu faktury mail jest jak dotąd (R5).
+    // Gdy PDF się nie wygeneruje, mail idzie bez załącznika i bez zdania o fakturze, a błąd jest logowany i raportowany (R4, D3).
+    let invoicePdf: Awaited<ReturnType<typeof buildInvoicePdf>> = null
+    try {
+      invoicePdf = await buildInvoicePdf(order)
+    } catch (error) {
+      console.error(
+        `[order-confirmation] Nie udało się wygenerować faktury PDF dla zamówienia ${orderNumber}`,
+        error,
+      )
+      await reportError(error, { source: "order-confirmation" })
+    }
     await sendEmail({
       to: order.email,
       subject: t("orders.confirmationEmail.subject", { orderNumber: order.orderNumber }),
-      react: OrderConfirmationEmail({ order, orderUrl }),
+      react: OrderConfirmationEmail({
+        order,
+        orderUrl,
+        invoiceNumber: invoicePdf && order.invoice ? order.invoice.number : null,
+      }),
+      ...(invoicePdf
+        ? { attachments: [{ filename: invoicePdf.fileName, content: invoicePdf.content }] }
+        : {}),
     })
   } catch (error) {
     console.error("[order-confirmation] Nie udało się wysłać maila", { orderNumber, error })

@@ -36,6 +36,7 @@ const NUMBERS = {
   invoiced: "DG-9003-0002",
   foreign: "DG-9003-0003",
   guest: "DG-9003-0004",
+  numbered: "DG-9003-0005",
   unknown: "DG-9003-9999",
 }
 const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
@@ -137,6 +138,18 @@ beforeAll(async () => {
     invoiceRequired: true,
     vatId: "1234563218",
     billingAddress: INVOICE_ADDRESS,
+  })
+  await createOrder(NUMBERS.numbered, userIds.owner, {
+    invoiceRequired: true,
+    vatId: "1234563218",
+    billingAddress: INVOICE_ADDRESS,
+    invoice: {
+      create: {
+        number: "FV/9003/0001",
+        issuedAt: new Date("2026-07-02T08:30:00Z"),
+        saleDate: new Date("2026-07-02"),
+      },
+    },
   })
   await createOrder(NUMBERS.foreign, userIds.other)
   await createOrder(NUMBERS.guest, null)
@@ -256,6 +269,20 @@ describe("strona szczegółów zamówienia /account/orders/[orderNumber]", () =>
 
     const plain = detailsOf(await renderPage(NUMBERS.owned))
     expect(plain.map((entry) => entry.term)).not.toContain("Faktura")
+  })
+
+  it("zamówienie z rekordem faktury pokazuje w sekcji „Faktura” numer, link pobrania i dane nabywcy", async () => {
+    session.userId = userIds.owner
+    const markup = await renderPage(NUMBERS.numbered)
+
+    expect(detailsOf(markup).find((entry) => entry.term === "Faktura")!.description).toBe(
+      "Numer faktury: FV/9003/0001 Pobierz fakturę (PDF) Acme Sp. z o.o. NIP: 1234563218 ul. Firmowa 5 lok. 7 30-001 Kraków Polska",
+    )
+    expect(markup).toMatch(
+      new RegExp(
+        `<a[^>]*href="/orders/${NUMBERS.numbered}/invoice"[^>]*>Pobierz fakturę \\(PDF\\)</a>`,
+      ),
+    )
   })
 
   it("odpowiada 404 dla cudzego zamówienia, zamówienia gościa i nieznanego numeru, także z cookie gościa pasującym do numeru", async () => {
