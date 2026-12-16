@@ -52,6 +52,7 @@ const NUMBERS = {
   guestNewer: "DG-9001-0004",
   invoiced: "DG-9001-0005",
   pending: "DG-9001-0006",
+  numbered: "DG-9001-0007",
   unknown: "DG-9001-9999",
 }
 const ATTRS_A = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
@@ -87,7 +88,7 @@ async function purgeTestData() {
 async function createOrder(
   orderNumber: string,
   userId: string | null,
-  invoice?: { vatId: string; billingAddress: typeof ADDRESS },
+  invoice?: { vatId: string; billingAddress: typeof ADDRESS; number?: string },
   status: "PENDING" | "PAID" = "PAID",
 ) {
   await prisma.order.create({
@@ -103,6 +104,17 @@ async function createOrder(
       shippingAddress: ADDRESS,
       ...(invoice
         ? { invoiceRequired: true, vatId: invoice.vatId, billingAddress: invoice.billingAddress }
+        : {}),
+      ...(invoice?.number
+        ? {
+            invoice: {
+              create: {
+                number: invoice.number,
+                issuedAt: new Date("2026-07-02T08:30:00Z"),
+                saleDate: new Date("2026-07-02"),
+              },
+            },
+          }
         : {}),
       items: {
         create: [
@@ -163,6 +175,11 @@ beforeAll(async () => {
     billingAddress: INVOICE_ADDRESS,
   })
   await createOrder(NUMBERS.pending, null, undefined, "PENDING")
+  await createOrder(NUMBERS.numbered, null, {
+    vatId: "1234563218",
+    billingAddress: INVOICE_ADDRESS,
+    number: "FV/9001/0001",
+  })
 })
 
 beforeEach(() => {
@@ -296,6 +313,20 @@ describe("wpis „Faktura” na stronie podziękowania", () => {
     expect(terms[terms.indexOf("Adres dostawy") + 1]).toBe("Faktura")
     expect(details.find((entry) => entry.term === "Faktura")!.description).toBe(
       "Acme Sp. z o.o. NIP: 1234563218 ul. Firmowa 5 lok. 7 30-001 Kraków Polska",
+    )
+  })
+
+  it("zamówienie z rekordem faktury pokazuje numer faktury i link pobrania przed danymi nabywcy", async () => {
+    cookieJar.value = issued(NUMBERS.numbered)
+    const markup = await renderPage(NUMBERS.numbered)
+
+    expect(detailsOf(markup).find((entry) => entry.term === "Faktura")!.description).toBe(
+      "Numer faktury: FV/9001/0001 Pobierz fakturę (PDF) Acme Sp. z o.o. NIP: 1234563218 ul. Firmowa 5 lok. 7 30-001 Kraków Polska",
+    )
+    expect(markup).toMatch(
+      new RegExp(
+        `<a[^>]*href="/orders/${NUMBERS.numbered}/invoice"[^>]*>Pobierz fakturę \\(PDF\\)</a>`,
+      ),
     )
   })
 

@@ -77,7 +77,7 @@
       "open": null,
       "after": [3],
       "extra": [],
-      "sha": null,
+      "sha": "e7d218532f3daf090afe166e9fd44c3b8929c25d",
       "fix": null,
       "previous": null,
       "report": "review/T4-2.md",
@@ -89,20 +89,26 @@
       ]
     },
     "5": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1, 2, 3, 4],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T5-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Skąd numer w widoku | `OrderInvoice` dostał pole `number: string | null`; `toOrderInvoice` bierze czwartą wartość `invoiceNumber`, a oba odczyty repozytorium (`findOrderView`, `findOrderForAdmin`) dobierają ją przez `invoice: { select: { number } }`.",
+        "- decision | Co pokazuje wpis | `OrderInvoiceEntry` dostaje `orderNumber` i `status`; numer z rekordu daje numer + link niezależnie od statusu (także CANCELLED, D10), brak numeru i status PENDING daje komunikat R20, brak numeru i inny status daje same dane nabywcy (R21).",
+        "- decision | Link pobrania | Zwykły `<a>` w `Button asChild` (nie `next/link`): to plik z route handlera, bez prefetchu; `h-11` dla celu dotyku 44 px.",
+        "- decision | Zakres testów integracyjnych | Po jednym teście na stronę (numer + link z rekordu faktury) i jeden w `order-view-invoice`; komunikat PENDING i R21 pokrywa test jednostkowy komponentu.",
+        "- decision | Logi | Log 1 to uruchomienie samych testów jednostkowych po kodzie, log 2 pełny Verify (31 testów zielone)."
+      ]
     }
   },
   "close": {

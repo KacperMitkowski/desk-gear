@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
+import type { OrderStatus } from "@/lib/generated/prisma"
 import type { OrderInvoice } from "@/features/orders/types"
 
 import { OrderInvoiceEntry } from "./order-invoice-entry"
@@ -15,12 +16,19 @@ const invoice: OrderInvoice = {
     postalCode: "30-001",
     country: "Polska",
   },
+  number: null,
 }
 
-function renderInList(value: OrderInvoice | null) {
+function renderInList(
+  value: OrderInvoice | null,
+  {
+    orderNumber = "DG-2026-0001",
+    status = "PAID",
+  }: { orderNumber?: string; status?: OrderStatus } = {},
+) {
   return render(
     <dl data-testid="list">
-      <OrderInvoiceEntry invoice={value} />
+      <OrderInvoiceEntry invoice={value} orderNumber={orderNumber} status={status} />
     </dl>,
   )
 }
@@ -30,19 +38,21 @@ function lines() {
   return lines
 }
 
+const BUYER_LINES = [
+  "Acme Sp. z o.o.",
+  "NIP: 1234563218",
+  "Firmowa 5",
+  "lok. 7",
+  "30-001 Kraków",
+  "Polska",
+]
+
 describe("OrderInvoiceEntry", () => {
   it("shows the Faktura term with company, NIP, street, flat, postal code with city and country in order", () => {
     renderInList(invoice)
 
     expect(screen.getByText("Faktura").tagName).toBe("DT")
-    expect(lines()).toEqual([
-      "Acme Sp. z o.o.",
-      "NIP: 1234563218",
-      "Firmowa 5",
-      "lok. 7",
-      "30-001 Kraków",
-      "Polska",
-    ])
+    expect(lines()).toEqual(BUYER_LINES)
   })
 
   it("leaves out the flat line without an empty line in its place", () => {
@@ -65,5 +75,42 @@ describe("OrderInvoiceEntry", () => {
     renderInList(null)
 
     expect(screen.getByTestId("list")).toBeEmptyDOMElement()
+  })
+
+  it("shows the invoice number above the buyer data and a download link to the order's invoice route", () => {
+    renderInList({ ...invoice, number: "FV/2026/0007" }, { orderNumber: "DG-2026-0042" })
+
+    expect(lines()).toEqual(["Numer faktury: FV/2026/0007", ...BUYER_LINES])
+    expect(screen.getByRole("link", { name: "Pobierz fakturę (PDF)" })).toHaveAttribute(
+      "href",
+      "/orders/DG-2026-0042/invoice",
+    )
+  })
+
+  it("keeps the number and the download link for a cancelled order", () => {
+    renderInList({ ...invoice, number: "FV/2026/0007" }, { status: "CANCELLED" })
+
+    expect(screen.getByText("Numer faktury: FV/2026/0007")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Pobierz fakturę (PDF)" })).toBeInTheDocument()
+  })
+
+  it("tells a PENDING order that the invoice comes after payment, with no number and no link", () => {
+    renderInList(invoice, { status: "PENDING" })
+
+    expect(lines()).toEqual([
+      "Faktura zostanie wystawiona po opłaceniu zamówienia.",
+      ...BUYER_LINES,
+    ])
+    expect(screen.queryByText(/Numer faktury/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("link")).not.toBeInTheDocument()
+  })
+
+  it("shows only the buyer data for a paid order that has invoice data but no invoice record", () => {
+    renderInList(invoice, { status: "PAID" })
+
+    expect(lines()).toEqual(BUYER_LINES)
+    expect(screen.queryByText(/Numer faktury/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/zostanie wystawiona/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("link")).not.toBeInTheDocument()
   })
 })

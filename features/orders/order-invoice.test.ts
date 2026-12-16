@@ -11,14 +11,26 @@ const COMPANY_ADDRESS = {
 }
 
 describe("toOrderInvoice", () => {
-  it("zwraca NIP i adres do faktury z nazwą firmy jako fullName, gdy faktura jest wymagana i oba dane są zapisane", () => {
+  it("zwraca NIP i adres do faktury z nazwą firmy jako fullName, a bez rekordu faktury numer null", () => {
     expect(
       toOrderInvoice({
         invoiceRequired: true,
         vatId: "1234563218",
         billingAddress: COMPANY_ADDRESS,
+        invoiceNumber: null,
       }),
-    ).toEqual({ vatId: "1234563218", billingAddress: COMPANY_ADDRESS })
+    ).toEqual({ vatId: "1234563218", billingAddress: COMPANY_ADDRESS, number: null })
+  })
+
+  it("zwraca numer z rekordu faktury obok NIP-u i adresu", () => {
+    expect(
+      toOrderInvoice({
+        invoiceRequired: true,
+        vatId: "1234563218",
+        billingAddress: COMPANY_ADDRESS,
+        invoiceNumber: "FV/2026/0007",
+      }),
+    ).toEqual({ vatId: "1234563218", billingAddress: COMPANY_ADDRESS, number: "FV/2026/0007" })
   })
 
   it("zwraca null, gdy faktura nie jest wymagana, także przy zapisanych NIP i adresie", () => {
@@ -27,19 +39,30 @@ describe("toOrderInvoice", () => {
         invoiceRequired: false,
         vatId: "1234563218",
         billingAddress: COMPANY_ADDRESS,
+        invoiceNumber: null,
       }),
     ).toBeNull()
   })
 
   it("zwraca null, gdy faktura jest wymagana, ale brakuje NIP-u", () => {
     expect(
-      toOrderInvoice({ invoiceRequired: true, vatId: null, billingAddress: COMPANY_ADDRESS }),
+      toOrderInvoice({
+        invoiceRequired: true,
+        vatId: null,
+        billingAddress: COMPANY_ADDRESS,
+        invoiceNumber: null,
+      }),
     ).toBeNull()
   })
 
   it("zwraca null, gdy faktura jest wymagana, ale brakuje adresu do faktury", () => {
     expect(
-      toOrderInvoice({ invoiceRequired: true, vatId: "1234563218", billingAddress: null }),
+      toOrderInvoice({
+        invoiceRequired: true,
+        vatId: "1234563218",
+        billingAddress: null,
+        invoiceNumber: null,
+      }),
     ).toBeNull()
   })
 })

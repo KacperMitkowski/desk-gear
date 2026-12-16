@@ -7,8 +7,8 @@ Issue: #75
 - T1 - Dodaj model Invoice i sekwencję invoice_number_seq: done f9497db
 - T2 - Wystawiaj fakturę przy każdej zmianie zamówienia na PAID: done 07f97c9
 - T3 - Udostępnij PDF faktury pod /orders/<numer>/invoice: done 01a77e4
-- T4 - Dodaj do PDF faktury pozycje z VAT 23% i podsumowanie: done
-- T5 - Pokaż numer faktury i pobieranie w sekcji Faktura: todo
+- T4 - Dodaj do PDF faktury pozycje z VAT 23% i podsumowanie: done e7d2185
+- T5 - Pokaż numer faktury i pobieranie w sekcji Faktura: done
 
 ## Notes
 
@@ -42,6 +42,14 @@ Issue: #75
 - decision | Kształt obliczeń | `calculateInvoice({items, shipping, total})` w invoice-vat.ts liczy w groszach (liczby całkowite, połówki w górę); netto pozycji z jej brutto (nie cena jedn. netto × ilość), razem brutto = `total` zamówienia bez przeliczania. Stała `VAT_RATE_PERCENT = 23` eksportowana stąd i używana też w PDF.
 - decision | Przekazanie do PDF | Service liczy `calculateInvoice(order)` i przekazuje do `InvoicePdfDocument` `calculation` oraz `shippingMethod` (typ `InvoiceDocumentData`); nazwa pozycji dostawy "Dostawa: {metoda}" jak w podsumowaniu zamówienia.
 - decision | Red run | Stub zwracał pusty wynik, żeby red był na asercjach; log w blocked/T4.md.red.log.
+
+### T5
+
+- decision | Skąd numer w widoku | `OrderInvoice` dostał pole `number: string | null`; `toOrderInvoice` bierze czwartą wartość `invoiceNumber`, a oba odczyty repozytorium (`findOrderView`, `findOrderForAdmin`) dobierają ją przez `invoice: { select: { number } }`.
+- decision | Co pokazuje wpis | `OrderInvoiceEntry` dostaje `orderNumber` i `status`; numer z rekordu daje numer + link niezależnie od statusu (także CANCELLED, D10), brak numeru i status PENDING daje komunikat R20, brak numeru i inny status daje same dane nabywcy (R21).
+- decision | Link pobrania | Zwykły `<a>` w `Button asChild` (nie `next/link`): to plik z route handlera, bez prefetchu; `h-11` dla celu dotyku 44 px.
+- decision | Zakres testów integracyjnych | Po jednym teście na stronę (numer + link z rekordu faktury) i jeden w `order-view-invoice`; komunikat PENDING i R21 pokrywa test jednostkowy komponentu.
+- decision | Logi | Log 1 to uruchomienie samych testów jednostkowych po kodzie, log 2 pełny Verify (31 testów zielone).
 
 ## Phases
 

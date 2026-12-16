@@ -1,0 +1,188 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/orders/order-invoice.test.ts (5 tests | 2 failed) 14ms
+   ❯ toOrderInvoice (5)
+     × zwraca NIP i adres do faktury z nazwą firmy jako fullName, a bez rekordu faktury numer null 9ms
+     × zwraca numer z rekordu faktury obok NIP-u i adresu 2ms
+     ✓ zwraca null, gdy faktura nie jest wymagana, także przy zapisanych NIP i adresie 0ms
+     ✓ zwraca null, gdy faktura jest wymagana, ale brakuje NIP-u 0ms
+     ✓ zwraca null, gdy faktura jest wymagana, ale brakuje adresu do faktury 0ms
+ ❯ |unit| features/orders/components/order-invoice-entry.test.tsx (7 tests | 3 failed) 187ms
+   ❯ OrderInvoiceEntry (7)
+     ✓ shows the Faktura term with company, NIP, street, flat, postal code with city and country in order 128ms
+     ✓ leaves out the flat line without an empty line in its place 10ms
+     ✓ renders nothing without an invoice 2ms
+     × shows the invoice number above the buyer data and a download link to the order's invoice route 19ms
+     × keeps the number and the download link for a cancelled order 6ms
+     × tells a PENDING order that the invoice comes after payment, with no number and no link 9ms
+     ✓ shows only the buyer data for a paid order that has invoice data but no invoice record 11ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/orders/order-invoice.test.ts > toOrderInvoice > zwraca NIP i adres do faktury z nazwą firmy jako fullName, a bez rekordu faktury numer null
+AssertionError: expected { vatId: '1234563218', …(1) } to deeply equal { vatId: '1234563218', …(2) }
+
+- Expected
++ Received
+
+@@ -4,8 +4,7 @@
+      "country": "Polska",
+      "fullName": "Acme Sp. z o.o.",
+      "line1": "ul. Firmowa 5",
+      "postalCode": "80-001",
+    },
+-   "number": null,
+    "vatId": "1234563218",
+  }
+
+ ❯ features/orders/order-invoice.test.ts:22:7
+     20|         invoiceNumber: null,
+     21|       }),
+     22|     ).toEqual({ vatId: "1234563218", billingAddress: COMPANY_ADDRESS, …
+       |       ^
+     23|   })
+     24|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |unit| features/orders/order-invoice.test.ts > toOrderInvoice > zwraca numer z rekordu faktury obok NIP-u i adresu
+AssertionError: expected { vatId: '1234563218', …(1) } to deeply equal { vatId: '1234563218', …(2) }
+
+- Expected
++ Received
+
+@@ -4,8 +4,7 @@
+      "country": "Polska",
+      "fullName": "Acme Sp. z o.o.",
+      "line1": "ul. Firmowa 5",
+      "postalCode": "80-001",
+    },
+-   "number": "FV/2026/0007",
+    "vatId": "1234563218",
+  }
+
+ ❯ features/orders/order-invoice.test.ts:33:7
+     31|         invoiceNumber: "FV/2026/0007",
+     32|       }),
+     33|     ).toEqual({ vatId: "1234563218", billingAddress: COMPANY_ADDRESS, …
+       |       ^
+     34|   })
+     35|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |unit| features/orders/components/order-invoice-entry.test.tsx > OrderInvoiceEntry > shows the invoice number above the buyer data and a download link to the order's invoice route
+AssertionError: expected [ 'Acme Sp. z o.o.', …(5) ] to deeply equal [ 'Numer faktury: FV/2026/0007', …(6) ]
+
+- Expected
++ Received
+
+@@ -1,7 +1,6 @@
+  [
+-   "Numer faktury: FV/2026/0007",
+    "Acme Sp. z o.o.",
+    "NIP: 1234563218",
+    "Firmowa 5",
+    "lok. 7",
+    "30-001 Kraków",
+
+ ❯ features/orders/components/order-invoice-entry.test.tsx:79:21
+     77|     renderInList({ ...invoice, number: "FV/2026/0007" }, { orderNumber…
+     78|
+     79|     expect(lines()).toEqual(["Numer faktury: FV/2026/0007", ...BUYER_L…
+       |                     ^
+     80|     expect(screen.getByRole("link", { name: "Pobierz fakturę (PDF)" })…
+     81|       "href",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |unit| features/orders/components/order-invoice-entry.test.tsx > OrderInvoiceEntry > keeps the number and the download link for a cancelled order
+TestingLibraryElementError: Unable to find an element with the text: Numer faktury: FV/2026/0007. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<dl[39m
+      [33mdata-testid[39m=[32m"list"[39m
+    [36m>[39m
+      [36m<dt[39m
+        [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+      [36m>[39m
+        [0mFaktura[0m
+      [36m</dt>[39m
+      [36m<dd[39m
+        [33mclass[39m=[32m"text-base leading-6"[39m
+      [36m>[39m
+        [36m<address[39m
+          [33mclass[39m=[32m"not-italic"[39m
+        [36m>[39m
+          [36m<p>[39m
+            [0mAcme Sp. z o.o.[0m
+          [36m</p>[39m
+          [36m<p>[39m
+            [0mNIP: 1234563218[0m
+          [36m</p>[39m
+          [36m<p>[39m
+            [0mFirmowa 5[0m
+          [36m</p>[39m
+          [36m<p>[39m
+            [0mlok. 7[0m
+          [36m</p>[39m
+          [36m<p>[39m
+            [0m30-001 Kraków[0m
+          [36m</p>[39m
+          [36m<p>[39m
+            [0mPolska[0m
+          [36m</p>[39m
+        [36m</address>[39m
+      [36m</dd>[39m
+    [36m</dl>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/orders/components/order-invoice-entry.test.tsx:89:19
+     87|     renderInList({ ...invoice, number: "FV/2026/0007" }, { status: "CA…
+     88|
+     89|     expect(screen.getByText("Numer faktury: FV/2026/0007")).toBeInTheD…
+       |                   ^
+     90|     expect(screen.getByRole("link", { name: "Pobierz fakturę (PDF)" })…
+     91|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |unit| features/orders/components/order-invoice-entry.test.tsx > OrderInvoiceEntry > tells a PENDING order that the invoice comes after payment, with no number and no link
+AssertionError: expected [ 'Acme Sp. z o.o.', …(5) ] to deeply equal [ …(7) ]
+
+- Expected
++ Received
+
+@@ -1,7 +1,6 @@
+  [
+-   "Faktura zostanie wystawiona po opłaceniu zamówienia.",
+    "Acme Sp. z o.o.",
+    "NIP: 1234563218",
+    "Firmowa 5",
+    "lok. 7",
+    "30-001 Kraków",
+
+ ❯ features/orders/components/order-invoice-entry.test.tsx:96:21
+     94|     renderInList(invoice, { status: "PENDING" })
+     95|
+     96|     expect(lines()).toEqual(["Faktura zostanie wystawiona po opłaceniu…
+       |                     ^
+     97|     expect(screen.queryByText(/Numer faktury/)).not.toBeInTheDocument()
+     98|     expect(screen.queryByRole("link")).not.toBeInTheDocument()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  5 failed | 7 passed (12)
+   Start at  11:34:11
+   Duration  3.45s (transform 260ms, setup 1.42s, import 282ms, tests 201ms, environment 4.09s)
+
+exit=1

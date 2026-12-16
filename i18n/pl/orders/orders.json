@@ -35,6 +35,9 @@
     "email": "E-mail",
     "shippingAddress": "Adres dostawy",
     "invoice": "Faktura",
+    "invoiceNumber": "Numer faktury: {number}",
+    "invoiceDownload": "Pobierz fakturę (PDF)",
+    "invoicePending": "Faktura zostanie wystawiona po opłaceniu zamówienia.",
     "vatId": "NIP: {vatId}",
     "address": {
       "postalCity": "{postalCode} {city}"

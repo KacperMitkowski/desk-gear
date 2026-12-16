@@ -50,10 +50,12 @@ export type OrderItemView = {
   unitPrice: Money
 }
 
-// Faktura zamówienia (D1): NIP i adres do faktury, w którym `fullName` to nazwa firmy.
+// Faktura zamówienia (D1): NIP i adres do faktury, w którym `fullName` to nazwa firmy, oraz numer z rekordu faktury
+// (`null`, gdy zamówienie go nie ma: PENDING albo opłacone przed wdrożeniem, R19, R21).
 export type OrderInvoice = {
   vatId: string
   billingAddress: OrderAddress
+  number: string | null
 }
 
 // Wpis historii statusów zamówienia (D1): nowy status i moment zmiany.

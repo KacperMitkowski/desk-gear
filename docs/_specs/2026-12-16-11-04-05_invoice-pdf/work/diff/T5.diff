@@ -1,0 +1,652 @@
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index 2a7b56a..551723e 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -1804,7 +1804,7 @@ Flow:
+    - `revalidatePath("/", "layout")` odświeża layout, więc badge koszyka w headerze pokazuje 0
+    - Po transakcji `createCheckoutSession(orderNumber)` (`features/orders/services/checkout-session.service.ts`) tworzy sesję Stripe Checkout: tryb płatności tylko kartą, PLN, pozycje w groszach, `customer_email`, `client_reference_id` = id zamówienia, wygasa po 30 minutach (`expires_at`), `success_url` = strona podziękowania, `cancel_url` = `/checkout/<numer>/payment`. Id sesji zapisuje się w `Order.stripeCheckoutSessionId` (ostatnia sesja zamówienia). Porażka utworzenia sesji nie cofa zamówienia: błąd idzie do Sentry, a klient trafia na stronę płatności z flagą problemu i przyciskiem "Zapłać ponownie" (nowa sesja dla tego samego zamówienia PENDING).
+    - Kraj ("Polska") i dostawa (`COURIER`, 0,00 zł) są stałe, klient ich nie wybiera. Faktura jest opcjonalna: na kroku "Adres" klient zaznacza "Chcę fakturę na firmę" i podaje nazwę firmy oraz NIP (10 cyfr, z sumą kontrolną), a pole "Adres do faktury taki sam jak adres dostawy" (domyślnie zaznaczone) kopiuje adres dostawy, odznaczone pokazuje osobny adres faktury (ulica, numer mieszkania, kod pocztowy, miasto, kraj "Polska"). Pola faktury ukryte lub niezaznaczone zachowują wartości, ale nie są walidowane ani wysyłane (zamówienie bez faktury ma `invoiceRequired: false`); nazwa firmy trafia do `billingAddress.fullName`; akcja zwraca `ActionResult` z URL-em sesji Stripe (przy porażce sesji z URL-em strony płatności z flagą problemu) i sama nie przekierowuje; przekierowanie robi formularz
+-4. Klient płaci na stronie Stripe; po płatności Stripe wraca na `success_url`, czyli stronę `/checkout/[orderNumber]/thank-you` (Server Component), która pokazuje po polsku nagłówek "Dziękujemy za zamówienie", numer, status, e-mail, adres dostawy, pod nim wpis "Faktura" (nazwa firmy, "NIP: " i 10 cyfr NIP-u, adres do faktury; brak wpisu, gdy zamówienie jest bez faktury), pozycje ze snapshotów zamówienia (nazwa, atrybuty wariantu, ilość, cena jednostkowa), sumy (wartość produktów, dostawa "Kurier" 0,00 zł, razem) i link "Kontynuuj zakupy" do `/products`. Dostęp:
++4. Klient płaci na stronie Stripe; po płatności Stripe wraca na `success_url`, czyli stronę `/checkout/[orderNumber]/thank-you` (Server Component), która pokazuje po polsku nagłówek "Dziękujemy za zamówienie", numer, status, e-mail, adres dostawy, pod nim wpis "Faktura" (po wystawieniu faktury "Numer faktury: FV/<rok>/<n>" i przycisk-link "Pobierz fakturę (PDF)" do route'a `GET /orders/<numer>/invoice`, który zwraca PDF jako załącznik `faktura-FV-<rok>-<n>.pdf` (dostęp jak do strony podziękowania: admin, właściciel albo gość z cookie zamówienia, każdy inny przypadek to 404); dla zamówienia PENDING komunikat "Faktura zostanie wystawiona po opłaceniu zamówienia."; dla zamówienia opłaconego przed wdrożeniem faktur, bez rekordu faktury, bez numeru, przycisku i komunikatu; pod spodem nazwa firmy, "NIP: " i 10 cyfr NIP-u, adres do faktury; brak wpisu, gdy zamówienie jest bez faktury; ten sam wpis jest na stronie zamówienia w koncie i u admina), pozycje ze snapshotów zamówienia (nazwa, atrybuty wariantu, ilość, cena jednostkowa), sumy (wartość produktów, dostawa "Kurier" 0,00 zł, razem) i link "Kontynuuj zakupy" do `/products`. Dostęp:
+    - zalogowany użytkownik widzi zamówienie tylko, gdy jego `userId` równa się `userId` zamówienia
+    - gość widzi je tylko, gdy cookie `__dg_order` niesie ten numer zamówienia (po nadpisaniu cookie nowszym zamówieniem wcześniejsze daje 404)
+    - w każdym innym przypadku (nieznany numer, cudze zamówienie, zalogowany przy zamówieniu gościa, brak albo obce cookie) strona odpowiada 404 przez `notFound()`, nie zdradzając, czy zamówienie istnieje
+diff --git a/app/account/orders/[orderNumber]/page.tsx b/app/account/orders/[orderNumber]/page.tsx
+index e0881d5..7ccb338 100644
+--- a/app/account/orders/[orderNumber]/page.tsx
++++ b/app/account/orders/[orderNumber]/page.tsx
+@@ -56,7 +56,11 @@ export default async function AccountOrderDetailsPage({ params }: PageProps) {
+         <dt className="text-sm leading-5 text-muted-foreground">{t("orders.details.email")}</dt>
+         <dd className="break-all text-base leading-6">{order.email}</dd>
+         <OrderShippingAddress address={order.shippingAddress} />
+-        <OrderInvoiceEntry invoice={order.invoice} />
++        <OrderInvoiceEntry
++          invoice={order.invoice}
++          orderNumber={order.orderNumber}
++          status={order.status}
++        />
+       </dl>
+ 
+       <OrderItems items={order.items} />
+diff --git a/app/admin/orders/[number]/page.tsx b/app/admin/orders/[number]/page.tsx
+index 02ff9d5..f1d643c 100644
+--- a/app/admin/orders/[number]/page.tsx
++++ b/app/admin/orders/[number]/page.tsx
+@@ -65,7 +65,11 @@ export default async function AdminOrderDetailsPage({ params, searchParams }: Pa
+           )}
+         </dd>
+         <OrderShippingAddress address={order.shippingAddress} />
+-        <OrderInvoiceEntry invoice={order.invoice} />
++        <OrderInvoiceEntry
++          invoice={order.invoice}
++          orderNumber={order.orderNumber}
++          status={order.status}
++        />
+       </dl>
+ 
+       <AdminOrderStatusActions
+diff --git a/app/checkout/[orderNumber]/thank-you/page.tsx b/app/checkout/[orderNumber]/thank-you/page.tsx
+index e17f7ef..77644e7 100644
+--- a/app/checkout/[orderNumber]/thank-you/page.tsx
++++ b/app/checkout/[orderNumber]/thank-you/page.tsx
+@@ -56,7 +56,11 @@ export default async function ThankYouPage({
+         <dt className="text-sm leading-5 text-muted-foreground">{t("orders.details.email")}</dt>
+         <dd className="break-all text-base leading-6">{order.email}</dd>
+         <OrderShippingAddress address={order.shippingAddress} />
+-        <OrderInvoiceEntry invoice={order.invoice} />
++        <OrderInvoiceEntry
++          invoice={order.invoice}
++          orderNumber={order.orderNumber}
++          status={order.status}
++        />
+       </dl>
+ 
+       <OrderItems items={order.items} />
+diff --git a/features/orders/components/order-invoice-entry.test.tsx b/features/orders/components/order-invoice-entry.test.tsx
+index 371a860..4f6112d 100644
+--- a/features/orders/components/order-invoice-entry.test.tsx
++++ b/features/orders/components/order-invoice-entry.test.tsx
+@@ -1,6 +1,7 @@
+ import { render, screen } from "@testing-library/react"
+ import { describe, expect, it } from "vitest"
+ 
++import type { OrderStatus } from "@/lib/generated/prisma"
+ import type { OrderInvoice } from "@/features/orders/types"
+ 
+ import { OrderInvoiceEntry } from "./order-invoice-entry"
+@@ -15,12 +16,19 @@ const invoice: OrderInvoice = {
+     postalCode: "30-001",
+     country: "Polska",
+   },
++  number: null,
+ }
+ 
+-function renderInList(value: OrderInvoice | null) {
++function renderInList(
++  value: OrderInvoice | null,
++  {
++    orderNumber = "DG-2026-0001",
++    status = "PAID",
++  }: { orderNumber?: string; status?: OrderStatus } = {},
++) {
+   return render(
+     <dl data-testid="list">
+-      <OrderInvoiceEntry invoice={value} />
++      <OrderInvoiceEntry invoice={value} orderNumber={orderNumber} status={status} />
+     </dl>,
+   )
+ }
+@@ -30,19 +38,21 @@ function lines() {
+   return lines
+ }
+ 
++const BUYER_LINES = [
++  "Acme Sp. z o.o.",
++  "NIP: 1234563218",
++  "Firmowa 5",
++  "lok. 7",
++  "30-001 Kraków",
++  "Polska",
++]
++
+ describe("OrderInvoiceEntry", () => {
+   it("shows the Faktura term with company, NIP, street, flat, postal code with city and country in order", () => {
+     renderInList(invoice)
+ 
+     expect(screen.getByText("Faktura").tagName).toBe("DT")
+-    expect(lines()).toEqual([
+-      "Acme Sp. z o.o.",
+-      "NIP: 1234563218",
+-      "Firmowa 5",
+-      "lok. 7",
+-      "30-001 Kraków",
+-      "Polska",
+-    ])
++    expect(lines()).toEqual(BUYER_LINES)
+   })
+ 
+   it("leaves out the flat line without an empty line in its place", () => {
+@@ -66,4 +76,41 @@ describe("OrderInvoiceEntry", () => {
+ 
+     expect(screen.getByTestId("list")).toBeEmptyDOMElement()
+   })
++
++  it("shows the invoice number above the buyer data and a download link to the order's invoice route", () => {
++    renderInList({ ...invoice, number: "FV/2026/0007" }, { orderNumber: "DG-2026-0042" })
++
++    expect(lines()).toEqual(["Numer faktury: FV/2026/0007", ...BUYER_LINES])
++    expect(screen.getByRole("link", { name: "Pobierz fakturę (PDF)" })).toHaveAttribute(
++      "href",
++      "/orders/DG-2026-0042/invoice",
++    )
++  })
++
++  it("keeps the number and the download link for a cancelled order", () => {
++    renderInList({ ...invoice, number: "FV/2026/0007" }, { status: "CANCELLED" })
++
++    expect(screen.getByText("Numer faktury: FV/2026/0007")).toBeInTheDocument()
++    expect(screen.getByRole("link", { name: "Pobierz fakturę (PDF)" })).toBeInTheDocument()
++  })
++
++  it("tells a PENDING order that the invoice comes after payment, with no number and no link", () => {
++    renderInList(invoice, { status: "PENDING" })
++
++    expect(lines()).toEqual([
++      "Faktura zostanie wystawiona po opłaceniu zamówienia.",
++      ...BUYER_LINES,
++    ])
++    expect(screen.queryByText(/Numer faktury/)).not.toBeInTheDocument()
++    expect(screen.queryByRole("link")).not.toBeInTheDocument()
++  })
++
++  it("shows only the buyer data for a paid order that has invoice data but no invoice record", () => {
++    renderInList(invoice, { status: "PAID" })
++
++    expect(lines()).toEqual(BUYER_LINES)
++    expect(screen.queryByText(/Numer faktury/)).not.toBeInTheDocument()
++    expect(screen.queryByText(/zostanie wystawiona/)).not.toBeInTheDocument()
++    expect(screen.queryByRole("link")).not.toBeInTheDocument()
++  })
+ })
+diff --git a/features/orders/components/order-invoice-entry.tsx b/features/orders/components/order-invoice-entry.tsx
+index a711b8a..04e73c5 100644
+--- a/features/orders/components/order-invoice-entry.tsx
++++ b/features/orders/components/order-invoice-entry.tsx
+@@ -1,10 +1,25 @@
++import type { OrderStatus } from "@/lib/generated/prisma"
++
++import { Button } from "@/components/ui/button"
+ import { t } from "@/i18n/translate"
++import { ROUTES } from "@/lib/routes"
+ 
+ import type { OrderInvoice } from "../types"
+ 
+-// Wpis „Faktura” na liście danych zamówienia (R9, R10): firma, NIP i adres do faktury z zapisanego zamówienia.
+-// Bez faktury nie renderuje nic. Zwraca parę dt/dd, więc stoi wewnątrz listy `dl` strony zamówienia.
+-export function OrderInvoiceEntry({ invoice }: { invoice: OrderInvoice | null }) {
++// Wpis „Faktura” na liście danych zamówienia (R9, R10, R19-R21): z wystawioną fakturą numer i link pobrania PDF,
++// nad firmą, NIP-em i adresem do faktury z zapisanego zamówienia; dla zamówienia PENDING komunikat, że faktura
++// powstanie po opłaceniu; dla zamówienia z danymi faktury bez rekordu faktury (opłaconego przed wdrożeniem) tylko
++// dane nabywcy. Bez faktury nie renderuje nic. Zwraca parę dt/dd, więc stoi wewnątrz listy `dl` strony zamówienia.
++// Link to zwykły `<a>`, nie `next/link`: to pobranie pliku z route handlera, bez prefetchu.
++export function OrderInvoiceEntry({
++  invoice,
++  orderNumber,
++  status,
++}: {
++  invoice: OrderInvoice | null
++  orderNumber: string
++  status: OrderStatus
++}) {
+   if (!invoice) return null
+   const address = invoice.billingAddress
+ 
+@@ -12,6 +27,18 @@ export function OrderInvoiceEntry({ invoice }: { invoice: OrderInvoice | null })
+     <>
+       <dt className="text-sm leading-5 text-muted-foreground">{t("orders.details.invoice")}</dt>
+       <dd className="text-base leading-6">
++        {invoice.number ? (
++          <div className="mb-3">
++            <p className="font-semibold">
++              {t("orders.details.invoiceNumber", { number: invoice.number })}
++            </p>
++            <Button asChild variant="outline" size="lg" className="mt-2 h-11 px-4">
++              <a href={ROUTES.ORDER_INVOICE(orderNumber)}>{t("orders.details.invoiceDownload")}</a>
++            </Button>
++          </div>
++        ) : (
++          status === "PENDING" && <p className="mb-3">{t("orders.details.invoicePending")}</p>
++        )}
+         <address className="not-italic">
+           <p>{address.fullName}</p>
+           <p>{t("orders.details.vatId", { vatId: invoice.vatId })}</p>
+diff --git a/features/orders/order-invoice.test.ts b/features/orders/order-invoice.test.ts
+index 9ffe651..cecb193 100644
+--- a/features/orders/order-invoice.test.ts
++++ b/features/orders/order-invoice.test.ts
+@@ -11,14 +11,26 @@ const COMPANY_ADDRESS = {
+ }
+ 
+ describe("toOrderInvoice", () => {
+-  it("zwraca NIP i adres do faktury z nazwą firmy jako fullName, gdy faktura jest wymagana i oba dane są zapisane", () => {
++  it("zwraca NIP i adres do faktury z nazwą firmy jako fullName, a bez rekordu faktury numer null", () => {
+     expect(
+       toOrderInvoice({
+         invoiceRequired: true,
+         vatId: "1234563218",
+         billingAddress: COMPANY_ADDRESS,
++        invoiceNumber: null,
+       }),
+-    ).toEqual({ vatId: "1234563218", billingAddress: COMPANY_ADDRESS })
++    ).toEqual({ vatId: "1234563218", billingAddress: COMPANY_ADDRESS, number: null })
++  })
++
++  it("zwraca numer z rekordu faktury obok NIP-u i adresu", () => {
++    expect(
++      toOrderInvoice({
++        invoiceRequired: true,
++        vatId: "1234563218",
++        billingAddress: COMPANY_ADDRESS,
++        invoiceNumber: "FV/2026/0007",
++      }),
++    ).toEqual({ vatId: "1234563218", billingAddress: COMPANY_ADDRESS, number: "FV/2026/0007" })
+   })
+ 
+   it("zwraca null, gdy faktura nie jest wymagana, także przy zapisanych NIP i adresie", () => {
+@@ -27,19 +39,30 @@ describe("toOrderInvoice", () => {
+         invoiceRequired: false,
+         vatId: "1234563218",
+         billingAddress: COMPANY_ADDRESS,
++        invoiceNumber: null,
+       }),
+     ).toBeNull()
+   })
+ 
+   it("zwraca null, gdy faktura jest wymagana, ale brakuje NIP-u", () => {
+     expect(
+-      toOrderInvoice({ invoiceRequired: true, vatId: null, billingAddress: COMPANY_ADDRESS }),
++      toOrderInvoice({
++        invoiceRequired: true,
++        vatId: null,
++        billingAddress: COMPANY_ADDRESS,
++        invoiceNumber: null,
++      }),
+     ).toBeNull()
+   })
+ 
+   it("zwraca null, gdy faktura jest wymagana, ale brakuje adresu do faktury", () => {
+     expect(
+-      toOrderInvoice({ invoiceRequired: true, vatId: "1234563218", billingAddress: null }),
++      toOrderInvoice({
++        invoiceRequired: true,
++        vatId: "1234563218",
++        billingAddress: null,
++        invoiceNumber: null,
++      }),
+     ).toBeNull()
+   })
+ })
+diff --git a/features/orders/order-invoice.ts b/features/orders/order-invoice.ts
+index 1b89a9d..b47b57c 100644
+--- a/features/orders/order-invoice.ts
++++ b/features/orders/order-invoice.ts
+@@ -1,13 +1,15 @@
+ import type { OrderAddress, OrderInvoice } from "./types"
+ 
+-// Faktura widoku zamówienia z trzech zapisanych wartości (R8, D1). Zamówienie bez faktury albo z faktury
+-// niekompletnej (brak NIP-u lub adresu, D3) nie ma faktury: `null`.
++// Faktura widoku zamówienia z zapisanych wartości (R8, D1) i numeru z rekordu faktury (R19). Zamówienie bez faktury
++// albo z faktury niekompletnej (brak NIP-u lub adresu, D3) nie ma faktury: `null`. Numer jest `null`, gdy rekordu
++// faktury nie ma (zamówienie PENDING, albo opłacone przed wdrożeniem faktur, R21).
+ export function toOrderInvoice(stored: {
+   invoiceRequired: boolean
+   vatId: string | null
+   billingAddress: OrderAddress | null
++  invoiceNumber: string | null
+ }): OrderInvoice | null {
+-  const { invoiceRequired, vatId, billingAddress } = stored
++  const { invoiceRequired, vatId, billingAddress, invoiceNumber } = stored
+   if (!invoiceRequired || !vatId || !billingAddress) return null
+-  return { vatId, billingAddress }
++  return { vatId, billingAddress, number: invoiceNumber }
+ }
+diff --git a/features/orders/repositories/order.repository.ts b/features/orders/repositories/order.repository.ts
+index a48b440..074e974 100644
+--- a/features/orders/repositories/order.repository.ts
++++ b/features/orders/repositories/order.repository.ts
+@@ -306,6 +306,7 @@ async function findOrderView(where: Prisma.OrderWhereUniqueInput): Promise<Order
+       billingAddress: true,
+       invoiceRequired: true,
+       vatId: true,
++      invoice: { select: { number: true } },
+       subtotal: true,
+       shipping: true,
+       total: true,
+@@ -344,6 +345,7 @@ async function findOrderView(where: Prisma.OrderWhereUniqueInput): Promise<Order
+       invoiceRequired: order.invoiceRequired,
+       vatId: order.vatId,
+       billingAddress: order.billingAddress as OrderAddress | null,
++      invoiceNumber: order.invoice?.number ?? null,
+     }),
+     subtotal: toMoney(order.subtotal),
+     shipping: toMoney(order.shipping),
+@@ -376,6 +378,7 @@ export async function findOrderForAdmin(orderNumber: string): Promise<AdminOrder
+       billingAddress: true,
+       invoiceRequired: true,
+       vatId: true,
++      invoice: { select: { number: true } },
+       subtotal: true,
+       shipping: true,
+       total: true,
+@@ -414,6 +417,7 @@ export async function findOrderForAdmin(orderNumber: string): Promise<AdminOrder
+       invoiceRequired: order.invoiceRequired,
+       vatId: order.vatId,
+       billingAddress: order.billingAddress as OrderAddress | null,
++      invoiceNumber: order.invoice?.number ?? null,
+     }),
+     subtotal: toMoney(order.subtotal),
+     shipping: toMoney(order.shipping),
+diff --git a/features/orders/types.ts b/features/orders/types.ts
+index ee9fb8a..44f5c3f 100644
+--- a/features/orders/types.ts
++++ b/features/orders/types.ts
+@@ -50,10 +50,12 @@ export type OrderItemView = {
+   unitPrice: Money
+ }
+ 
+-// Faktura zamówienia (D1): NIP i adres do faktury, w którym `fullName` to nazwa firmy.
++// Faktura zamówienia (D1): NIP i adres do faktury, w którym `fullName` to nazwa firmy, oraz numer z rekordu faktury
++// (`null`, gdy zamówienie go nie ma: PENDING albo opłacone przed wdrożeniem, R19, R21).
+ export type OrderInvoice = {
+   vatId: string
+   billingAddress: OrderAddress
++  number: string | null
+ }
+ 
+ // Wpis historii statusów zamówienia (D1): nowy status i moment zmiany.
+diff --git a/i18n/pl/orders/orders.json b/i18n/pl/orders/orders.json
+index 8384ccb..edea0e5 100644
+--- a/i18n/pl/orders/orders.json
++++ b/i18n/pl/orders/orders.json
+@@ -35,6 +35,9 @@
+     "email": "E-mail",
+     "shippingAddress": "Adres dostawy",
+     "invoice": "Faktura",
++    "invoiceNumber": "Numer faktury: {number}",
++    "invoiceDownload": "Pobierz fakturę (PDF)",
++    "invoicePending": "Faktura zostanie wystawiona po opłaceniu zamówienia.",
+     "vatId": "NIP: {vatId}",
+     "address": {
+       "postalCity": "{postalCode} {city}"
+diff --git a/lib/routes.ts b/lib/routes.ts
+index 7e32468..a7e09cc 100644
+--- a/lib/routes.ts
++++ b/lib/routes.ts
+@@ -13,6 +13,8 @@ export const ROUTES = {
+   CHECKOUT_THANK_YOU: (orderNumber: string) => `/checkout/${orderNumber}/thank-you`,
+   // Strona ponownej płatności za zamówienie PENDING: `/checkout/[orderNumber]/payment`; cel `cancel_url` Stripe Checkout.
+   CHECKOUT_PAYMENT: (orderNumber: string) => `/checkout/${orderNumber}/payment`,
++  // Pobranie PDF faktury zamówienia: `/orders/[orderNumber]/invoice`.
++  ORDER_INVOICE: (orderNumber: string) => `/orders/${orderNumber}/invoice`,
+   LOGIN: "/login",
+   // Historia zamówień zalogowanego klienta i adres szczegółów zamówienia: `/account/orders/[orderNumber]`.
+   ACCOUNT_ORDERS: "/account/orders",
+diff --git a/tests/integration/account-order-details.integration.test.ts b/tests/integration/account-order-details.integration.test.ts
+index ebb5ded..934e62c 100644
+--- a/tests/integration/account-order-details.integration.test.ts
++++ b/tests/integration/account-order-details.integration.test.ts
+@@ -36,6 +36,7 @@ const NUMBERS = {
+   invoiced: "DG-9003-0002",
+   foreign: "DG-9003-0003",
+   guest: "DG-9003-0004",
++  numbered: "DG-9003-0005",
+   unknown: "DG-9003-9999",
+ }
+ const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
+@@ -138,6 +139,18 @@ beforeAll(async () => {
+     vatId: "1234563218",
+     billingAddress: INVOICE_ADDRESS,
+   })
++  await createOrder(NUMBERS.numbered, userIds.owner, {
++    invoiceRequired: true,
++    vatId: "1234563218",
++    billingAddress: INVOICE_ADDRESS,
++    invoice: {
++      create: {
++        number: "FV/9003/0001",
++        issuedAt: new Date("2026-07-02T08:30:00Z"),
++        saleDate: new Date("2026-07-02"),
++      },
++    },
++  })
+   await createOrder(NUMBERS.foreign, userIds.other)
+   await createOrder(NUMBERS.guest, null)
+ })
+@@ -258,6 +271,20 @@ describe("strona szczegółów zamówienia /account/orders/[orderNumber]", () =>
+     expect(plain.map((entry) => entry.term)).not.toContain("Faktura")
+   })
+ 
++  it("zamówienie z rekordem faktury pokazuje w sekcji „Faktura” numer, link pobrania i dane nabywcy", async () => {
++    session.userId = userIds.owner
++    const markup = await renderPage(NUMBERS.numbered)
++
++    expect(detailsOf(markup).find((entry) => entry.term === "Faktura")!.description).toBe(
++      "Numer faktury: FV/9003/0001 Pobierz fakturę (PDF) Acme Sp. z o.o. NIP: 1234563218 ul. Firmowa 5 lok. 7 30-001 Kraków Polska",
++    )
++    expect(markup).toMatch(
++      new RegExp(
++        `<a[^>]*href="/orders/${NUMBERS.numbered}/invoice"[^>]*>Pobierz fakturę \\(PDF\\)</a>`,
++      ),
++    )
++  })
++
+   it("odpowiada 404 dla cudzego zamówienia, zamówienia gościa i nieznanego numeru, także z cookie gościa pasującym do numeru", async () => {
+     const expected = { digest: digestOf(() => notFound()) }
+ 
+diff --git a/tests/integration/admin-order-details.integration.test.ts b/tests/integration/admin-order-details.integration.test.ts
+index e8f9cfa..47e07c0 100644
+--- a/tests/integration/admin-order-details.integration.test.ts
++++ b/tests/integration/admin-order-details.integration.test.ts
+@@ -28,6 +28,7 @@ const NUMBERS = {
+   account: "DG-9005-0001",
+   guest: "DG-9005-0002",
+   deletedAuthor: "DG-9005-0003",
++  numbered: "DG-9005-0004",
+   unknown: "DG-9005-9999",
+ }
+ const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
+@@ -131,6 +132,18 @@ beforeAll(async () => {
+     },
+   })
+   await createOrder(NUMBERS.guest, null)
++  await createOrder(NUMBERS.numbered, null, {
++    invoiceRequired: true,
++    vatId: "1234563218",
++    billingAddress: INVOICE_ADDRESS,
++    invoice: {
++      create: {
++        number: "FV/9005/0001",
++        issuedAt: new Date("2026-07-02T08:30:00Z"),
++        saleDate: new Date("2026-07-02"),
++      },
++    },
++  })
+ })
+ 
+ afterAll(async () => {
+@@ -204,9 +217,24 @@ describe("strona szczegółów zamówienia /admin/orders/[number]", () => {
+     expect(entries.map((entry) => entry.term)).not.toContain("Faktura")
+   })
+ 
++  it("zamówienie z rekordem faktury pokazuje w sekcji „Faktura” numer, link pobrania i dane nabywcy", async () => {
++    const markup = await renderPage(NUMBERS.numbered)
++
++    expect(detailsOf(markup).find((entry) => entry.term === "Faktura")!.description).toBe(
++      "Numer faktury: FV/9005/0001 Pobierz fakturę (PDF) Acme Sp. z o.o. NIP: 1234563218 ul. Firmowa 5 30-001 Kraków Polska",
++    )
++    expect(markup).toMatch(
++      new RegExp(
++        `<a[^>]*href="/orders/${NUMBERS.numbered}/invoice"[^>]*>Pobierz fakturę \\(PDF\\)</a>`,
++      ),
++    )
++  })
++
+   it("czyta zamówienie dla panelu z autorem zmiany statusu i odpowiada 404 dla nieznanego numeru", async () => {
+     const order = await getOrderForAdmin(NUMBERS.account)
+     expect(order.hasAccount).toBe(true)
++    expect(order.invoice?.number).toBeNull()
++    expect((await getOrderForAdmin(NUMBERS.numbered)).invoice?.number).toBe("FV/9005/0001")
+     expect(order.statusHistory.map((entry) => [entry.status, entry.authorEmail])).toEqual([
+       ["PENDING", null],
+       ["PAID", AUTHOR_EMAIL],
+diff --git a/tests/integration/checkout-thank-you.integration.test.ts b/tests/integration/checkout-thank-you.integration.test.ts
+index d7807a4..d53a53e 100644
+--- a/tests/integration/checkout-thank-you.integration.test.ts
++++ b/tests/integration/checkout-thank-you.integration.test.ts
+@@ -52,6 +52,7 @@ const NUMBERS = {
+   guestNewer: "DG-9001-0004",
+   invoiced: "DG-9001-0005",
+   pending: "DG-9001-0006",
++  numbered: "DG-9001-0007",
+   unknown: "DG-9001-9999",
+ }
+ const ATTRS_A = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
+@@ -87,7 +88,7 @@ async function purgeTestData() {
+ async function createOrder(
+   orderNumber: string,
+   userId: string | null,
+-  invoice?: { vatId: string; billingAddress: typeof ADDRESS },
++  invoice?: { vatId: string; billingAddress: typeof ADDRESS; number?: string },
+   status: "PENDING" | "PAID" = "PAID",
+ ) {
+   await prisma.order.create({
+@@ -104,6 +105,17 @@ async function createOrder(
+       ...(invoice
+         ? { invoiceRequired: true, vatId: invoice.vatId, billingAddress: invoice.billingAddress }
+         : {}),
++      ...(invoice?.number
++        ? {
++            invoice: {
++              create: {
++                number: invoice.number,
++                issuedAt: new Date("2026-07-02T08:30:00Z"),
++                saleDate: new Date("2026-07-02"),
++              },
++            },
++          }
++        : {}),
+       items: {
+         create: [
+           {
+@@ -163,6 +175,11 @@ beforeAll(async () => {
+     billingAddress: INVOICE_ADDRESS,
+   })
+   await createOrder(NUMBERS.pending, null, undefined, "PENDING")
++  await createOrder(NUMBERS.numbered, null, {
++    vatId: "1234563218",
++    billingAddress: INVOICE_ADDRESS,
++    number: "FV/9001/0001",
++  })
+ })
+ 
+ beforeEach(() => {
+@@ -299,6 +316,20 @@ describe("wpis „Faktura” na stronie podziękowania", () => {
+     )
+   })
+ 
++  it("zamówienie z rekordem faktury pokazuje numer faktury i link pobrania przed danymi nabywcy", async () => {
++    cookieJar.value = issued(NUMBERS.numbered)
++    const markup = await renderPage(NUMBERS.numbered)
++
++    expect(detailsOf(markup).find((entry) => entry.term === "Faktura")!.description).toBe(
++      "Numer faktury: FV/9001/0001 Pobierz fakturę (PDF) Acme Sp. z o.o. NIP: 1234563218 ul. Firmowa 5 lok. 7 30-001 Kraków Polska",
++    )
++    expect(markup).toMatch(
++      new RegExp(
++        `<a[^>]*href="/orders/${NUMBERS.numbered}/invoice"[^>]*>Pobierz fakturę \\(PDF\\)</a>`,
++      ),
++    )
++  })
++
+   it("zamówienie bez faktury nie ma wpisu „Faktura”", async () => {
+     session.userId = userIds.owner
+     const details = detailsOf(await renderPage(NUMBERS.owned))
+diff --git a/tests/integration/order-view-invoice.integration.test.ts b/tests/integration/order-view-invoice.integration.test.ts
+index 5e7cbae..6aac1f9 100644
+--- a/tests/integration/order-view-invoice.integration.test.ts
++++ b/tests/integration/order-view-invoice.integration.test.ts
+@@ -8,6 +8,7 @@ import { getOrderForViewer } from "@/features/orders/services/order.service"
+ const ORDER_EMAIL = "order-view-invoice@desk-gear.test"
+ const PRODUCT_SLUG = "order-view-invoice-product"
+ const ORDER_NUMBER = "DG-9002-0001"
++const NUMBERED_ORDER_NUMBER = "DG-9002-0002"
+ const ADDRESS = {
+   fullName: "Jan Kowalski",
+   line1: "ul. Testowa 1",
+@@ -56,6 +57,41 @@ beforeAll(async () => {
+     },
+     include: { variants: true },
+   })
++  const items = {
++    create: [
++      {
++        variantId: product.variants[0]!.id,
++        quantity: 1,
++        unitPrice: "10.00",
++        productNameSnapshot: "Produkt ze snapshotu",
++        variantAttributesSnapshot: { categoryType: "keyboard" },
++      },
++    ],
++  }
++  await prisma.order.create({
++    data: {
++      orderNumber: NUMBERED_ORDER_NUMBER,
++      userId: null,
++      email: ORDER_EMAIL,
++      status: "PAID",
++      subtotal: "10.00",
++      shipping: "0.00",
++      total: "10.00",
++      shippingMethod: "COURIER",
++      shippingAddress: ADDRESS,
++      billingAddress: COMPANY_ADDRESS,
++      invoiceRequired: true,
++      vatId: "1234563218",
++      invoice: {
++        create: {
++          number: "FV/9002/0001",
++          issuedAt: new Date("2026-07-02T08:30:00Z"),
++          saleDate: new Date("2026-07-02"),
++        },
++      },
++      items,
++    },
++  })
+   await prisma.order.create({
+     data: {
+       orderNumber: ORDER_NUMBER,
+@@ -97,6 +133,23 @@ describe("getOrderForViewer: faktura w widoku zamówienia", () => {
+       cookieOrderNumber: ORDER_NUMBER,
+     })
+ 
+-    expect(order.invoice).toEqual({ vatId: "1234563218", billingAddress: COMPANY_ADDRESS })
++    expect(order.invoice).toEqual({
++      vatId: "1234563218",
++      billingAddress: COMPANY_ADDRESS,
++      number: null,
++    })
++  })
++
++  it("zwraca w polu invoice numer z rekordu faktury zamówienia", async () => {
++    const order = await getOrderForViewer(NUMBERED_ORDER_NUMBER, {
++      kind: "guest",
++      cookieOrderNumber: NUMBERED_ORDER_NUMBER,
++    })
++
++    expect(order.invoice).toEqual({
++      vatId: "1234563218",
++      billingAddress: COMPANY_ADDRESS,
++      number: "FV/9002/0001",
++    })
+   })
+ })

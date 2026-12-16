@@ -1,0 +1,67 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/order-invoice.test.ts (5 tests) 6ms
+   ✓ toOrderInvoice (5)
+     ✓ zwraca NIP i adres do faktury z nazwą firmy jako fullName, a bez rekordu faktury numer null 2ms
+     ✓ zwraca numer z rekordu faktury obok NIP-u i adresu 0ms
+     ✓ zwraca null, gdy faktura nie jest wymagana, także przy zapisanych NIP i adresie 0ms
+     ✓ zwraca null, gdy faktura jest wymagana, ale brakuje NIP-u 0ms
+     ✓ zwraca null, gdy faktura jest wymagana, ale brakuje adresu do faktury 0ms
+ ✓ |unit| features/orders/components/order-invoice-entry.test.tsx (7 tests) 196ms
+   ✓ OrderInvoiceEntry (7)
+     ✓ shows the Faktura term with company, NIP, street, flat, postal code with city and country in order 124ms
+     ✓ leaves out the flat line without an empty line in its place 10ms
+     ✓ renders nothing without an invoice 2ms
+     ✓ shows the invoice number above the buyer data and a download link to the order's invoice route 26ms
+     ✓ keeps the number and the download link for a cancelled order 10ms
+     ✓ tells a PENDING order that the invoice comes after payment, with no number and no link 10ms
+     ✓ shows only the buyer data for a paid order that has invoice data but no invoice record 10ms
+stdout | tests/integration/checkout-thank-you.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+ ✓ |integration| tests/integration/checkout-thank-you.integration.test.ts (7 tests) 3348ms
+   ✓ strona podziękowania /checkout/[orderNumber]/thank-you (3)
+     ✓ właściciel (zalogowany po userId albo gość z cookie z tym numerem) widzi pełną stronę z pozycjami ze snapshotów  318ms
+     ✓ odpowiada 404 dla nieznanego numeru, cudzego zamówienia, zamówienia gościa otwartego przez zalogowanego, gościa bez cookie, z cookie z innym numerem i z nadpisanym cookie wcześniejszego zamówienia 174ms
+     ✓ odpowiada 404 gościowi z cookie bez ważnego podpisu: sam numer zamówienia (także cudzego), wygasły termin 1ms
+   ✓ wpis „Faktura” na stronie podziękowania (3)
+     ✓ zamówienie z fakturą ma wpis „Faktura” zaraz po adresie dostawy, z liniami z zapisanego zamówienia 49ms
+     ✓ zamówienie z rekordem faktury pokazuje numer faktury i link pobrania przed danymi nabywcy 62ms
+     ✓ zamówienie bez faktury nie ma wpisu „Faktura” 50ms
+   ✓ komunikat o potwierdzaniu płatności na stronie podziękowania (1)
+     ✓ zamówienie PENDING ma pełną stronę, status „Oczekuje na płatność” i komunikat pod nagłówkiem, a opłacone nie ma komunikatu 105ms
+stdout | tests/integration/account-order-details.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌁ auth for agents [www.vestauth.com]
+
+ ✓ |integration| tests/integration/account-order-details.integration.test.ts (6 tests) 2183ms
+   ✓ strona szczegółów zamówienia /account/orders/[orderNumber] (6)
+     ✓ właściciel widzi od góry: link powrotu, nagłówek, listę danych z datą złożenia, pozycje ze snapshotu i podsumowanie 244ms
+     ✓ kończy się sekcją „Historia statusów” po „Podsumowaniu”, z wpisami od najstarszego, a zamówienie bez zmian statusu pokazuje „Brak historii statusów” 103ms
+     ✓ zamówienie z fakturą ma wpis „Faktura” z NIP-em i adresem do faktury, a bez faktury go nie ma 112ms
+     ✓ zamówienie z rekordem faktury pokazuje w sekcji „Faktura” numer, link pobrania i dane nabywcy 59ms
+     ✓ odpowiada 404 dla cudzego zamówienia, zamówienia gościa i nieznanego numeru, także z cookie gościa pasującym do numeru 179ms
+     ✓ przekierowuje na logowanie sesję bez id użytkownika, także z cookie gościa pasującym do zamówienia 1ms
+stdout | tests/integration/admin-order-details.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+ ✓ |integration| tests/integration/admin-order-details.integration.test.ts (4 tests) 3273ms
+   ✓ strona szczegółów zamówienia /admin/orders/[number] (4)
+     ✓ pokazuje od góry: link powrotu do listy, nagłówek, listę danych z „Klient”, pozycje ze snapshotu i podsumowanie 259ms
+     ✓ zamówienie gościa ma „Klient” = „Gość”, a zamówienie bez faktury nie ma wpisu „Faktura” 78ms
+     ✓ zamówienie z rekordem faktury pokazuje w sekcji „Faktura” numer, link pobrania i dane nabywcy 74ms
+     ✓ czyta zamówienie dla panelu z autorem zmiany statusu i odpowiada 404 dla nieznanego numeru  491ms
+stdout | tests/integration/order-view-invoice.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ✓ |integration| tests/integration/order-view-invoice.integration.test.ts (2 tests) 1144ms
+   ✓ getOrderForViewer: faktura w widoku zamówienia (2)
+     ✓ zwraca w polu invoice zapisany NIP i adres do faktury z nazwą firmy jako fullName 216ms
+     ✓ zwraca w polu invoice numer z rekordu faktury zamówienia 59ms
+
+ Test Files  6 passed (6)
+      Tests  31 passed (31)
+   Start at  11:36:36
+   Duration  21.36s (transform 944ms, setup 2.92s, import 5.83s, tests 10.15s, environment 3.89s)
+
+exit=0

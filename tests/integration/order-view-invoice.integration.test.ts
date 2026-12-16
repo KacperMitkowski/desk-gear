@@ -8,6 +8,7 @@ import { getOrderForViewer } from "@/features/orders/services/order.service"
 const ORDER_EMAIL = "order-view-invoice@desk-gear.test"
 const PRODUCT_SLUG = "order-view-invoice-product"
 const ORDER_NUMBER = "DG-9002-0001"
+const NUMBERED_ORDER_NUMBER = "DG-9002-0002"
 const ADDRESS = {
   fullName: "Jan Kowalski",
   line1: "ul. Testowa 1",
@@ -56,6 +57,41 @@ beforeAll(async () => {
     },
     include: { variants: true },
   })
+  const items = {
+    create: [
+      {
+        variantId: product.variants[0]!.id,
+        quantity: 1,
+        unitPrice: "10.00",
+        productNameSnapshot: "Produkt ze snapshotu",
+        variantAttributesSnapshot: { categoryType: "keyboard" },
+      },
+    ],
+  }
+  await prisma.order.create({
+    data: {
+      orderNumber: NUMBERED_ORDER_NUMBER,
+      userId: null,
+      email: ORDER_EMAIL,
+      status: "PAID",
+      subtotal: "10.00",
+      shipping: "0.00",
+      total: "10.00",
+      shippingMethod: "COURIER",
+      shippingAddress: ADDRESS,
+      billingAddress: COMPANY_ADDRESS,
+      invoiceRequired: true,
+      vatId: "1234563218",
+      invoice: {
+        create: {
+          number: "FV/9002/0001",
+          issuedAt: new Date("2026-07-02T08:30:00Z"),
+          saleDate: new Date("2026-07-02"),
+        },
+      },
+      items,
+    },
+  })
   await prisma.order.create({
     data: {
       orderNumber: ORDER_NUMBER,
@@ -97,6 +133,23 @@ describe("getOrderForViewer: faktura w widoku zamówienia", () => {
       cookieOrderNumber: ORDER_NUMBER,
     })
 
-    expect(order.invoice).toEqual({ vatId: "1234563218", billingAddress: COMPANY_ADDRESS })
+    expect(order.invoice).toEqual({
+      vatId: "1234563218",
+      billingAddress: COMPANY_ADDRESS,
+      number: null,
+    })
+  })
+
+  it("zwraca w polu invoice numer z rekordu faktury zamówienia", async () => {
+    const order = await getOrderForViewer(NUMBERED_ORDER_NUMBER, {
+      kind: "guest",
+      cookieOrderNumber: NUMBERED_ORDER_NUMBER,
+    })
+
+    expect(order.invoice).toEqual({
+      vatId: "1234563218",
+      billingAddress: COMPANY_ADDRESS,
+      number: "FV/9002/0001",
+    })
   })
 })
