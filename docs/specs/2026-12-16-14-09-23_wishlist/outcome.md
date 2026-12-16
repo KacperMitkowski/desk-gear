@@ -2,6 +2,13 @@
 
 Issue: #78
 
+## Summary
+
+Delivered: zalogowany klient (także admin) odkłada produkt na listę życzeń sercem `Heart` na karcie PLP (prawy górny róg obrazka, obok linku karty) i na PDP obok „Dodaj do koszyka” (R1, R1.1, R1.2); klik od razu zmienia stan serca, błąd cofa stan i pokazuje toast, sukces bez toastu (R2, R3); `aria-label` „Dodaj do listy życzeń” / „Usuń z listy życzeń” (R4); powtórne dodanie i usunięcie nieobecnego to sukces (R5, R6); dodanie produktu wyłączonego, bez wariantów lub nieistniejącego daje „Ten produkt jest niedostępny” (R7, R7.1-R7.3); usunięcie działa zawsze (R8, R8.1, R8.2); niezalogowany trafia na `/login?callbackUrl=...` bez automatycznego dodania (R9, R9.1, R9.2); admin ma listę jak każdy zalogowany (R10); model `WishlistItem` z migracją `add_wishlist` i kaskadą przy usunięciu użytkownika i produktu (R11, R11.1, R11.2).
+Not delivered: none (faza P2, strona `/account/wishlist`, jest poza tą fazą)
+Spec drift: none
+Next: wynik testów w facts to SKIP, więc testy nie zostały uruchomione w tym przebiegu; T6 ma stojące uwagi recenzji: krytyczne zastrzeżenie, że test „nie zmienia przycisku „Dodaj do koszyka”: ten sam wariant i stan co bez serca” w app/products/[slug]/page.test.tsx:178 należy usunąć (DoD pokrywają istniejące przypadki), oraz werdykt FAIL recenzji bez wskazania, co poprawić; T2 bez czerwonego przebiegu testu (oceniony czytaniem); do zrobienia faza P2 (strona `/account/wishlist`, link w menu użytkownika, E2E, dokumentacja ARCHITECTURE.md i features/wishlist/CLAUDE.md).
+
 ## Tasks
 
 - T1 - Model WishlistItem z migracją add_wishlist i kaskadą: done d791c36
@@ -59,7 +66,7 @@ Issue: #78
 - Issue #78. Poza zakresem: lista życzeń dla gościa, udostępnianie listy, powiadomienia o spadku ceny lub dostępności (issue #78).
 - Produkt „wyłączony” to `isActive = false` albo bez wariantów; jego PDP daje 404 (`getBySlug`).
 
-### P1 - Serce na PLP i PDP
+### P1 - Serce na PLP i PDP (built)
 
 - Model `WishlistItem` (`id`, `userId`, `productId`, `createdAt`), unikalna para `(userId, productId)`, `onDelete: Cascade` do `User` i `Product`, indeks `(userId, createdAt)`, migracja `add_wishlist` (Q6); odrzucona opcja: tablica `productId` w `User`.
 - Dodanie produktu już obecnego i usunięcie nieobecnego kończą się sukcesem, serce zgodne z bazą (Q7); odrzucona opcja: błąd przy duplikacie.
