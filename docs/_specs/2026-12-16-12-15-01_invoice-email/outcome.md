@@ -4,9 +4,16 @@ Issue: #75
 
 ## Tasks
 
-- T1 - Dołącz PDF faktury do maila z potwierdzeniem zamówienia: todo
+- T1 - Dołącz PDF faktury do maila z potwierdzeniem zamówienia: coder
 - T2 - Wyślij mail bez faktury, gdy PDF się nie wygeneruje: todo
-- T3 - Opisz model Invoice w dokumentacji architektury: todo
+- T3 - Opisz model Invoice w dokumentacji architektury: done
+
+## Notes
+
+### T3
+
+- decision | Listing Order w sekcji 5.5 jest szkicem bez @map; model Invoice w listingu | Przepisany z faktycznego schema.prisma (z @map/@@map), żeby dokument zgadzał się z kodem
+- decision | Sekwencja invoice_number_seq nie jest modelem Prisma | Wzmiankowana komentarzem przy modelu Invoice w listingu 5.5 (CREATE SEQUENCE w migracji 20261216120000_add_invoice)
 
 ## Phases
 

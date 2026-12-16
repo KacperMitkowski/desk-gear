@@ -1,0 +1,63 @@
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index 551723e..66d700d 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -515,6 +515,7 @@ erDiagram
+     Cart ||--o{ CartItem : "contains"
+     Order ||--o{ OrderItem : "contains"
+     Order ||--o{ OrderStatusChange : "audit-log"
++    Order ||--o| Invoice : "has (1:1)"
+ 
+     User {
+         string id PK
+@@ -629,6 +630,14 @@ erDiagram
+         datetime changedAt
+     }
+ 
++    Invoice {
++        string id PK
++        string orderId FK "unique (1:1)"
++        string number UK "FV/2026/1 z invoice_number_seq"
++        datetime issuedAt
++        date saleDate
++    }
++
+     Account {
+         string id PK
+         string userId FK
+@@ -887,12 +896,27 @@ model Order {
+   user            User?       @relation(fields: [userId], references: [id])
+   items           OrderItem[]
+   statusChanges   OrderStatusChange[]
++  invoice         Invoice?
+   createdAt       DateTime    @default(now())
+   updatedAt       DateTime    @updatedAt
+ 
+   @@index([userId, status])
+   @@index([status, createdAt])
+ }
++
++// Faktura VAT: rekord 1:1 z zamówieniem. Numer `FV/<rok>/<n>` pochodzi z sekwencji Postgresa
++// `invoice_number_seq` (CREATE SEQUENCE w migracji 20261216120000_add_invoice, nie w schema.prisma);
++// sekwencja nie jest zerowana co roku.
++model Invoice {
++  id       String   @id @default(uuid(7)) @db.Uuid
++  orderId  String   @unique @map("order_id") @db.Uuid
++  number   String   @unique                              // "FV/2026/1"
++  issuedAt DateTime @default(now()) @map("issued_at") @db.Timestamptz(6)
++  saleDate DateTime @map("sale_date") @db.Date           // dzień zmiany na PAID w Europe/Warsaw
++  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
++
++  @@map("invoice")
++}
+ ```
+ 
+ ### 5.6. Money — Decimal w DB, string w API
+diff --git a/docs/_specs/2026-12-16-12-15-01_invoice-email/work/notes/T3.md b/docs/_specs/2026-12-16-12-15-01_invoice-email/work/notes/T3.md
+new file mode 100644
+index 0000000..f16cafe
+--- /dev/null
++++ b/docs/_specs/2026-12-16-12-15-01_invoice-email/work/notes/T3.md
+@@ -0,0 +1,2 @@
++DECISION | Listing Order w sekcji 5.5 jest szkicem bez @map; model Invoice w listingu | Przepisany z faktycznego schema.prisma (z @map/@@map), żeby dokument zgadzał się z kodem
++DECISION | Sekwencja invoice_number_seq nie jest modelem Prisma | Wzmiankowana komentarzem przy modelu Invoice w listingu 5.5 (CREATE SEQUENCE w migracji 20261216120000_add_invoice)

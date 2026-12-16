@@ -2,12 +2,12 @@
   "base": "c8df509bea0d1e8346817c5597138fcfa035e215",
   "tasks": {
     "1": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T1.coder.1",
       "after": [],
       "extra": [],
       "sha": null,
@@ -34,20 +34,23 @@
       "notes": []
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 1,
       "open": null,
       "after": [],
-      "extra": [],
+      "extra": ["docs/_specs/2026-12-16-12-15-01_invoice-email/work/notes/T3.md"],
       "sha": null,
       "fix": null,
       "previous": null,
       "report": null,
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Listing Order w sekcji 5.5 jest szkicem bez @map; model Invoice w listingu | Przepisany z faktycznego schema.prisma (z @map/@@map), żeby dokument zgadzał się z kodem",
+        "- decision | Sekwencja invoice_number_seq nie jest modelem Prisma | Wzmiankowana komentarzem przy modelu Invoice w listingu 5.5 (CREATE SEQUENCE w migracji 20261216120000_add_invoice)"
+      ]
     }
   },
   "close": {

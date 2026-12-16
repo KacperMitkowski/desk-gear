@@ -515,6 +515,7 @@ erDiagram
     Cart ||--o{ CartItem : "contains"
     Order ||--o{ OrderItem : "contains"
     Order ||--o{ OrderStatusChange : "audit-log"
+    Order ||--o| Invoice : "has (1:1)"
 
     User {
         string id PK
@@ -627,6 +628,14 @@ erDiagram
         string reason "nullable"
         string changedById FK "nullable"
         datetime changedAt
+    }
+
+    Invoice {
+        string id PK
+        string orderId FK "unique (1:1)"
+        string number UK "FV/2026/1 z invoice_number_seq"
+        datetime issuedAt
+        date saleDate
     }
 
     Account {
@@ -887,11 +896,26 @@ model Order {
   user            User?       @relation(fields: [userId], references: [id])
   items           OrderItem[]
   statusChanges   OrderStatusChange[]
+  invoice         Invoice?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
   @@index([userId, status])
   @@index([status, createdAt])
+}
+
+// Faktura VAT: rekord 1:1 z zamówieniem. Numer `FV/<rok>/<n>` pochodzi z sekwencji Postgresa
+// `invoice_number_seq` (CREATE SEQUENCE w migracji 20261216120000_add_invoice, nie w schema.prisma);
+// sekwencja nie jest zerowana co roku.
+model Invoice {
+  id       String   @id @default(uuid(7)) @db.Uuid
+  orderId  String   @unique @map("order_id") @db.Uuid
+  number   String   @unique                              // "FV/2026/1"
+  issuedAt DateTime @default(now()) @map("issued_at") @db.Timestamptz(6)
+  saleDate DateTime @map("sale_date") @db.Date           // dzień zmiany na PAID w Europe/Warsaw
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("invoice")
 }
 ```
 
