@@ -32,7 +32,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "07f97c90eeec0b031134f72b2406ea0170be698f",
       "fix": null,
       "previous": null,
       "report": "review/T2-2.md",
@@ -45,20 +45,28 @@
       ]
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1, 2],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T3-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Skąd service bierze dane PDF | `findOrderByNumber` (istniejący OrderView: userId, nabywca przez toOrderInvoice, pozycje i kwoty dla T4) plus nowe `findInvoiceByOrderId`; T4 nie ma repozytorium w Files, a OrderView ma już items/shipping/total.",
+        "- decision | Kto jest adminem i czy cookie liczy się dla zalogowanego | Admin po `session.user.role === \"ADMIN\"` (każde zamówienie); zalogowany nie-admin tylko po userId, cookie zamówienia nic mu nie daje - tak jak getOrderForViewer na stronie podziękowania.",
+        "- decision | Kształt 404 | Pusty `new Response(null, {status: 404})` dla każdego przypadku, bez notFound(): Next i tak zamienia notFound() w route handlerze na taki sam pusty 404, a test widzi status wprost.",
+        "- decision | Dodatkowy nagłówek | `Cache-Control: private, no-store` obok kontraktu, bo dokument niesie dane nabywcy.",
+        "- decision | next.config.ts | @react-pdf/renderer jest już na domyślnej liście serverExternalPackages Next 16; dodane tylko outputFileTracingIncludes dla fontów route'a.",
+        "- decision | Font | Roboto v2.138 (googlefonts/roboto, release roboto-unhinted.zip, Apache 2.0), pliki statyczne Regular i Bold.",
+        "- decision | Red run | Seam to tylko test integracyjny route'a, brak testów unit/composite, więc według tdd.md brak red run i brak logu red."
+      ]
     },
     "4": {
       "state": "todo",

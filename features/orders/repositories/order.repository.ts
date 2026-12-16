@@ -6,6 +6,7 @@ import { toOrderInvoice } from "../order-invoice"
 import type {
   AdminOrderListItem,
   AdminOrderView,
+  InvoiceRecord,
   OrderAddress,
   OrderListItem,
   OrderView,
@@ -71,6 +72,14 @@ export async function createInvoice(
   data: { orderId: string; number: string; issuedAt: Date; saleDate: Date },
 ): Promise<void> {
   await tx.invoice.create({ data })
+}
+
+// Rekord faktury zamówienia do PDF (R5, R16): niezmienny po wystawieniu; zamówienie bez faktury -> null.
+export async function findInvoiceByOrderId(orderId: string): Promise<InvoiceRecord | null> {
+  return prisma.invoice.findUnique({
+    where: { orderId },
+    select: { number: true, issuedAt: true, saleDate: true },
+  })
 }
 
 // Zwraca na stan ilości ze wszystkich pozycji zamówienia (R10); pozycje tego samego wariantu sumują się.

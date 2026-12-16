@@ -1,0 +1,1246 @@
+diff --git a/app/orders/[orderNumber]/invoice/route.ts b/app/orders/[orderNumber]/invoice/route.ts
+new file mode 100644
+index 0000000..ad15f84
+--- /dev/null
++++ b/app/orders/[orderNumber]/invoice/route.ts
+@@ -0,0 +1,34 @@
++import { getInvoicePdf } from "@/features/orders/services/invoice.service"
++import type { InvoiceViewer } from "@/features/orders/types"
++import { auth } from "@/lib/auth/auth"
++import { readOrderCookie } from "@/lib/orders/order-cookie"
++
++// @react-pdf/renderer i font z dysku działają tylko w runtime Node (D6).
++export const runtime = "nodejs"
++
++// Kto pobiera (R17): admin po roli z sesji, zalogowany po userId, gość po numerze z podpisanego cookie zamówienia.
++async function getViewer(): Promise<InvoiceViewer> {
++  const user = (await auth())?.user
++  if (user?.id) return user.role === "ADMIN" ? { kind: "admin" } : { kind: "user", userId: user.id }
++  return { kind: "guest", cookieOrderNumber: await readOrderCookie() }
++}
++
++// PDF faktury jako załącznik `faktura-FV-<rok>-<n>.pdf` (R16). Każdy przypadek bez dostępu albo bez faktury to ten sam
++// pusty 404 (R18). Dokument z danymi nabywcy nie trafia do współdzielonych cache'y.
++export async function GET(
++  _request: Request,
++  { params }: { params: Promise<{ orderNumber: string }> },
++): Promise<Response> {
++  const { orderNumber } = await params
++  const pdf = await getInvoicePdf(orderNumber, await getViewer())
++  if (!pdf) return new Response(null, { status: 404 })
++
++  return new Response(new Uint8Array(pdf.content), {
++    status: 200,
++    headers: {
++      "Content-Type": "application/pdf",
++      "Content-Disposition": `attachment; filename="${pdf.fileName}"`,
++      "Cache-Control": "private, no-store",
++    },
++  })
++}
+diff --git a/features/orders/CLAUDE.md b/features/orders/CLAUDE.md
+index 5a915b6..19b43c0 100644
+--- a/features/orders/CLAUDE.md
++++ b/features/orders/CLAUDE.md
+@@ -4,6 +4,7 @@
+ - The status update is guarded by `status = from`, so a concurrent change ends in `ORDER_INVALID_STATUS_TRANSITION` too, not a silent overwrite.
+ - A change to CANCELLED returns the items' quantities to stock in the same transaction, updating variants in ascending id order (the same order `placeOrder` locks them in).
+ - A change to PAID (from the Stripe webhook and from the admin alike) of an order with `invoiceRequired = true` issues its invoice inside `changeStatus`, in the same transaction: an `Invoice` row with the number `FV/<year>/<n>` (pure `buildInvoiceNumber`, Europe/Warsaw year of issue, `<n>` the next `invoice_number_seq` value padded to 4 digits, never reset per year), `issuedAt` and `saleDate` (the Warsaw day of the change, a DATE column). An order without the invoice option gets no row. A failed invoice write throws and rolls back the PAID change and its history row too, so the webhook answers 500 and Stripe retries. The number has no database default: it always comes from the sequence in code.
++- The invoice PDF is downloaded from `GET /orders/<number>/invoice` (`app/orders/[orderNumber]/invoice/route.ts`, Node runtime) as an attachment `faktura-FV-<year>-<n>.pdf`, built by `getInvoicePdf` (`invoice.service.ts`). Access is the order pages' (R17): an admin (session role `ADMIN`) for every order, a logged-in user only for an order with their `userId` (the order cookie gives a logged-in user nothing), a guest only for the order number in the signed order cookie (`readOrderCookie`). Every other case, an unknown number and an order without an `Invoice` row (also PENDING) is the same empty 404; the order status does not matter, so a CANCELLED order keeps its invoice download. The PDF is never stored: `@react-pdf/renderer` renders `InvoicePdfDocument` on every download from the order and the `Invoice` row, with `creationDate` = `issuedAt` (pdfkit derives the file ID from it), so two downloads give the same bytes; never let it default to now. The font is Roboto Regular/Bold from `features/orders/fonts`, read by a path from `process.cwd()`, so `next.config.ts` adds those files to the route's function with `outputFileTracingIncludes`; the seller's data and the demo-shop note are constants in `invoice-seller.ts`. In Vitest, yoga-layout's WASM loader fetches a `data:` URL that MSW reports as an unhandled request on stderr; the render still succeeds.
+ - `placeOrder` writes the order, items, one PENDING history row (no status -> PENDING), stock decrement and cart deletion in one transaction. The order stays PENDING: it never calls `changeStatus` for PAID.
+ - `placeOrder` locks the cart row first (an `updatedAt` write, as the cart's touch does), then the variant rows with `SELECT ... FOR UPDATE` in ascending id order; a concurrent second call with the same cart waits, finds no cart and throws `CART_EMPTY`. Keep this lock order to avoid deadlocks.
+ - The order number is built by the pure `buildOrderNumber` (Europe/Warsaw year) from the next `order_number_seq` value; `ORD-` seed numbers are never touched.
+diff --git a/features/orders/components/invoice-pdf-document.tsx b/features/orders/components/invoice-pdf-document.tsx
+new file mode 100644
+index 0000000..b18bcaf
+--- /dev/null
++++ b/features/orders/components/invoice-pdf-document.tsx
+@@ -0,0 +1,119 @@
++import path from "node:path"
++
++import { Document, Font, Page, StyleSheet, Text, View } from "@react-pdf/renderer"
++
++import { t } from "@/i18n/translate"
++import { formatDate } from "@/lib/date/format"
++
++import { INVOICE_SELLER } from "../invoice-seller"
++import type { InvoiceDocumentData } from "../types"
++
++// Standardowe fonty PDF nie mają polskich znaków, więc PDF używa Roboto z repo (D6). Ścieżka od katalogu
++// projektu: next.config.ts dołącza te pliki do funkcji route'a (outputFileTracingIncludes).
++const FONT_FAMILY = "Roboto"
++const FONTS_DIR = path.join(process.cwd(), "features", "orders", "fonts")
++Font.register({
++  family: FONT_FAMILY,
++  fonts: [
++    { src: path.join(FONTS_DIR, "Roboto-Regular.ttf"), fontWeight: 400 },
++    { src: path.join(FONTS_DIR, "Roboto-Bold.ttf"), fontWeight: 700 },
++  ],
++})
++// Bez dzielenia wyrazów: domyślne reguły są angielskie i łamałyby polskie słowa w złych miejscach.
++Font.registerHyphenationCallback((word) => [word])
++
++// Kolory tokenów sklepu (foreground, muted-foreground, border) w hex, bo PDF nie zna zmiennych CSS.
++const COLOR_TEXT = "#09090b"
++const COLOR_MUTED = "#71717a"
++const COLOR_BORDER = "#e4e4e7"
++
++const styles = StyleSheet.create({
++  page: {
++    paddingVertical: 48,
++    paddingHorizontal: 48,
++    fontFamily: FONT_FAMILY,
++    fontSize: 12,
++    lineHeight: 1.33,
++    color: COLOR_TEXT,
++  },
++  title: { fontSize: 22, fontWeight: 700, lineHeight: 1.27 },
++  meta: { marginTop: 16 },
++  metaRow: { flexDirection: "row", marginTop: 4 },
++  metaLabel: { width: 128, fontSize: 11, color: COLOR_MUTED },
++  parties: {
++    flexDirection: "row",
++    marginTop: 32,
++    paddingTop: 24,
++    borderTopWidth: 1,
++    borderTopColor: COLOR_BORDER,
++  },
++  party: { flex: 1 },
++  partyGap: { width: 32 },
++  partyLabel: {
++    marginBottom: 8,
++    fontSize: 11,
++    fontWeight: 700,
++    letterSpacing: 0.5,
++    textTransform: "uppercase",
++    color: COLOR_MUTED,
++  },
++  partyName: { fontWeight: 700 },
++  note: { marginTop: 8, fontSize: 11, color: COLOR_MUTED },
++})
++
++// PDF faktury (R12): nagłówek z numerem, daty wystawienia i sprzedaży, numer zamówienia, a pod nimi kolumny
++// Sprzedawca (R10, stałe z invoice-seller.ts) i Nabywca (R11, z zapisanego zamówienia). `creationDate` to chwila
++// wystawienia, nie bieżąca: od niej zależy też identyfikator pliku, więc każde pobranie daje te same bajty (R5).
++export function InvoicePdfDocument({ invoice, orderNumber, buyer }: InvoiceDocumentData) {
++  const title = t("orders.invoicePdf.title", { number: invoice.number })
++  const address = buyer.billingAddress
++
++  return (
++    <Document title={title} language="pl-PL" creationDate={invoice.issuedAt}>
++      <Page size="A4" style={styles.page}>
++        <Text style={styles.title}>{title}</Text>
++
++        <View style={styles.meta}>
++          <View style={styles.metaRow}>
++            <Text style={styles.metaLabel}>{t("orders.invoicePdf.issuedAt")}</Text>
++            <Text>{formatDate(invoice.issuedAt)}</Text>
++          </View>
++          <View style={styles.metaRow}>
++            <Text style={styles.metaLabel}>{t("orders.invoicePdf.saleDate")}</Text>
++            <Text>{formatDate(invoice.saleDate)}</Text>
++          </View>
++          <View style={styles.metaRow}>
++            <Text style={styles.metaLabel}>{t("orders.invoicePdf.orderNumber")}</Text>
++            <Text>{orderNumber}</Text>
++          </View>
++        </View>
++
++        <View style={styles.parties}>
++          <View style={styles.party}>
++            <Text style={styles.partyLabel}>{t("orders.invoicePdf.seller")}</Text>
++            <Text style={styles.partyName}>{INVOICE_SELLER.name}</Text>
++            <Text>{INVOICE_SELLER.street}</Text>
++            <Text>{INVOICE_SELLER.postalCity}</Text>
++            <Text>{t("orders.invoicePdf.vatId", { vatId: INVOICE_SELLER.vatId })}</Text>
++            <Text style={styles.note}>{INVOICE_SELLER.note}</Text>
++          </View>
++          <View style={styles.partyGap} />
++          <View style={styles.party}>
++            <Text style={styles.partyLabel}>{t("orders.invoicePdf.buyer")}</Text>
++            <Text style={styles.partyName}>{address.fullName}</Text>
++            <Text>{address.line1}</Text>
++            {address.line2 ? <Text>{address.line2}</Text> : null}
++            <Text>
++              {t("orders.details.address.postalCity", {
++                postalCode: address.postalCode,
++                city: address.city,
++              })}
++            </Text>
++            <Text>{address.country}</Text>
++            <Text>{t("orders.invoicePdf.vatId", { vatId: buyer.vatId })}</Text>
++          </View>
++        </View>
++      </Page>
++    </Document>
++  )
++}
+diff --git a/features/orders/fonts/Roboto-Bold.ttf b/features/orders/fonts/Roboto-Bold.ttf
+new file mode 100644
+index 0000000..9f9f520
+Binary files /dev/null and b/features/orders/fonts/Roboto-Bold.ttf differ
+diff --git a/features/orders/fonts/Roboto-Regular.ttf b/features/orders/fonts/Roboto-Regular.ttf
+new file mode 100644
+index 0000000..54a284d
+Binary files /dev/null and b/features/orders/fonts/Roboto-Regular.ttf differ
+diff --git a/features/orders/invoice-seller.ts b/features/orders/invoice-seller.ts
+new file mode 100644
+index 0000000..bd4ad33
+--- /dev/null
++++ b/features/orders/invoice-seller.ts
+@@ -0,0 +1,9 @@
++// Sprzedawca na fakturze (R10, D5): stałe w jednym pliku kodu, nie w zmiennych środowiskowych. Dopisek pod danymi
++// mówi, że sklep jest demonstracyjny, więc PDF nie udaje prawdziwej faktury.
++export const INVOICE_SELLER = {
++  name: "Desk Gear sp. z o.o.",
++  street: "ul. Przykładowa 1",
++  postalCity: "00-001 Warszawa",
++  vatId: "5252248481",
++  note: "Sklep demonstracyjny, dokument nie jest fakturą w rozumieniu przepisów",
++} as const
+diff --git a/features/orders/repositories/order.repository.ts b/features/orders/repositories/order.repository.ts
+index d2e422e..a48b440 100644
+--- a/features/orders/repositories/order.repository.ts
++++ b/features/orders/repositories/order.repository.ts
+@@ -6,6 +6,7 @@ import { toOrderInvoice } from "../order-invoice"
+ import type {
+   AdminOrderListItem,
+   AdminOrderView,
++  InvoiceRecord,
+   OrderAddress,
+   OrderListItem,
+   OrderView,
+@@ -73,6 +74,14 @@ export async function createInvoice(
+   await tx.invoice.create({ data })
+ }
+ 
++// Rekord faktury zamówienia do PDF (R5, R16): niezmienny po wystawieniu; zamówienie bez faktury -> null.
++export async function findInvoiceByOrderId(orderId: string): Promise<InvoiceRecord | null> {
++  return prisma.invoice.findUnique({
++    where: { orderId },
++    select: { number: true, issuedAt: true, saleDate: true },
++  })
++}
++
+ // Zwraca na stan ilości ze wszystkich pozycji zamówienia (R10); pozycje tego samego wariantu sumują się.
+ // `increment` liczy po stronie bazy, więc równoległa zmiana stocku nie ginie.
+ export async function returnItemsToStock(tx: OrderTx, orderId: string): Promise<void> {
+diff --git a/features/orders/services/invoice.service.ts b/features/orders/services/invoice.service.ts
+new file mode 100644
+index 0000000..eb270b0
+--- /dev/null
++++ b/features/orders/services/invoice.service.ts
+@@ -0,0 +1,38 @@
++import { createElement, type ReactElement } from "react"
++import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer"
++
++import { InvoicePdfDocument } from "../components/invoice-pdf-document"
++import { findInvoiceByOrderId, findOrderByNumber } from "../repositories/order.repository"
++import type { InvoicePdf, InvoiceViewer } from "../types"
++
++// Nazwa pliku załącznika (R16): `FV/2027/0001` -> `faktura-FV-2027-0001.pdf`.
++function invoiceFileName(invoiceNumber: string): string {
++  return `faktura-${invoiceNumber.replaceAll("/", "-")}.pdf`
++}
++
++// PDF faktury zamówienia dla widza (R16-R18), albo null, gdy widz go nie dostaje. Dostęp jak strony zamówienia
++// (R17): admin każde zamówienie, zalogowany tylko swoje (po `userId`, cookie zamówienia nic mu nie daje), gość tylko
++// zamówienie z numerem z cookie `__dg_order`. Każdy inny przypadek, nieznany numer i zamówienie bez rekordu faktury
++// dają to samo null (R18), więc odpowiedź nie zdradza, czy zamówienie istnieje. Status zamówienia nie ma znaczenia:
++// anulowane po PAID ma swoją fakturę dalej (R22). PDF powstaje przy każdym wywołaniu z niezmiennych danych
++// zamówienia i rekordu faktury i nigdzie nie jest zapisywany (R5, D2).
++export async function getInvoicePdf(
++  orderNumber: string,
++  viewer: InvoiceViewer,
++): Promise<InvoicePdf | null> {
++  if (viewer.kind === "guest" && viewer.cookieOrderNumber !== orderNumber) return null
++  const order = await findOrderByNumber(orderNumber)
++  if (!order) return null
++  if (viewer.kind === "user" && order.userId !== viewer.userId) return null
++  if (!order.invoice) return null
++  const invoice = await findInvoiceByOrderId(order.id)
++  if (!invoice) return null
++
++  // Komponent zwraca <Document>, ale TypeScript widzi element z propsami komponentu, nie DocumentProps.
++  const document = createElement(InvoicePdfDocument, {
++    invoice,
++    orderNumber: order.orderNumber,
++    buyer: order.invoice,
++  }) as unknown as ReactElement<DocumentProps>
++  return { fileName: invoiceFileName(invoice.number), content: await renderToBuffer(document) }
++}
+diff --git a/features/orders/types.ts b/features/orders/types.ts
+index 4a8fe83..6a3d474 100644
+--- a/features/orders/types.ts
++++ b/features/orders/types.ts
+@@ -100,6 +100,29 @@ export type OrderViewer =
+   | { kind: "user"; userId: string }
+   | { kind: "guest"; cookieOrderNumber: string | null }
+ 
++// Kto pobiera PDF faktury (R17): admin dla każdego zamówienia albo widz jak na stronach zamówienia (`OrderViewer`).
++export type InvoiceViewer = { kind: "admin" } | OrderViewer
++
++// Rekord faktury zamówienia (R4): numer `FV/<rok>/<n>`, chwila wystawienia i dzień sprzedaży (północ UTC dnia z Europe/Warsaw).
++export type InvoiceRecord = {
++  number: string
++  issuedAt: Date
++  saleDate: Date
++}
++
++// Treść PDF faktury (R11, R12): rekord faktury, numer zamówienia i nabywca z zapisanego zamówienia.
++export type InvoiceDocumentData = {
++  invoice: InvoiceRecord
++  orderNumber: string
++  buyer: OrderInvoice
++}
++
++// PDF faktury do pobrania (R16): nazwa pliku załącznika i bajty dokumentu.
++export type InvoicePdf = {
++  fileName: string
++  content: Buffer
++}
++
+ // Wiersz listy zamówień klienta (R8): tylko to, co pokazuje tabela; kwota jako `Money`, data jako moment.
+ export type OrderListItem = {
+   orderNumber: string
+diff --git a/i18n/pl/orders/orders.json b/i18n/pl/orders/orders.json
+index cfbcf14..471aaca 100644
+--- a/i18n/pl/orders/orders.json
++++ b/i18n/pl/orders/orders.json
+@@ -62,6 +62,15 @@
+       "retry": "Spróbuj ponownie"
+     }
+   },
++  "invoicePdf": {
++    "title": "Faktura VAT nr {number}",
++    "issuedAt": "Data wystawienia",
++    "saleDate": "Data sprzedaży",
++    "orderNumber": "Numer zamówienia",
++    "seller": "Sprzedawca",
++    "buyer": "Nabywca",
++    "vatId": "NIP: {vatId}"
++  },
+   "confirmationEmail": {
+     "subject": "Potwierdzenie zamówienia {orderNumber}",
+     "preview": "Przyjęliśmy Twoje zamówienie {orderNumber}",
+diff --git a/next.config.ts b/next.config.ts
+index c61f956..53b84bc 100644
+--- a/next.config.ts
++++ b/next.config.ts
+@@ -6,7 +6,11 @@ import { withSentryConfig } from "@sentry/nextjs"
+ import "./env"
+ 
+ const nextConfig: NextConfig = {
+-  /* config options here */
++  // PDF faktury czyta font Roboto z dysku ścieżką liczoną w runtime, której śledzenie plików nie widzi:
++  // dołączamy fonty do funkcji route'a jawnie (D6).
++  outputFileTracingIncludes: {
++    "/orders/[orderNumber]/invoice": ["./features/orders/fonts/*.ttf"],
++  },
+ }
+ 
+ // Source maps są wysyłane do Sentry tylko, gdy ustawiony jest SENTRY_AUTH_TOKEN; bez niego
+diff --git a/package-lock.json b/package-lock.json
+index 2573428..da44075 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -17,6 +17,7 @@
+         "@radix-ui/react-slot": "^1.2.4",
+         "@react-email/components": "^1.0.12",
+         "@react-email/render": "^2.3.1",
++        "@react-pdf/renderer": "^4.9.2",
+         "@sentry/nextjs": "^10.78.0",
+         "@t3-oss/env-nextjs": "^0.13.11",
+         "bcryptjs": "3.0.3",
+@@ -545,7 +546,6 @@
+       "version": "7.29.7",
+       "resolved": "https://registry.npmjs.org/@babel/runtime/-/runtime-7.29.7.tgz",
+       "integrity": "sha512-Nq8OhGWiZIZGV6hLHoyAKLLcJihP/xFeBMGJoUrxTX2psI8dCifzLhZISFb+VWS3wFMRDmCGw5R+dOySCqPLhw==",
+-      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=6.9.0"
+@@ -5322,6 +5322,185 @@
+         "react": "^18.0 || ^19.0 || ^19.0.0-rc"
+       }
+     },
++    "node_modules/@react-pdf/fns": {
++      "version": "3.1.3",
++      "resolved": "https://registry.npmjs.org/@react-pdf/fns/-/fns-3.1.3.tgz",
++      "integrity": "sha512-0I7pApDr1/RLAKbizuLy/IHTEa93LSPy/bEwYniboC3Xqnp6Od8xFJKbKEzGw2wh/5zKFFwl00g4t9RwgIMc3w==",
++      "license": "MIT"
++    },
++    "node_modules/@react-pdf/font": {
++      "version": "4.2.0",
++      "resolved": "https://registry.npmjs.org/@react-pdf/font/-/font-4.2.0.tgz",
++      "integrity": "sha512-4WIZDn81CV0vhvc2A9E60xwfk852Xzg3rJaxuW+eXJaBX6gl9aDgDiazh0byLCLS188vEsPF6srWmniaJeL7Mw==",
++      "license": "MIT",
++      "dependencies": {
++        "@react-pdf/types": "^2.15.0",
++        "@types/fontkit": "^2.0.7",
++        "fontkit": "^3.0.0",
++        "is-url": "^1.2.4",
++        "pdfkit": "0.21.0"
++      }
++    },
++    "node_modules/@react-pdf/hyphenate": {
++      "version": "0.1.1",
++      "resolved": "https://registry.npmjs.org/@react-pdf/hyphenate/-/hyphenate-0.1.1.tgz",
++      "integrity": "sha512-VK85ch/NrZk1PlRmYSxc6mWsInilZ6PjNMNfYanmYZ9toaEipt2zfmX++EERWAPPORyp0OIVmdJDMdghSsDMGg==",
++      "license": "MIT",
++      "dependencies": {
++        "hyphen": "~1.6.4"
++      }
++    },
++    "node_modules/@react-pdf/image": {
++      "version": "3.1.3",
++      "resolved": "https://registry.npmjs.org/@react-pdf/image/-/image-3.1.3.tgz",
++      "integrity": "sha512-X/v2Uox5+mWoBZ1VMetiCGHtvX73lQcxAbQCELWg1EVjz+nZ1JvsAgzlBNjWZarCuFiP7E6IBq+ffCCk7gq5EA==",
++      "license": "MIT",
++      "dependencies": {
++        "@react-pdf/svg": "^1.1.1",
++        "jay-peg": "^1.1.2",
++        "png-js": "^3.0.0"
++      }
++    },
++    "node_modules/@react-pdf/layout": {
++      "version": "5.2.2",
++      "resolved": "https://registry.npmjs.org/@react-pdf/layout/-/layout-5.2.2.tgz",
++      "integrity": "sha512-X0lZ3Wj3ZdMUvZgvhxT+Yh98HNV9IARPfrnlxIOn5B8aFzR2F80UUxhq85cun1L9avrW5HUM3ngaPi9qPUyxCw==",
++      "license": "MIT",
++      "dependencies": {
++        "@react-pdf/fns": "3.1.3",
++        "@react-pdf/font": "^4.2.0",
++        "@react-pdf/image": "^3.1.3",
++        "@react-pdf/paginate": "1.0.2",
++        "@react-pdf/primitives": "^4.4.0",
++        "@react-pdf/stylesheet": "^6.3.4",
++        "@react-pdf/textkit": "^7.1.0",
++        "@react-pdf/types": "^2.15.0",
++        "emoji-regex-xs": "^1.0.0",
++        "queue": "^6.0.1",
++        "yoga-layout": "^3.2.1"
++      }
++    },
++    "node_modules/@react-pdf/paginate": {
++      "version": "1.0.2",
++      "resolved": "https://registry.npmjs.org/@react-pdf/paginate/-/paginate-1.0.2.tgz",
++      "integrity": "sha512-UzncVFLEYGGeDaD4y01nl0Y9z7gTwYaDErsrVAsJLKZ00vSy8xF01nV9cT8xaxIiLJln6kP2C/YDdRgQ5Y9eKA==",
++      "license": "MIT"
++    },
++    "node_modules/@react-pdf/primitives": {
++      "version": "4.4.0",
++      "resolved": "https://registry.npmjs.org/@react-pdf/primitives/-/primitives-4.4.0.tgz",
++      "integrity": "sha512-BFpuhNH6ffSFjTTMnpdUoZxWoXdhPmFDdrSVBl0i/zMR4yDTEfYOW3AcfjjmNIOpm9+LnIXbgELLklQJ+nD3oA==",
++      "license": "MIT"
++    },
++    "node_modules/@react-pdf/reconciler": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/@react-pdf/reconciler/-/reconciler-2.0.0.tgz",
++      "integrity": "sha512-7zaPRujpbHSmCpIrZ+b9HSTJHthcVZzX0Wx7RzvQGsGBUbHP4p6s5itXrAIOuQuPvDepoHGNOvf6xUuMVvdoyw==",
++      "license": "MIT",
++      "dependencies": {
++        "object-assign": "^4.1.1",
++        "scheduler": "0.25.0-rc-603e6108-20241029"
++      },
++      "peerDependencies": {
++        "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"
++      }
++    },
++    "node_modules/@react-pdf/reconciler/node_modules/scheduler": {
++      "version": "0.25.0-rc-603e6108-20241029",
++      "resolved": "https://registry.npmjs.org/scheduler/-/scheduler-0.25.0-rc-603e6108-20241029.tgz",
++      "integrity": "sha512-pFwF6H1XrSdYYNLfOcGlM28/j8CGLu8IvdrxqhjWULe2bPcKiKW4CV+OWqR/9fT52mywx65l7ysNkjLKBda7eA==",
++      "license": "MIT"
++    },
++    "node_modules/@react-pdf/render": {
++      "version": "4.7.2",
++      "resolved": "https://registry.npmjs.org/@react-pdf/render/-/render-4.7.2.tgz",
++      "integrity": "sha512-ieeHJmrC9pOIYp5ZS5Zfvuad0QtvQMXlhwCePEmqj6SgCGuXmwOJywVe5mBGCtoLIhHVk9cIrVl058kP2S2tEw==",
++      "license": "MIT",
++      "dependencies": {
++        "@babel/runtime": "^7.20.13",
++        "@react-pdf/fns": "3.1.3",
++        "@react-pdf/primitives": "^4.4.0",
++        "@react-pdf/textkit": "^7.1.0",
++        "@react-pdf/types": "^2.15.0",
++        "abs-svg-path": "^0.1.1",
++        "color-string": "^2.1.4",
++        "normalize-svg-path": "^1.1.0",
++        "parse-svg-path": "^0.1.2",
++        "svg-arc-to-cubic-bezier": "^3.2.0"
++      }
++    },
++    "node_modules/@react-pdf/renderer": {
++      "version": "4.9.2",
++      "resolved": "https://registry.npmjs.org/@react-pdf/renderer/-/renderer-4.9.2.tgz",
++      "integrity": "sha512-M38igYETqOTMtahS+ubA1DQl1i+2kVmuqUCGpTNir/sEOTg+jTiTL1ubLo+DocLKujWWqCQIldyoNNYSjTGmuA==",
++      "license": "MIT",
++      "dependencies": {
++        "@babel/runtime": "^7.20.13",
++        "@react-pdf/fns": "3.1.3",
++        "@react-pdf/font": "^4.2.0",
++        "@react-pdf/layout": "^5.2.2",
++        "@react-pdf/primitives": "^4.4.0",
++        "@react-pdf/reconciler": "^2.0.0",
++        "@react-pdf/render": "^4.7.2",
++        "@react-pdf/types": "^2.15.0",
++        "events": "^3.3.0",
++        "object-assign": "^4.1.1",
++        "pdfkit": "0.21.0",
++        "prop-types": "^15.6.2",
++        "queue": "^6.0.1"
++      },
++      "peerDependencies": {
++        "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"
++      }
++    },
++    "node_modules/@react-pdf/stylesheet": {
++      "version": "6.3.4",
++      "resolved": "https://registry.npmjs.org/@react-pdf/stylesheet/-/stylesheet-6.3.4.tgz",
++      "integrity": "sha512-T18S2t5v4LEW1hNyKHnJ7RgnHDHjhb0JRCkp0HuyH2WrZUzzWnQ+FgIwIB+ick9fXt1Oif0ULQraBdpTRmJ+2w==",
++      "license": "MIT",
++      "dependencies": {
++        "@react-pdf/fns": "3.1.3",
++        "@react-pdf/types": "^2.15.0",
++        "color-string": "^2.1.4",
++        "hsl-to-hex": "^1.0.0",
++        "media-engine": "^2.0.0",
++        "postcss-value-parser": "^4.1.0"
++      }
++    },
++    "node_modules/@react-pdf/svg": {
++      "version": "1.1.1",
++      "resolved": "https://registry.npmjs.org/@react-pdf/svg/-/svg-1.1.1.tgz",
++      "integrity": "sha512-m1GmGxV2wg/3VpoQ0aCJ598fBedCCfN+HtxKx1lq5kdwUWEaTbfXI1DGFAUedprFDd/i24okKFaUhV/KVZIqIQ==",
++      "license": "MIT",
++      "dependencies": {
++        "@react-pdf/primitives": "^4.4.0"
++      }
++    },
++    "node_modules/@react-pdf/textkit": {
++      "version": "7.1.0",
++      "resolved": "https://registry.npmjs.org/@react-pdf/textkit/-/textkit-7.1.0.tgz",
++      "integrity": "sha512-NOEqQWdn6qxVeIqKKfWOPo3HVdJucyxpHYPso9dqBUB6ewb34ReUGOJguh8JyycqCuhIwXjHHkwR2i/YYWPtAw==",
++      "license": "MIT",
++      "dependencies": {
++        "@react-pdf/fns": "3.1.3",
++        "@react-pdf/font": "^4.2.0",
++        "@react-pdf/hyphenate": "^0.1.1",
++        "@types/fontkit": "^2.0.7",
++        "bidi-js": "^1.0.2",
++        "unicode-properties": "^2.0.2"
++      }
++    },
++    "node_modules/@react-pdf/types": {
++      "version": "2.15.0",
++      "resolved": "https://registry.npmjs.org/@react-pdf/types/-/types-2.15.0.tgz",
++      "integrity": "sha512-eRgw5UdExeTDC6bdIIdUYPD2mrV8oQAbQmG6JA5ejndOX/lf7iIxjSKNTkc/ozP3v1r9UgOHUm8Jd5rkuwwYqw==",
++      "license": "MIT",
++      "dependencies": {
++        "@react-pdf/font": "^4.2.0",
++        "@react-pdf/primitives": "^4.4.0",
++        "@react-pdf/stylesheet": "^6.3.4"
++      }
++    },
+     "node_modules/@rolldown/binding-android-arm64": {
+       "version": "1.0.2",
+       "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm64/-/binding-android-arm64-1.0.2.tgz",
+@@ -7158,6 +7337,15 @@
+       "integrity": "sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==",
+       "license": "MIT"
+     },
++    "node_modules/@types/fontkit": {
++      "version": "2.0.9",
++      "resolved": "https://registry.npmjs.org/@types/fontkit/-/fontkit-2.0.9.tgz",
++      "integrity": "sha512-qNYerFky3muCmZPq+R+B3cUDRA5OONw/oh6aGGFxx2LOBz6yu8eamKusrhkHnC6rc2fm76+G9z9QoWSB2SaQaw==",
++      "license": "MIT",
++      "dependencies": {
++        "@types/node": "*"
++      }
++    },
+     "node_modules/@types/json-schema": {
+       "version": "7.0.15",
+       "resolved": "https://registry.npmjs.org/@types/json-schema/-/json-schema-7.0.15.tgz",
+@@ -8185,6 +8373,12 @@
+       "license": "Apache-2.0",
+       "peer": true
+     },
++    "node_modules/abs-svg-path": {
++      "version": "0.1.1",
++      "resolved": "https://registry.npmjs.org/abs-svg-path/-/abs-svg-path-0.1.1.tgz",
++      "integrity": "sha512-d8XPSGjfyzlXC3Xx891DJRyZfqk5JU0BJrDQcsWomFIV1/BIzPW5HDH5iDdWpqWaav0YVIEzT1RHTwWr0FFshA==",
++      "license": "MIT"
++    },
+     "node_modules/accepts": {
+       "version": "2.0.0",
+       "resolved": "https://registry.npmjs.org/accepts/-/accepts-2.0.0.tgz",
+@@ -8668,7 +8862,6 @@
+       "version": "1.0.3",
+       "resolved": "https://registry.npmjs.org/bidi-js/-/bidi-js-1.0.3.tgz",
+       "integrity": "sha512-RKshQI1R3YQ+n9YJz2QQ147P66ELpa1FQEg20Dk8oW9t2KgLbpDLLp9aGZ7y8WHSshDknG0bknqGw5/tyCs5tw==",
+-      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "require-from-string": "^2.0.2"
+@@ -8721,6 +8914,12 @@
+         "node": ">=8"
+       }
+     },
++    "node_modules/brotli": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/brotli/-/brotli-2.2.0.tgz",
++      "integrity": "sha512-rgAdFn9g2B2bY1zSaojrjamA6aa7zrt8iFfGr4rziJv6aCg2CT5beDXo15vXv+tM3qRI6kiOPfZOUtfaLCK/8w==",
++      "license": "MIT"
++    },
+     "node_modules/browserslist": {
+       "version": "4.28.2",
+       "resolved": "https://registry.npmjs.org/browserslist/-/browserslist-4.28.2.tgz",
+@@ -9067,6 +9266,27 @@
+       "integrity": "sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==",
+       "license": "MIT"
+     },
++    "node_modules/color-string": {
++      "version": "2.1.4",
++      "resolved": "https://registry.npmjs.org/color-string/-/color-string-2.1.4.tgz",
++      "integrity": "sha512-Bb6Cq8oq0IjDOe8wJmi4JeNn763Xs9cfrBcaylK1tPypWzyoy2G3l90v9k64kjphl/ZJjPIShFztenRomi8WTg==",
++      "license": "MIT",
++      "dependencies": {
++        "color-name": "^2.0.0"
++      },
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/color-string/node_modules/color-name": {
++      "version": "2.1.1",
++      "resolved": "https://registry.npmjs.org/color-name/-/color-name-2.1.1.tgz",
++      "integrity": "sha512-p2FdgwVx1a9yWBHP2wI0VgShkDpgN4kZISkxdNipGBJWpa5G6b04OINlVWCyJj0JmfvcPrgqt95E9k8yvaOJFg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=12.20"
++      }
++    },
+     "node_modules/colorette": {
+       "version": "2.0.20",
+       "resolved": "https://registry.npmjs.org/colorette/-/colorette-2.0.20.tgz",
+@@ -9543,6 +9763,12 @@
+       "integrity": "sha512-ypdmJU/TbBby2Dxibuv7ZLW3Bs1QEmM7nHjEANfohJLvE0XVujisn1qPJcZxg+qDucsr+bP6fLD1rPS3AhJ7EQ==",
+       "license": "MIT"
+     },
++    "node_modules/dfa": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/dfa/-/dfa-2.0.0.tgz",
++      "integrity": "sha512-4Z/ig4JY/6CyXaPvkjuJu7q5+6SikugixA/1wf/52A9Z+WOJr8NFKd60pv6KCwsdVdDmCCE3JrGwPFYxNcw8xw==",
++      "license": "MIT"
++    },
+     "node_modules/diff": {
+       "version": "8.0.4",
+       "resolved": "https://registry.npmjs.org/diff/-/diff-8.0.4.tgz",
+@@ -9713,6 +9939,12 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/emoji-regex-xs": {
++      "version": "1.0.0",
++      "resolved": "https://registry.npmjs.org/emoji-regex-xs/-/emoji-regex-xs-1.0.0.tgz",
++      "integrity": "sha512-LRlerrMYoIDrT6jgpeZ2YYl/L8EulRTt5hQcYjy5AInh7HWXKimpqx68aknBFpGL2+/IcogTcaydJEgaTmOpDg==",
++      "license": "MIT"
++    },
+     "node_modules/empathic": {
+       "version": "2.0.0",
+       "resolved": "https://registry.npmjs.org/empathic/-/empathic-2.0.0.tgz",
+@@ -10544,7 +10776,6 @@
+       "resolved": "https://registry.npmjs.org/events/-/events-3.3.0.tgz",
+       "integrity": "sha512-mQw+2fkQbALzQ7V0MY0IqdnXNOeTtP4r0lN9z7AAawCXgqea7bDii20AYrIBrFd/Hx0M2Ocz6S111CaFkUcb0Q==",
+       "license": "MIT",
+-      "peer": true,
+       "engines": {
+         "node": ">=0.8.x"
+       }
+@@ -10834,6 +11065,12 @@
+         "node": "^12.20 || >= 14.13"
+       }
+     },
++    "node_modules/fflate": {
++      "version": "0.8.4",
++      "resolved": "https://registry.npmjs.org/fflate/-/fflate-0.8.4.tgz",
++      "integrity": "sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==",
++      "license": "MIT"
++    },
+     "node_modules/figures": {
+       "version": "6.1.0",
+       "resolved": "https://registry.npmjs.org/figures/-/figures-6.1.0.tgz",
+@@ -10932,6 +11169,20 @@
+       "dev": true,
+       "license": "ISC"
+     },
++    "node_modules/fontkit": {
++      "version": "3.1.1",
++      "resolved": "https://registry.npmjs.org/fontkit/-/fontkit-3.1.1.tgz",
++      "integrity": "sha512-ztxqBijRfmdAWqz2hNaPxQizUei5PiSBX/wuE9zbBpreOmyUMIyemE74PVjO7uxK5Dly4kTIpddC2fqIwqt+OA==",
++      "license": "MIT",
++      "dependencies": {
++        "brotli": "^2.2.0",
++        "dfa": "^2.0.0",
++        "fflate": "^0.8.4",
++        "restructure": "^3.0.2",
++        "unicode-properties": "^2.0.2",
++        "unicode-trie": "^3.0.0"
++      }
++    },
+     "node_modules/for-each": {
+       "version": "0.3.5",
+       "resolved": "https://registry.npmjs.org/for-each/-/for-each-0.3.5.tgz",
+@@ -11506,6 +11757,21 @@
+         "node": ">=16.9.0"
+       }
+     },
++    "node_modules/hsl-to-hex": {
++      "version": "1.0.0",
++      "resolved": "https://registry.npmjs.org/hsl-to-hex/-/hsl-to-hex-1.0.0.tgz",
++      "integrity": "sha512-K6GVpucS5wFf44X0h2bLVRDsycgJmf9FF2elg+CrqD8GcFU8c6vYhgXn8NjUkFCwj+xDFb70qgLbTUm6sxwPmA==",
++      "license": "MIT",
++      "dependencies": {
++        "hsl-to-rgb-for-reals": "^1.1.0"
++      }
++    },
++    "node_modules/hsl-to-rgb-for-reals": {
++      "version": "1.1.1",
++      "resolved": "https://registry.npmjs.org/hsl-to-rgb-for-reals/-/hsl-to-rgb-for-reals-1.1.1.tgz",
++      "integrity": "sha512-LgOWAkrN0rFaQpfdWBQlv/VhkOxb5AsBjk6NQVx4yEzWS923T07X0M1Y0VNko2H52HeSpZrZNNMJ0aFqsdVzQg==",
++      "license": "ISC"
++    },
+     "node_modules/html-encoding-sniffer": {
+       "version": "6.0.0",
+       "resolved": "https://registry.npmjs.org/html-encoding-sniffer/-/html-encoding-sniffer-6.0.0.tgz",
+@@ -11644,6 +11910,12 @@
+         "url": "https://github.com/sponsors/typicode"
+       }
+     },
++    "node_modules/hyphen": {
++      "version": "1.6.6",
++      "resolved": "https://registry.npmjs.org/hyphen/-/hyphen-1.6.6.tgz",
++      "integrity": "sha512-XtqmnT+b9n5MX+MsqluFAVTIenbtC25iskW0Z+jLd+awfhA+ZbWKWQMIvLJccGoa2bM1R6juWJ27cZxIFOmkWw==",
++      "license": "ISC"
++    },
+     "node_modules/iconv-lite": {
+       "version": "0.7.2",
+       "resolved": "https://registry.npmjs.org/iconv-lite/-/iconv-lite-0.7.2.tgz",
+@@ -12304,6 +12576,12 @@
+         "url": "https://github.com/sponsors/sindresorhus"
+       }
+     },
++    "node_modules/is-url": {
++      "version": "1.2.4",
++      "resolved": "https://registry.npmjs.org/is-url/-/is-url-1.2.4.tgz",
++      "integrity": "sha512-ITvGim8FhRiYe4IQ5uHSkj7pVaPDrCTkNd3yq3cV7iZAcJdHTUMPMEHcqSOy9xZ9qFenQCvi+2wjH9a1nXqHww==",
++      "license": "MIT"
++    },
+     "node_modules/is-weakmap": {
+       "version": "2.0.2",
+       "resolved": "https://registry.npmjs.org/is-weakmap/-/is-weakmap-2.0.2.tgz",
+@@ -12435,6 +12713,15 @@
+         "node": ">= 0.4"
+       }
+     },
++    "node_modules/jay-peg": {
++      "version": "1.1.2",
++      "resolved": "https://registry.npmjs.org/jay-peg/-/jay-peg-1.1.2.tgz",
++      "integrity": "sha512-sXS25NmKLzAEPbr7TiC8xOHWWMy/p01D4WJA0PG6anWhzXRBNTWR4lAy92kwk60gQM/3OVmi2vzo0qj2otkrAw==",
++      "license": "MIT",
++      "dependencies": {
++        "restructure": "^3.0.0"
++      }
++    },
+     "node_modules/jest-worker": {
+       "version": "27.5.1",
+       "resolved": "https://registry.npmjs.org/jest-worker/-/jest-worker-27.5.1.tgz",
+@@ -12962,6 +13249,18 @@
+         "url": "https://opencollective.com/parcel"
+       }
+     },
++    "node_modules/linebreak": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/linebreak/-/linebreak-2.2.0.tgz",
++      "integrity": "sha512-9Unc1KSp/iHJ1coR/CXVTuu99AoEjsnYq3W1Yn1Vevlq+m3DETyvD2aBbZquzzAl5hzBhlUY1GG5z9bi6UiQBQ==",
++      "license": "MIT",
++      "dependencies": {
++        "unicode-trie": "^3.0.0"
++      },
++      "engines": {
++        "node": ">=20.17.0"
++      }
++    },
+     "node_modules/lines-and-columns": {
+       "version": "1.2.4",
+       "resolved": "https://registry.npmjs.org/lines-and-columns/-/lines-and-columns-1.2.4.tgz",
+@@ -13146,7 +13445,6 @@
+       "version": "1.4.0",
+       "resolved": "https://registry.npmjs.org/loose-envify/-/loose-envify-1.4.0.tgz",
+       "integrity": "sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==",
+-      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "js-tokens": "^3.0.0 || ^4.0.0"
+@@ -13278,6 +13576,12 @@
+       "dev": true,
+       "license": "CC0-1.0"
+     },
++    "node_modules/media-engine": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/media-engine/-/media-engine-2.0.0.tgz",
++      "integrity": "sha512-FqNmlXKYrp5d3g7xEOMJb+6gXZE0fTssdyIQqYR4LbkifbNbS0hDylhNDOh8r6tCgLboHd8+mwgH2njgSYDpnQ==",
++      "license": "MIT"
++    },
+     "node_modules/media-typer": {
+       "version": "1.1.0",
+       "resolved": "https://registry.npmjs.org/media-typer/-/media-typer-1.1.0.tgz",
+@@ -13927,6 +14231,15 @@
+         "node": ">=18"
+       }
+     },
++    "node_modules/normalize-svg-path": {
++      "version": "1.1.0",
++      "resolved": "https://registry.npmjs.org/normalize-svg-path/-/normalize-svg-path-1.1.0.tgz",
++      "integrity": "sha512-r9KHKG2UUeB5LoTouwDzBy2VxXlHsiM6fyLQvnJa0S5hrhzqElH/CH7TUGhT1fVvIYBIKf3OpY4YJ4CK+iaqHg==",
++      "license": "MIT",
++      "dependencies": {
++        "svg-arc-to-cubic-bezier": "^3.0.0"
++      }
++    },
+     "node_modules/npm-run-path": {
+       "version": "6.0.0",
+       "resolved": "https://registry.npmjs.org/npm-run-path/-/npm-run-path-6.0.0.tgz",
+@@ -14340,6 +14653,12 @@
+         "url": "https://github.com/sponsors/sindresorhus"
+       }
+     },
++    "node_modules/parse-svg-path": {
++      "version": "0.1.2",
++      "resolved": "https://registry.npmjs.org/parse-svg-path/-/parse-svg-path-0.1.2.tgz",
++      "integrity": "sha512-JyPSBnkTJ0AI8GGJLfMXvKq42cj5c006fnLz6fXy6zfoVjJizi8BNTpu8on8ziI1cKy9d9DGNuY17Ce7wuejpQ==",
++      "license": "MIT"
++    },
+     "node_modules/parse5": {
+       "version": "8.0.1",
+       "resolved": "https://registry.npmjs.org/parse5/-/parse5-8.0.1.tgz",
+@@ -14444,6 +14763,44 @@
+       "devOptional": true,
+       "license": "MIT"
+     },
++    "node_modules/pdfkit": {
++      "version": "0.21.0",
++      "resolved": "https://registry.npmjs.org/pdfkit/-/pdfkit-0.21.0.tgz",
++      "integrity": "sha512-AMqXGfsLVac+x/OwXY7cGcRMbztphIYm1MZ4kIerVUKU9fja6pA2pxOm2bwKisutu7Gg/4YT2thz2OrNNFYmzg==",
++      "license": "MIT",
++      "dependencies": {
++        "@noble/ciphers": "^2.4.0",
++        "@noble/hashes": "^2.4.0",
++        "fflate": "^0.8.3",
++        "fontkit": "^3.0.0",
++        "linebreak": "^2.0.0",
++        "png-js": "^3.0.0"
++      }
++    },
++    "node_modules/pdfkit/node_modules/@noble/ciphers": {
++      "version": "2.5.0",
++      "resolved": "https://registry.npmjs.org/@noble/ciphers/-/ciphers-2.5.0.tgz",
++      "integrity": "sha512-8GB6VZwFrAex77/Mu3UBHhoTKxod8lc0yXxoGyhhyp9uXDLBVE4LoIQCJyOcQInmU7s7GcT0jqa3Vm7aTu7Xww==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 20.19.0"
++      },
++      "funding": {
++        "url": "https://paulmillr.com/funding/"
++      }
++    },
++    "node_modules/pdfkit/node_modules/@noble/hashes": {
++      "version": "2.5.0",
++      "resolved": "https://registry.npmjs.org/@noble/hashes/-/hashes-2.5.0.tgz",
++      "integrity": "sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 20.19.0"
++      },
++      "funding": {
++        "url": "https://paulmillr.com/funding/"
++      }
++    },
+     "node_modules/peberminta": {
+       "version": "0.9.0",
+       "resolved": "https://registry.npmjs.org/peberminta/-/peberminta-0.9.0.tgz",
+@@ -14629,6 +14986,18 @@
+         "node": ">=18"
+       }
+     },
++    "node_modules/png-js": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/png-js/-/png-js-3.0.0.tgz",
++      "integrity": "sha512-4cXXV2NPgaYdSpa/HrA3bdB9/eJrJppUW2kCYpQkmWOY9/J0B2tKa0EsDymImaDZidoV7hnp8Qx6W6vqodDXwg==",
++      "license": "MIT",
++      "dependencies": {
++        "fflate": "^0.8.3"
++      },
++      "engines": {
++        "node": ">=18"
++      }
++    },
+     "node_modules/possible-typed-array-names": {
+       "version": "1.1.0",
+       "resolved": "https://registry.npmjs.org/possible-typed-array-names/-/possible-typed-array-names-1.1.0.tgz",
+@@ -14686,6 +15055,12 @@
+         "node": ">=4"
+       }
+     },
++    "node_modules/postcss-value-parser": {
++      "version": "4.2.0",
++      "resolved": "https://registry.npmjs.org/postcss-value-parser/-/postcss-value-parser-4.2.0.tgz",
++      "integrity": "sha512-1NNCs6uurfkVbeXG4S8JFT9t19m45ICnif8zWLd5oPSZ50QnwMfK+H3jv408d4jw/7Bttv5axS5IiHoLaVNHeQ==",
++      "license": "MIT"
++    },
+     "node_modules/postgres": {
+       "version": "3.4.7",
+       "resolved": "https://registry.npmjs.org/postgres/-/postgres-3.4.7.tgz",
+@@ -14937,7 +15312,6 @@
+       "version": "15.8.1",
+       "resolved": "https://registry.npmjs.org/prop-types/-/prop-types-15.8.1.tgz",
+       "integrity": "sha512-oj87CgZICdulUohogVAR7AjlC0327U4el4L6eAvOqCeudMDVU0NThNaV+b9Df4dXgSP1gXMTnPdhfe/2qDH5cg==",
+-      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "loose-envify": "^1.4.0",
+@@ -15025,6 +15399,15 @@
+         "url": "https://github.com/sponsors/ljharb"
+       }
+     },
++    "node_modules/queue": {
++      "version": "6.0.2",
++      "resolved": "https://registry.npmjs.org/queue/-/queue-6.0.2.tgz",
++      "integrity": "sha512-iHZWu+q3IdFZFX36ro/lKBkSvfkztY5Y7HMiPlOUjhupPcG2JMfst2KKEpu5XndviX/3UhFbRngUPNKtgvtZiA==",
++      "license": "MIT",
++      "dependencies": {
++        "inherits": "~2.0.3"
++      }
++    },
+     "node_modules/queue-microtask": {
+       "version": "1.2.3",
+       "resolved": "https://registry.npmjs.org/queue-microtask/-/queue-microtask-1.2.3.tgz",
+@@ -15239,7 +15622,6 @@
+       "version": "16.13.1",
+       "resolved": "https://registry.npmjs.org/react-is/-/react-is-16.13.1.tgz",
+       "integrity": "sha512-24e6ynE2H+OKt4kqsOvNd8kBpV65zoxbA4BVsEOB3ARVWQki/DHzaUoC5KuON/BiccDaCCTZBuOcfZs70kR8bQ==",
+-      "dev": true,
+       "license": "MIT"
+     },
+     "node_modules/react-remove-scroll": {
+@@ -15520,6 +15902,12 @@
+         "url": "https://github.com/sponsors/sindresorhus"
+       }
+     },
++    "node_modules/restructure": {
++      "version": "3.0.2",
++      "resolved": "https://registry.npmjs.org/restructure/-/restructure-3.0.2.tgz",
++      "integrity": "sha512-gSfoiOEA0VPE6Tukkrr7I0RBdE0s7H1eFCDBk05l1KIQT1UIKNc5JZy6jdyW6eYH3aR3g5b3PuL77rq0hvwtAw==",
++      "license": "MIT"
++    },
+     "node_modules/retry": {
+       "version": "0.12.0",
+       "resolved": "https://registry.npmjs.org/retry/-/retry-0.12.0.tgz",
+@@ -16712,6 +17100,12 @@
+         "url": "https://github.com/sponsors/ljharb"
+       }
+     },
++    "node_modules/svg-arc-to-cubic-bezier": {
++      "version": "3.2.0",
++      "resolved": "https://registry.npmjs.org/svg-arc-to-cubic-bezier/-/svg-arc-to-cubic-bezier-3.2.0.tgz",
++      "integrity": "sha512-djbJ/vZKZO+gPoSDThGNpKDO+o+bAeA4XQKovvkNCqnIS2t+S4qnLAGQhyyrulhCFRl1WWzAp0wUDV8PpTVU3g==",
++      "license": "ISC"
++    },
+     "node_modules/symbol-tree": {
+       "version": "3.2.4",
+       "resolved": "https://registry.npmjs.org/symbol-tree/-/symbol-tree-3.2.4.tgz",
+@@ -17239,6 +17633,27 @@
+       "integrity": "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==",
+       "license": "MIT"
+     },
++    "node_modules/unicode-properties": {
++      "version": "2.0.2",
++      "resolved": "https://registry.npmjs.org/unicode-properties/-/unicode-properties-2.0.2.tgz",
++      "integrity": "sha512-7MWOxBC6aT/+xeMKjdnp3GEuAMLmu0uRGD3jAN3PrGnjKynnellVkvQ6OYdeSIBwSdo67+zvgs1//7Qenb9iSA==",
++      "license": "MIT",
++      "dependencies": {
++        "unicode-trie": "^3.0.0"
++      }
++    },
++    "node_modules/unicode-trie": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/unicode-trie/-/unicode-trie-3.0.0.tgz",
++      "integrity": "sha512-Cy+7EIpopVQ7ZCVZ8dFo1fmTk1lHMNxY62SeEhxsVEmISZEryEGgKSLzz6z6pquJXXopamfpi2AzsDCJ7KmAOA==",
++      "license": "MIT",
++      "dependencies": {
++        "fflate": "^0.8.3"
++      },
++      "engines": {
++        "node": ">=20.17.0"
++      }
++    },
+     "node_modules/unicorn-magic": {
+       "version": "0.3.0",
+       "resolved": "https://registry.npmjs.org/unicorn-magic/-/unicorn-magic-0.3.0.tgz",
+@@ -18081,6 +18496,12 @@
+         "url": "https://github.com/sponsors/sindresorhus"
+       }
+     },
++    "node_modules/yoga-layout": {
++      "version": "3.2.1",
++      "resolved": "https://registry.npmjs.org/yoga-layout/-/yoga-layout-3.2.1.tgz",
++      "integrity": "sha512-0LPOt3AxKqMdFBZA3HBAt/t/8vIKq7VaQYbuA8WxCgung+p9TVyKRYdpvCb80HcdTN2NkbIKbhNwKUfm3tQywQ==",
++      "license": "MIT"
++    },
+     "node_modules/zeptomatch": {
+       "version": "2.1.0",
+       "resolved": "https://registry.npmjs.org/zeptomatch/-/zeptomatch-2.1.0.tgz",
+diff --git a/package.json b/package.json
+index 8a045f5..4c67cdf 100644
+--- a/package.json
++++ b/package.json
+@@ -45,6 +45,7 @@
+     "@radix-ui/react-slot": "^1.2.4",
+     "@react-email/components": "^1.0.12",
+     "@react-email/render": "^2.3.1",
++    "@react-pdf/renderer": "^4.9.2",
+     "@sentry/nextjs": "^10.78.0",
+     "@t3-oss/env-nextjs": "^0.13.11",
+     "bcryptjs": "3.0.3",
+diff --git a/tests/integration/order-invoice-download.integration.test.ts b/tests/integration/order-invoice-download.integration.test.ts
+new file mode 100644
+index 0000000..3e4909a
+--- /dev/null
++++ b/tests/integration/order-invoice-download.integration.test.ts
+@@ -0,0 +1,225 @@
++import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
++
++// Realna baza (Prisma → DATABASE_URL) i prawdziwy @react-pdf/renderer z fontem z repo. Sesja (auth) i cookies są
++// mockowane jak w checkout-thank-you: next/headers nie działa w node-owym Vitest.
++const session = vi.hoisted(() => ({
++  user: null as { id: string; role: "CUSTOMER" | "ADMIN" } | null,
++}))
++vi.mock("@/lib/auth/auth", () => ({
++  auth: vi.fn(async () => (session.user ? { user: session.user } : null)),
++  signIn: vi.fn(),
++  signOut: vi.fn(),
++}))
++
++const cookieJar = vi.hoisted(() => ({ value: undefined as string | undefined }))
++vi.mock("next/headers", () => ({
++  cookies: vi.fn(async () => ({
++    get: (name: string) =>
++      name === "__dg_order" && cookieJar.value !== undefined
++        ? { name, value: cookieJar.value }
++        : undefined,
++  })),
++}))
++
++import { GET } from "@/app/orders/[orderNumber]/invoice/route"
++import { prisma } from "@/lib/db/prisma"
++import type { OrderStatus } from "@/lib/generated/prisma"
++import { signOrderCookie } from "@/lib/orders/order-cookie-signature"
++
++const OWNER_EMAIL = "invoice-download-owner@desk-gear.test"
++const OTHER_EMAIL = "invoice-download-other@desk-gear.test"
++const ORDER_EMAIL = "invoice-download-order@desk-gear.test"
++const ADMIN_ID = "019b2a00-0000-7000-8000-000000000001"
++const NUMBERS = {
++  owned: "DG-9003-0001",
++  foreign: "DG-9003-0002",
++  guest: "DG-9003-0003",
++  cancelled: "DG-9003-0004",
++  withoutInvoice: "DG-9003-0005",
++  unknown: "DG-9003-9999",
++}
++// Numery faktur testu: rok spoza sekwencji, żeby nie zderzyć się z fakturami wystawionymi przez changeStatus.
++const INVOICE_NUMBERS = {
++  owned: "FV/1999/9301",
++  foreign: "FV/1999/9302",
++  guest: "FV/1999/9303",
++  cancelled: "FV/1999/9304",
++}
++const ADDRESS = {
++  fullName: "Jan Kowalski",
++  line1: "ul. Testowa 1",
++  city: "Warszawa",
++  postalCode: "00-001",
++  country: "Polska",
++}
++const BILLING_ADDRESS = {
++  fullName: "Zażółć Gęślą Jaźń sp. z o.o.",
++  line1: "ul. Fakturowa 5",
++  line2: "lok. 7",
++  city: "Kraków",
++  postalCode: "30-001",
++  country: "Polska",
++}
++
++const userIds = { owner: "", other: "" }
++
++async function purgeTestData() {
++  // Faktury znikają razem z zamówieniem (onDelete Cascade).
++  await prisma.order.deleteMany({ where: { orderNumber: { in: Object.values(NUMBERS) } } })
++  await prisma.user.deleteMany({ where: { email: { in: [OWNER_EMAIL, OTHER_EMAIL] } } })
++}
++
++async function createOrder(
++  orderNumber: string,
++  userId: string | null,
++  status: OrderStatus,
++  invoiceNumber?: string,
++) {
++  await prisma.order.create({
++    data: {
++      orderNumber,
++      userId,
++      email: ORDER_EMAIL,
++      status,
++      subtotal: "123.00",
++      shipping: "0.00",
++      total: "123.00",
++      shippingMethod: "COURIER",
++      shippingAddress: ADDRESS,
++      invoiceRequired: true,
++      vatId: "1234563218",
++      billingAddress: BILLING_ADDRESS,
++      ...(invoiceNumber
++        ? {
++            invoice: {
++              create: {
++                number: invoiceNumber,
++                issuedAt: new Date("2026-12-16T10:00:00Z"),
++                saleDate: new Date("2026-12-16T00:00:00Z"),
++              },
++            },
++          }
++        : {}),
++    },
++  })
++}
++
++beforeAll(async () => {
++  await purgeTestData()
++  const owner = await prisma.user.create({
++    data: { email: OWNER_EMAIL, passwordHash: "test-not-a-real-hash", role: "CUSTOMER" },
++  })
++  const other = await prisma.user.create({
++    data: { email: OTHER_EMAIL, passwordHash: "test-not-a-real-hash", role: "CUSTOMER" },
++  })
++  userIds.owner = owner.id
++  userIds.other = other.id
++  await createOrder(NUMBERS.owned, owner.id, "PAID", INVOICE_NUMBERS.owned)
++  await createOrder(NUMBERS.foreign, other.id, "PAID", INVOICE_NUMBERS.foreign)
++  await createOrder(NUMBERS.guest, null, "PAID", INVOICE_NUMBERS.guest)
++  await createOrder(NUMBERS.cancelled, owner.id, "CANCELLED", INVOICE_NUMBERS.cancelled)
++  await createOrder(NUMBERS.withoutInvoice, owner.id, "PENDING")
++})
++
++beforeEach(() => {
++  session.user = null
++  cookieJar.value = undefined
++})
++
++afterEach(() => {
++  vi.useRealTimers()
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.$disconnect()
++})
++
++// Cookie wydane przez serwer przy składaniu zamówienia: podpisane i ważne jeszcze godzinę.
++function issued(orderNumber: string): string {
++  return signOrderCookie(
++    orderNumber,
++    Math.floor(Date.now() / 1000) + 3600,
++    process.env.AUTH_SECRET!,
++  )
++}
++
++function asOwner() {
++  session.user = { id: userIds.owner, role: "CUSTOMER" }
++}
++
++function asAdmin() {
++  session.user = { id: ADMIN_ID, role: "ADMIN" }
++}
++
++function download(orderNumber: string) {
++  return GET(new Request(`http://localhost/orders/${orderNumber}/invoice`), {
++    params: Promise.resolve({ orderNumber }),
++  })
++}
++
++async function expectPdf(response: Response, fileName: string): Promise<Buffer> {
++  expect(response.status).toBe(200)
++  expect(response.headers.get("content-type")).toBe("application/pdf")
++  expect(response.headers.get("content-disposition")).toBe(`attachment; filename="${fileName}"`)
++  const body = Buffer.from(await response.arrayBuffer())
++  expect(body.subarray(0, 5).toString("latin1")).toBe("%PDF-")
++  return body
++}
++
++async function expectNotFound(response: Response) {
++  expect(response.status).toBe(404)
++  expect(await response.text()).toBe("")
++}
++
++describe("GET /orders/[orderNumber]/invoice", () => {
++  it("daje PDF faktury jako załącznik właścicielowi, adminowi przy każdym zamówieniu i gościowi z cookie tego zamówienia, także po anulowaniu", async () => {
++    asOwner()
++    await expectPdf(await download(NUMBERS.owned), "faktura-FV-1999-9301.pdf")
++    await expectPdf(await download(NUMBERS.cancelled), "faktura-FV-1999-9304.pdf")
++
++    asAdmin()
++    await expectPdf(await download(NUMBERS.foreign), "faktura-FV-1999-9302.pdf")
++    await expectPdf(await download(NUMBERS.guest), "faktura-FV-1999-9303.pdf")
++
++    session.user = null
++    cookieJar.value = issued(NUMBERS.guest)
++    await expectPdf(await download(NUMBERS.guest), "faktura-FV-1999-9303.pdf")
++  })
++
++  it("odpowiada tym samym pustym 404 każdemu innemu widzowi, dla nieznanego numeru i zamówienia bez faktury", async () => {
++    asOwner()
++    await expectNotFound(await download(NUMBERS.foreign))
++    await expectNotFound(await download(NUMBERS.unknown))
++    await expectNotFound(await download(NUMBERS.withoutInvoice))
++    // Zalogowany przy zamówieniu gościa, nawet z pasującym cookie zamówienia.
++    cookieJar.value = issued(NUMBERS.guest)
++    await expectNotFound(await download(NUMBERS.guest))
++
++    asAdmin()
++    await expectNotFound(await download(NUMBERS.unknown))
++    await expectNotFound(await download(NUMBERS.withoutInvoice))
++
++    session.user = null
++    cookieJar.value = undefined
++    await expectNotFound(await download(NUMBERS.guest))
++    await expectNotFound(await download(NUMBERS.owned))
++    // Cookie z innym numerem i sam numer bez podpisu.
++    cookieJar.value = issued(NUMBERS.owned)
++    await expectNotFound(await download(NUMBERS.guest))
++    cookieJar.value = NUMBERS.guest
++    await expectNotFound(await download(NUMBERS.guest))
++    // Cookie tego numeru przy zamówieniu bez faktury.
++    cookieJar.value = issued(NUMBERS.withoutInvoice)
++    await expectNotFound(await download(NUMBERS.withoutInvoice))
++  })
++
++  it("dwa pobrania tej samej faktury w różnych chwilach dają identyczne bajty", async () => {
++    asOwner()
++    const first = await expectPdf(await download(NUMBERS.owned), "faktura-FV-1999-9301.pdf")
++    vi.setSystemTime(new Date(Date.now() + 60 * 60 * 1000))
++    const second = await expectPdf(await download(NUMBERS.owned), "faktura-FV-1999-9301.pdf")
++
++    expect(second.equals(first)).toBe(true)
++  })
++})

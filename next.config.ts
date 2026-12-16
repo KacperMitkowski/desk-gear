@@ -6,7 +6,11 @@ import { withSentryConfig } from "@sentry/nextjs"
 import "./env"
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // PDF faktury czyta font Roboto z dysku ścieżką liczoną w runtime, której śledzenie plików nie widzi:
+  // dołączamy fonty do funkcji route'a jawnie (D6).
+  outputFileTracingIncludes: {
+    "/orders/[orderNumber]/invoice": ["./features/orders/fonts/*.ttf"],
+  },
 }
 
 // Source maps są wysyłane do Sentry tylko, gdy ustawiony jest SENTRY_AUTH_TOKEN; bez niego

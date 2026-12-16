@@ -5,8 +5,8 @@ Issue: #75
 ## Tasks
 
 - T1 - Dodaj model Invoice i sekwencję invoice_number_seq: done f9497db
-- T2 - Wystawiaj fakturę przy każdej zmianie zamówienia na PAID: done
-- T3 - Udostępnij PDF faktury pod /orders/<numer>/invoice: todo
+- T2 - Wystawiaj fakturę przy każdej zmianie zamówienia na PAID: done 07f97c9
+- T3 - Udostępnij PDF faktury pod /orders/<numer>/invoice: done
 - T4 - Dodaj do PDF faktury pozycje z VAT 23% i podsumowanie: todo
 - T5 - Pokaż numer faktury i pobieranie w sekcji Faktura: todo
 
@@ -26,6 +26,16 @@ Issue: #75
 - decision | Kolejność w applyStatusChange | Faktura po zmianie statusu i wierszu historii; błąd zapisu faktury rzuca i cofa całą transakcję (własną albo wołającego - webhook -> 500).
 - decision | issuedAt | Podawane jawnie z kodu (ta sama chwila co saleDate), nie default(now()) bazy.
 - decision | order-change-status.integration.test.ts | Bez zmian: testy changeStatus z fakturą są w nowym invoice-issue.integration.test.ts; istniejące zamówienia mają invoiceRequired=false i dalej przechodzą.
+
+### T3
+
+- decision | Skąd service bierze dane PDF | `findOrderByNumber` (istniejący OrderView: userId, nabywca przez toOrderInvoice, pozycje i kwoty dla T4) plus nowe `findInvoiceByOrderId`; T4 nie ma repozytorium w Files, a OrderView ma już items/shipping/total.
+- decision | Kto jest adminem i czy cookie liczy się dla zalogowanego | Admin po `session.user.role === "ADMIN"` (każde zamówienie); zalogowany nie-admin tylko po userId, cookie zamówienia nic mu nie daje - tak jak getOrderForViewer na stronie podziękowania.
+- decision | Kształt 404 | Pusty `new Response(null, {status: 404})` dla każdego przypadku, bez notFound(): Next i tak zamienia notFound() w route handlerze na taki sam pusty 404, a test widzi status wprost.
+- decision | Dodatkowy nagłówek | `Cache-Control: private, no-store` obok kontraktu, bo dokument niesie dane nabywcy.
+- decision | next.config.ts | @react-pdf/renderer jest już na domyślnej liście serverExternalPackages Next 16; dodane tylko outputFileTracingIncludes dla fontów route'a.
+- decision | Font | Roboto v2.138 (googlefonts/roboto, release roboto-unhinted.zip, Apache 2.0), pliki statyczne Regular i Bold.
+- decision | Red run | Seam to tylko test integracyjny route'a, brak testów unit/composite, więc według tdd.md brak red run i brak logu red.
 
 ## Phases
 

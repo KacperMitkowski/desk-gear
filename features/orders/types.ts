@@ -100,6 +100,29 @@ export type OrderViewer =
   | { kind: "user"; userId: string }
   | { kind: "guest"; cookieOrderNumber: string | null }
 
+// Kto pobiera PDF faktury (R17): admin dla każdego zamówienia albo widz jak na stronach zamówienia (`OrderViewer`).
+export type InvoiceViewer = { kind: "admin" } | OrderViewer
+
+// Rekord faktury zamówienia (R4): numer `FV/<rok>/<n>`, chwila wystawienia i dzień sprzedaży (północ UTC dnia z Europe/Warsaw).
+export type InvoiceRecord = {
+  number: string
+  issuedAt: Date
+  saleDate: Date
+}
+
+// Treść PDF faktury (R11, R12): rekord faktury, numer zamówienia i nabywca z zapisanego zamówienia.
+export type InvoiceDocumentData = {
+  invoice: InvoiceRecord
+  orderNumber: string
+  buyer: OrderInvoice
+}
+
+// PDF faktury do pobrania (R16): nazwa pliku załącznika i bajty dokumentu.
+export type InvoicePdf = {
+  fileName: string
+  content: Buffer
+}
+
 // Wiersz listy zamówień klienta (R8): tylko to, co pokazuje tabela; kwota jako `Money`, data jako moment.
 export type OrderListItem = {
   orderNumber: string
