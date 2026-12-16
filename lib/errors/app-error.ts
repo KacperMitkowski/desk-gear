@@ -6,6 +6,7 @@ export type AppErrorCode =
   | "INVALID_RESET_TOKEN"
   | "INSUFFICIENT_STOCK"
   | "PRODUCT_UNAVAILABLE"
+  | "WISHLIST_PRODUCT_UNAVAILABLE"
   | "CART_QUANTITY_EXCEEDS_STOCK"
   | "CART_ITEM_NOT_FOUND"
   | "CART_EMPTY"
@@ -36,6 +37,9 @@ export const AppErrors = {
   insufficientStock: (available: number, requested: number) =>
     new AppError("INSUFFICIENT_STOCK", { available, requested }),
   productUnavailable: () => new AppError("PRODUCT_UNAVAILABLE"),
+  // Dodanie do listy życzeń produktu nieaktywnego, bez wariantów albo nieistniejącego (R7): osobny kod, bo tekst
+  // koszyka (PRODUCT_UNAVAILABLE) zostaje bez zmian.
+  wishlistProductUnavailable: () => new AppError("WISHLIST_PRODUCT_UNAVAILABLE"),
   // Zmiana ilości pozycji ponad stan wariantu (R17): tekst niesie sam stan, bo ilość jest ustawiana wprost.
   quantityExceedsStock: (available: number) =>
     new AppError("CART_QUANTITY_EXCEEDS_STOCK", { available }),

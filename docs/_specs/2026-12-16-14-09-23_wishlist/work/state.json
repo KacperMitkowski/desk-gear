@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": ["prisma/migrations/20261216130000_add_wishlist/migration.sql"],
-      "sha": null,
+      "sha": "d791c366b4f132175e19b832f9c63f5783fdf85c",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -22,20 +22,27 @@
       ]
     },
     "2": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T2-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Kod błędu listy życzeń | WISHLIST_PRODUCT_UNAVAILABLE z fabryką AppErrors.wishlistProductUnavailable; PRODUCT_UNAVAILABLE koszyka bez zmian",
+        "- decision | Co znaczy \"dostępny produkt\" przy dodaniu | isActive = true i co najmniej jeden wariant (product.repository.isProductListed, współdzielone LISTED); stan magazynu nie rozstrzyga (R7 nie wymienia braku stanu)",
+        "- decision | Role w akcji | requireRole([\"CUSTOMER\",\"ADMIN\"]) przed walidacją wejścia; brak sesji daje UNAUTHORIZED",
+        "- decision | Idempotencja dodania | createMany z skipDuplicates (INSERT ON CONFLICT DO NOTHING), więc równoległe dodania nie rzucają P2002",
+        "- decision | Odczyt serwisu | getWishlistedProductIds(userId, productIds) zwraca przecięcie z listą użytkownika; pusta lista wejściowa nie woła bazy",
+        "- Minor | - | No red run: red log docs/_specs/2026-12-16-14-09-23_wishlist/work/blocked/T2.md.red.log does not exist; the test is integration-only, so it was judged by reading (all four cases import modules and codes the diff adds, so each fails without the code)"
+      ]
     },
     "3": {
       "state": "todo",

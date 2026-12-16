@@ -48,6 +48,13 @@ function buildVariantFilter(filters: ListProductsFilters): Prisma.ProductVariant
 // Na liście są tylko aktywne produkty z co najmniej jednym wariantem: bez wariantu nie ma ceny "od".
 const LISTED = { isActive: true, variants: { some: {} } } satisfies Prisma.ProductWhereInput
 
+// Czy produkt o danym id jest aktywny i ma co najmniej jeden wariant (jak na liście produktów); stan magazynu
+// nie rozstrzyga. Nieistniejące id to false.
+export async function isProductListed(productId: string): Promise<boolean> {
+  const count = await prisma.product.count({ where: { id: productId, ...LISTED } })
+  return count > 0
+}
+
 function buildWhere(filters: ListProductsFilters): Prisma.ProductWhereInput {
   const where: Prisma.ProductWhereInput = {
     ...LISTED,
