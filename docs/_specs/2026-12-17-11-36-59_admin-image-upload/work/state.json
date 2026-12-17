@@ -69,7 +69,7 @@
       "open": null,
       "after": [2, 3],
       "extra": [],
-      "sha": null,
+      "sha": "ff62d2a0003c86029d840d15206eef49b4fe230d",
       "fix": null,
       "previous": null,
       "report": "review/T4-2.md",
@@ -79,20 +79,22 @@
       ]
     },
     "5": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T5-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Limit 10 plików w routerze | `maxFileCount: 10` na każdy typ MIME; łączny limit 10 obrazków na produkt pilnuje formularz i akcja zapisu (D4)."
+      ]
     },
     "6": {
       "state": "todo",

@@ -7,8 +7,8 @@ Issue: #76
 - T1 - Kolumna uploadKey w ProductImage: done 2c3b8b6
 - T2 - Pole images wymagane i najwyżej 10 w zapisie produktu: done 47bab95
 - T3 - Zapis edycji przyjmuje nowy obrazek UploadThing {url, key}: done 3024fae
-- T4 - Tworzenie produktu zapisuje wgrane obrazki: done
-- T5 - Endpoint /api/uploadthing tylko dla admina: todo
+- T4 - Tworzenie produktu zapisuje wgrane obrazki: done ff62d2a
+- T5 - Endpoint /api/uploadthing tylko dla admina: done
 - T6 - Usuwanie z UploadThing plików zdjętych obrazków po zapisie: todo
 - T7 - Przycisk „Dodaj zdjęcia” wgrywa obrazki do siatki: todo
 - T8 - Odrzucenie pliku i błąd zapisu obrazków przy polu obrazków: todo
@@ -41,6 +41,10 @@ Issue: #76
 ### T4
 
 - Minor | - | No red run: the red log docs/\_specs/2026-12-17-11-36-59_admin-image-upload/work/blocked/T4.md.red.log does not exist; the tests of the diff are integration tests and were judged by reading against the code
+
+### T5
+
+- decision | Limit 10 plików w routerze | `maxFileCount: 10` na każdy typ MIME; łączny limit 10 obrazków na produkt pilnuje formularz i akcja zapisu (D4).
 
 ### T9
 
