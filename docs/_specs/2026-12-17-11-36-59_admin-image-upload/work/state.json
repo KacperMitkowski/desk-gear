@@ -2,28 +2,30 @@
   "base": "79ed737f6775f65739b0b40b89b2fd8fff9f2d4c",
   "tasks": {
     "1": {
-      "state": "todo",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 2,
+      "open": "T1.review.2",
       "after": [],
-      "extra": [],
+      "extra": ["prisma/migrations/20261217120000_add_product_image_upload_key/migration.sql"],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T1-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Nazwa kolumny w bazie dla uploadKey | @map(\"upload_key\") zgodnie z konwencja snake_case innych kolumn (np. is_primary); pole w Prisma to uploadKey jak w Contracts. Migracja: 20261217120000_add_product_image_upload_key (ADD COLUMN nullable, bez zmiany wierszy)."
+      ]
     },
     "2": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T2.coder.1",
       "after": [],
       "extra": [],
       "sha": null,
@@ -130,11 +132,11 @@
       "notes": []
     },
     "9": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 1,
       "open": null,
       "after": [],
       "extra": [],
@@ -143,7 +145,11 @@
       "previous": null,
       "report": null,
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Oznaczenie wiersza §16 „Admin: upload obrazków przez UI (UploadThing)” jako zrobionego (DoD.3) | Pogrubiona nazwa i ✅ przy „(Faza 3)”, bo kolumny tabeli nie mają osobnej kolumny „zrobione”; wiersz zostaje w Fazie 3.",
+        "- decision | Oznaczenie punktu „Image upload (UploadThing) dla admin” na liście Fazy 3 (DoD.3) | Format przekreślenia jak przy Sentry i Wishlist: `~~...~~: zrobione (ADR ...)`, bez numeru issue, którego spec nie podaje.",
+        "- decision | Nowy ADR a sekcja 17 ARCHITECTURE.md | Nowy ADR nie dostał wpisu w sekcji 17 (spec wymaga tylko pliku w docs/adr/ i odnośnika w ADR-011); status ADR-011 wskazuje plik."
+      ]
     }
   },
   "close": {

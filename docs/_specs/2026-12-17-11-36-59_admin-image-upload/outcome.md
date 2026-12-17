@@ -4,15 +4,27 @@ Issue: #76
 
 ## Tasks
 
-- T1 - Kolumna uploadKey w ProductImage: todo
-- T2 - Pole images wymagane i najwyżej 10 w zapisie produktu: todo
+- T1 - Kolumna uploadKey w ProductImage: review
+- T2 - Pole images wymagane i najwyżej 10 w zapisie produktu: coder
 - T3 - Zapis edycji przyjmuje nowy obrazek UploadThing {url, key}: todo
 - T4 - Tworzenie produktu zapisuje wgrane obrazki: todo
 - T5 - Endpoint /api/uploadthing tylko dla admina: todo
 - T6 - Usuwanie z UploadThing plików zdjętych obrazków po zapisie: todo
 - T7 - Przycisk „Dodaj zdjęcia” wgrywa obrazki do siatki: todo
 - T8 - Odrzucenie pliku i błąd zapisu obrazków przy polu obrazków: todo
-- T9 - Dokumentacja uploadu przez UploadThing: todo
+- T9 - Dokumentacja uploadu przez UploadThing: done
+
+## Notes
+
+### T1
+
+- decision | Nazwa kolumny w bazie dla uploadKey | @map("upload_key") zgodnie z konwencja snake_case innych kolumn (np. is_primary); pole w Prisma to uploadKey jak w Contracts. Migracja: 20261217120000_add_product_image_upload_key (ADD COLUMN nullable, bez zmiany wierszy).
+
+### T9
+
+- decision | Oznaczenie wiersza §16 „Admin: upload obrazków przez UI (UploadThing)” jako zrobionego (DoD.3) | Pogrubiona nazwa i ✅ przy „(Faza 3)”, bo kolumny tabeli nie mają osobnej kolumny „zrobione”; wiersz zostaje w Fazie 3.
+- decision | Oznaczenie punktu „Image upload (UploadThing) dla admin” na liście Fazy 3 (DoD.3) | Format przekreślenia jak przy Sentry i Wishlist: `~~...~~: zrobione (ADR ...)`, bez numeru issue, którego spec nie podaje.
+- decision | Nowy ADR a sekcja 17 ARCHITECTURE.md | Nowy ADR nie dostał wpisu w sekcji 17 (spec wymaga tylko pliku w docs/adr/ i odnośnika w ADR-011); status ADR-011 wskazuje plik.
 
 ## Phases
 
