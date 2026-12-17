@@ -7,7 +7,7 @@ Issue: #76
 - T1 - Siatka miniatur obrazków w formularzu produktu admina: done ba67ff0
 - T2 - Przesuwanie i usuwanie obrazków w siatce formularza: done b0f3603
 - T3 - Zapis kolejności i usunięć obrazków z „Zapisz”: done 9335c8d
-- T4 - Odrzucenie obcych obrazków przy zapisie produktu: done
+- T4 - Odrzucenie obcych obrazków przy zapisie produktu: done e1b0f06
 
 ## Notes
 
