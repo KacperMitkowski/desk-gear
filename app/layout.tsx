@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
 import { Manrope } from "next/font/google"
+import { NextIntlClientProvider } from "next-intl"
+import { getLocale } from "next-intl/server"
 import "./globals.css"
 
 import { SiteFooter } from "@/components/layout/site-footer"
@@ -17,26 +19,34 @@ export const metadata: Metadata = {
   description: "DeskGear — sklep z akcesoriami biurkowymi",
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const locale = await getLocale()
+
   return (
-    <html lang="pl" suppressHydrationWarning className={`${manrope.variable} h-full antialiased`}>
+    <html
+      lang={locale}
+      suppressHydrationWarning
+      className={`${manrope.variable} h-full antialiased`}
+    >
       <body className="flex min-h-full flex-col">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="dark"
-          enableSystem={false}
-          disableTransitionOnChange
-        >
-          {/* Wspólny chrome sklepu — jedno źródło dla wszystkich tras (shop, auth, account). */}
-          <SiteHeader />
-          <main className="flex flex-1 flex-col">{children}</main>
-          <SiteFooter />
-          <Toaster richColors position="bottom-center" />
-        </ThemeProvider>
+        <NextIntlClientProvider>
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="dark"
+            enableSystem={false}
+            disableTransitionOnChange
+          >
+            {/* Wspólny chrome sklepu — jedno źródło dla wszystkich tras (shop, auth, account). */}
+            <SiteHeader />
+            <main className="flex flex-1 flex-col">{children}</main>
+            <SiteFooter />
+            <Toaster richColors position="bottom-center" />
+          </ThemeProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   )

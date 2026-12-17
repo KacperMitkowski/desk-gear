@@ -44,3 +44,7 @@ export const messages = {
 } as const
 
 export type Messages = typeof messages
+
+// Kolektor EN: nakładany przez i18n/request.ts na komunikaty PL (brakujący klucz pokazuje tekst PL, R9).
+// Pliki EN dochodzą w kolejnych taskach; panel admina nie ma odpowiednika EN (D2).
+export const messagesEn: Partial<Omit<Messages, "admin">> = {}

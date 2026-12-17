@@ -4,7 +4,7 @@ Issue: #77
 
 ## Tasks
 
-- T1 - Wire next-intl with request locale from cookie or header: todo
+- T1 - Wire next-intl with request locale from cookie or header: done
 - T2 - Move header and footer texts to next-intl: todo
 - T3 - Add PL/EN language switcher to the shop header: todo
 - T4 - Move shared components and global error page to next-intl: todo
@@ -19,6 +19,18 @@ Issue: #77
 - T13 - Translate shop UI texts to English with key parity test: todo
 - T14 - Serve shop in English on first visit by Accept-Language: todo
 - T15 - Move admin panel pages and components to Polish next-intl: todo
+
+## Notes
+
+### T1
+
+- decision | Jak nakładać EN na PL i gdzie ostrzegać o brakującym kluczu (R9) | `i18n/request.ts` głęboko scala komunikaty EN nad PL przy każdym żądaniu "en" i dla każdego liścia PL bez odpowiednika EN woła `console.warn` z nazwą klucza (raz na klucz na proces, zbiór `warnedKeys`); dzięki scaleniu `t.has` widzi klucz PL-fallback tak jak w PL (D5), a klient dostaje kompletne komunikaty.
+- decision | Przestrzeń `admin` w ostrzeżeniach | Pominięta (`NAMESPACES_WITHOUT_EN`), bo admin nie ma EN z założenia (D2); bez tego każde żądanie EN zalewałoby log.
+- decision | Błędy next-intl dla klucza nieobecnego w PL i EN (R10) | `onError` pomija MISSING_MESSAGE, `getMessageFallback` zwraca `namespace.key`, jak dotychczasowe `t()`.
+- decision | Ciasteczko PL w Playwright (R14) | `use.storageState` z jednym ciasteczkiem `__dg_locale=pl` dla `localhost`; T14 (test Accept-Language) musi je nadpisać w swoim speku (`test.use({ storageState: { cookies: [], origins: [] } })`).
+- decision | Kształt `messagesEn` w T1 | `Partial<Omit<Messages, "admin">> = {}`; T12/T13 mają go zastąpić typem wywnioskowanym z PL.
+- review | Critical by kind | DoD 1
+- decision | Fallback klucza nieobecnego w PL i EN (R10), poprawka T1-1 | Własny `getMessageFallback` usunięty z `i18n/request.ts`, bo domyślny next-intl daje to samo `namespace.key`; test DoD.7 sprawdza też brak `console.error`, który bez własnego `onError` daje domyślne `defaultOnError` use-intl.
 
 ## Phases
 
