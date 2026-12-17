@@ -1,0 +1,46 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| components/layout/header-auth.test.tsx (4 tests) 218ms
+   ✓ HeaderAuth (4)
+     ✓ link logowania niesie ścieżkę i query bieżącej strony 186ms
+     ✓ na stronie logowania nie pokazuje linku 4ms
+     ✓ przekazuje rolę zalogowanego do menu użytkownika 5ms
+     ✓ w języku en z komunikatem EN link logowania jest po angielsku 18ms
+ ✓ |unit| components/layout/site-header.test.tsx (3 tests) 377ms
+   ✓ SiteHeader (2)
+     ✓ błąd odczytu koszyka jest raportowany, nadal logowany, a header pokazuje 0 259ms
+     ✓ w języku en z komunikatem EN pokazuje nawigację, koszyk, przełącznik motywu i logowanie po angielsku 54ms
+   ✓ SiteFooter (1)
+     ✓ w języku en z komunikatem EN pokazuje stopkę po angielsku 60ms
+ ✓ |unit| components/layout/user-menu.test.tsx (8 tests) 1051ms
+   ✓ UserMenu (8)
+     ✓ Zamówienia jest aktywnym linkiem do listy zamówień, a Profil pozostaje wyłączony  397ms
+     ✓ przy roli CUSTOMER Lista życzeń prowadzi do /account/wishlist bezpośrednio pod Zamówieniami 97ms
+     ✓ przy roli ADMIN Lista życzeń prowadzi do /account/wishlist bezpośrednio pod Zamówieniami 93ms
+     ✓ admin widzi pozycję Panel prowadzącą do /admin 98ms
+     ✓ przy roli CUSTOMER nie ma pozycji Panel, a pozostałe pozycje zostają 114ms
+     ✓ przy roli null nie ma pozycji Panel, a pozostałe pozycje zostają 74ms
+     ✓ przy roli undefined nie ma pozycji Panel, a pozostałe pozycje zostają 83ms
+     ✓ w języku en z komunikatem EN pozycje menu są po angielsku 90ms
+ ✓ |unit| components/layout/header-cart.test.tsx (11 tests) 248ms
+   ✓ HeaderCart (9)
+     ✓ link prowadzi do /cart 149ms
+     ✓ przy pustym koszyku nie pokazuje badge 9ms
+     ✓ przy 3 sztukach badge pokazuje 3 9ms
+     ✓ przy 99 sztukach badge pokazuje 99 7ms
+     ✓ przy 100 sztukach badge pokazuje 99+ 7ms
+     ✓ aria-label niesie dokładną liczbę sztuk, także powyżej 99 7ms
+     ✓ na /login ikona koszyka nie jest renderowana 1ms
+     ✓ na /register ikona koszyka nie jest renderowana 1ms
+     ✓ w języku en z komunikatem EN aria-label koszyka jest po angielsku 5ms
+   ✓ SiteHeader (2)
+     ✓ pokazuje w ikonie koszyka itemCount odczytany na serwerze dla kontekstu żądania 29ms
+     ✓ błąd odczytu koszyka loguje i renderuje header z koszykiem bez licznika 20ms
+
+ Test Files  4 passed (4)
+      Tests  26 passed (26)
+   Start at  15:08:29
+   Duration  6.41s (transform 956ms, setup 3.23s, import 5.39s, tests 1.89s, environment 9.99s)
+
+exit=0

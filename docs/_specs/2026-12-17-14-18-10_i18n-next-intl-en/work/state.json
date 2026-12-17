@@ -26,20 +26,23 @@
       ]
     },
     "2": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T2.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [1],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T2-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | how SiteHeader (async server component) reads texts without `getTranslations` (needs request config, unavailable in vitest) | nav labels moved to a sync inner `SiteNav` using `useTranslations(\"layout.nav\")`; works in RSC and under the test provider",
+        "- decision | where the SiteFooter EN test lives (no footer test file in Files) | in components/layout/site-header.test.tsx, `describe(\"SiteFooter\")`"
+      ]
     },
     "3": {
       "state": "todo",
@@ -194,7 +197,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "0a9d82363b4937ff2bdaf76905e9e9a2bdea9782",
       "fix": null,
       "previous": null,
       "report": "review/T12-2.md",
@@ -202,12 +205,12 @@
       "notes": []
     },
     "13": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T13.coder.1",
       "after": [1, 12],
       "extra": [],
       "sha": null,

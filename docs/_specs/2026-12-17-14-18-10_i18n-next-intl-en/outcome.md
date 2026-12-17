@@ -5,7 +5,7 @@ Issue: #77
 ## Tasks
 
 - T1 - Wire next-intl with request locale from cookie or header: done fefdbc8
-- T2 - Move header and footer texts to next-intl: coder
+- T2 - Move header and footer texts to next-intl: done
 - T3 - Add PL/EN language switcher to the shop header: todo
 - T4 - Move shared components and global error page to next-intl: todo
 - T5 - Move form components to next-intl: todo
@@ -15,8 +15,8 @@ Issue: #77
 - T9 - Move product and wishlist components to next-intl: todo
 - T10 - Move shop pages to next-intl: todo
 - T11 - Move error pages to next-intl, admin panel locked to Polish: todo
-- T12 - Translate terms and privacy policy to English: done
-- T13 - Translate shop UI texts to English with key parity test: todo
+- T12 - Translate terms and privacy policy to English: done 0a9d823
+- T13 - Translate shop UI texts to English with key parity test: coder
 - T14 - Serve shop in English on first visit by Accept-Language: todo
 - T15 - Move admin panel pages and components to Polish next-intl: todo
 
@@ -31,6 +31,11 @@ Issue: #77
 - decision | Kształt `messagesEn` w T1 | `Partial<Omit<Messages, "admin">> = {}`; T12/T13 mają go zastąpić typem wywnioskowanym z PL.
 - review | Critical by kind | DoD 1
 - decision | Fallback klucza nieobecnego w PL i EN (R10), poprawka T1-1 | Własny `getMessageFallback` usunięty z `i18n/request.ts`, bo domyślny next-intl daje to samo `namespace.key`; test DoD.7 sprawdza też brak `console.error`, który bez własnego `onError` daje domyślne `defaultOnError` use-intl.
+
+### T2
+
+- decision | how SiteHeader (async server component) reads texts without `getTranslations` (needs request config, unavailable in vitest) | nav labels moved to a sync inner `SiteNav` using `useTranslations("layout.nav")`; works in RSC and under the test provider
+- decision | where the SiteFooter EN test lives (no footer test file in Files) | in components/layout/site-header.test.tsx, `describe("SiteFooter")`
 
 ## Phases
 
