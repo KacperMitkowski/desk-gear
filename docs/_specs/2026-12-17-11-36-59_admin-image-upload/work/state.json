@@ -2,12 +2,12 @@
   "base": "79ed737f6775f65739b0b40b89b2fd8fff9f2d4c",
   "tasks": {
     "1": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T1.review.2",
+      "open": null,
       "after": [],
       "extra": ["prisma/migrations/20261217120000_add_product_image_upload_key/migration.sql"],
       "sha": null,
@@ -140,7 +140,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "0b717ca9078d69d952bc5bf3457367d7f98dd647",
       "fix": null,
       "previous": null,
       "report": null,

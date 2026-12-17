@@ -4,7 +4,7 @@ Issue: #76
 
 ## Tasks
 
-- T1 - Kolumna uploadKey w ProductImage: review
+- T1 - Kolumna uploadKey w ProductImage: done
 - T2 - Pole images wymagane i najwyżej 10 w zapisie produktu: coder
 - T3 - Zapis edycji przyjmuje nowy obrazek UploadThing {url, key}: todo
 - T4 - Tworzenie produktu zapisuje wgrane obrazki: todo
@@ -12,7 +12,7 @@ Issue: #76
 - T6 - Usuwanie z UploadThing plików zdjętych obrazków po zapisie: todo
 - T7 - Przycisk „Dodaj zdjęcia” wgrywa obrazki do siatki: todo
 - T8 - Odrzucenie pliku i błąd zapisu obrazków przy polu obrazków: todo
-- T9 - Dokumentacja uploadu przez UploadThing: done
+- T9 - Dokumentacja uploadu przez UploadThing: done 0b717ca
 
 ## Notes
 
