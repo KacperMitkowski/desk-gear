@@ -1,0 +1,44 @@
+# Outcome: #76 Admin, obrazki produktów P2: upload przez UploadThing
+
+Issue: #76
+
+## Tasks
+
+- T1 - Kolumna uploadKey w ProductImage: todo
+- T2 - Pole images wymagane i najwyżej 10 w zapisie produktu: todo
+- T3 - Zapis edycji przyjmuje nowy obrazek UploadThing {url, key}: todo
+- T4 - Tworzenie produktu zapisuje wgrane obrazki: todo
+- T5 - Endpoint /api/uploadthing tylko dla admina: todo
+- T6 - Usuwanie z UploadThing plików zdjętych obrazków po zapisie: todo
+- T7 - Przycisk „Dodaj zdjęcia” wgrywa obrazki do siatki: todo
+- T8 - Odrzucenie pliku i błąd zapisu obrazków przy polu obrazków: todo
+- T9 - Dokumentacja uploadu przez UploadThing: todo
+
+## Phases
+
+- Wspólne: obrazki zarządzane w formularzu produktu admina (tworzenie i edycja), zapis z „Zapisz” w transakcji produktu (decyzja 1.1, odrzucone: osobna sekcja z natychmiastowym zapisem).
+- Wspólne: przy zapisie `position` 0..n-1 w kolejności z formularza i `isPrimary` tylko dla pierwszego; zapytania odczytu bez zmian (decyzja 2.1, odrzucone: usunięcie `isPrimary`).
+- Wspólne: `alt` „{nazwa produktu}, zdjęcie {n}” ustawiany przy zapisie, bez edycji przez admina, także dla obrazków z seeda (decyzja 4.1).
+- Wspólne: obrazki z seeda zostają w `public/products/` i działają jak dziś; poza zakresem: obrazki per wariant, edycja i kadrowanie w przeglądarce, migracja obrazków z seeda do UploadThing, przeciąganie myszą.
+
+### P1 - Kolejność i usuwanie obrazków w formularzu produktu (built)
+
+- Siatka miniatur w formularzu (tworzenie i edycja) w kolejności zapisu, pierwszy z etykietą „Główne”; nowy produkt ma pustą siatkę.
+- Przyciski „Przesuń w lewo”, „Przesuń w prawo”, „Usuń”; skrajne przesunięcia wyłączone; bez nowej biblioteki (decyzja 9.1, odrzucone: przeciąganie z dnd-kit).
+- Zmiana kolejności i zapis zmieniają obrazek główny na PLP i PDP; usunięcie i zapis usuwają obrazek z bazy i z PDP, plik seedowy w repo zostaje.
+- Akcja zapisu przyjmuje tylko obrazki już zapisane przy tym produkcie; inne kończą zapis błędem walidacji bez zmian w bazie (decyzja 8.1).
+- Testy: jednostkowe formularza, integracyjne zapisu (kolejność, główny, alt, usunięcie, odrzucony obcy obrazek), E2E kolejności i usunięcia na obrazkach z seeda (decyzja 10.1).
+
+### P2 - Upload przez UploadThing
+
+- Pakiet UploadThing i endpoint `/api/uploadthing` przyjmujący plik tylko od zalogowanego admina, inaczej odrzucenie przed wgraniem (decyzja 8.1).
+- Dozwolone: JPEG, PNG, WebP, do 4 MB na plik, do 10 obrazków na produkt; odrzucenie (typ, rozmiar, liczba) pokazuje komunikat po polsku przy polu obrazków i nie dodaje pliku (decyzja 3.1, odrzucone: JPEG/PNG/WebP/AVIF do 8 MB i 20 obrazków).
+- W trakcie wgrywania pole pokazuje „Wgrywanie…”, a „Zapisz” jest wyłączony do końca wgrywania; błąd wgrywania (sieć, brak tokena, odrzucenie przez serwer) pokazuje komunikat przy polu, reszta formularza zostaje (decyzja 11.1, odrzucone: zapis w trakcie wgrywania z utratą niewgranych).
+- W bazie `path` to pełny adres `https://<app>.ufs.sh/f/<klucz>`; nowa kolumna `uploadKey` (nullable, null dla seeda); `images.remotePatterns` w next.config.ts dla `https://*.ufs.sh/f/**` (decyzja 7.1, odrzucone: tylko `path` i klucz wyciągany z adresu).
+- Akcja zapisu przyjmuje dodatkowo adresy z hosta naszej aplikacji UploadThing (decyzja 8.1).
+- Po udanym zapisie serwer usuwa z UploadThing pliki obrazków zdjętych z produktu; błąd usunięcia trafia do logu i Sentry, a zapis się udaje; obrazki z seeda tylko znikają z bazy (decyzja 5.1, odrzucone: plik zostaje w UploadThing).
+- Pliki wgrane, ale niezapisane (porzucony formularz, usunięty przed zapisem) zostają w UploadThing bez sprzątania; ograniczenie zapisane w ADR (decyzja 6.1, odrzucone: natychmiastowe kasowanie pliku usuniętego przed zapisem).
+- `UPLOADTHING_TOKEN` opcjonalny w env.ts (build i CI bez niego); bez tokena wgrywanie pokazuje komunikat błędu (decyzja 10.1).
+- Testy: jednostkowe formularza z zamockowanym uploaderem, integracyjne zapisu (adres UploadThing, usuwanie pliku przez zamockowane UTApi); prawdziwy upload sprawdzany ręcznie na preview Vercel (decyzja 10.1, odrzucone: E2E z prawdziwym uploadem i tokenem w CI).
+- Dokumentacja: nowy ADR w docs/adr/ (format istniejących plików) zastępuje ADR-011; ADR-011 w ARCHITECTURE.md dostaje status „Superseded” z odnośnikiem; §16 Faza 3 upload oznaczony jako zrobiony; `UPLOADTHING_TOKEN` w `.env.example` z komentarzem (decyzja 12.1, odrzucone: przepisanie ADR-011 w miejscu).
+- Założenie: użytkownik sam zakłada aplikację UploadThing i dodaje `UPLOADTHING_TOKEN` do zmiennych Vercel (Preview i Production).
