@@ -36,6 +36,11 @@ Issue: #76
 - Minor | - | No red run: blocked/T4.md.red.log ends with `exit=0` and runs only features/products/schemas.test.ts, where all 90 tests pass. The schema has rejected a non-UUID since T1 (`z.array(z.uuid())`). The integration tests were judged by reading: without the new checks, the update test's snapshot and the create test's rejection would fail.
 - review | Critical by kind | Test 1
 
+### Close
+
+- final review | fixed, not reviewed again:
+  - Critical | features/admin/components/admin-product-images-field.tsx:36 | Bug | The new business error `PRODUCT_IMAGES_INVALID` (R11/R12) never reaches the admin. The service throws it at the `images` field (`lib/errors/app-error.ts:62` `productImagesInvalid: () => new AppError("PRODUCT_IMAGES_INVALID", {}, "images")`). The form's consumer turns it into a field error and returns with no toast (`features/admin/components/admin-product-form.tsx:356-363` `form.setError(fieldError.path.join(".") ...)` then `return`). But no field renders an error for `images`: `AdminProductImagesField` (lines 36-99) has only the heading, the empty-state text and the grid, with no `FormMessage` or `errors.images`. So a save rejected for a foreign or stale image (for example, an image another session already deleted) fails silently: the button stops, there is no message, and the Polish text in `i18n/pl/common/errors.json:48` is never shown. | Render the `images` field error in `AdminProductImagesField` (read `formState.errors.images` from `useFormContext`, or use the project's form message component, with `role="alert"`) so the text of `errors.PRODUCT_IMAGES_INVALID` appears at the images section.
+
 ## Phases
 
 - Wspólne: obrazki zarządzane w formularzu produktu admina (tworzenie i edycja), zapis z „Zapisz” w transakcji produktu (decyzja 1.1, odrzucone: osobna sekcja z natychmiastowym zapisem).

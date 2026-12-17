@@ -15,7 +15,14 @@ type SavedImage = AdminProductDetail["images"][number]
 // bierzemy z zapisanych obrazków produktu. Pierwsza miniatura ma etykietę „Główne”; przy tworzeniu siatka jest pusta (R3.1).
 // Przyciski zmieniają tylko listę w formularzu (R4, R5); do bazy trafia ona dopiero przez „Zapisz” (R6).
 export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
-  const { control, setValue } = useFormContext<ProductFormInput>()
+  const {
+    control,
+    setValue,
+    formState: { errors },
+  } = useFormContext<ProductFormInput>()
+  // Błąd biznesowy PRODUCT_IMAGES_INVALID (R11, R12) przychodzi jako błąd pola `images`: bez tego komunikatu
+  // odrzucony zapis kończyłby się bez żadnej informacji.
+  const errorMsg = errors.images?.message
   const ids = useWatch({ control, name: "images" }) ?? []
   const pathById = new Map(saved.map((image) => [image.id, image.path]))
   const shown = ids.flatMap((id) => {
@@ -96,6 +103,11 @@ export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
           </li>
         ))}
       </ul>
+      {errorMsg && (
+        <p id="images-error" role="alert" className="text-sm text-destructive">
+          {errorMsg}
+        </p>
+      )}
     </section>
   )
 }
