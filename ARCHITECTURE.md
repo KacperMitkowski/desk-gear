@@ -2671,28 +2671,28 @@ Validacja przez `zod` na starcie aplikacji (`env.ts` z `@t3-oss/env-nextjs`).
 
 Stan na 2026-12-03: zakres MVP dostarczony, Faza 1 zamknięta ([Gate Fazy 1](#gate-fazy-1)). Następna jest Faza 2.
 
-| Zakres                                                                  | MVP (Faza 1) |  Faza 2  |
-| ----------------------------------------------------------------------- | :----------: | :------: |
-| Przeglądanie produktów (PLP, PDP, filtry)                               |      ✅      |          |
-| Wybór wariantu                                                          |      ✅      |          |
-| Koszyk (guest + logged) z merge na login                                |      ✅      |          |
-| Rejestracja, login, reset hasła                                         |      ✅      |          |
-| Lokalne obrazki w `public/products/` (commitowane)                      |      ✅      |          |
-| Seed z ~40-60 produktami                                                |      ✅      |          |
-| Layout: Header, Footer, responsywność                                   |      ✅      |          |
-| Wrappery RHF: text, password, checkbox, textarea, select, radio, number |      ✅      |          |
-| **Checkout flow (stepper, formularz)**                                  |              |    ✅    |
-| **Składanie zamówienia (PENDING, płatność Stripe)**                     |              |    ✅    |
-| **Historia zamówień użytkownika**                                       |              |    ✅    |
-| **Admin panel: CRUD produktów (z `FormFieldArray`)**                    |              |    ✅    |
-| **Admin panel: zarządzanie zamówieniami**                               |              |    ✅    |
-| **Faktura VAT (z NIP-em w formularzu)**                                 |              |    ✅    |
-| **Email potwierdzenia zamówienia (Resend)**                             |              |    ✅    |
-| **Neon preview branches per PR**                                        |              |    ✅    |
-| Stripe (real payments)                                                  |              | (Faza 3) |
-| EN i18n                                                                 |              | (Faza 3) |
-| **Sentry (error tracking, traceId)**                                    |              |    ✅    |
-| Admin: upload obrazków przez UI (UploadThing)                           |              | (Faza 3) |
+| Zakres                                                                  | MVP (Faza 1) |   Faza 2    |
+| ----------------------------------------------------------------------- | :----------: | :---------: |
+| Przeglądanie produktów (PLP, PDP, filtry)                               |      ✅      |             |
+| Wybór wariantu                                                          |      ✅      |             |
+| Koszyk (guest + logged) z merge na login                                |      ✅      |             |
+| Rejestracja, login, reset hasła                                         |      ✅      |             |
+| Lokalne obrazki w `public/products/` (commitowane)                      |      ✅      |             |
+| Seed z ~40-60 produktami                                                |      ✅      |             |
+| Layout: Header, Footer, responsywność                                   |      ✅      |             |
+| Wrappery RHF: text, password, checkbox, textarea, select, radio, number |      ✅      |             |
+| **Checkout flow (stepper, formularz)**                                  |              |     ✅      |
+| **Składanie zamówienia (PENDING, płatność Stripe)**                     |              |     ✅      |
+| **Historia zamówień użytkownika**                                       |              |     ✅      |
+| **Admin panel: CRUD produktów (z `FormFieldArray`)**                    |              |     ✅      |
+| **Admin panel: zarządzanie zamówieniami**                               |              |     ✅      |
+| **Faktura VAT (z NIP-em w formularzu)**                                 |              |     ✅      |
+| **Email potwierdzenia zamówienia (Resend)**                             |              |     ✅      |
+| **Neon preview branches per PR**                                        |              |     ✅      |
+| Stripe (real payments)                                                  |              |  (Faza 3)   |
+| EN i18n                                                                 |              |  (Faza 3)   |
+| **Sentry (error tracking, traceId)**                                    |              |     ✅      |
+| **Admin: upload obrazków przez UI (UploadThing)**                       |              | (Faza 3) ✅ |
 
 ---
 
@@ -3140,7 +3140,7 @@ Zamknięty 2026-12-03 (#45).
 - Stripe Checkout Sessions + webhook: zbudowane w issue #73 (§9.1–9.2)
 - ~~Sentry (error tracking + traceId integration)~~: zrobione w fazie 2 (#72)
 - next-intl + tłumaczenia EN
-- Image upload (UploadThing) dla admin
+- ~~Image upload (UploadThing) dla admin~~: zrobione (ADR z 2026-12-17: `docs/adr/20261217113659-uploadthing-product-images.md`)
 - Email: faktura VAT PDF (otwarte); ~~statusy wysyłki~~: zrobione (maile przy Wysłane i Dostarczone, wysyłane przez `after()` po zmianie statusu przez admina)
 - ~~Wishlist~~: zrobione (serce na PLP i PDP, strona `/account/wishlist`, issue #78)
 - Reviews/ratings
@@ -3235,7 +3235,7 @@ Lista decyzji wraz z odrzuconymi alternatywami. **ADR-y są append-only** — gd
 
 ### ADR-011: Obrazki produktów lokalnie w repo (faza 1), UploadThing w fazie 3
 
-**Status**: Accepted
+**Status**: Superseded przez [ADR z 2026-12-17: obrazki produktów przez UploadThing](docs/adr/20261217113659-uploadthing-product-images.md)
 **Decyzja**: w fazie 1 wszystkie obrazki w `public/products/` (commitowane), seed referencuje ścieżki. Format: WebP 1600×1600 quality 85.
 **Odrzucone**: hot-linking z Unsplash w seed, UploadThing od fazy 1 (overhead).
 **Konsekwencje**: repo ~5-15 MB większe, ale deterministyczne i offline-capable.

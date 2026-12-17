@@ -236,6 +236,7 @@ const validProduct = {
   brand: "Keychron",
   description: "Klawiatura mechaniczna w układzie 75% z przełącznikami brązowymi.",
   isActive: true,
+  images: [],
   variants: [validVariant],
 }
 
@@ -298,6 +299,68 @@ describe("productFormSchema — marka (R31)", () => {
   it("obcina spacje wokół marki", () => {
     const result = productFormSchema.safeParse({ ...validProduct, brand: "  Keychron " })
     expect(result.success && result.data.brand).toBe("Keychron")
+  })
+})
+
+describe("productFormSchema — obrazki (R11.3)", () => {
+  it.each([
+    ["adres URL", "https://example.com/obraz.jpg"],
+    ["ścieżka pliku", "/images/products/kb-1.jpg"],
+    ["tekst, który nie jest id", "abc"],
+  ])("odrzuca %s w liście obrazków błędem przy images.0", (_label, value) => {
+    expect(errorPaths({ images: [value] })).toEqual(["images.0"])
+  })
+
+  it("akceptuje id obrazka w liście obrazków", () => {
+    const id = "0a1b2c3d-0000-4000-8000-0000000000ff"
+    expect(errorPaths({ images: [id] })).toEqual([])
+  })
+
+  it("akceptuje nowy obrazek jako {url, key} i miesza go z id w kolejności z formularza", () => {
+    const id = "0a1b2c3d-0000-4000-8000-0000000000ff"
+    const fresh = { url: "https://abc123.ufs.sh/f/key-1", key: "key-1" }
+
+    const result = productFormSchema.safeParse({ ...validProduct, images: [id, fresh] })
+
+    expect(result.success && result.data.images).toEqual([id, fresh])
+  })
+
+  it.each([
+    ["obiekt bez key", { url: "https://abc123.ufs.sh/f/key-1" }],
+    ["obiekt bez url", { key: "key-1" }],
+    ["obiekt z pustym key", { url: "https://abc123.ufs.sh/f/key-1", key: "" }],
+    ["obiekt z url, który nie jest adresem", { url: "abc", key: "key-1" }],
+    ["obiekt z id zamiast pary", { id: "0a1b2c3d-0000-4000-8000-0000000000ff" }],
+    ["liczba", 7],
+  ])("odrzuca %s w liście obrazków błędem przy images.0", (_label, value) => {
+    expect(errorPaths({ images: [value] })).toEqual(["images.0"])
+  })
+
+  it("brak pola images daje błąd przy images zamiast pustej listy (R10)", () => {
+    const withoutImages: Record<string, unknown> = { ...validProduct }
+    delete withoutImages.images
+    const result = productFormSchema.safeParse(withoutImages)
+
+    expect(result.success).toBe(false)
+    expect(result.success ? [] : result.error.issues.map((issue) => issue.path.join("."))).toEqual([
+      "images",
+    ])
+  })
+
+  it("lista 11 obrazków daje błąd przy images z kodem PRODUCT_IMAGES_INVALID, a 10 przechodzi (R8.4)", () => {
+    const ids = (count: number) =>
+      Array.from(
+        { length: count },
+        (_, i) => `0a1b2c3d-0000-4000-8000-${String(i).padStart(12, "0")}`,
+      )
+
+    const tooMany = productFormSchema.safeParse({ ...validProduct, images: ids(11) })
+
+    expect(tooMany.success).toBe(false)
+    if (tooMany.success) return
+    expect(tooMany.error.issues.map((issue) => issue.path.join("."))).toEqual(["images"])
+    expect(JSON.parse(tooMany.error.issues[0]!.message)).toEqual({ code: "PRODUCT_IMAGES_INVALID" })
+    expect(errorPaths({ images: ids(10) })).toEqual([])
   })
 })
 

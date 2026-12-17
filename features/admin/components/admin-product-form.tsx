@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/select"
 import { createProductAction } from "@/features/admin/actions/create-product.action"
 import { updateProductAction } from "@/features/admin/actions/update-product.action"
+import { AdminProductImagesField } from "@/features/admin/components/admin-product-images-field"
 import { buildAdminProductHref } from "@/features/products/admin-product-back"
 import type {
   AdminProductDetail,
@@ -268,6 +269,7 @@ function savedValues(product: AdminProductDetail): ProductFormInput {
     brand: product.brand ?? "",
     description: product.description,
     isActive: product.isActive,
+    images: product.images.map((image) => image.id),
     variants: product.variants.map((v) => ({
       id: v.id,
       sku: v.sku,
@@ -298,6 +300,8 @@ export function AdminProductForm({
   const router = useRouter()
   // Po sukcesie przycisk zostaje zablokowany do końca nawigacji.
   const [redirecting, setRedirecting] = useState(false)
+  // Trwa wgrywanie zdjęć (R5, D8): „Zapisz” czeka do jego końca, żeby nie zgubić niewgranych.
+  const [uploadingImages, setUploadingImages] = useState(false)
   const slugEdited = useRef(product !== undefined)
   // Zapisane warianty zawsze stoją przed dodanymi na stronie, więc o zapisanym wariancie mówi sam indeks.
   const savedVariantCount = product?.variants.length ?? 0
@@ -313,6 +317,7 @@ export function AdminProductForm({
           brand: "",
           description: "",
           isActive: true,
+          images: [],
           variants: [blankVariant(undefined)],
         },
   })
@@ -412,6 +417,11 @@ export function AdminProductForm({
         />
         <FormCheckbox<ProductFormInput> name="isActive" label={t("admin.products.form.isActive")} />
 
+        <AdminProductImagesField
+          saved={product?.images ?? []}
+          onUploadingChange={setUploadingImages}
+        />
+
         <section aria-labelledby="admin-product-variants-title" className="space-y-4">
           <h2 id="admin-product-variants-title" className="text-xl font-semibold leading-7">
             {t("admin.products.form.variants")}
@@ -432,8 +442,10 @@ export function AdminProductForm({
 
         <FormSubmitButton
           label={t("admin.products.form.submit")}
-          submittingLabel={t("admin.products.form.submitting")}
-          pending={redirecting}
+          submittingLabel={
+            uploadingImages ? t("admin.products.form.submit") : t("admin.products.form.submitting")
+          }
+          pending={redirecting || uploadingImages}
           className="self-start"
         />
       </form>

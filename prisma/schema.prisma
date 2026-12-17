@@ -136,6 +136,7 @@ model ProductImage {
   alt       String
   position  Int     @default(0)
   isPrimary Boolean @default(false) @map("is_primary")
+  uploadKey String? @map("upload_key")
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 

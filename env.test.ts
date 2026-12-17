@@ -14,6 +14,7 @@ function stubEnv(vars: Record<string, string | undefined>) {
     EMAIL_FROM: undefined,
     STRIPE_SECRET_KEY: undefined,
     STRIPE_WEBHOOK_SECRET: undefined,
+    UPLOADTHING_TOKEN: undefined,
     VERCEL_ENV: undefined,
     VERCEL_BRANCH_URL: undefined,
     ...BASE_ENV,
@@ -359,5 +360,33 @@ describe("env: NEXT_PUBLIC_SENTRY_DSN", () => {
 
     const issues = errorSpy.mock.calls[0]?.[1] as { path?: unknown[] }[]
     expect(issues.map((issue) => String(issue.path?.[0]))).toEqual(["NEXT_PUBLIC_SENTRY_DSN"])
+  })
+})
+
+describe("env: UploadThing token", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it("loads without UPLOADTHING_TOKEN in development and in production", async () => {
+    stubEnv({ NODE_ENV: "development" })
+    expect((await loadEnv()).UPLOADTHING_TOKEN).toBeUndefined()
+
+    stubEnv({
+      NODE_ENV: "production",
+      RESEND_API_KEY: "re_test_key",
+      EMAIL_FROM: "Desk Gear <a@b.dev>",
+      ...STRIPE_PAIR,
+    })
+    expect((await loadEnv()).UPLOADTHING_TOKEN).toBeUndefined()
+  })
+
+  it("exposes UPLOADTHING_TOKEN when it is set", async () => {
+    stubEnv({ NODE_ENV: "development", UPLOADTHING_TOKEN: "token-value" })
+
+    const env = await loadEnv()
+
+    expect(env.UPLOADTHING_TOKEN).toBe("token-value")
   })
 })

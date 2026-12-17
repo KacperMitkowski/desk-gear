@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+vi.mock("@/lib/uploadthing/delete-files", () => ({ deleteUploadThingFiles: vi.fn() }))
+
 const mocks = vi.hoisted(() => ({
   findByIdForAdmin: vi.fn(),
   findLeafCategories: vi.fn(),
@@ -44,6 +46,7 @@ const PRODUCT: AdminProductDetail = {
   description: "Opis klawiatury testowej do zapisu.",
   isActive: true,
   category: { id: CATEGORY_ID, name: "Klawiatury" },
+  images: [{ id: "0a1b2c3d-0000-4000-8000-0000000000d1", path: "/images/products/klawiatura.jpg" }],
   variants: [VARIANT],
 }
 

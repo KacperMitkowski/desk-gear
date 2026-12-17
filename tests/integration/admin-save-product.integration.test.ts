@@ -13,6 +13,26 @@ vi.mock("@/lib/auth/auth", () => ({
 const revalidatePath = vi.hoisted(() => vi.fn())
 vi.mock("next/cache", () => ({ revalidatePath }))
 
+// UTApi to obce API UploadThing (R12): usuwanie plików zdjętych obrazków jest mockowane, a błędy idą do reportError.
+const deleteFiles = vi.hoisted(() => vi.fn())
+vi.mock("uploadthing/server", () => ({
+  UTApi: class {
+    deleteFiles = deleteFiles
+  },
+}))
+const reportError = vi.hoisted(() => vi.fn(async () => undefined))
+vi.mock("@/lib/observability/report-error", () => ({ reportError }))
+
+// Token UploadThing z .env.local (jeśli jest) nie wpływa na test: każdy test ustawia własny przez nakładkę na env.
+const envOverrides = vi.hoisted(() => ({}) as Record<string, string | undefined>)
+vi.mock("@/env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/env")>()
+  const env = new Proxy(actual.env, {
+    get: (target, key: string) => (key in envOverrides ? envOverrides[key] : target[key as never]),
+  })
+  return { env }
+})
+
 import { createProductAction } from "@/features/admin/actions/create-product.action"
 import { updateProductAction } from "@/features/admin/actions/update-product.action"
 import {
@@ -29,6 +49,13 @@ const ADMIN_EMAIL = "admin-save-product-admin@desk-gear.test"
 const CUSTOMER_EMAIL = "admin-save-product-customer@desk-gear.test"
 const SLUG_PREFIX = "admin-save-product-"
 const SKU_PREFIX = "ASP-"
+
+// Token naszej aplikacji UploadThing: base64 z JSON-em z appId, z którego składa się adres https://<appId>.ufs.sh/f/<key>.
+const UFS_APP_ID = "aspappid"
+const UFS_TOKEN = Buffer.from(
+  JSON.stringify({ apiKey: "sk_live_test", appId: UFS_APP_ID, regions: ["sea1"] }),
+).toString("base64")
+const ufsImage = (key: string) => ({ url: `https://${UFS_APP_ID}.ufs.sh/f/${key}`, key })
 
 let adminId: string
 let customerId: string
@@ -55,6 +82,7 @@ function form(
     brand,
     description: "Opis klawiatury testowej do zapisu.",
     isActive: true,
+    images: [],
     variants,
   }
 }
@@ -88,6 +116,10 @@ beforeAll(async () => {
 beforeEach(() => {
   session.value = { user: { id: adminId, role: "ADMIN" } }
   revalidatePath.mockClear()
+  deleteFiles.mockReset()
+  deleteFiles.mockResolvedValue({ success: true, deletedCount: 1 })
+  reportError.mockClear()
+  envOverrides.UPLOADTHING_TOKEN = UFS_TOKEN
 })
 
 afterAll(async () => {
@@ -153,6 +185,108 @@ describe("createProductAction", () => {
     expect(await prisma.productVariant.count({ where: { sku: `${SKU_PREFIX}SKU-NEW` } })).toBe(0)
   })
 
+  it("zapisuje wgrane obrazki {url, key} razem z produktem (path = url, uploadKey = key, position, isPrimary, alt), a lista z id istniejącego obrazka daje PRODUCT_IMAGES_INVALID przy images i produkt nie powstaje; pusta lista zapisuje produkt bez obrazków", async () => {
+    const before = await storedBySlugPrefix()
+    const foreign = await seedProduct("create-foreign", { skus: ["CREATE-FOREIGN"] })
+    const foreignImage = await prisma.productImage.create({
+      data: {
+        productId: foreign.id,
+        path: "/images/products/asp-create-foreign.jpg",
+        alt: "Obcy",
+        isPrimary: true,
+      },
+      select: { id: true },
+    })
+    const foreignBefore = await storedById(foreign.id)
+    const first = ufsImage("aspcreatefirst")
+    const second = ufsImage("aspcreatesecond")
+
+    const rejected = await createProductAction({
+      ...form("create-with-images", [keyboard("CWI-1")], BRAND_NO_IMAGES),
+      images: [first, foreignImage.id],
+    })
+    const withUploaded = await createProductAction({
+      ...form("create-uploaded", [keyboard("CUP-1")], BRAND_NEW_IMAGE),
+      name: "Klawiatura z wgranymi zdjęciami",
+      images: [first, second],
+    })
+    const created = await createProductAction(
+      form("create-no-images", [keyboard("CNI-1")], BRAND_NO_IMAGES),
+    )
+
+    expect(rejected).toMatchObject({
+      status: "error",
+      error: {
+        type: "business",
+        message: "errors.PRODUCT_IMAGES_INVALID",
+        fieldErrors: [{ code: "PRODUCT_IMAGES_INVALID", path: ["images"] }],
+      },
+    })
+    expect(errors.PRODUCT_IMAGES_INVALID).toMatch(/zdjęć/)
+    expect(
+      await prisma.product.count({ where: { slug: `${SLUG_PREFIX}create-with-images` } }),
+    ).toBe(0)
+    expect(await prisma.productVariant.count({ where: { sku: `${SKU_PREFIX}CWI-1` } })).toBe(0)
+    expect(await storedById(foreign.id)).toEqual(foreignBefore)
+    expect(await prisma.productImage.count({ where: { id: foreignImage.id } })).toBe(1)
+
+    expect(withUploaded.status).toBe("success")
+    if (withUploaded.status !== "success") return
+    const rows = await prisma.productImage.findMany({
+      where: { productId: withUploaded.data.id },
+      orderBy: { position: "asc" },
+    })
+    expect(rows.map((r) => [r.path, r.uploadKey, r.position, r.isPrimary, r.alt])).toEqual([
+      [first.url, first.key, 0, true, "Klawiatura z wgranymi zdjęciami, zdjęcie 1"],
+      [second.url, second.key, 1, false, "Klawiatura z wgranymi zdjęciami, zdjęcie 2"],
+    ])
+    const card = (await findMany({ ...listProductsSchema.parse({}), brand: [BRAND_NEW_IMAGE] }))
+      .items[0]!
+    expect(card.primaryImage).toEqual({
+      path: first.url,
+      alt: "Klawiatura z wgranymi zdjęciami, zdjęcie 1",
+    })
+    expect((await getBySlug(`${SLUG_PREFIX}create-uploaded`)).images.map((i) => i.path)).toEqual([
+      first.url,
+      second.url,
+    ])
+
+    expect(created.status).toBe("success")
+    if (created.status !== "success") return
+    expect(await prisma.productImage.count({ where: { productId: created.data.id } })).toBe(0)
+    const bare = (await findMany({ ...listProductsSchema.parse({}), brand: [BRAND_NO_IMAGES] }))
+      .items[0]!
+    expect(bare).toMatchObject({ id: created.data.id, primaryImage: null })
+    expect((await getBySlug(`${SLUG_PREFIX}create-no-images`)).images).toEqual([])
+    expect((await storedBySlugPrefix()).length).toBe(before.length + 3)
+  })
+
+  it("wgrany obrazek z obcego hosta, z niezgodnym kluczem albo bez UPLOADTHING_TOKEN daje PRODUCT_IMAGES_INVALID przy images i produkt nie powstaje", async () => {
+    const before = await storedBySlugPrefix()
+    const save = (images: ProductFormInput["images"]) =>
+      createProductAction({ ...form("create-bad-image", [keyboard("CBI-1")]), images })
+
+    const foreignHost = await save([{ url: "https://evil.test/f/aspkey", key: "aspkey" }])
+    const otherApp = await save([{ url: "https://otherapp.ufs.sh/f/aspkey", key: "aspkey" }])
+    const wrongKey = await save([{ ...ufsImage("aspkey"), key: "inny-klucz" }])
+    envOverrides.UPLOADTHING_TOKEN = undefined
+    const noToken = await save([ufsImage("aspkey")])
+
+    for (const result of [foreignHost, otherApp, wrongKey, noToken]) {
+      expect(result).toMatchObject({
+        status: "error",
+        error: {
+          type: "business",
+          message: "errors.PRODUCT_IMAGES_INVALID",
+          fieldErrors: [{ code: "PRODUCT_IMAGES_INVALID", path: ["images"] }],
+        },
+      })
+    }
+    expect(await storedBySlugPrefix()).toEqual(before)
+    expect(await prisma.productVariant.count({ where: { sku: `${SKU_PREFIX}CBI-1` } })).toBe(0)
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
   it("bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i nic nie zapisuje", async () => {
     const before = await storedBySlugPrefix()
 
@@ -176,6 +310,9 @@ describe("createProductAction", () => {
 
 // Produkt zapisany wprost w bazie, z `isFeatured` (R10), z trzema wariantami o stanie 5; edycja ma go zmienić przez akcję.
 const BRAND_PLP = "AspPlpBrand"
+const BRAND_IMAGES = "AspImagesBrand"
+const BRAND_NO_IMAGES = "AspNoImagesBrand"
+const BRAND_NEW_IMAGE = "AspNewImageBrand"
 
 async function seedProduct(slug: string, options: { brand?: string; skus: string[] }) {
   return prisma.product.create({
@@ -254,6 +391,322 @@ describe("updateProductAction", () => {
       digest: expect.stringContaining("NEXT_HTTP_ERROR_FALLBACK;404"),
     })
     await expect(getBySlug(stored.slug)).resolves.toMatchObject({ slug: stored.slug })
+  })
+
+  it("zapisuje obrazki z listy: position 0..n-1, isPrimary tylko pierwszy (także gdy główny się zmienia), alt wg wzoru, usuwa obrazek spoza listy, a karta PLP i galeria PDP idą za nowym pierwszym", async () => {
+    const product = await seedProduct("edit-images", { brand: BRAND_IMAGES, skus: ["IMG-1"] })
+    // Zapisane jak w seedzie: stary alt, A główny na pozycji 0; edycja ma dać głównego C i usunąć D.
+    const stored: Record<string, { id: string }> = {}
+    for (const [position, key] of ["A", "B", "C", "D"].entries()) {
+      stored[key] = await prisma.productImage.create({
+        data: {
+          productId: product.id,
+          path: `/images/products/asp-img-${key.toLowerCase()}.jpg`,
+          alt: "Stary opis",
+          position,
+          isPrimary: position === 0,
+        },
+        select: { id: true },
+      })
+    }
+    const other = await seedProduct("edit-images-other", { skus: ["IMG-OTHER"] })
+    const otherImage = await prisma.productImage.create({
+      data: {
+        productId: other.id,
+        path: "/images/products/asp-other.jpg",
+        alt: "Obcy",
+        isPrimary: true,
+      },
+      select: { id: true },
+    })
+    const plp = () => findMany({ ...listProductsSchema.parse({}), brand: [BRAND_IMAGES] })
+
+    const result = await updateProductAction(product.id, {
+      ...form("edit-images", [{ id: product.variants[0]!.id, ...keyboard("IMG-1") }], BRAND_IMAGES),
+      name: "Klawiatura ze zdjęciami",
+      images: [stored.C!.id, stored.A!.id, stored.B!.id],
+    })
+
+    expect(result).toEqual({ status: "success", data: { id: product.id } })
+    const rows = await prisma.productImage.findMany({
+      where: { productId: product.id },
+      orderBy: { position: "asc" },
+    })
+    expect(rows.map((r) => [r.id, r.position, r.isPrimary, r.alt])).toEqual([
+      [stored.C!.id, 0, true, "Klawiatura ze zdjęciami, zdjęcie 1"],
+      [stored.A!.id, 1, false, "Klawiatura ze zdjęciami, zdjęcie 2"],
+      [stored.B!.id, 2, false, "Klawiatura ze zdjęciami, zdjęcie 3"],
+    ])
+    expect(await prisma.productImage.count({ where: { id: stored.D!.id } })).toBe(0)
+    expect(await prisma.productImage.count({ where: { id: otherImage.id } })).toBe(1)
+    expect((await plp()).items[0]!.primaryImage).toEqual({
+      path: "/images/products/asp-img-c.jpg",
+      alt: "Klawiatura ze zdjęciami, zdjęcie 1",
+    })
+    const detail = await getBySlug(`${SLUG_PREFIX}edit-images`)
+    expect(detail.images.map((i) => i.path)).toEqual([
+      "/images/products/asp-img-c.jpg",
+      "/images/products/asp-img-a.jpg",
+      "/images/products/asp-img-b.jpg",
+    ])
+  })
+
+  it("zapisuje nowy obrazek {url, key} jako wiersz z path = url i uploadKey = key na pozycji z listy, obok zapisanych, a karta PLP i galeria PDP idą za nowym pierwszym", async () => {
+    const product = await seedProduct("edit-new-image", { brand: BRAND_NEW_IMAGE, skus: ["NEW-1"] })
+    const stored: Record<string, { id: string }> = {}
+    for (const [position, key] of ["A", "B"].entries()) {
+      stored[key] = await prisma.productImage.create({
+        data: {
+          productId: product.id,
+          path: `/images/products/asp-new-${key.toLowerCase()}.jpg`,
+          alt: "Stary opis",
+          position,
+          isPrimary: position === 0,
+        },
+        select: { id: true },
+      })
+    }
+    const first = ufsImage("aspkeyfirst")
+    const last = ufsImage("aspkeylast")
+
+    const result = await updateProductAction(product.id, {
+      ...form(
+        "edit-new-image",
+        [{ id: product.variants[0]!.id, ...keyboard("NEW-1") }],
+        BRAND_NEW_IMAGE,
+      ),
+      name: "Klawiatura z nowymi zdjęciami",
+      images: [first, stored.A!.id, last],
+    })
+
+    expect(result).toEqual({ status: "success", data: { id: product.id } })
+    const rows = await prisma.productImage.findMany({
+      where: { productId: product.id },
+      orderBy: { position: "asc" },
+    })
+    expect(rows.map((r) => [r.path, r.uploadKey, r.position, r.isPrimary, r.alt])).toEqual([
+      [first.url, first.key, 0, true, "Klawiatura z nowymi zdjęciami, zdjęcie 1"],
+      [
+        "/images/products/asp-new-a.jpg",
+        null,
+        1,
+        false,
+        "Klawiatura z nowymi zdjęciami, zdjęcie 2",
+      ],
+      [last.url, last.key, 2, false, "Klawiatura z nowymi zdjęciami, zdjęcie 3"],
+    ])
+    expect(rows[1]!.id).toBe(stored.A!.id)
+    expect(await prisma.productImage.count({ where: { id: stored.B!.id } })).toBe(0)
+    const card = (await findMany({ ...listProductsSchema.parse({}), brand: [BRAND_NEW_IMAGE] }))
+      .items[0]!
+    expect(card.primaryImage).toEqual({
+      path: first.url,
+      alt: "Klawiatura z nowymi zdjęciami, zdjęcie 1",
+    })
+    const detail = await getBySlug(`${SLUG_PREFIX}edit-new-image`)
+    expect(detail.images.map((i) => i.path)).toEqual([
+      first.url,
+      "/images/products/asp-new-a.jpg",
+      last.url,
+    ])
+  })
+
+  it("po zapisie usuwa przez UTApi plik obrazka zdjętego z produktu (tylko z uploadKey), błąd usunięcia idzie do logu i reportError bez psucia zapisu, a obrazek z seeda i odrzucony zapis nie wołają UTApi", async () => {
+    const product = await seedProduct("edit-cleanup", { skus: ["CLEAN-1"] })
+    const variantId = product.variants[0]!.id
+    const mk = (key: string, uploadKey: string | null, position: number) =>
+      prisma.productImage.create({
+        data: {
+          productId: product.id,
+          path: uploadKey ? ufsImage(uploadKey).url : `/images/products/asp-clean-${key}.jpg`,
+          uploadKey,
+          alt: "Stary opis",
+          position,
+          isPrimary: position === 0,
+        },
+        select: { id: true },
+      })
+    const seed = await mk("seed", null, 0)
+    const uploadedA = await mk("a", "aspcleana", 1)
+    const uploadedB = await mk("b", "aspcleanb", 2)
+    const uploadedC = await mk("c", "aspcleanc", 3)
+    const save = (images: ProductFormInput["images"]) =>
+      updateProductAction(product.id, {
+        ...form("edit-cleanup", [{ id: variantId, ...keyboard("CLEAN-1") }]),
+        images,
+      })
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined)
+
+    // R12.1: zdjęty obrazek z uploadKey, plik usuwany po zapisie; obrazek z seeda zostaje na liście.
+    const removed = await save([seed.id, uploadedB.id, uploadedC.id])
+    expect(removed).toEqual({ status: "success", data: { id: product.id } })
+    expect(deleteFiles).toHaveBeenCalledTimes(1)
+    expect(deleteFiles).toHaveBeenCalledWith(["aspcleana"], { keyType: "fileKey" })
+    expect(await prisma.productImage.count({ where: { id: uploadedA.id } })).toBe(0)
+    expect(reportError).not.toHaveBeenCalled()
+
+    // R12.2: UTApi rzuca, a zapis zostaje w bazie, błąd w logu i reportError.
+    deleteFiles.mockClear()
+    deleteFiles.mockRejectedValue(new Error("UploadThing niedostępny"))
+    const failed = await save([seed.id, uploadedC.id])
+    expect(failed).toEqual({ status: "success", data: { id: product.id } })
+    expect(deleteFiles).toHaveBeenCalledWith(["aspcleanb"], { keyType: "fileKey" })
+    expect(await prisma.productImage.count({ where: { id: uploadedB.id } })).toBe(0)
+    expect(reportError).toHaveBeenCalledTimes(1)
+    expect(reportError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "UploadThing niedostępny" }),
+      {
+        source: "uploadthing-delete-files",
+      },
+    )
+    expect(consoleError).toHaveBeenCalled()
+
+    // R12.2: UTApi odpowiada success=false, tak samo nie psuje zapisu.
+    deleteFiles.mockReset()
+    deleteFiles.mockResolvedValue({ success: false, deletedCount: 0 })
+    reportError.mockClear()
+    const bad = await save([seed.id])
+    expect(bad).toEqual({ status: "success", data: { id: product.id } })
+    expect(reportError).toHaveBeenCalledTimes(1)
+    expect(await prisma.productImage.count({ where: { id: uploadedC.id } })).toBe(0)
+
+    // R12.3: zdjęty obrazek z seeda tylko znika z bazy.
+    deleteFiles.mockReset()
+    deleteFiles.mockResolvedValue({ success: true, deletedCount: 1 })
+    reportError.mockClear()
+    const seedOnly = await save([])
+    expect(seedOnly).toEqual({ status: "success", data: { id: product.id } })
+    expect(await prisma.productImage.count({ where: { productId: product.id } })).toBe(0)
+    expect(deleteFiles).not.toHaveBeenCalled()
+
+    // Odrzucony zapis (obcy host nowego obrazka) niczego nie usuwa.
+    const spare = await mk("spare", "aspcleanspare", 0)
+    const rejected = await save([{ url: "https://evil.test/f/aspkey", key: "aspkey" }])
+    expect(rejected).toMatchObject({ status: "error", error: { type: "business" } })
+    expect(deleteFiles).not.toHaveBeenCalled()
+    expect(await prisma.productImage.count({ where: { id: spare.id } })).toBe(1)
+
+    // Zapisany klucz wysłany ponownie jako {url, key} zastępuje wiersz, ale jego plik zostaje w UploadThing.
+    const resent = await save([ufsImage("aspcleanspare")])
+    expect(resent).toEqual({ status: "success", data: { id: product.id } })
+    expect(deleteFiles).not.toHaveBeenCalled()
+    expect(
+      await prisma.productImage.findMany({
+        where: { productId: product.id },
+        select: { uploadKey: true },
+      }),
+    ).toEqual([{ uploadKey: "aspcleanspare" }])
+    consoleError.mockRestore()
+  })
+
+  it("nowy obrazek z obcego hosta, z niezgodnym kluczem albo bez UPLOADTHING_TOKEN daje PRODUCT_IMAGES_INVALID przy images, a produkt, warianty i obrazki zostają bez zmian", async () => {
+    const product = await seedProduct("edit-bad-new-image", { skus: ["BAD-1"] })
+    const own = await prisma.productImage.create({
+      data: {
+        productId: product.id,
+        path: "/images/products/asp-bad-own.jpg",
+        alt: "Stary opis",
+        isPrimary: true,
+      },
+      select: { id: true },
+    })
+    const snapshot = async () => ({
+      product: await storedById(product.id),
+      images: await prisma.productImage.findMany({ where: { productId: product.id } }),
+    })
+    const before = await snapshot()
+    const save = (images: ProductFormInput["images"]) =>
+      updateProductAction(product.id, {
+        ...form("edit-bad-new-image", [{ id: product.variants[0]!.id, ...keyboard("BAD-1-NEW") }]),
+        name: "Nie powinno się zapisać",
+        images,
+      })
+
+    const foreignHost = await save([own.id, { url: "https://evil.test/f/aspkey", key: "aspkey" }])
+    const otherApp = await save([
+      own.id,
+      { url: "https://otherapp.ufs.sh/f/aspkey", key: "aspkey" },
+    ])
+    const wrongKey = await save([own.id, { ...ufsImage("aspkey"), key: "inny-klucz" }])
+    envOverrides.UPLOADTHING_TOKEN = undefined
+    const noToken = await save([own.id, ufsImage("aspkey")])
+
+    for (const result of [foreignHost, otherApp, wrongKey, noToken]) {
+      expect(result).toMatchObject({
+        status: "error",
+        error: {
+          type: "business",
+          message: "errors.PRODUCT_IMAGES_INVALID",
+          fieldErrors: [{ code: "PRODUCT_IMAGES_INVALID", path: ["images"] }],
+        },
+      })
+    }
+    expect(await snapshot()).toEqual(before)
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("obcy id albo obrazek innego produktu na liście daje PRODUCT_IMAGES_INVALID przy images, a brak pola images błąd walidacji przy images, i w obu przypadkach produkt, jego warianty i obrazki obu produktów zostają bez zmian", async () => {
+    const product = await seedProduct("edit-foreign-images", { skus: ["FOR-1"] })
+    const other = await seedProduct("edit-foreign-images-other", { skus: ["FOR-OTHER"] })
+    const own = await prisma.productImage.create({
+      data: {
+        productId: product.id,
+        path: "/images/products/asp-for-own.jpg",
+        alt: "Stary opis",
+        isPrimary: true,
+      },
+      select: { id: true },
+    })
+    const otherImage = await prisma.productImage.create({
+      data: {
+        productId: other.id,
+        path: "/images/products/asp-for-other.jpg",
+        alt: "Obcy",
+        isPrimary: true,
+      },
+      select: { id: true },
+    })
+    const snapshot = async () => ({
+      product: await storedById(product.id),
+      other: await storedById(other.id),
+      images: await prisma.productImage.findMany({
+        where: { id: { in: [own.id, otherImage.id] } },
+        orderBy: { path: "asc" },
+      }),
+    })
+    const before = await snapshot()
+    const input = (images: string[]) => ({
+      ...form("edit-foreign-images", [{ id: product.variants[0]!.id, ...keyboard("FOR-1-NEW") }]),
+      name: "Nie powinno się zapisać",
+      images,
+    })
+
+    const unknown = await updateProductAction(
+      product.id,
+      input([own.id, "0a1b2c3d-0000-4000-8000-0000000000ff"]),
+    )
+    const foreign = await updateProductAction(product.id, input([otherImage.id, own.id]))
+    const withoutImages: Partial<ProductFormInput> = input([])
+    delete withoutImages.images
+    const missing = await updateProductAction(product.id, withoutImages as ProductFormInput)
+
+    for (const result of [unknown, foreign]) {
+      expect(result).toMatchObject({
+        status: "error",
+        error: {
+          type: "business",
+          message: "errors.PRODUCT_IMAGES_INVALID",
+          fieldErrors: [{ code: "PRODUCT_IMAGES_INVALID", path: ["images"] }],
+        },
+      })
+    }
+    expect(missing).toMatchObject({
+      status: "error",
+      error: { type: "validation", fieldErrors: [{ path: ["images"] }] },
+    })
+    expect(errors.PRODUCT_IMAGES_INVALID).toMatch(/zdjęć/)
+    expect(await snapshot()).toEqual(before)
+    expect(revalidatePath).not.toHaveBeenCalled()
   })
 
   it("produkt wyłączony przez edycję znika z zapytania PLP", async () => {
@@ -337,11 +790,27 @@ describe("updateProductAction", () => {
 })
 
 describe("getProductForAdmin", () => {
-  it("zwraca produkt z kategorią i wariantami (id, SKU, cena jako Money, stan, atrybuty), także wyłączony, a dla nieznanego id repozytorium zwraca null", async () => {
+  it("zwraca produkt z kategorią, wariantami (id, SKU, cena jako Money, stan, atrybuty) i obrazkami (id, path) wg position, także wyłączony, a dla nieznanego id repozytorium zwraca null", async () => {
     const product = await seedProduct("get-by-id", { skus: ["GET-1", "GET-2"] })
     await prisma.product.update({ where: { id: product.id }, data: { isActive: false } })
+    // Wstawione w innej kolejności niż position: wynik ma iść wg position, nie wg wstawienia ani id.
+    const stored: { id: string; path: string; position: number }[] = []
+    for (const position of [2, 0, 1]) {
+      const image = await prisma.productImage.create({
+        data: {
+          productId: product.id,
+          path: `/images/products/asp-${position}.jpg`,
+          alt: "Stary opis",
+          position,
+          isPrimary: position === 0,
+        },
+      })
+      stored.push({ id: image.id, path: image.path, position })
+    }
+    const withoutImages = await seedProduct("get-by-id-bare", { skus: ["GET-BARE"] })
 
     const detail = await getProductForAdmin(product.id)
+    const bare = await getProductForAdmin(withoutImages.id)
 
     expect(detail).toEqual({
       id: product.id,
@@ -351,6 +820,10 @@ describe("getProductForAdmin", () => {
       description: "Opis klawiatury do edycji w teście.",
       isActive: false,
       category: { id: categoryId, name: "Klawiatury" },
+      images: [0, 1, 2].map((position) => {
+        const image = stored.find((i) => i.position === position)!
+        return { id: image.id, path: `/images/products/asp-${position}.jpg` }
+      }),
       variants: product.variants.map((v) => ({
         id: v.id,
         sku: v.sku,
@@ -359,6 +832,7 @@ describe("getProductForAdmin", () => {
         attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" },
       })),
     })
+    expect(bare.images).toEqual([])
     expect(await findByIdForAdmin("0a1b2c3d-0000-4000-8000-0000000000ff")).toBeNull()
   })
 })

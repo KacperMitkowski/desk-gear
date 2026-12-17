@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   findLeafCategories: vi.fn(),
+  startUpload: vi.fn(),
+  useUploadThing: vi.fn(),
 }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }))
 vi.mock("@/features/admin/actions/create-product.action", () => ({
@@ -20,6 +22,10 @@ vi.mock("@/features/admin/actions/update-product.action", () => ({
   updateProductAction: mocks.updateProductAction,
 }))
 vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }))
+// Usuwanie plików z UploadThing (UTApi, sieć) nie należy do formularza; serwis strony go importuje.
+vi.mock("@/lib/uploadthing/delete-files", () => ({ deleteUploadThingFiles: vi.fn() }))
+// Wgrywanie do UploadThing opuszcza proces testu (sieć), więc hook jest granicą, którą zastępujemy.
+vi.mock("@/lib/uploadthing/client", () => ({ useUploadThing: mocks.useUploadThing }))
 // Repozytorium to granica z bazą; serwis, strona i formularz działają naprawdę.
 vi.mock("@/features/products/repositories/product.repository", () => ({
   findLeafCategories: mocks.findLeafCategories,
@@ -56,6 +62,7 @@ const DESCRIPTION = "Opis klawiatury testowej do zapisu."
 
 beforeEach(() => {
   Object.values(mocks).forEach((mock) => mock.mockReset())
+  mocks.useUploadThing.mockReturnValue({ startUpload: mocks.startUpload, isUploading: false })
 })
 
 // Etykiety pól wymaganych niosą gwiazdkę, więc szukamy po początku nazwy.
@@ -106,6 +113,16 @@ describe("AdminProductForm: układ formularza", () => {
     await user.click(screen.getByRole("button", { name: "Dodaj wariant" }))
 
     expect(screen.getAllByLabelText(/^SKU/)).toHaveLength(2)
+  })
+
+  it("przy tworzeniu pokazuje sekcję zdjęć z pustą siatką, bez miniatur i bez etykiety „Główne”", () => {
+    render(<AdminProductForm categories={CATEGORIES} />)
+
+    expect(screen.getByRole("heading", { name: "Zdjęcia" })).toBeInTheDocument()
+    const grid = screen.getByRole("list", { name: "Zdjęcia" })
+    expect(within(grid).queryAllByRole("listitem")).toHaveLength(0)
+    expect(screen.queryByRole("img")).not.toBeInTheDocument()
+    expect(screen.queryByText("Główne")).not.toBeInTheDocument()
   })
 
   it("grupuje kategorie-liście pod kategorią nadrzędną", async () => {
@@ -244,6 +261,7 @@ describe("AdminProductForm: zapis", () => {
       brand: "",
       description: DESCRIPTION,
       isActive: true,
+      images: [],
       variants: [
         {
           sku: "KB-1",
@@ -388,6 +406,11 @@ describe("AdminProductForm: edycja", () => {
   const PRODUCT_ID = "0a1b2c3d-0000-4000-8000-0000000000b1"
   const VARIANT_1 = "0a1b2c3d-0000-4000-8000-0000000000c1"
   const VARIANT_2 = "0a1b2c3d-0000-4000-8000-0000000000c2"
+  const IMAGES = [
+    { id: "0a1b2c3d-0000-4000-8000-0000000000d3", path: "/images/products/trzeci.jpg" },
+    { id: "0a1b2c3d-0000-4000-8000-0000000000d1", path: "/images/products/pierwszy.jpg" },
+    { id: "0a1b2c3d-0000-4000-8000-0000000000d2", path: "/images/products/drugi.jpg" },
+  ]
   const PRODUCT: AdminProductDetail = {
     id: PRODUCT_ID,
     slug: "klawiatura-edycja",
@@ -396,6 +419,7 @@ describe("AdminProductForm: edycja", () => {
     description: DESCRIPTION,
     isActive: false,
     category: { id: KEYBOARDS_ID, name: "Klawiatury" },
+    images: IMAGES,
     variants: [
       {
         id: VARIANT_1,
@@ -420,6 +444,7 @@ describe("AdminProductForm: edycja", () => {
     brand: "",
     description: DESCRIPTION,
     isActive: false,
+    images: IMAGES.map((i) => i.id),
     variants: [
       {
         id: VARIANT_1,
@@ -463,6 +488,104 @@ describe("AdminProductForm: edycja", () => {
     expect(field("Slug")).toHaveValue("klawiatura-edycja")
   })
 
+  it("pokazuje obrazki produktu jako siatkę miniatur w kolejności zapisu, a etykietę „Główne” ma tylko pierwszy", () => {
+    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+    const items = within(screen.getByRole("list", { name: "Zdjęcia" })).getAllByRole("listitem")
+    const thumbnail = (item: HTMLElement) => within(item).getByRole("img")
+    expect(items.map((item) => thumbnail(item).getAttribute("alt"))).toEqual([
+      "Zdjęcie 1 z 3",
+      "Zdjęcie 2 z 3",
+      "Zdjęcie 3 z 3",
+    ])
+    expect(items.map((item) => decodeURIComponent(thumbnail(item).getAttribute("src")!))).toEqual([
+      expect.stringContaining("trzeci.jpg"),
+      expect.stringContaining("pierwszy.jpg"),
+      expect.stringContaining("drugi.jpg"),
+    ])
+    expect(screen.getAllByText("Główne")).toHaveLength(1)
+    expect(within(items[0]!).getByText("Główne")).toBeInTheDocument()
+  })
+
+  describe("zdjęcia: przesuwanie i usuwanie", () => {
+    const gridItems = () =>
+      within(screen.getByRole("list", { name: "Zdjęcia" })).queryAllByRole("listitem")
+    const fileNames = () =>
+      gridItems().map((item) => {
+        const src = decodeURIComponent(within(item).getByRole("img").getAttribute("src")!)
+        return /([a-z]+)\.jpg/.exec(src)![1]
+      })
+    const imageButton = (action: string, n: number, total = 3) =>
+      screen.getByRole("button", { name: `${action}, zdjęcie ${n} z ${total}` })
+
+    it("każda miniatura ma przyciski „Przesuń w lewo”, „Przesuń w prawo” i „Usuń” z nazwą wskazującą zdjęcie", () => {
+      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+      for (const n of [1, 2, 3]) {
+        const item = gridItems()[n - 1]!
+        expect(within(item).getAllByRole("button")).toHaveLength(3)
+        expect(imageButton("Przesuń w lewo", n)).toBeInTheDocument()
+        expect(imageButton("Przesuń w prawo", n)).toBeInTheDocument()
+        expect(imageButton("Usuń", n)).toBeInTheDocument()
+      }
+    })
+
+    it("„Przesuń w prawo” zamienia zdjęcie z następnym, a „Główne” zostaje na pierwszej miniaturze", async () => {
+      const user = userEvent.setup()
+      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+      await user.click(imageButton("Przesuń w prawo", 1))
+
+      expect(fileNames()).toEqual(["pierwszy", "trzeci", "drugi"])
+      expect(screen.getAllByText("Główne")).toHaveLength(1)
+      expect(within(gridItems()[0]!).getByText("Główne")).toBeInTheDocument()
+    })
+
+    it("„Przesuń w lewo” zamienia zdjęcie z poprzednim", async () => {
+      const user = userEvent.setup()
+      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+      await user.click(imageButton("Przesuń w lewo", 3))
+
+      expect(fileNames()).toEqual(["trzeci", "drugi", "pierwszy"])
+      expect(within(gridItems()[0]!).getByText("Główne")).toBeInTheDocument()
+    })
+
+    it("„Przesuń w lewo” pierwszego i „Przesuń w prawo” ostatniego zdjęcia są wyłączone, środkowe przyciski nie", () => {
+      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+      expect(imageButton("Przesuń w lewo", 1)).toBeDisabled()
+      expect(imageButton("Przesuń w prawo", 3)).toBeDisabled()
+      expect(imageButton("Przesuń w prawo", 1)).toBeEnabled()
+      expect(imageButton("Przesuń w lewo", 2)).toBeEnabled()
+      expect(imageButton("Przesuń w prawo", 2)).toBeEnabled()
+      expect(imageButton("Przesuń w lewo", 3)).toBeEnabled()
+    })
+
+    it("„Usuń” zdejmuje zdjęcie z siatki, a po usunięciu pierwszego „Główne” dostaje nowe pierwsze", async () => {
+      const user = userEvent.setup()
+      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+      await user.click(imageButton("Usuń", 1))
+
+      expect(fileNames()).toEqual(["pierwszy", "drugi"])
+      expect(screen.getAllByText("Główne")).toHaveLength(1)
+      expect(within(gridItems()[0]!).getByText("Główne")).toBeInTheDocument()
+    })
+
+    it("przesunięcie i usunięcie nie wywołują akcji zapisu produktu", async () => {
+      const user = userEvent.setup()
+      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+      await user.click(imageButton("Przesuń w prawo", 1))
+      await user.click(imageButton("Przesuń w lewo", 3))
+      await user.click(imageButton("Usuń", 1))
+
+      expect(mocks.updateProductAction).not.toHaveBeenCalled()
+      expect(mocks.createProductAction).not.toHaveBeenCalled()
+    })
+  })
+
   it("zapisany wariant nie ma przycisku usuwania, a wariant dodany na stronie ma i da się go usunąć", async () => {
     const user = userEvent.setup()
     render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
@@ -496,6 +619,23 @@ describe("AdminProductForm: edycja", () => {
     expect(prices()).toEqual(["99,99", "120,00"])
   })
 
+  it("„Zapisz” po przesunięciu i usunięciu zdjęć wysyła do akcji edycji listę id zdjęć w kolejności siatki, bez usuniętego", async () => {
+    const user = userEvent.setup()
+    mocks.updateProductAction.mockResolvedValue({ status: "success", data: { id: PRODUCT_ID } })
+    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+    // Zapisana kolejność d3, d1, d2: ostatnie o jedno miejsce w lewo (d3, d2, d1), potem usunięcie pierwszego (d3).
+    await user.click(screen.getByRole("button", { name: "Przesuń w lewo, zdjęcie 3 z 3" }))
+    await user.click(screen.getByRole("button", { name: "Usuń, zdjęcie 1 z 3" }))
+    await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
+
+    await waitFor(() => expect(mocks.updateProductAction).toHaveBeenCalledTimes(1))
+    expect(mocks.updateProductAction.mock.calls[0]![1].images).toEqual([
+      "0a1b2c3d-0000-4000-8000-0000000000d2",
+      "0a1b2c3d-0000-4000-8000-0000000000d1",
+    ])
+  })
+
   it("nieudany zapis edycji pokazuje toast błędu z traceId w opisie", async () => {
     const user = userEvent.setup()
     mocks.updateProductAction.mockResolvedValue({
@@ -513,5 +653,262 @@ describe("AdminProductForm: edycja", () => {
       ),
     )
     expect(mocks.toastSuccess).not.toHaveBeenCalled()
+  })
+})
+
+describe("AdminProductForm: wgrywanie zdjęć", () => {
+  const PRODUCT_ID = "0a1b2c3d-0000-4000-8000-0000000000b1"
+  const SAVED_ID = "0a1b2c3d-0000-4000-8000-0000000000d1"
+  const SAVED_PRODUCT: AdminProductDetail = {
+    id: PRODUCT_ID,
+    slug: "klawiatura-edycja",
+    name: "Klawiatura Edycja",
+    brand: null,
+    description: DESCRIPTION,
+    isActive: true,
+    category: { id: KEYBOARDS_ID, name: "Klawiatury" },
+    images: [{ id: SAVED_ID, path: "/images/products/zapisane.jpg" }],
+    variants: [
+      {
+        id: "0a1b2c3d-0000-4000-8000-0000000000c1",
+        sku: "KB-1",
+        price: toMoney("99.99"),
+        stock: 5,
+        attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" },
+      },
+    ],
+  }
+  const UPLOADED = [
+    { key: "klucz-a", ufsUrl: "https://app123.ufs.sh/f/klucz-a" },
+    { key: "klucz-b", ufsUrl: "https://app123.ufs.sh/f/klucz-b" },
+  ]
+  const NEW_IMAGES = [
+    { url: "https://app123.ufs.sh/f/klucz-a", key: "klucz-a" },
+    { url: "https://app123.ufs.sh/f/klucz-b", key: "klucz-b" },
+  ]
+  const photo = (name = "a.png") => new File(["x"], name, { type: "image/png" })
+  const fileInput = (container: HTMLElement) =>
+    container.querySelector<HTMLInputElement>('input[type="file"]')!
+  const gridSources = () =>
+    within(screen.getByRole("list", { name: "Zdjęcia" }))
+      .queryAllByRole("img")
+      .map((img) => decodeURIComponent(img.getAttribute("src")!))
+
+  it("przy tworzeniu i edycji ma przycisk „Dodaj zdjęcia” z ukrytym polem pliku na wiele plików", () => {
+    const create = render(<AdminProductForm categories={CATEGORIES} />)
+    expect(screen.getByRole("button", { name: "Dodaj zdjęcia" })).toBeInTheDocument()
+    expect(fileInput(create.container)).toHaveAttribute("multiple")
+    create.unmount()
+
+    const edit = render(<AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />)
+    expect(screen.getByRole("button", { name: "Dodaj zdjęcia" })).toBeInTheDocument()
+    expect(fileInput(edit.container)).toHaveAttribute("multiple")
+  })
+
+  it("wybrane pliki idą do wgrywania, wgrane obrazki dochodzą na koniec siatki z miniaturą z url, a „Zapisz” wysyła je jako {url, key} w tej kolejności", async () => {
+    const user = userEvent.setup()
+    mocks.startUpload.mockResolvedValue(UPLOADED)
+    mocks.updateProductAction.mockResolvedValue({ status: "success", data: { id: PRODUCT_ID } })
+    const { container } = render(
+      <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
+    )
+    const files = [photo("a.png"), photo("b.png")]
+
+    await user.upload(fileInput(container), files)
+
+    await waitFor(() => expect(gridSources()).toHaveLength(3))
+    expect(mocks.startUpload).toHaveBeenCalledExactlyOnceWith(files)
+    const sources = gridSources()
+    expect(sources[0]).toContain("zapisane.jpg")
+    expect(sources[1]).toContain(NEW_IMAGES[0]!.url)
+    expect(sources[2]).toContain(NEW_IMAGES[1]!.url)
+
+    await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
+
+    await waitFor(() => expect(mocks.updateProductAction).toHaveBeenCalledTimes(1))
+    expect(mocks.updateProductAction.mock.calls[0]![1].images).toEqual([SAVED_ID, ...NEW_IMAGES])
+  })
+
+  it("przy tworzeniu wgrany obrazek da się przesunąć i usunąć jak zapisany, a „Zapisz” wysyła pozostałe", async () => {
+    const user = userEvent.setup()
+    mocks.startUpload.mockResolvedValue(UPLOADED)
+    mocks.createProductAction.mockResolvedValue({ status: "success", data: { id: "new-id" } })
+    const { container } = render(<AdminProductForm categories={CATEGORIES} />)
+
+    await user.upload(fileInput(container), [photo("a.png"), photo("b.png")])
+    await waitFor(() => expect(gridSources()).toHaveLength(2))
+    await user.click(screen.getByRole("button", { name: "Przesuń w lewo, zdjęcie 2 z 2" }))
+    expect(gridSources()[0]).toContain("klucz-b")
+    await user.click(screen.getByRole("button", { name: "Usuń, zdjęcie 2 z 2" }))
+    expect(gridSources()).toHaveLength(1)
+
+    await fillValidKeyboard(user)
+    await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
+
+    await waitFor(() => expect(mocks.createProductAction).toHaveBeenCalledTimes(1))
+    expect(mocks.createProductAction.mock.calls[0]![0].images).toEqual([NEW_IMAGES[1]])
+  })
+
+  it("w trakcie wgrywania pokazuje „Wgrywanie…” i wyłącza „Zapisz” do końca wgrywania", async () => {
+    const user = userEvent.setup()
+    let finish!: (files: typeof UPLOADED) => void
+    mocks.startUpload.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const { container } = render(
+      <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
+    )
+
+    await user.upload(fileInput(container), [photo()])
+
+    expect(await screen.findByText("Wgrywanie…")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Zapisz produkt/ })).toBeDisabled()
+
+    finish(UPLOADED)
+
+    await waitFor(() => expect(screen.queryByText("Wgrywanie…")).not.toBeInTheDocument())
+    expect(screen.getByRole("button", { name: "Zapisz produkt" })).toBeEnabled()
+  })
+
+  it.each([
+    [
+      "błąd sieci (wyjątek)",
+      () => mocks.startUpload.mockRejectedValue(new Error("Failed to fetch")),
+    ],
+    [
+      "odrzucenie przez serwer lub brak tokena (biblioteka zwraca undefined)",
+      () => mocks.startUpload.mockResolvedValue(undefined),
+    ],
+  ])(
+    "%s pokazuje komunikat przy polu zdjęć, a siatka i pozostałe pola zostają bez zmian, a „Zapisz” znów działa",
+    async (_name, fail) => {
+      const user = userEvent.setup()
+      fail()
+      const { container } = render(
+        <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
+      )
+
+      await user.upload(fileInput(container), [photo()])
+
+      const alert = await screen.findByRole("alert")
+      expect(alert).toHaveTextContent("Nie udało się wgrać zdjęć. Spróbuj ponownie.")
+      expect(gridSources()).toHaveLength(1)
+      expect(field("Nazwa")).toHaveValue("Klawiatura Edycja")
+      expect(screen.queryByText("Wgrywanie…")).not.toBeInTheDocument()
+      expect(screen.getByRole("button", { name: "Zapisz produkt" })).toBeEnabled()
+    },
+  )
+
+  describe("odrzucenie pliku przy polu zdjęć", () => {
+    const MB = 1024 * 1024
+    const nineSaved: AdminProductDetail = {
+      ...SAVED_PRODUCT,
+      images: Array.from({ length: 9 }, (_, i) => ({
+        id: `0a1b2c3d-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`,
+        path: `/images/products/zapisane-${i}.jpg`,
+      })),
+    }
+    // Pole pliku ma `accept`, które user-event stosuje domyślnie: wyłączamy je, żeby plik o złym typie dotarł do formularza.
+    const pick = (container: HTMLElement, files: File[]) =>
+      userEvent.setup({ applyAccept: false }).upload(fileInput(container), files)
+
+    it.each([
+      [
+        "plik typu innego niż JPEG, PNG, WebP",
+        new File(["x"], "plan.pdf", { type: "application/pdf" }),
+        "Plik „plan.pdf” ma niedozwolony typ. Dozwolone: JPEG, PNG, WebP.",
+      ],
+      [
+        "plik większy niż 4 MB",
+        new File([new Uint8Array(4 * MB + 1)], "duze.png", { type: "image/png" }),
+        "Plik „duze.png” jest większy niż 4 MB.",
+      ],
+    ])(
+      "%s nie trafia do wgrywania ani do siatki, a przy polu jest komunikat",
+      async (_n, file, message) => {
+        const { container } = render(
+          <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
+        )
+
+        await pick(container, [file])
+
+        const section = screen.getByRole("region", { name: "Zdjęcia" })
+        expect(await within(section).findByRole("alert")).toHaveTextContent(message)
+        expect(mocks.startUpload).not.toHaveBeenCalled()
+        expect(gridSources()).toHaveLength(1)
+      },
+    )
+
+    it("plik o dokładnie 4 MB jest przyjmowany", async () => {
+      mocks.startUpload.mockResolvedValue([UPLOADED[0]])
+      const { container } = render(
+        <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
+      )
+
+      await pick(container, [
+        new File([new Uint8Array(4 * MB)], "rowne.png", { type: "image/png" }),
+      ])
+
+      await waitFor(() => expect(gridSources()).toHaveLength(2))
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    })
+
+    it("plik, przez który zapisane i wgrane zdjęcia przekroczyłyby 10, jest odrzucony z komunikatem, a mieszczące się pliki idą do wgrywania", async () => {
+      mocks.startUpload.mockResolvedValue([UPLOADED[0]])
+      const { container } = render(<AdminProductForm categories={CATEGORIES} product={nineSaved} />)
+      const fits = photo("miesci.png")
+
+      await pick(container, [fits, photo("za-duzo.png")])
+
+      await waitFor(() => expect(gridSources()).toHaveLength(10))
+      expect(mocks.startUpload).toHaveBeenCalledExactlyOnceWith([fits])
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Plik „za-duzo.png” się nie zmieści: produkt może mieć najwyżej 10 zdjęć.",
+      )
+    })
+
+    it("przy komplecie 10 zdjęć żaden nowy plik nie idzie do wgrywania", async () => {
+      const { container } = render(
+        <AdminProductForm
+          categories={CATEGORIES}
+          product={{
+            ...nineSaved,
+            images: [...nineSaved.images, { id: SAVED_ID, path: "/images/products/dziesiate.jpg" }],
+          }}
+        />,
+      )
+
+      await pick(container, [photo()])
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("najwyżej 10 zdjęć")
+      expect(mocks.startUpload).not.toHaveBeenCalled()
+      expect(gridSources()).toHaveLength(10)
+    })
+
+    it("błąd zapisu PRODUCT_IMAGES_INVALID przy `images` pokazuje swój tekst z rolą alert w sekcji zdjęć", async () => {
+      const user = userEvent.setup()
+      mocks.updateProductAction.mockResolvedValue({
+        status: "error",
+        error: {
+          type: "business",
+          message: "errors.PRODUCT_IMAGES_INVALID",
+          fieldErrors: [
+            {
+              code: "PRODUCT_IMAGES_INVALID",
+              message: "PRODUCT_IMAGES_INVALID",
+              params: {},
+              path: ["images"],
+            },
+          ],
+        },
+      })
+      render(<AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />)
+
+      await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
+
+      const section = screen.getByRole("region", { name: "Zdjęcia" })
+      expect(await within(section).findByRole("alert")).toHaveTextContent(
+        "Nie można zapisać zdjęć: lista zawiera zdjęcie spoza tego produktu",
+      )
+      expect(mocks.toastError).not.toHaveBeenCalled()
+    })
   })
 })

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+vi.mock("@/lib/uploadthing/delete-files", () => ({ deleteUploadThingFiles: vi.fn() }))
+
 // Mockujemy repo factory-em (bez importu realnego modułu), żeby nie ciągnąć Prismy/env do testu
 // jednostkowego — sprawdzamy tylko orkiestrację serwisu.
 vi.mock("../repositories/product.repository", () => ({
