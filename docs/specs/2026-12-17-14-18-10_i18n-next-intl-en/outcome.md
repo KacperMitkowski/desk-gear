@@ -2,6 +2,13 @@
 
 Issue: #77
 
+## Summary
+
+Delivered: 9 z 15 zadań (tests: not run, brak werdyktu testów). Język żądania z ciasteczka `__dg_locale` albo z `Accept-Language`, bez zapisu ciasteczka i bez zmian w `proxy.ts` (R2, R3, R7, R14, R15). Przełącznik PL/EN z menu „Polski”/„English” w nagłówku, zapis ciasteczka na 1 rok i odświeżenie strony, ukryty pod `/admin` (R4, R5, R6). Pełne tłumaczenia EN (w tym regulamin i polityka prywatności), test zgodności kluczy i typ wywnioskowany z PL (R8, R12, R13). Brakujący klucz EN pokazuje tekst PL z ostrzeżeniem, brak w obu językach daje sam klucz (R9, R10). `<html lang>` w bieżącym języku, strona błędu globalnego zawsze „pl” (R11). Po angielsku działają: nagłówek, stopka, współdzielone komponenty (karta produktu, paginacja, zgłoszenie błędu), strony sklepu i strony błędów (części R1, R1.1, R1.4).
+Not delivered: R1 (R1.2, R1.3), komponenty nadal na starym `t()`, więc po angielsku mają polskie teksty: formularze (T5, held: tree check; notatka T5 kwestionuje to sprawdzenie, bo `components/form/_.tsx` to glob, nie plik, a Verify przeszedł), komponenty auth (T6, held), koszyka i checkoutu (T7, held), zamówień (T8, held), produktów i listy życzeń (T9, held), wszystkie z powodu tree check. R1 dla panelu admina (T15, skipped po T5); panel i tak zostaje po polsku (D2), więc brak wpływu na klienta.
+Spec drift: „Teksty interfejsu sklepu pokazują się w języku żądania (R2), polskim albo angielskim” (R1, R1.2, R1.3): po angielsku formularze, logowanie i rejestracja, koszyk, checkout, zamówienia, produkty (filtry, galeria, sortowanie) i lista życzeń nadal pokazują polskie teksty. Dotyczy też ikony serca listy życzeń w karcie produktu i placeholdera zdjęcia produktu (finding T4 bez poprawki).
+Next: wykonać T5, T6, T7, T8, T9 (held, tree check; pliki zadań są w drzewie zmodyfikowane, z testami, bez commitów) i potem T15; rozstrzygnąć spór o glob `components/form/_.tsx` w T5; poprawić `components/shared/product-image-placeholder.tsx` (T4, finding Critical, review FAIL bez działającego znaleziska); uruchomić testy, bo nie były uruchomione. Zadania `unreviewed`: brak. Konflikty: brak. Nie zrobione z faz dalszych: P2, P3, P4 poza tym planem.
+
 ## Tasks
 
 - T1 - Wire next-intl with request locale from cookie or header: done fefdbc8

@@ -1,9 +1,0 @@
-[2m[WebServer] [22m[@sentry/nextjs] Importing `withSentryConfig` from `@sentry/nextjs` is deprecated and will stop working in v11. Import it from `@sentry/nextjs/config` instead:
-[2m[WebServer] [22m  import { withSentryConfig } from '@sentry/nextjs/config';
-
-Running 1 test using 1 worker
-
-  ok 1 [chromium] › tests\e2e\locale.spec.ts:9:5 › first visit with Accept-Language en shows the shop in English without saving a cookie (1.3s)
-
-  1 passed (30.9s)
-exit=0

@@ -1,1 +1,0 @@
-- Critical | - | Files | FILES names 'none outside the task's Files list', which is no file of this repository outside .temp/ | return in FILES only repo-relative paths of files this task changed
