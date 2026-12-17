@@ -3,6 +3,7 @@ import Link from "next/link"
 
 import { HeaderAuth } from "@/components/layout/header-auth"
 import { HeaderCart } from "@/components/layout/header-cart"
+import { LocaleSwitcher } from "@/components/layout/locale-switcher"
 import { ThemeToggle } from "@/components/theme/theme-toggle"
 import { getCartContext } from "@/features/cart/context"
 import { getCart } from "@/features/cart/services/cart.service"
@@ -64,6 +65,7 @@ export async function SiteHeader() {
         <SiteNav />
 
         <div className="ml-auto flex items-center gap-2">
+          <LocaleSwitcher />
           <ThemeToggle />
           <HeaderCart itemCount={itemCount} />
           <HeaderAuth email={session?.user?.email ?? null} role={session?.user?.role} />

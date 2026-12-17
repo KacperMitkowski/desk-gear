@@ -7,6 +7,7 @@ import { reportError } from "@/lib/observability/report-error"
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
+  useRouter: () => ({ refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }))
 
@@ -20,6 +21,7 @@ vi.mock("@/features/cart/context", () => ({ getCartContext: cart.getCartContext 
 vi.mock("@/features/cart/services/cart.service", () => ({ getCart: cart.getCart }))
 vi.mock("@/components/layout/user-menu", () => ({ UserMenu: () => null }))
 vi.mock("@/lib/observability/report-error", () => ({ reportError: vi.fn() }))
+vi.mock("@/i18n/set-locale.action", () => ({ setLocale: vi.fn() }))
 
 import { renderWithIntl } from "@/tests/intl"
 
@@ -75,6 +77,19 @@ describe("SiteHeader", () => {
     expect(screen.getByRole("link", { name: "Cart, items: 2" })).toBeTruthy()
     expect(screen.getByRole("button", { name: "Toggle theme" })).toBeTruthy()
     expect(screen.getByRole("link", { name: "Log in" })).toBeTruthy()
+  })
+
+  it("przycisk języka stoi w prawej grupie nagłówka bezpośrednio przed przełącznikiem motywu", async () => {
+    cart.getCartContext.mockResolvedValue({ kind: "guest", guestToken: "token-1" })
+    cart.getCart.mockResolvedValue({ id: "c", items: [], itemCount: 0, total: "0.00" as Money })
+
+    const { container } = renderWithIntl(await SiteHeader())
+
+    const group = container.querySelector("div.ml-auto")!
+    const language = screen.getByRole("button", { name: "PL" })
+    const theme = screen.getByRole("button", { name: "Przełącz motyw" })
+    expect(group.firstElementChild).toBe(language)
+    expect(language.nextElementSibling).toBe(theme)
   })
 })
 

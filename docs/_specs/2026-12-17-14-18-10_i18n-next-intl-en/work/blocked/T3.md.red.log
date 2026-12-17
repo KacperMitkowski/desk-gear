@@ -1,0 +1,445 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| i18n/set-locale.action.test.ts (5 tests | 2 failed) 10ms
+   ❯ setLocale (5)
+     × zapisuje ciasteczko __dg_locale z wartością pl ważne rok dla całego serwisu 5ms
+     × zapisuje ciasteczko __dg_locale z wartością en ważne rok dla całego serwisu 1ms
+     ✓ nie zapisuje ciasteczka dla nieznanego języka "de" 1ms
+     ✓ nie zapisuje ciasteczka dla nieznanego języka "EN" 0ms
+     ✓ nie zapisuje ciasteczka dla nieznanego języka "" 0ms
+ ❯ |unit| components/layout/locale-switcher.test.tsx (10 tests | 7 failed) 236ms
+   ❯ LocaleSwitcher (10)
+     × w języku pl przycisk pokazuje kod PL i otwiera menu z Polski i English 176ms
+     × w języku en przycisk pokazuje kod EN i otwiera menu z Polski i English 13ms
+     × wybór English zapisuje język en przez akcję i odświeża bieżącą stronę 10ms
+     × nie odświeża strony, dopóki akcja nie zapisała języka 8ms
+     ✓ pod /admin nie ma przycisku 5ms
+     ✓ pod /admin/products nie ma przycisku 3ms
+     ✓ pod /admin/orders/DG-1 nie ma przycisku 2ms
+     × pod / przycisk jest 5ms
+     × pod /products przycisk jest 6ms
+     × pod /administracja przycisk jest 5ms
+ ❯ |unit| components/layout/site-header.test.tsx (4 tests | 1 failed) 425ms
+   ❯ SiteHeader (3)
+     ✓ błąd odczytu koszyka jest raportowany, nadal logowany, a header pokazuje 0 281ms
+     ✓ w języku en z komunikatem EN pokazuje nawigację, koszyk, przełącznik motywu i logowanie po angielsku 34ms
+     × przycisk języka stoi w prawej grupie nagłówka bezpośrednio przed przełącznikiem motywu 49ms
+   ✓ SiteFooter (1)
+     ✓ w języku en z komunikatem EN pokazuje stopkę po angielsku 57ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| i18n/set-locale.action.test.ts > setLocale > zapisuje ciasteczko __dg_locale z wartością pl ważne rok dla całego serwisu
+ FAIL  |unit| i18n/set-locale.action.test.ts > setLocale > zapisuje ciasteczko __dg_locale z wartością en ważne rok dla całego serwisu
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ i18n/set-locale.action.test.ts:21:19
+     19|       await setLocale(locale)
+     20|
+     21|       expect(set).toHaveBeenCalledTimes(1)
+       |                   ^
+     22|       expect(set).toHaveBeenCalledWith(
+     23|         "__dg_locale",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/10]⎯
+
+ FAIL  |unit| components/layout/locale-switcher.test.tsx > LocaleSwitcher > w języku pl przycisk pokazuje kod PL i otwiera menu z Polski i English
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "PL"
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/layout/locale-switcher.test.tsx:33:34
+     31|     renderWithIntl(<LocaleSwitcher />, { locale })
+     32|
+     33|     await userEvent.click(screen.getByRole("button", { name: code }))
+       |                                  ^
+     34|
+     35|     expect(screen.getByRole("menuitem", { name: "Polski" })).toBeTruth…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/10]⎯
+
+ FAIL  |unit| components/layout/locale-switcher.test.tsx > LocaleSwitcher > w języku en przycisk pokazuje kod EN i otwiera menu z Polski i English
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "EN"
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/layout/locale-switcher.test.tsx:33:34
+     31|     renderWithIntl(<LocaleSwitcher />, { locale })
+     32|
+     33|     await userEvent.click(screen.getByRole("button", { name: code }))
+       |                                  ^
+     34|
+     35|     expect(screen.getByRole("menuitem", { name: "Polski" })).toBeTruth…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/10]⎯
+
+ FAIL  |unit| components/layout/locale-switcher.test.tsx > LocaleSwitcher > wybór English zapisuje język en przez akcję i odświeża bieżącą stronę
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "PL"
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/layout/locale-switcher.test.tsx:42:34
+     40|     renderWithIntl(<LocaleSwitcher />)
+     41|
+     42|     await userEvent.click(screen.getByRole("button", { name: "PL" }))
+       |                                  ^
+     43|     await userEvent.click(screen.getByRole("menuitem", { name: "Englis…
+     44|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/10]⎯
+
+ FAIL  |unit| components/layout/locale-switcher.test.tsx > LocaleSwitcher > nie odświeża strony, dopóki akcja nie zapisała języka
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "PL"
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/layout/locale-switcher.test.tsx:54:34
+     52|     renderWithIntl(<LocaleSwitcher />)
+     53|
+     54|     await userEvent.click(screen.getByRole("button", { name: "PL" }))
+       |                                  ^
+     55|     await userEvent.click(screen.getByRole("menuitem", { name: "Englis…
+     56|     await waitFor(() => expect(setLocale).toHaveBeenCalledWith("en"))
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/10]⎯
+
+ FAIL  |unit| components/layout/locale-switcher.test.tsx > LocaleSwitcher > pod / przycisk jest
+ FAIL  |unit| components/layout/locale-switcher.test.tsx > LocaleSwitcher > pod /products przycisk jest
+ FAIL  |unit| components/layout/locale-switcher.test.tsx > LocaleSwitcher > pod /administracja przycisk jest
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "PL"
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/layout/locale-switcher.test.tsx:80:19
+     78|     renderWithIntl(<LocaleSwitcher />)
+     79|
+     80|     expect(screen.getByRole("button", { name: "PL" })).toBeTruthy()
+       |                   ^
+     81|   })
+     82| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/10]⎯
+
+ FAIL  |unit| components/layout/site-header.test.tsx > SiteHeader > przycisk języka stoi w prawej grupie nagłówka bezpośrednio przed przełącznikiem motywu
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "PL"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  [36m<header[39m
+    [33mclass[39m=[32m"sticky top-0 z-40 border-b bg-muted/80 backdrop-blur dark:bg-card/80"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  link:
+
+  Name "▮DESKGEAR/ v1":
+  [36m<a[39m
+    [33mclass[39m=[32m"flex items-baseline gap-2 text-lg font-extrabold tracking-tight"[39m
+    [33mhref[39m=[32m"/"[39m
+  [36m/>[39m
+
+  Name "Klawiatury":
+  [36m<a[39m
+    [33mclass[39m=[32m"rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"[39m
+    [33mhref[39m=[32m"/products?category=keyboards"[39m
+  [36m/>[39m
+
+  Name "Audio":
+  [36m<a[39m
+    [33mclass[39m=[32m"rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"[39m
+    [33mhref[39m=[32m"/products?category=headphones"[39m
+  [36m/>[39m
+
+  Name "Monitory":
+  [36m<a[39m
+    [33mclass[39m=[32m"rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"[39m
+    [33mhref[39m=[32m"/products?category=monitors"[39m
+  [36m/>[39m
+
+  Name "Akcesoria":
+  [36m<a[39m
+    [33mclass[39m=[32m"rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"[39m
+    [33mhref[39m=[32m"/products?category=desk-accessories"[39m
+  [36m/>[39m
+
+  Name "Koszyk, liczba produktów: 0":
+  [36m<a[39m
+    [33maria-label[39m=[32m"Koszyk, liczba produktów: 0"[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 relative"[39m
+    [33mdata-size[39m=[32m"icon"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"ghost"[39m
+    [33mhref[39m=[32m"/cart"[39m
+  [36m/>[39m
+
+  Name "Zaloguj się":
+  [36m<a[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-primary text-primary-foreground hover:bg-primary/80 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"default"[39m
+    [33mhref[39m=[32m"/login?callbackUrl=%2F"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  navigation:
+
+  Name "":
+  [36m<nav[39m
+    [33mclass[39m=[32m"hidden items-center gap-1 md:flex"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Przełącz motyw":
+  [36m<button[39m
+    [33maria-label[39m=[32m"Przełącz motyw"[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 size-8 cursor-pointer"[39m
+    [33mdata-size[39m=[32m"icon"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<header[39m
+      [33mclass[39m=[32m"sticky top-0 z-40 border-b bg-muted/80 backdrop-blur dark:bg-card/80"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mx-auto flex h-16 max-w-[1280px] items-center gap-8 px-6"[39m
+      [36m>[39m
+        [36m<a[39m
+          [33mclass[39m=[32m"flex items-baseline gap-2 text-lg font-extrabold tracking-tight"[39m
+          [33mhref[39m=[32m"/"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"text-primary"[39m
+          [36m>[39m
+            [0m▮[0m
+          [36m</span>[39m
+          [36m<span>[39m
+            [0mDESKGEAR[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"font-mono text-[0.6875rem] font-normal text-muted-foreground"[39m
+          [36m>[39m
+            [0m/ v1[0m
+          [36m</span>[39m
+        [36m</a>[39m
+        [36m<nav[39m
+          [33mclass[39m=[32m"hidden items-center gap-1 md:flex"[39m
+        [36m>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"[39m
+            [33mhref[39m=[32m"/products?category=keyboards"[39m
+          [36m>[39m
+            [0mKlawiatury[0m
+          [36m</a>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"[39m
+            [33mhref[39m=[32m"/products?category=headphones"[39m
+          [36m>[39m
+            [0mAudio[0m
+          [36m</a>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"[39m
+            [33mhref[39m=[32m"/products?category=monitors"[39m
+          [36m>[39m
+            [0mMonitory[0m
+          [36m</a>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"[39m
+            [33mhref[39m=[32m"/products?category=desk-accessories"[39m
+          [36m>[39m
+            [0mAkcesoria[0m
+          [36m</a>[39m
+        [36m</nav>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"ml-auto flex items-center gap-2"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Przełącz motyw"[39m
+            [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 size-8 cursor-pointer"[39m
+            [33mdata-size[39m=[32m"icon"[39m
+            [33mdata-slot[39m=[32m"button"[39m
+            [33mdata-variant[39m=[32m"outline"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-sun hidden dark:block"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<circle[39m
+                [33mcx[39m=[32m"12"[39m
+                [33mcy[39m=[32m"12"[39m
+                [33mr[39m=[32m"4"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 2v2"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 20v2"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m4.93 4.93 1.41 1.41"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m17.66 17.66 1.41 1.41"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M2 12h2"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M20 12h2"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m6.34 17.66-1.41 1.41"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m19.07 4.93-1.41 1.41"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-moon block dark:hidden"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<a[39m
+            [33maria-label[39m=[32m"Koszyk, liczba produktów: 0"[39m
+            [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 relative"[39m
+            [33mdata-size[39m=[32m"icon"[39m
+            [33mdata-slot[39m=[32m"button"[39m
+            [33mdata-variant[39m=[32m"ghost"[39m
+            [33mhref[39m=[32m"/cart"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-shopping-cart"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<circle[39m
+                [33mcx[39m=[32m"8"[39m
+                [33mcy[39m=[32m"21"[39m
+                [33mr[39m=[32m"1"[39m
+              [36m/>[39m
+              [36m<circle[39m
+                [33mcx[39m=[32m"19"[39m
+                [33mcy[39m=[32m"21"[39m
+                [33mr[39m=[32m"1"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</a>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-primary text-primary-foreground hover:bg-primary/80 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"[39m
+            [33mdata-size[39m=[32m"sm"[39m
+            [33mdata-slot[39m=[32m"button"[39m
+            [33mdata-variant[39m=[32m"default"[39m
+            [33mhref[39m=[32m"/login?callbackUrl=%2F"[39m
+          [36m>[39m
+            [0mZaloguj się[0m
+          [36m</a>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</header>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/layout/site-header.test.tsx:89:29
+     87|
+     88|     const group = container.querySelector("div.ml-auto")!
+     89|     const language = screen.getByRole("button", { name: "PL" })
+       |                             ^
+     90|     const theme = screen.getByRole("button", { name: "Przełącz motyw" …
+     91|     expect(group.firstElementChild).toBe(language)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/10]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  10 failed | 9 passed (19)
+   Start at  15:10:32
+   Duration  5.19s (transform 1.18s, setup 2.21s, import 2.20s, tests 671ms, environment 7.05s)
+
+exit=1
