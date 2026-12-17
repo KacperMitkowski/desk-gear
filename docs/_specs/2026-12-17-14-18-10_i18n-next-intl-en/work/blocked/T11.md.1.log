@@ -1,0 +1,74 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| i18n/translate.test.ts (13 tests) 284ms
+   ✓ t (i18n helper) (7)
+     ✓ podstawia wartości z params w miejsce placeholderów {param} 5ms
+     ✓ zwraca gotowe tłumaczenie, gdy nie podano params 1ms
+     ✓ gdy brak tłumaczenia dla klucza, zwraca sam klucz (fallback) 1ms
+     ✓ rozwiązuje zagnieżdżony klucz i podstawia params 1ms
+     ✓ znajduje klucz scalony z innego pliku tłumaczeń (nav.json) 1ms
+     ✓ pozostawia nietknięty placeholder, dla którego brakuje wartości w params 1ms
+     ✓ zwraca sam klucz, gdy wskazuje on na obiekt, a nie na pojedynczy tekst 2ms
+   ✓ konfiguracja żądania next-intl (6)
+     ✓ w en dla klucza nieobecnego w EN zwraca jego tekst PL i ostrzega w konsoli z nazwą klucza 134ms
+     ✓ klucz nieobecny w PL i EN zwraca sam klucz bez błędu w konsoli 30ms
+     ✓ w pl nie ostrzega i zwraca komunikaty PL 26ms
+     ✓ bez ciasteczka bierze język z Accept-Language i niczego nie zapisuje w ciasteczkach 30ms
+     ✓ język z requestLocale ma pierwszeństwo przed ciasteczkiem (panel admina zostaje po polsku) 25ms
+     ✓ requestLocale spoza obsługiwanych języków jest pomijany i język bierze się z ciasteczka 18ms
+ ✓ |unit| app/account/orders/[orderNumber]/error.test.tsx (4 tests) 730ms
+   ✓ AccountOrderDetailsError (4)
+     ✓ calls unstable_retry once when the retry button is clicked  607ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 76ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 11ms
+     ✓ shows the English message and retry label when rendered in en 29ms
+ ✓ |unit| app/admin/orders/error.test.tsx (4 tests) 712ms
+   ✓ AdminOrdersError (4)
+     ✓ shows the load failure message 147ms
+     ✓ calls unstable_retry once when the retry button is clicked  492ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 53ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 12ms
+ ✓ |unit| app/products/error.test.tsx (4 tests) 752ms
+   ✓ ProductsError (4)
+     ✓ calls reset once when the retry button is clicked  634ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 68ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 11ms
+     ✓ shows the English message and retry label when rendered in en 32ms
+ ✓ |unit| app/admin/products/(list)/error.test.tsx (4 tests) 727ms
+   ✓ AdminProductsError (4)
+     ✓ shows the load failure message 124ms
+     ✓ calls unstable_retry once when the retry button is clicked  518ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 65ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 13ms
+ ✓ |unit| app/admin/orders/[number]/error.test.tsx (4 tests) 715ms
+   ✓ AdminOrderDetailsError (4)
+     ✓ shows the load failure message 130ms
+     ✓ calls unstable_retry once when the retry button is clicked  498ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 65ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 15ms
+ ✓ |unit| app/cart/error.test.tsx (4 tests) 793ms
+   ✓ CartError (4)
+     ✓ calls unstable_retry once when the retry button is clicked  660ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 73ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 15ms
+     ✓ shows the English message and retry label when rendered in en 37ms
+ ✓ |unit| app/admin/error.test.tsx (4 tests) 742ms
+   ✓ AdminError (4)
+     ✓ calls unstable_retry once when the retry button is clicked  588ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 72ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 16ms
+     ✓ shows Polish texts under the admin layout even when the request language is en 52ms
+ ✓ |unit| app/account/orders/error.test.tsx (4 tests) 726ms
+   ✓ AccountOrdersError (4)
+     ✓ calls unstable_retry once when the retry button is clicked  583ms
+     ✓ shows the error ID and reports the error with the digest tag when the error has a digest 69ms
+     ✓ reports the error without the digest tag and shows no error ID when the error has no digest 18ms
+     ✓ shows the English message and retry label when rendered in en 45ms
+
+ Test Files  9 passed (9)
+      Tests  45 passed (45)
+   Start at  15:17:34
+   Duration  11.38s (transform 3.06s, setup 17.08s, import 17.99s, tests 6.18s, environment 51.63s)
+
+exit=0

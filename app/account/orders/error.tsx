@@ -1,8 +1,9 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import { ErrorReport } from "@/components/shared/error-report"
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 
 // Błąd odczytu listy zamówień zostaje w sekcji zamówień, z ponowieniem (R15, D8, D11); nagłówek i menu działają dalej.
 export default function AccountOrdersError({
@@ -12,6 +13,8 @@ export default function AccountOrdersError({
   error: Error & { digest?: string }
   unstable_retry: () => void
 }) {
+  const t = useTranslations()
+
   return (
     <div
       role="alert"

@@ -1,8 +1,10 @@
 import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
+import { NextIntlClientProvider } from "next-intl"
 
 import { AdminNav } from "@/features/admin/components/admin-nav"
 import { isSafeRedirectPath } from "@/features/auth/utils"
+import { messages } from "@/i18n/messages"
 import { auth } from "@/lib/auth/auth"
 import { ROUTES } from "@/lib/routes"
 
@@ -28,10 +30,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // Nie-admin dostaje globalne 404 (nie 403), jak w proxy: nie zdradzamy istnienia panelu.
   if (session.user.role !== "ADMIN") notFound()
 
+  // Panel zostaje tylko po polsku (D2): własny provider z językiem „pl” przesłania język sklepu z ciasteczka,
+  // więc komponenty klienckie panelu i jego strony błędów czytają komunikaty PL także przy ciasteczku „en”.
   return (
-    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:gap-8 md:py-12">
-      <AdminNav />
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
+    <NextIntlClientProvider locale="pl" messages={messages}>
+      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:gap-8 md:py-12">
+        <AdminNav />
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
+    </NextIntlClientProvider>
   )
 }

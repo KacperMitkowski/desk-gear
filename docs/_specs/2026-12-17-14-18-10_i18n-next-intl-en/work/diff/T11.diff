@@ -1,0 +1,784 @@
+diff --git a/app/account/orders/[orderNumber]/error.test.tsx b/app/account/orders/[orderNumber]/error.test.tsx
+index 4529eca..c2eb2f7 100644
+--- a/app/account/orders/[orderNumber]/error.test.tsx
++++ b/app/account/orders/[orderNumber]/error.test.tsx
+@@ -1,8 +1,12 @@
+ import * as Sentry from "@sentry/nextjs"
+-import { render, screen } from "@testing-library/react"
++import { screen } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
++import type { AbstractIntlMessages } from "next-intl"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
++import { messagesEn } from "@/i18n/messages"
++import { renderWithIntl } from "@/tests/intl"
++
+ import AccountOrderDetailsError from "./error"
+ 
+ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }))
+@@ -18,7 +22,7 @@ describe("AccountOrderDetailsError", () => {
+ 
+   it("calls unstable_retry once when the retry button is clicked", async () => {
+     const retry = vi.fn()
+-    render(<AccountOrderDetailsError error={digestError()} unstable_retry={retry} />)
++    renderWithIntl(<AccountOrderDetailsError error={digestError()} unstable_retry={retry} />)
+ 
+     await userEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }))
+ 
+@@ -28,7 +32,7 @@ describe("AccountOrderDetailsError", () => {
+   it("shows the error ID and reports the error with the digest tag when the error has a digest", () => {
+     const error = digestError("abc123")
+ 
+-    render(<AccountOrderDetailsError error={error} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AccountOrderDetailsError error={error} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+@@ -40,7 +44,7 @@ describe("AccountOrderDetailsError", () => {
+   it("reports the error without the digest tag and shows no error ID when the error has no digest", () => {
+     const error = digestError()
+ 
+-    render(<AccountOrderDetailsError error={error} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AccountOrderDetailsError error={error} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+@@ -50,4 +54,14 @@ describe("AccountOrderDetailsError", () => {
+       "digest",
+     )
+   })
++
++  it("shows the English message and retry label when rendered in en", () => {
++    renderWithIntl(<AccountOrderDetailsError error={digestError()} unstable_retry={vi.fn()} />, {
++      locale: "en",
++      messages: messagesEn as unknown as AbstractIntlMessages,
++    })
++
++    expect(screen.getByText("The order could not be loaded.")).toBeInTheDocument()
++    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument()
++  })
+ })
+diff --git a/app/account/orders/[orderNumber]/error.tsx b/app/account/orders/[orderNumber]/error.tsx
+index 029b4d9..b5ee3e4 100644
+--- a/app/account/orders/[orderNumber]/error.tsx
++++ b/app/account/orders/[orderNumber]/error.tsx
+@@ -1,8 +1,9 @@
+ "use client"
+ 
++import { useTranslations } from "next-intl"
++
+ import { ErrorReport } from "@/components/shared/error-report"
+ import { Button } from "@/components/ui/button"
+-import { t } from "@/i18n/translate"
+ 
+ // Błąd odczytu zamówienia zostaje w sekcji szczegółów, z ponowieniem (R12, D7); nagłówek i menu działają dalej.
+ export default function AccountOrderDetailsError({
+@@ -12,6 +13,8 @@ export default function AccountOrderDetailsError({
+   error: Error & { digest?: string }
+   unstable_retry: () => void
+ }) {
++  const t = useTranslations()
++
+   return (
+     <div
+       role="alert"
+diff --git a/app/account/orders/error.test.tsx b/app/account/orders/error.test.tsx
+index 5be10d2..258b3eb 100644
+--- a/app/account/orders/error.test.tsx
++++ b/app/account/orders/error.test.tsx
+@@ -1,8 +1,12 @@
+ import * as Sentry from "@sentry/nextjs"
+-import { render, screen } from "@testing-library/react"
++import { screen } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
++import type { AbstractIntlMessages } from "next-intl"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
++import { messagesEn } from "@/i18n/messages"
++import { renderWithIntl } from "@/tests/intl"
++
+ import AccountOrdersError from "./error"
+ 
+ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }))
+@@ -18,7 +22,7 @@ describe("AccountOrdersError", () => {
+ 
+   it("calls unstable_retry once when the retry button is clicked", async () => {
+     const retry = vi.fn()
+-    render(<AccountOrdersError error={digestError()} unstable_retry={retry} />)
++    renderWithIntl(<AccountOrdersError error={digestError()} unstable_retry={retry} />)
+ 
+     await userEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }))
+ 
+@@ -28,7 +32,7 @@ describe("AccountOrdersError", () => {
+   it("shows the error ID and reports the error with the digest tag when the error has a digest", () => {
+     const error = digestError("abc123")
+ 
+-    render(<AccountOrdersError error={error} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AccountOrdersError error={error} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+@@ -40,7 +44,7 @@ describe("AccountOrdersError", () => {
+   it("reports the error without the digest tag and shows no error ID when the error has no digest", () => {
+     const error = digestError()
+ 
+-    render(<AccountOrdersError error={error} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AccountOrdersError error={error} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+@@ -50,4 +54,14 @@ describe("AccountOrdersError", () => {
+       "digest",
+     )
+   })
++
++  it("shows the English message and retry label when rendered in en", () => {
++    renderWithIntl(<AccountOrdersError error={digestError()} unstable_retry={vi.fn()} />, {
++      locale: "en",
++      messages: messagesEn as unknown as AbstractIntlMessages,
++    })
++
++    expect(screen.getByText("Your orders could not be loaded.")).toBeInTheDocument()
++    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument()
++  })
+ })
+diff --git a/app/account/orders/error.tsx b/app/account/orders/error.tsx
+index 31c252e..f682121 100644
+--- a/app/account/orders/error.tsx
++++ b/app/account/orders/error.tsx
+@@ -1,8 +1,9 @@
+ "use client"
+ 
++import { useTranslations } from "next-intl"
++
+ import { ErrorReport } from "@/components/shared/error-report"
+ import { Button } from "@/components/ui/button"
+-import { t } from "@/i18n/translate"
+ 
+ // Błąd odczytu listy zamówień zostaje w sekcji zamówień, z ponowieniem (R15, D8, D11); nagłówek i menu działają dalej.
+ export default function AccountOrdersError({
+@@ -12,6 +13,8 @@ export default function AccountOrdersError({
+   error: Error & { digest?: string }
+   unstable_retry: () => void
+ }) {
++  const t = useTranslations()
++
+   return (
+     <div
+       role="alert"
+diff --git a/app/admin/error.test.tsx b/app/admin/error.test.tsx
+index 1d8d2e2..8b31863 100644
+--- a/app/admin/error.test.tsx
++++ b/app/admin/error.test.tsx
+@@ -1,11 +1,20 @@
+ import * as Sentry from "@sentry/nextjs"
+-import { render, screen } from "@testing-library/react"
++import { screen } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
++import type { AbstractIntlMessages } from "next-intl"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
++import { messagesEn } from "@/i18n/messages"
++import { renderWithIntl } from "@/tests/intl"
++
+ import AdminError from "./error"
++import AdminLayout from "./layout"
+ 
+ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }))
++vi.mock("@/lib/auth/auth", () => ({ auth: vi.fn(async () => ({ user: { id: "u1", role: "ADMIN" } })) }))
++vi.mock("@/features/admin/components/admin-nav", () => ({ AdminNav: () => null }))
++vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }))
++vi.mock("next/navigation", () => ({ redirect: vi.fn(), notFound: vi.fn() }))
+ 
+ function digestError(digest?: string): Error & { digest?: string } {
+   return Object.assign(new Error("boom"), digest === undefined ? {} : { digest })
+@@ -18,7 +27,7 @@ describe("AdminError", () => {
+ 
+   it("calls unstable_retry once when the retry button is clicked", async () => {
+     const retry = vi.fn()
+-    render(<AdminError error={new Error("boom")} unstable_retry={retry} />)
++    renderWithIntl(<AdminError error={new Error("boom")} unstable_retry={retry} />)
+ 
+     await userEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }))
+ 
+@@ -28,7 +37,7 @@ describe("AdminError", () => {
+   it("shows the error ID and reports the error with the digest tag when the error has a digest", () => {
+     const error = digestError("abc123")
+ 
+-    render(<AdminError error={error} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AdminError error={error} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+@@ -40,7 +49,7 @@ describe("AdminError", () => {
+   it("reports the error without the digest tag and shows no error ID when the error has no digest", () => {
+     const error = digestError()
+ 
+-    render(<AdminError error={error} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AdminError error={error} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+@@ -50,4 +59,20 @@ describe("AdminError", () => {
+       "digest",
+     )
+   })
++
++  it("shows Polish texts under the admin layout even when the request language is en", async () => {
++    const error = digestError("abc123")
++    const layout = await AdminLayout({
++      children: <AdminError error={error} unstable_retry={vi.fn()} />,
++    })
++
++    renderWithIntl(layout, {
++      locale: "en",
++      messages: messagesEn as unknown as AbstractIntlMessages,
++    })
++
++    expect(screen.getByText("Nie udało się wczytać danych panelu.")).toBeInTheDocument()
++    expect(screen.getByRole("button", { name: "Spróbuj ponownie" })).toBeInTheDocument()
++    expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
++  })
+ })
+diff --git a/app/admin/error.tsx b/app/admin/error.tsx
+index bb237e7..722807f 100644
+--- a/app/admin/error.tsx
++++ b/app/admin/error.tsx
+@@ -1,8 +1,9 @@
+ "use client"
+ 
++import { useTranslations } from "next-intl"
++
+ import { ErrorReport } from "@/components/shared/error-report"
+ import { Button } from "@/components/ui/button"
+-import { t } from "@/i18n/translate"
+ 
+ // Błąd odczytu danych panelu zostaje w obszarze /admin, z ponowieniem (R13); layout i menu panelu działają dalej.
+ export default function AdminError({
+@@ -12,6 +13,8 @@ export default function AdminError({
+   error: Error & { digest?: string }
+   unstable_retry: () => void
+ }) {
++  const t = useTranslations()
++
+   return (
+     <div
+       role="alert"
+diff --git a/app/admin/layout.tsx b/app/admin/layout.tsx
+index 1f6f1bc..c0c7287 100644
+--- a/app/admin/layout.tsx
++++ b/app/admin/layout.tsx
+@@ -1,8 +1,10 @@
+ import { headers } from "next/headers"
+ import { notFound, redirect } from "next/navigation"
++import { NextIntlClientProvider } from "next-intl"
+ 
+ import { AdminNav } from "@/features/admin/components/admin-nav"
+ import { isSafeRedirectPath } from "@/features/auth/utils"
++import { messages } from "@/i18n/messages"
+ import { auth } from "@/lib/auth/auth"
+ import { ROUTES } from "@/lib/routes"
+ 
+@@ -28,10 +30,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
+   // Nie-admin dostaje globalne 404 (nie 403), jak w proxy: nie zdradzamy istnienia panelu.
+   if (session.user.role !== "ADMIN") notFound()
+ 
++  // Panel zostaje tylko po polsku (D2): własny provider z językiem „pl” przesłania język sklepu z ciasteczka,
++  // więc komponenty klienckie panelu i jego strony błędów czytają komunikaty PL także przy ciasteczku „en”.
+   return (
+-    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:gap-8 md:py-12">
+-      <AdminNav />
+-      <div className="min-w-0 flex-1">{children}</div>
+-    </div>
++    <NextIntlClientProvider locale="pl" messages={messages}>
++      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:gap-8 md:py-12">
++        <AdminNav />
++        <div className="min-w-0 flex-1">{children}</div>
++      </div>
++    </NextIntlClientProvider>
+   )
+ }
+diff --git a/app/admin/orders/[number]/error.test.tsx b/app/admin/orders/[number]/error.test.tsx
+index e7601dc..88733eb 100644
+--- a/app/admin/orders/[number]/error.test.tsx
++++ b/app/admin/orders/[number]/error.test.tsx
+@@ -1,8 +1,10 @@
+ import * as Sentry from "@sentry/nextjs"
+-import { render, screen } from "@testing-library/react"
++import { screen } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
++import { renderWithIntl } from "@/tests/intl"
++
+ import AdminOrderDetailsError from "./error"
+ 
+ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }))
+@@ -17,14 +19,14 @@ describe("AdminOrderDetailsError", () => {
+   })
+ 
+   it("shows the load failure message", () => {
+-    render(<AdminOrderDetailsError error={new Error("boom")} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AdminOrderDetailsError error={new Error("boom")} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.getByText("Nie udało się wczytać zamówienia.")).toBeInTheDocument()
+   })
+ 
+   it("calls unstable_retry once when the retry button is clicked", async () => {
+     const retry = vi.fn()
+-    render(<AdminOrderDetailsError error={new Error("boom")} unstable_retry={retry} />)
++    renderWithIntl(<AdminOrderDetailsError error={new Error("boom")} unstable_retry={retry} />)
+ 
+     await userEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }))
+ 
+@@ -34,7 +36,7 @@ describe("AdminOrderDetailsError", () => {
+   it("shows the error ID and reports the error with the digest tag when the error has a digest", () => {
+     const error = digestError("abc123")
+ 
+-    render(<AdminOrderDetailsError error={error} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AdminOrderDetailsError error={error} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+@@ -46,7 +48,7 @@ describe("AdminOrderDetailsError", () => {
+   it("reports the error without the digest tag and shows no error ID when the error has no digest", () => {
+     const error = digestError()
+ 
+-    render(<AdminOrderDetailsError error={error} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AdminOrderDetailsError error={error} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+diff --git a/app/admin/orders/[number]/error.tsx b/app/admin/orders/[number]/error.tsx
+index fe59b68..2f5f059 100644
+--- a/app/admin/orders/[number]/error.tsx
++++ b/app/admin/orders/[number]/error.tsx
+@@ -1,8 +1,9 @@
+ "use client"
+ 
++import { useTranslations } from "next-intl"
++
+ import { ErrorReport } from "@/components/shared/error-report"
+ import { Button } from "@/components/ui/button"
+-import { t } from "@/i18n/translate"
+ 
+ // Błąd odczytu szczegółów zamówienia zostaje w obszarze strony, z ponowieniem (R8); layout i menu panelu działają dalej.
+ export default function AdminOrderDetailsError({
+@@ -12,6 +13,8 @@ export default function AdminOrderDetailsError({
+   error: Error & { digest?: string }
+   unstable_retry: () => void
+ }) {
++  const t = useTranslations()
++
+   return (
+     <div
+       role="alert"
+diff --git a/app/admin/orders/error.test.tsx b/app/admin/orders/error.test.tsx
+index 64b220e..8474ac9 100644
+--- a/app/admin/orders/error.test.tsx
++++ b/app/admin/orders/error.test.tsx
+@@ -1,8 +1,10 @@
+ import * as Sentry from "@sentry/nextjs"
+-import { render, screen } from "@testing-library/react"
++import { screen } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
++import { renderWithIntl } from "@/tests/intl"
++
+ import AdminOrdersError from "./error"
+ 
+ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }))
+@@ -17,14 +19,14 @@ describe("AdminOrdersError", () => {
+   })
+ 
+   it("shows the load failure message", () => {
+-    render(<AdminOrdersError error={new Error("boom")} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AdminOrdersError error={new Error("boom")} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.getByText("Nie udało się wczytać zamówień.")).toBeInTheDocument()
+   })
+ 
+   it("calls unstable_retry once when the retry button is clicked", async () => {
+     const retry = vi.fn()
+-    render(<AdminOrdersError error={new Error("boom")} unstable_retry={retry} />)
++    renderWithIntl(<AdminOrdersError error={new Error("boom")} unstable_retry={retry} />)
+ 
+     await userEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }))
+ 
+@@ -34,7 +36,7 @@ describe("AdminOrdersError", () => {
+   it("shows the error ID and reports the error with the digest tag when the error has a digest", () => {
+     const error = digestError("abc123")
+ 
+-    render(<AdminOrdersError error={error} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AdminOrdersError error={error} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+@@ -46,7 +48,7 @@ describe("AdminOrdersError", () => {
+   it("reports the error without the digest tag and shows no error ID when the error has no digest", () => {
+     const error = digestError()
+ 
+-    render(<AdminOrdersError error={error} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AdminOrdersError error={error} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+diff --git a/app/admin/orders/error.tsx b/app/admin/orders/error.tsx
+index 5896c67..48a1758 100644
+--- a/app/admin/orders/error.tsx
++++ b/app/admin/orders/error.tsx
+@@ -1,8 +1,9 @@
+ "use client"
+ 
++import { useTranslations } from "next-intl"
++
+ import { ErrorReport } from "@/components/shared/error-report"
+ import { Button } from "@/components/ui/button"
+-import { t } from "@/i18n/translate"
+ 
+ // Błąd odczytu listy zamówień zostaje w obszarze /admin/orders, z ponowieniem (R15); layout i menu panelu działają dalej.
+ export default function AdminOrdersError({
+@@ -12,6 +13,8 @@ export default function AdminOrdersError({
+   error: Error & { digest?: string }
+   unstable_retry: () => void
+ }) {
++  const t = useTranslations()
++
+   return (
+     <div
+       role="alert"
+diff --git a/app/admin/products/(list)/error.test.tsx b/app/admin/products/(list)/error.test.tsx
+index 6affff1..20297c1 100644
+--- a/app/admin/products/(list)/error.test.tsx
++++ b/app/admin/products/(list)/error.test.tsx
+@@ -1,8 +1,10 @@
+ import * as Sentry from "@sentry/nextjs"
+-import { render, screen } from "@testing-library/react"
++import { screen } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
++import { renderWithIntl } from "@/tests/intl"
++
+ import AdminProductsError from "./error"
+ 
+ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }))
+@@ -17,14 +19,14 @@ describe("AdminProductsError", () => {
+   })
+ 
+   it("shows the load failure message", () => {
+-    render(<AdminProductsError error={new Error("boom")} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AdminProductsError error={new Error("boom")} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.getByText("Nie udało się wczytać produktów.")).toBeInTheDocument()
+   })
+ 
+   it("calls unstable_retry once when the retry button is clicked", async () => {
+     const retry = vi.fn()
+-    render(<AdminProductsError error={new Error("boom")} unstable_retry={retry} />)
++    renderWithIntl(<AdminProductsError error={new Error("boom")} unstable_retry={retry} />)
+ 
+     await userEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }))
+ 
+@@ -34,7 +36,7 @@ describe("AdminProductsError", () => {
+   it("shows the error ID and reports the error with the digest tag when the error has a digest", () => {
+     const error = digestError("abc123")
+ 
+-    render(<AdminProductsError error={error} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AdminProductsError error={error} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+@@ -46,7 +48,7 @@ describe("AdminProductsError", () => {
+   it("reports the error without the digest tag and shows no error ID when the error has no digest", () => {
+     const error = digestError()
+ 
+-    render(<AdminProductsError error={error} unstable_retry={vi.fn()} />)
++    renderWithIntl(<AdminProductsError error={error} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+diff --git a/app/admin/products/(list)/error.tsx b/app/admin/products/(list)/error.tsx
+index 918827b..b6fe2c4 100644
+--- a/app/admin/products/(list)/error.tsx
++++ b/app/admin/products/(list)/error.tsx
+@@ -1,8 +1,9 @@
+ "use client"
+ 
++import { useTranslations } from "next-intl"
++
+ import { ErrorReport } from "@/components/shared/error-report"
+ import { Button } from "@/components/ui/button"
+-import { t } from "@/i18n/translate"
+ 
+ // Błąd odczytu listy produktów zostaje w obszarze /admin/products (list), z ponowieniem (R9); layout i menu panelu działają dalej.
+ export default function AdminProductsError({
+@@ -12,6 +13,8 @@ export default function AdminProductsError({
+   error: Error & { digest?: string }
+   unstable_retry: () => void
+ }) {
++  const t = useTranslations()
++
+   return (
+     <div
+       role="alert"
+diff --git a/app/cart/error.test.tsx b/app/cart/error.test.tsx
+index a3ce45e..4dc902d 100644
+--- a/app/cart/error.test.tsx
++++ b/app/cart/error.test.tsx
+@@ -1,8 +1,12 @@
+ import * as Sentry from "@sentry/nextjs"
+-import { render, screen } from "@testing-library/react"
++import { screen } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
++import type { AbstractIntlMessages } from "next-intl"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
++import { messagesEn } from "@/i18n/messages"
++import { renderWithIntl } from "@/tests/intl"
++
+ import CartError from "./error"
+ 
+ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }))
+@@ -18,7 +22,7 @@ describe("CartError", () => {
+ 
+   it("calls unstable_retry once when the retry button is clicked", async () => {
+     const retry = vi.fn()
+-    render(<CartError error={digestError()} unstable_retry={retry} />)
++    renderWithIntl(<CartError error={digestError()} unstable_retry={retry} />)
+ 
+     await userEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }))
+ 
+@@ -28,7 +32,7 @@ describe("CartError", () => {
+   it("shows the error ID and reports the error with the digest tag when the error has a digest", () => {
+     const error = digestError("abc123")
+ 
+-    render(<CartError error={error} unstable_retry={vi.fn()} />)
++    renderWithIntl(<CartError error={error} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+@@ -40,7 +44,7 @@ describe("CartError", () => {
+   it("reports the error without the digest tag and shows no error ID when the error has no digest", () => {
+     const error = digestError()
+ 
+-    render(<CartError error={error} unstable_retry={vi.fn()} />)
++    renderWithIntl(<CartError error={error} unstable_retry={vi.fn()} />)
+ 
+     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+@@ -50,4 +54,14 @@ describe("CartError", () => {
+       "digest",
+     )
+   })
++
++  it("shows the English message and retry label when rendered in en", () => {
++    renderWithIntl(<CartError error={digestError()} unstable_retry={vi.fn()} />, {
++      locale: "en",
++      messages: messagesEn as unknown as AbstractIntlMessages,
++    })
++
++    expect(screen.getByText("Something went wrong. Please try again.")).toBeInTheDocument()
++    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument()
++  })
+ })
+diff --git a/app/cart/error.tsx b/app/cart/error.tsx
+index d3274a9..7d4348e 100644
+--- a/app/cart/error.tsx
++++ b/app/cart/error.tsx
+@@ -1,8 +1,9 @@
+ "use client"
+ 
++import { useTranslations } from "next-intl"
++
+ import { ErrorReport } from "@/components/shared/error-report"
+ import { Button } from "@/components/ui/button"
+-import { t } from "@/i18n/translate"
+ 
+ // Nieoczekiwany błąd /cart (R26): komunikat ze wspólnych błędów i ponowienie renderowania.
+ // unstable_retry pobiera od nowa dane serwera (getCart); samo reset() czyści tylko stan granicy błędu.
+@@ -13,6 +14,8 @@ export default function CartError({
+   error: Error & { digest?: string }
+   unstable_retry: () => void
+ }) {
++  const t = useTranslations()
++
+   return (
+     <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center">
+       <h2 className="text-lg font-semibold">{t("errors.unexpected")}</h2>
+diff --git a/app/products/error.test.tsx b/app/products/error.test.tsx
+index d026e4d..86be946 100644
+--- a/app/products/error.test.tsx
++++ b/app/products/error.test.tsx
+@@ -1,8 +1,12 @@
+ import * as Sentry from "@sentry/nextjs"
+-import { render, screen } from "@testing-library/react"
++import { screen } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
++import type { AbstractIntlMessages } from "next-intl"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
++import { messagesEn } from "@/i18n/messages"
++import { renderWithIntl } from "@/tests/intl"
++
+ import ProductsError from "./error"
+ 
+ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }))
+@@ -18,7 +22,7 @@ describe("ProductsError", () => {
+ 
+   it("calls reset once when the retry button is clicked", async () => {
+     const retry = vi.fn()
+-    render(<ProductsError error={digestError()} reset={retry} />)
++    renderWithIntl(<ProductsError error={digestError()} reset={retry} />)
+ 
+     await userEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }))
+ 
+@@ -28,7 +32,7 @@ describe("ProductsError", () => {
+   it("shows the error ID and reports the error with the digest tag when the error has a digest", () => {
+     const error = digestError("abc123")
+ 
+-    render(<ProductsError error={error} reset={vi.fn()} />)
++    renderWithIntl(<ProductsError error={error} reset={vi.fn()} />)
+ 
+     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+@@ -40,7 +44,7 @@ describe("ProductsError", () => {
+   it("reports the error without the digest tag and shows no error ID when the error has no digest", () => {
+     const error = digestError()
+ 
+-    render(<ProductsError error={error} reset={vi.fn()} />)
++    renderWithIntl(<ProductsError error={error} reset={vi.fn()} />)
+ 
+     expect(screen.queryByText(/ID błędu/)).toBeNull()
+     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+@@ -50,4 +54,14 @@ describe("ProductsError", () => {
+       "digest",
+     )
+   })
++
++  it("shows the English message and retry label when rendered in en", () => {
++    renderWithIntl(<ProductsError error={digestError()} reset={vi.fn()} />, {
++      locale: "en",
++      messages: messagesEn as unknown as AbstractIntlMessages,
++    })
++
++    expect(screen.getByText("Something went wrong. Please try again.")).toBeInTheDocument()
++    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument()
++  })
+ })
+diff --git a/app/products/error.tsx b/app/products/error.tsx
+index 8d2937e..be0c625 100644
+--- a/app/products/error.tsx
++++ b/app/products/error.tsx
+@@ -1,8 +1,9 @@
+ "use client"
+ 
++import { useTranslations } from "next-intl"
++
+ import { ErrorReport } from "@/components/shared/error-report"
+ import { Button } from "@/components/ui/button"
+-import { t } from "@/i18n/translate"
+ 
+ export default function ProductsError({
+   error,
+@@ -11,6 +12,8 @@ export default function ProductsError({
+   error: Error & { digest?: string }
+   reset: () => void
+ }) {
++  const t = useTranslations()
++
+   return (
+     <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-4 px-6 py-24 text-center">
+       <h2 className="text-lg font-semibold">{t("errors.unexpected")}</h2>
+diff --git a/i18n/request.ts b/i18n/request.ts
+index 9cf8a58..276c0d3 100644
+--- a/i18n/request.ts
++++ b/i18n/request.ts
+@@ -1,7 +1,7 @@
+ import { cookies, headers } from "next/headers"
+ import { getRequestConfig } from "next-intl/server"
+ 
+-import { LOCALE_COOKIE, resolveLocale } from "./locale"
++import { isLocale, LOCALE_COOKIE, resolveLocale } from "./locale"
+ import { messages, messagesEn } from "./messages"
+ 
+ type MessageTree = { [key: string]: string | MessageTree }
+@@ -49,13 +49,18 @@ function warnMissingEnglish(keyPath: string[]) {
+   console.warn(`[i18n] Brak tłumaczenia EN dla klucza "${key}": pokazuję tekst PL.`)
+ }
+ 
+-export default getRequestConfig(async () => {
++export default getRequestConfig(async ({ requestLocale }) => {
++  // `requestLocale` (język żądany wprost, np. przez panel admina, D2) ma pierwszeństwo przed ciasteczkiem i nagłówkiem;
++  // wartość spoza obsługiwanych języków jest pomijana.
++  const requested = await requestLocale
+   const cookieStore = await cookies()
+   const headerStore = await headers()
+-  const locale = resolveLocale({
+-    cookie: cookieStore.get(LOCALE_COOKIE)?.value,
+-    acceptLanguage: headerStore.get("accept-language"),
+-  })
++  const locale = isLocale(requested)
++    ? requested
++    : resolveLocale({
++        cookie: cookieStore.get(LOCALE_COOKIE)?.value,
++        acceptLanguage: headerStore.get("accept-language"),
++      })
+ 
+   return {
+     locale,
+diff --git a/i18n/translate.test.ts b/i18n/translate.test.ts
+index f48d313..5adb4dc 100644
+--- a/i18n/translate.test.ts
++++ b/i18n/translate.test.ts
+@@ -47,7 +47,11 @@ describe("konfiguracja żądania next-intl", () => {
+   const cookieSet = vi.fn()
+   const headerGet = vi.fn()
+ 
+-  async function loadConfig(plMessages: object, enMessages: object) {
++  async function loadConfig(
++    plMessages: object,
++    enMessages: object,
++    requestLocale?: string,
++  ) {
+     vi.resetModules()
+     vi.doMock("next/headers", () => ({
+       cookies: async () => ({ get: cookieGet, set: cookieSet }),
+@@ -58,7 +62,7 @@ describe("konfiguracja żądania next-intl", () => {
+     vi.doMock("./messages", () => ({ messages: plMessages, messagesEn: enMessages }))
+     const { default: requestConfig } = await import("./request")
+     return (requestConfig as unknown as RequestConfigFn)({
+-      requestLocale: Promise.resolve(undefined),
++      requestLocale: Promise.resolve(requestLocale),
+     })
+   }
+ 
+@@ -135,4 +139,27 @@ describe("konfiguracja żądania next-intl", () => {
+     expect(translatorOf(config)("cart.title")).toBe("Cart")
+     expect(cookieSet).not.toHaveBeenCalled()
+   })
++
++  it("język z requestLocale ma pierwszeństwo przed ciasteczkiem (panel admina zostaje po polsku)", async () => {
++    cookieGet.mockReturnValue({ value: "en" })
++    const config = await loadConfig(
++      { cart: { title: "Koszyk" } },
++      { cart: { title: "Cart" } },
++      "pl",
++    )
++
++    expect(config.locale).toBe("pl")
++    expect(translatorOf(config)("cart.title")).toBe("Koszyk")
++  })
++
++  it("requestLocale spoza obsługiwanych języków jest pomijany i język bierze się z ciasteczka", async () => {
++    cookieGet.mockReturnValue({ value: "en" })
++    const config = await loadConfig(
++      { cart: { title: "Koszyk" } },
++      { cart: { title: "Cart" } },
++      "de",
++    )
++
++    expect(config.locale).toBe("en")
++  })
+ })

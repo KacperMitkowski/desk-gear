@@ -1,8 +1,9 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import { ErrorReport } from "@/components/shared/error-report"
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 
 // Błąd odczytu danych panelu zostaje w obszarze /admin, z ponowieniem (R13); layout i menu panelu działają dalej.
 export default function AdminError({
@@ -12,6 +13,8 @@ export default function AdminError({
   error: Error & { digest?: string }
   unstable_retry: () => void
 }) {
+  const t = useTranslations()
+
   return (
     <div
       role="alert"

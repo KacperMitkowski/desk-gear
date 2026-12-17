@@ -1,7 +1,7 @@
 import { cookies, headers } from "next/headers"
 import { getRequestConfig } from "next-intl/server"
 
-import { LOCALE_COOKIE, resolveLocale } from "./locale"
+import { isLocale, LOCALE_COOKIE, resolveLocale } from "./locale"
 import { messages, messagesEn } from "./messages"
 
 type MessageTree = { [key: string]: string | MessageTree }
@@ -49,13 +49,18 @@ function warnMissingEnglish(keyPath: string[]) {
   console.warn(`[i18n] Brak tłumaczenia EN dla klucza "${key}": pokazuję tekst PL.`)
 }
 
-export default getRequestConfig(async () => {
+export default getRequestConfig(async ({ requestLocale }) => {
+  // `requestLocale` (język żądany wprost, np. przez panel admina, D2) ma pierwszeństwo przed ciasteczkiem i nagłówkiem;
+  // wartość spoza obsługiwanych języków jest pomijana.
+  const requested = await requestLocale
   const cookieStore = await cookies()
   const headerStore = await headers()
-  const locale = resolveLocale({
-    cookie: cookieStore.get(LOCALE_COOKIE)?.value,
-    acceptLanguage: headerStore.get("accept-language"),
-  })
+  const locale = isLocale(requested)
+    ? requested
+    : resolveLocale({
+        cookie: cookieStore.get(LOCALE_COOKIE)?.value,
+        acceptLanguage: headerStore.get("accept-language"),
+      })
 
   return {
     locale,

@@ -135,20 +135,25 @@
       ]
     },
     "7": {
-      "state": "coder",
-      "attempt": 1,
+      "state": "held",
+      "attempt": 2,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T7.coder.2",
+      "open": null,
       "after": [2],
       "extra": ["features/cart/format-variant-attributes.ts"],
       "sha": null,
       "fix": "fix/T7-check.md",
       "previous": null,
       "report": null,
-      "why": "",
-      "notes": []
+      "why": "tree check",
+      "notes": [
+        "- held | tree check",
+        "- Critical | features/cart/components/_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it",
+        "- Critical | features/checkout/components/_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it",
+        "- left in the tree | features/cart/components/add-to-cart-form.test.tsx, features/cart/components/cart-item-row.test.tsx, features/cart/format-variant-attributes.ts, features/checkout/components/checkout-form.test.tsx, features/checkout/components/checkout-step-bar.test.tsx, features/checkout/components/checkout-summary.test.tsx"
+      ]
     },
     "8": {
       "state": "held",
@@ -181,20 +186,25 @@
       ]
     },
     "9": {
-      "state": "coder",
-      "attempt": 0,
+      "state": "held",
+      "attempt": 2,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T9.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [2],
       "extra": [],
       "sha": null,
-      "fix": null,
+      "fix": "fix/T9-check.md",
       "previous": null,
       "report": null,
-      "why": "",
-      "notes": []
+      "why": "tree check",
+      "notes": [
+        "- held | tree check",
+        "- Critical | features/products/components/_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it",
+        "- Critical | features/wishlist/components/_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it",
+        "- left in the tree | features/products/components/filter-sidebar.test.tsx, features/products/components/product-gallery.test.tsx, features/wishlist/components/wishlist-heart.test.tsx, features/wishlist/components/wishlist-list.test.tsx"
+      ]
     },
     "10": {
       "state": "done",
@@ -205,7 +215,7 @@
       "open": null,
       "after": [2],
       "extra": [],
-      "sha": null,
+      "sha": "8d81634df0cae180e5a0de8395204688c750f989",
       "fix": null,
       "previous": null,
       "report": "review/T10-2.md",
@@ -216,20 +226,23 @@
       ]
     },
     "11": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T11.coder.1",
+      "seq": 3,
+      "open": null,
       "after": [1, 2],
       "extra": [],
       "sha": null,
-      "fix": null,
+      "fix": "fix/T11-check.md",
       "previous": null,
-      "report": null,
+      "report": "review/T11-3.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Admin error pages (app/admin/**/error.tsx) | also moved to `useTranslations()` (not only the four shop pages of DoD.1); they get PL from the provider added in app/admin/layout.tsx",
+        "- decision | Messages passed to the admin provider | the whole PL `messages` from i18n/messages.ts (ErrorReport needs `errors.*`, pages need `admin.*`)"
+      ]
     },
     "12": {
       "state": "done",
@@ -266,20 +279,22 @@
       ]
     },
     "14": {
-      "state": "todo",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 2,
+      "open": "T14.review.2",
       "after": [1, 2, 10, 13],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T14-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Jak spec nadpisuje domyślne ciasteczko PL z playwright.config.ts | `test.use({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { \"Accept-Language\": \"en\" } })` na poziomie pliku; brak ciasteczka sprawdza `context.cookies()` po wizycie."
+      ]
     },
     "15": {
       "state": "skipped",

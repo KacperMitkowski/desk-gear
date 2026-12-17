@@ -47,7 +47,7 @@ describe("konfiguracja żądania next-intl", () => {
   const cookieSet = vi.fn()
   const headerGet = vi.fn()
 
-  async function loadConfig(plMessages: object, enMessages: object) {
+  async function loadConfig(plMessages: object, enMessages: object, requestLocale?: string) {
     vi.resetModules()
     vi.doMock("next/headers", () => ({
       cookies: async () => ({ get: cookieGet, set: cookieSet }),
@@ -58,7 +58,7 @@ describe("konfiguracja żądania next-intl", () => {
     vi.doMock("./messages", () => ({ messages: plMessages, messagesEn: enMessages }))
     const { default: requestConfig } = await import("./request")
     return (requestConfig as unknown as RequestConfigFn)({
-      requestLocale: Promise.resolve(undefined),
+      requestLocale: Promise.resolve(requestLocale),
     })
   }
 
@@ -134,5 +134,28 @@ describe("konfiguracja żądania next-intl", () => {
     expect(config.locale).toBe("en")
     expect(translatorOf(config)("cart.title")).toBe("Cart")
     expect(cookieSet).not.toHaveBeenCalled()
+  })
+
+  it("język z requestLocale ma pierwszeństwo przed ciasteczkiem (panel admina zostaje po polsku)", async () => {
+    cookieGet.mockReturnValue({ value: "en" })
+    const config = await loadConfig(
+      { cart: { title: "Koszyk" } },
+      { cart: { title: "Cart" } },
+      "pl",
+    )
+
+    expect(config.locale).toBe("pl")
+    expect(translatorOf(config)("cart.title")).toBe("Koszyk")
+  })
+
+  it("requestLocale spoza obsługiwanych języków jest pomijany i język bierze się z ciasteczka", async () => {
+    cookieGet.mockReturnValue({ value: "en" })
+    const config = await loadConfig(
+      { cart: { title: "Koszyk" } },
+      { cart: { title: "Cart" } },
+      "de",
+    )
+
+    expect(config.locale).toBe("en")
   })
 })

@@ -10,14 +10,14 @@ Issue: #77
 - T4 - Move shared components and global error page to next-intl: done 8ae0891
 - T5 - Move form components to next-intl: held (tree check)
 - T6 - Move auth components to next-intl: held (tree check)
-- T7 - Move cart and checkout components to next-intl: coder
+- T7 - Move cart and checkout components to next-intl: held (tree check)
 - T8 - Move order components to next-intl: held (tree check)
-- T9 - Move product and wishlist components to next-intl: coder
-- T10 - Move shop pages to next-intl: done
-- T11 - Move error pages to next-intl, admin panel locked to Polish: coder
+- T9 - Move product and wishlist components to next-intl: held (tree check)
+- T10 - Move shop pages to next-intl: done 8d81634
+- T11 - Move error pages to next-intl, admin panel locked to Polish: done
 - T12 - Translate terms and privacy policy to English: done 0a9d823
 - T13 - Translate shop UI texts to English with key parity test: done ccca0a8
-- T14 - Serve shop in English on first visit by Accept-Language: todo
+- T14 - Serve shop in English on first visit by Accept-Language: review
 - T15 - Move admin panel pages and components to Polish next-intl: skipped (after T5)
 
 ## Notes
@@ -65,20 +65,43 @@ Issue: #77
 - Critical | features/auth/components/\_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it
 - left in the tree | features/auth/components/auth-card-tabs.test.tsx, features/auth/components/auth-card-tabs.tsx, features/auth/components/auth-footer.tsx, features/auth/components/auth-header.test.tsx, features/auth/components/auth-header.tsx, features/auth/components/auth-switch-link.test.tsx, features/auth/components/auth-switch-link.tsx, features/auth/components/forgot-password-form.tsx, features/auth/components/login-form.tsx, features/auth/components/oauth-buttons.tsx, features/auth/components/register-form.tsx, features/auth/components/reset-password-form.tsx
 
+### T7
+
+- held | tree check
+- Critical | features/cart/components/\_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it
+- Critical | features/checkout/components/\_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it
+- left in the tree | features/cart/components/add-to-cart-form.test.tsx, features/cart/components/cart-item-row.test.tsx, features/cart/format-variant-attributes.ts, features/checkout/components/checkout-form.test.tsx, features/checkout/components/checkout-step-bar.test.tsx, features/checkout/components/checkout-summary.test.tsx
+
 ### T8
 
 - held | tree check
 - Critical | features/orders/components/\_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it
 - left in the tree | features/orders/components/order-invoice-entry.test.tsx, features/orders/components/order-invoice-entry.tsx, features/orders/components/order-items.tsx, features/orders/components/order-payment-pending.test.tsx, features/orders/components/order-payment-pending.tsx, features/orders/components/order-shipping-address.tsx, features/orders/components/order-status-history.test.tsx, features/orders/components/order-status-history.tsx, features/orders/components/order-summary.tsx, features/orders/components/orders-empty-state.test.tsx, features/orders/components/orders-empty-state.tsx, features/orders/components/orders-list.test.tsx, features/orders/components/orders-list.tsx, features/orders/components/retry-payment-button.test.tsx, features/orders/components/retry-payment-button.tsx
 
+### T9
+
+- held | tree check
+- Critical | features/products/components/\_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it
+- Critical | features/wishlist/components/\_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it
+- left in the tree | features/products/components/filter-sidebar.test.tsx, features/products/components/product-gallery.test.tsx, features/wishlist/components/wishlist-heart.test.tsx, features/wishlist/components/wishlist-list.test.tsx
+
 ### T10
 
 - decision | `export const metadata` with t() cannot stay static (needs request locale) | replaced by `generateMetadata()` using `getTranslations()` in cart, checkout, privacy, terms, orders list, wishlist, payment, thank-you pages; checkout test now awaits `generateMetadata()` (same title assertion)
 - decision | how page tests get `getTranslations` (needs request config, unavailable in vitest) | each of the 4 page tests mocks `next-intl/server` with `createTranslator` over the PL messages; cart test makes the mock's locale/messages switchable (`vi.hoisted`) for the new EN test (DoD.1)
 
+### T11
+
+- decision | Admin error pages (app/admin/\*\*/error.tsx) | also moved to `useTranslations()` (not only the four shop pages of DoD.1); they get PL from the provider added in app/admin/layout.tsx
+- decision | Messages passed to the admin provider | the whole PL `messages` from i18n/messages.ts (ErrorReport needs `errors.*`, pages need `admin.*`)
+
 ### T13
 
 - decision | Waluta i NIP w EN | Zakresy cen w filtrach EN mają prefiks „PLN” (inne waluty poza zakresem); „NIP” tłumaczone jako „VAT ID (NIP)”, szt. jako „each” / „pcs” (faktura), „Koszyk” jako „Basket” (brytyjski).
+
+### T14
+
+- decision | Jak spec nadpisuje domyślne ciasteczko PL z playwright.config.ts | `test.use({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "Accept-Language": "en" } })` na poziomie pliku; brak ciasteczka sprawdza `context.cookies()` po wizycie.
 
 ## Phases
 

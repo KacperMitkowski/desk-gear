@@ -1,7 +1,9 @@
 import * as Sentry from "@sentry/nextjs"
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { renderWithIntl } from "@/tests/intl"
 
 import AdminProductsError from "./error"
 
@@ -17,14 +19,14 @@ describe("AdminProductsError", () => {
   })
 
   it("shows the load failure message", () => {
-    render(<AdminProductsError error={new Error("boom")} unstable_retry={vi.fn()} />)
+    renderWithIntl(<AdminProductsError error={new Error("boom")} unstable_retry={vi.fn()} />)
 
     expect(screen.getByText("Nie udało się wczytać produktów.")).toBeInTheDocument()
   })
 
   it("calls unstable_retry once when the retry button is clicked", async () => {
     const retry = vi.fn()
-    render(<AdminProductsError error={new Error("boom")} unstable_retry={retry} />)
+    renderWithIntl(<AdminProductsError error={new Error("boom")} unstable_retry={retry} />)
 
     await userEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }))
 
@@ -34,7 +36,7 @@ describe("AdminProductsError", () => {
   it("shows the error ID and reports the error with the digest tag when the error has a digest", () => {
     const error = digestError("abc123")
 
-    render(<AdminProductsError error={error} unstable_retry={vi.fn()} />)
+    renderWithIntl(<AdminProductsError error={error} unstable_retry={vi.fn()} />)
 
     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
@@ -46,7 +48,7 @@ describe("AdminProductsError", () => {
   it("reports the error without the digest tag and shows no error ID when the error has no digest", () => {
     const error = digestError()
 
-    render(<AdminProductsError error={error} unstable_retry={vi.fn()} />)
+    renderWithIntl(<AdminProductsError error={error} unstable_retry={vi.fn()} />)
 
     expect(screen.queryByText(/ID błędu/)).toBeNull()
     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
