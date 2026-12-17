@@ -2,6 +2,13 @@
 
 Issue: #76
 
+## Summary
+
+Delivered: admin widzi w formularzu produktu (tworzenie i edycja) siatkę miniatur obrazków z etykietą „Główne” na pierwszym (R1, R2), z pustą siatką przy nowym produkcie (R3). Może przesuwać obrazki w lewo i w prawo (skrajne przyciski wyłączone) oraz je usuwać (R4, R5). Zmiany zapisują się dopiero z „Zapisz”, w transakcji produktu (R6). Zapis nadaje `position` 0..n-1, `isPrimary` tylko pierwszemu i `alt` „{nazwa produktu}, zdjęcie {n}” (R7, R8). Zmiana głównego i usunięcie obrazka działają na liście produktów i stronie produktu (R9, R10). Zapis odrzuca obce obrazki, a przy tworzeniu niepustą listę, błędem walidacji bez zmian w bazie (R11, R12). Błąd obrazków jest widoczny przy siatce po poprawce końcowego przeglądu.
+Not delivered: none
+Spec drift: none
+Next: nic nie blokuje. Testy nie były uruchamiane w tym przebiegu (facts: tests SKIP). Dla poprawki końcowej (wyświetlanie błędu `images`) nie dodano testu regresyjnego. Wywołanie akcji `updateProductAction` bez pola `images` kasuje wszystkie obrazki produktu (formularz zawsze wysyła listę).
+
 ## Tasks
 
 - T1 - Siatka miniatur obrazków w formularzu produktu admina: done ba67ff0
@@ -48,7 +55,7 @@ Issue: #76
 - Wspólne: `alt` „{nazwa produktu}, zdjęcie {n}” ustawiany przy zapisie, bez edycji przez admina, także dla obrazków z seeda (decyzja 4.1).
 - Wspólne: obrazki z seeda zostają w `public/products/` i działają jak dziś; poza zakresem: obrazki per wariant, edycja i kadrowanie w przeglądarce, migracja obrazków z seeda do UploadThing, przeciąganie myszą.
 
-### P1 - Kolejność i usuwanie obrazków w formularzu produktu
+### P1 - Kolejność i usuwanie obrazków w formularzu produktu (built)
 
 - Siatka miniatur w formularzu (tworzenie i edycja) w kolejności zapisu, pierwszy z etykietą „Główne”; nowy produkt ma pustą siatkę.
 - Przyciski „Przesuń w lewo”, „Przesuń w prawo”, „Usuń”; skrajne przesunięcia wyłączone; bez nowej biblioteki (decyzja 9.1, odrzucone: przeciąganie z dnd-kit).

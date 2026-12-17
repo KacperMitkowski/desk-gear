@@ -1,2 +1,0 @@
-- The `images` error (`PRODUCT_IMAGES_INVALID`) is rendered under the grid of `AdminProductImagesField` from `formState.errors.images.message`, `role="alert"`. It stays visible after moving or removing thumbnails (`setValue` does not clear errors) and is cleared by the next submit, when `handleSubmit` re-runs the resolver.
-- The finding named no test: the fix was checked with the existing `features/admin/components/admin-product-form.test.tsx` (26 passed). No regression test for the rendered `images` error was added.
