@@ -10,7 +10,7 @@ import { requireRole } from "@/lib/auth/require-role"
 
 // Utworzenie produktu z wariantami przez administratora (R23, R26, R27): rola ADMIN przed wszystkim (R26), potem
 // walidacja formularza (R31: pusta marka -> null), zapis w jednej transakcji i odświeżenie całego layoutu, żeby PLP,
-// PDP i lista admina pokazały zmianę (R29). Zajęty slug lub SKU wraca jako błąd pola (R24). Niepusta lista `images` to błąd pola `images` i nic w bazie (R12): nowy produkt jest bez obrazków (R3). Zwraca id nowego produktu.
+// PDP i lista admina pokazały zmianę (R29). Zajęty slug lub SKU wraca jako błąd pola (R24). Wgrane obrazki `{url, key}` z listy `images` zapisują się w tej samej transakcji (R9.1); lista z id obrazka albo z obrazkiem spoza naszej aplikacji UploadThing to błąd pola `images` i nic w bazie (R9.2, R8). Zwraca id nowego produktu.
 export async function createProductAction(
   input: ProductFormInput,
 ): Promise<ActionResult<{ id: string }>> {

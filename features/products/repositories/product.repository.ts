@@ -430,7 +430,34 @@ function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === "P2002"
 }
 
-// Tworzy produkt razem z wariantami w jednej transakcji (R23): zajęty slug albo SKU kończy się konfliktem i niczym
+// Obrazki nowego produktu (R9.1): każdy element listy to nowy obrazek `{url, key}` (id odrzucił wcześniej serwis, R9.2),
+// zapisany jak w `saveImages`: `path` = url, `uploadKey` = key, `position` 0..n-1 w kolejności listy bez powtórzonego
+// klucza, `isPrimary` tylko pierwszy, `alt` „{nazwa}, zdjęcie {n}”.
+async function createImages(
+  tx: Pick<Prisma.TransactionClient, "productImage">,
+  productId: string,
+  values: ProductFormValues,
+): Promise<void> {
+  const seen = new Set<string>()
+  const items = values.images.filter((image): image is Exclude<typeof image, string> => {
+    if (typeof image === "string" || seen.has(image.key)) return false
+    seen.add(image.key)
+    return true
+  })
+  if (items.length === 0) return
+  await tx.productImage.createMany({
+    data: items.map((image, index) => ({
+      productId,
+      path: image.url,
+      uploadKey: image.key,
+      position: index,
+      isPrimary: index === 0,
+      alt: `${values.name}, zdjęcie ${index + 1}`,
+    })),
+  })
+}
+
+// Tworzy produkt razem z wariantami i obrazkami w jednej transakcji (R23, R9.1): zajęty slug albo SKU kończy się konfliktem i niczym
 // w bazie (R24). Zajętość sprawdzamy przed zapisem; gdy kolizję wyprzedzi równoległy zapis (P2002), sprawdzamy ją
 // ponownie i zwracamy konflikt, a nierozpoznany P2002 przepuszczamy dalej.
 export async function createWithVariants(values: ProductFormValues): Promise<CreateProductResult> {
@@ -458,6 +485,7 @@ export async function createWithVariants(values: ProductFormValues): Promise<Cre
         },
         select: { id: true },
       })
+      await createImages(tx, product.id, values)
       return { status: "created", id: product.id }
     })
   } catch (error) {

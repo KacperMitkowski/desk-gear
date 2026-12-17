@@ -1,0 +1,33 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/admin-save-product.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ override existing { override: true }
+
+ ✓ |integration| tests/integration/admin-save-product.integration.test.ts (15 tests) 8831ms
+   ✓ createProductAction (5)
+     ✓ zapisuje produkt ze wszystkimi wariantami, zwraca jego id, zapisuje pustą markę jako null i odświeża layout 293ms
+     ✓ zajęty slug daje PRODUCT_SLUG_TAKEN przy slug, a zajęty SKU VARIANT_SKU_TAKEN przy wariancie, który go niesie, i nic nie zostaje zapisane  524ms
+     ✓ zapisuje wgrane obrazki {url, key} razem z produktem (path = url, uploadKey = key, position, isPrimary, alt), a lista z id istniejącego obrazka daje PRODUCT_IMAGES_INVALID przy images i produkt nie powstaje; pusta lista zapisuje produkt bez obrazków  1228ms
+     ✓ wgrany obrazek z obcego hosta, z niezgodnym kluczem albo bez UPLOADTHING_TOKEN daje PRODUCT_IMAGES_INVALID przy images i produkt nie powstaje 123ms
+     ✓ bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i nic nie zapisuje 95ms
+   ✓ updateProductAction (8)
+     ✓ aktualizuje pola produktu i warianty z id, dodaje wariant bez id, nie usuwa niewysłanego, zachowuje isFeatured, zapisuje pustą markę jako null i odświeża layout  889ms
+     ✓ zapisuje obrazki z listy: position 0..n-1, isPrimary tylko pierwszy (także gdy główny się zmienia), alt wg wzoru, usuwa obrazek spoza listy, a karta PLP i galeria PDP idą za nowym pierwszym  959ms
+     ✓ zapisuje nowy obrazek {url, key} jako wiersz z path = url i uploadKey = key na pozycji z listy, obok zapisanych, a karta PLP i galeria PDP idą za nowym pierwszym  851ms
+     ✓ nowy obrazek z obcego hosta, z niezgodnym kluczem albo bez UPLOADTHING_TOKEN daje PRODUCT_IMAGES_INVALID przy images, a produkt, warianty i obrazki zostają bez zmian  359ms
+     ✓ obcy id albo obrazek innego produktu na liście daje PRODUCT_IMAGES_INVALID przy images, a brak pola images błąd walidacji przy images, i w obu przypadkach produkt, jego warianty i obrazki obu produktów zostają bez zmian  811ms
+     ✓ produkt wyłączony przez edycję znika z zapytania PLP  531ms
+     ✓ slug lub SKU zajęty przez inny produkt daje błąd pola, a SKU własnego wariantu nie koliduje; nic z edycji nie zostaje zapisane  834ms
+     ✓ bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i produkt się nie zmienia 235ms
+   ✓ getProductForAdmin (1)
+     ✓ zwraca produkt z kategorią, wariantami (id, SKU, cena jako Money, stan, atrybuty) i obrazkami (id, path) wg position, także wyłączony, a dla nieznanego id repozytorium zwraca null  520ms
+   ✓ findLeafCategories (1)
+     ✓ zwraca każdą kategorię-liść z kategorią nadrzędną, bez działów nadrzędnych 49ms
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  12:04:43
+   Duration  11.36s (transform 307ms, setup 451ms, import 1.82s, tests 8.83s, environment 0ms)
+
+exit=0

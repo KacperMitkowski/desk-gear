@@ -172,7 +172,7 @@ describe("createProductAction", () => {
     expect(await prisma.productVariant.count({ where: { sku: `${SKU_PREFIX}SKU-NEW` } })).toBe(0)
   })
 
-  it("niepusta lista obrazków daje PRODUCT_IMAGES_INVALID przy images i produkt nie powstaje, a pusta zapisuje produkt bez obrazków: karta bez głównego, galeria pusta", async () => {
+  it("zapisuje wgrane obrazki {url, key} razem z produktem (path = url, uploadKey = key, position, isPrimary, alt), a lista z id istniejącego obrazka daje PRODUCT_IMAGES_INVALID przy images i produkt nie powstaje; pusta lista zapisuje produkt bez obrazków", async () => {
     const before = await storedBySlugPrefix()
     const foreign = await seedProduct("create-foreign", { skus: ["CREATE-FOREIGN"] })
     const foreignImage = await prisma.productImage.create({
@@ -185,10 +185,17 @@ describe("createProductAction", () => {
       select: { id: true },
     })
     const foreignBefore = await storedById(foreign.id)
+    const first = ufsImage("aspcreatefirst")
+    const second = ufsImage("aspcreatesecond")
 
     const rejected = await createProductAction({
       ...form("create-with-images", [keyboard("CWI-1")], BRAND_NO_IMAGES),
-      images: [foreignImage.id],
+      images: [first, foreignImage.id],
+    })
+    const withUploaded = await createProductAction({
+      ...form("create-uploaded", [keyboard("CUP-1")], BRAND_NEW_IMAGE),
+      name: "Klawiatura z wgranymi zdjęciami",
+      images: [first, second],
     })
     const created = await createProductAction(
       form("create-no-images", [keyboard("CNI-1")], BRAND_NO_IMAGES),
@@ -210,14 +217,61 @@ describe("createProductAction", () => {
     expect(await storedById(foreign.id)).toEqual(foreignBefore)
     expect(await prisma.productImage.count({ where: { id: foreignImage.id } })).toBe(1)
 
+    expect(withUploaded.status).toBe("success")
+    if (withUploaded.status !== "success") return
+    const rows = await prisma.productImage.findMany({
+      where: { productId: withUploaded.data.id },
+      orderBy: { position: "asc" },
+    })
+    expect(rows.map((r) => [r.path, r.uploadKey, r.position, r.isPrimary, r.alt])).toEqual([
+      [first.url, first.key, 0, true, "Klawiatura z wgranymi zdjęciami, zdjęcie 1"],
+      [second.url, second.key, 1, false, "Klawiatura z wgranymi zdjęciami, zdjęcie 2"],
+    ])
+    const card = (await findMany({ ...listProductsSchema.parse({}), brand: [BRAND_NEW_IMAGE] }))
+      .items[0]!
+    expect(card.primaryImage).toEqual({
+      path: first.url,
+      alt: "Klawiatura z wgranymi zdjęciami, zdjęcie 1",
+    })
+    expect((await getBySlug(`${SLUG_PREFIX}create-uploaded`)).images.map((i) => i.path)).toEqual([
+      first.url,
+      second.url,
+    ])
+
     expect(created.status).toBe("success")
     if (created.status !== "success") return
     expect(await prisma.productImage.count({ where: { productId: created.data.id } })).toBe(0)
-    const card = (await findMany({ ...listProductsSchema.parse({}), brand: [BRAND_NO_IMAGES] }))
+    const bare = (await findMany({ ...listProductsSchema.parse({}), brand: [BRAND_NO_IMAGES] }))
       .items[0]!
-    expect(card).toMatchObject({ id: created.data.id, primaryImage: null })
+    expect(bare).toMatchObject({ id: created.data.id, primaryImage: null })
     expect((await getBySlug(`${SLUG_PREFIX}create-no-images`)).images).toEqual([])
-    expect((await storedBySlugPrefix()).length).toBe(before.length + 2)
+    expect((await storedBySlugPrefix()).length).toBe(before.length + 3)
+  })
+
+  it("wgrany obrazek z obcego hosta, z niezgodnym kluczem albo bez UPLOADTHING_TOKEN daje PRODUCT_IMAGES_INVALID przy images i produkt nie powstaje", async () => {
+    const before = await storedBySlugPrefix()
+    const save = (images: ProductFormInput["images"]) =>
+      createProductAction({ ...form("create-bad-image", [keyboard("CBI-1")]), images })
+
+    const foreignHost = await save([{ url: "https://evil.test/f/aspkey", key: "aspkey" }])
+    const otherApp = await save([{ url: "https://otherapp.ufs.sh/f/aspkey", key: "aspkey" }])
+    const wrongKey = await save([{ ...ufsImage("aspkey"), key: "inny-klucz" }])
+    envOverrides.UPLOADTHING_TOKEN = undefined
+    const noToken = await save([ufsImage("aspkey")])
+
+    for (const result of [foreignHost, otherApp, wrongKey, noToken]) {
+      expect(result).toMatchObject({
+        status: "error",
+        error: {
+          type: "business",
+          message: "errors.PRODUCT_IMAGES_INVALID",
+          fieldErrors: [{ code: "PRODUCT_IMAGES_INVALID", path: ["images"] }],
+        },
+      })
+    }
+    expect(await storedBySlugPrefix()).toEqual(before)
+    expect(await prisma.productVariant.count({ where: { sku: `${SKU_PREFIX}CBI-1` } })).toBe(0)
+    expect(revalidatePath).not.toHaveBeenCalled()
   })
 
   it("bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i nic nie zapisuje", async () => {

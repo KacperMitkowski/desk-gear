@@ -101,8 +101,13 @@ export async function getProductForAdmin(
 // Tworzy produkt z wariantami (R23, R24, D11): zajęty slug to błąd przy `slug` (ma pierwszeństwo), inaczej zajęty SKU
 // to błąd przy pierwszym wariancie, który go niesie; w obu przypadkach nic nie zostaje zapisane. Zwraca id produktu (R27).
 export async function createProduct(values: ProductFormValues): Promise<{ id: string }> {
-  // Nowy produkt nie ma jeszcze zapisanych obrazków, więc niepusta lista jest zawsze obca (R12).
-  if (values.images.length > 0) throw AppErrors.productImagesInvalid()
+  // Nowy produkt nie ma zapisanych obrazków, więc id na liście jest zawsze obce (R9.2). Nowy obrazek `{url, key}` musi
+  // pochodzić z naszej aplikacji UploadThing (appId z `UPLOADTHING_TOKEN`): obcy host, niezgodny klucz albo brak tokena
+  // to PRODUCT_IMAGES_INVALID przed jakimkolwiek zapisem (R8.1-R8.3).
+  const invalid = values.images.some(
+    (image) => typeof image === "string" || !isOwnUfsImage(image, env.UPLOADTHING_TOKEN),
+  )
+  if (invalid) throw AppErrors.productImagesInvalid()
   const result = await productRepository.createWithVariants(values)
   if (result.status === "created") return { id: result.id }
   if (result.slugTaken) throw AppErrors.productSlugTaken()

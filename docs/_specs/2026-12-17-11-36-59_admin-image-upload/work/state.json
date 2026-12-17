@@ -46,7 +46,7 @@
       "open": null,
       "after": [1, 2],
       "extra": [],
-      "sha": null,
+      "sha": "3024fae4723a04bac4fbf6a802c35e9c317f5776",
       "fix": "fix/T3-check.md",
       "previous": null,
       "report": "review/T3-3.md",
@@ -61,20 +61,22 @@
       ]
     },
     "4": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2, 3],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T4-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- Minor | - | No red run: the red log docs/_specs/2026-12-17-11-36-59_admin-image-upload/work/blocked/T4.md.red.log does not exist; the tests of the diff are integration tests and were judged by reading against the code"
+      ]
     },
     "5": {
       "state": "todo",
