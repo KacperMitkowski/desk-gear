@@ -1,0 +1,112 @@
+diff --git a/i18n/en/common/privacy.json b/i18n/en/common/privacy.json
+new file mode 100644
+index 0000000..bababfb
+--- /dev/null
++++ b/i18n/en/common/privacy.json
+@@ -0,0 +1,39 @@
++{
++  "metaTitle": "Privacy Policy | DeskGear",
++  "title": "DeskGear Privacy Policy",
++  "effectiveDate": "Effective from 1 December 2026",
++  "sections": {
++    "controller": {
++      "title": "1. Data controller",
++      "body": "The controller of the personal data of users of the DeskGear online shop is the shop operator. Questions about personal data can be sent to the operator by electronic means."
++    },
++    "scope": {
++      "title": "2. Scope of processed data",
++      "body": "The shop processes the data provided when creating an account and placing orders: email address, first and last name, delivery address, telephone number and order history. Passwords are stored only in encrypted form."
++    },
++    "purposes": {
++      "title": "3. Purposes and legal bases of processing",
++      "body": "Data is processed in order to maintain the account and perform the sales contract (Article 6(1)(b) GDPR), to meet tax and accounting obligations (Article 6(1)(c) GDPR), and to handle complaints and pursue claims (Article 6(1)(f) GDPR)."
++    },
++    "recipients": {
++      "title": "4. Recipients of data",
++      "body": "Data may be disclosed only to entities that help fulfil orders: courier companies, payment operators and hosting providers, to the extent necessary for them to provide their services."
++    },
++    "retention": {
++      "title": "5. Retention period",
++      "body": "Account data is kept until the account is deleted. Data relating to orders is kept for the period required by tax law and until the limitation period for claims expires."
++    },
++    "rights": {
++      "title": "6. User rights",
++      "body": "Users have the right to access their data, to have it rectified, erased or restricted, to have it transferred, and to object to its processing. They also have the right to lodge a complaint with the President of the Personal Data Protection Office (Prezes Urzędu Ochrony Danych Osobowych)."
++    },
++    "cookies": {
++      "title": "7. Cookies",
++      "body": "The shop uses cookies that are necessary for the website to work, including to keep a logged-in user's session and to remember the chosen theme. Cookie settings can be changed in the browser."
++    },
++    "changes": {
++      "title": "8. Changes to the privacy policy",
++      "body": "The shop may update this privacy policy and will inform users of any changes. The current version is always available on this page."
++    }
++  }
++}
+diff --git a/i18n/en/common/terms.json b/i18n/en/common/terms.json
+new file mode 100644
+index 0000000..811aef1
+--- /dev/null
++++ b/i18n/en/common/terms.json
+@@ -0,0 +1,39 @@
++{
++  "metaTitle": "Terms and Conditions | DeskGear",
++  "title": "DeskGear Shop Terms and Conditions",
++  "effectiveDate": "Effective from 1 December 2026",
++  "sections": {
++    "general": {
++      "title": "1. General provisions",
++      "body": "These terms and conditions set out the rules for using the DeskGear online shop, including creating an account, placing orders, payment, delivery, withdrawal from a contract and complaints. Using the shop means accepting these terms and conditions."
++    },
++    "account": {
++      "title": "2. User account",
++      "body": "Creating an account is free of charge and requires an email address, a password and acceptance of these terms and conditions. The user is responsible for keeping the password confidential. An account can be deleted at any time by contacting the shop's customer support team."
++    },
++    "orders": {
++      "title": "3. Orders",
++      "body": "Orders can be placed at any time of day. Placing an order is an offer to conclude a contract of sale, and the contract is concluded once the shop confirms receipt of the order by email."
++    },
++    "payments": {
++      "title": "4. Prices and payment",
++      "body": "Prices shown in the shop are gross prices in Polish złoty and include VAT. The delivery cost is shown before the order is placed. An order is fulfilled once the payment has been received."
++    },
++    "delivery": {
++      "title": "5. Delivery",
++      "body": "The shop ships products within Poland. The fulfilment time is given on the product page and is counted in working days from the moment the payment is received."
++    },
++    "withdrawal": {
++      "title": "6. Withdrawal from the contract",
++      "body": "A consumer may withdraw from the contract without giving a reason within 14 days of receiving the product, by making a statement by electronic means. The shop refunds the payment, including the cost of the cheapest delivery option offered, within 14 days of receiving the statement."
++    },
++    "complaints": {
++      "title": "7. Complaints",
++      "body": "The shop is liable for the product's conformity with the contract. A complaint can be submitted by electronic means, describing the defect and the desired way of remedying it. The shop responds to a complaint within 14 days."
++    },
++    "final": {
++      "title": "8. Final provisions",
++      "body": "The shop may change these terms and conditions for important reasons, informing users in advance. Orders placed before a change are governed by the terms and conditions in force when they were placed. Matters not regulated herein are governed by Polish law."
++    }
++  }
++}
+diff --git a/i18n/messages.ts b/i18n/messages.ts
+index f05a9f0..1cbb00a 100644
+--- a/i18n/messages.ts
++++ b/i18n/messages.ts
+@@ -16,6 +16,8 @@ import orders from "./pl/orders/orders.json"
+ import productsDetail from "./pl/products/detail.json"
+ import productsList from "./pl/products/list.json"
+ import wishlist from "./pl/wishlist/wishlist.json"
++import privacyEn from "./en/common/privacy.json"
++import termsEn from "./en/common/terms.json"
+ 
+ // Namespace `auth` zbiera klucze logowania, rejestracji i resetu hasła (rozłączne podobiekty: login.*, register.*, forgotPassword.*, resetPassword.*, resetEmail.*;
+ // wspólne komunikaty hasła z rejestracji i resetu leżą w errors.* z login.json).
+@@ -47,4 +49,7 @@ export type Messages = typeof messages
+ 
+ // Kolektor EN: nakładany przez i18n/request.ts na komunikaty PL (brakujący klucz pokazuje tekst PL, R9).
+ // Pliki EN dochodzą w kolejnych taskach; panel admina nie ma odpowiednika EN (D2).
+-export const messagesEn: Partial<Omit<Messages, "admin">> = {}
++export const messagesEn: Partial<Omit<Messages, "admin">> = {
++  terms: termsEn,
++  privacy: privacyEn,
++}

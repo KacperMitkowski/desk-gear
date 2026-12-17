@@ -16,6 +16,8 @@ import orders from "./pl/orders/orders.json"
 import productsDetail from "./pl/products/detail.json"
 import productsList from "./pl/products/list.json"
 import wishlist from "./pl/wishlist/wishlist.json"
+import privacyEn from "./en/common/privacy.json"
+import termsEn from "./en/common/terms.json"
 
 // Namespace `auth` zbiera klucze logowania, rejestracji i resetu hasła (rozłączne podobiekty: login.*, register.*, forgotPassword.*, resetPassword.*, resetEmail.*;
 // wspólne komunikaty hasła z rejestracji i resetu leżą w errors.* z login.json).
@@ -47,4 +49,7 @@ export type Messages = typeof messages
 
 // Kolektor EN: nakładany przez i18n/request.ts na komunikaty PL (brakujący klucz pokazuje tekst PL, R9).
 // Pliki EN dochodzą w kolejnych taskach; panel admina nie ma odpowiednika EN (D2).
-export const messagesEn: Partial<Omit<Messages, "admin">> = {}
+export const messagesEn: Partial<Omit<Messages, "admin">> = {
+  terms: termsEn,
+  privacy: privacyEn,
+}
