@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+vi.mock("@/lib/uploadthing/delete-files", () => ({ deleteUploadThingFiles: vi.fn() }))
+
 const mocks = vi.hoisted(() => ({
   findByIdForAdmin: vi.fn(),
   findLeafCategories: vi.fn(),

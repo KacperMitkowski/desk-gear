@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+vi.mock("@/lib/uploadthing/delete-files", () => ({ deleteUploadThingFiles: vi.fn() }))
+
 vi.mock("../repositories/product.repository", () => ({ findBySlug: vi.fn() }))
 
 import { toMoney } from "@/lib/money/types"
