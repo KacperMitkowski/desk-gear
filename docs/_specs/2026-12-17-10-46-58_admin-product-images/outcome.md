@@ -4,8 +4,8 @@ Issue: #76
 
 ## Tasks
 
-- T1 - Siatka miniatur obrazków w formularzu produktu admina: done
-- T2 - Przesuwanie i usuwanie obrazków w siatce formularza: todo
+- T1 - Siatka miniatur obrazków w formularzu produktu admina: done ba67ff0
+- T2 - Przesuwanie i usuwanie obrazków w siatce formularza: done
 - T3 - Zapis kolejności i usunięć obrazków z „Zapisz”: todo
 - T4 - Odrzucenie obcych obrazków przy zapisie produktu: todo
 
@@ -16,6 +16,11 @@ Issue: #76
 - decision | `images` in `productFormSchema`: required or optional | `z.array(z.uuid()).default([])`: input is optional, output always a list, so existing callers and `schemas.test.ts` (not in T1 Files) keep parsing without `images`; the form always sends it. Note for T3: an action call without `images` parses to `[]`, so T3 must treat the list as authoritative only as its DoD says.
 - decision | where the thumbnail path comes from | form value `images` holds ids only; `AdminProductImagesField` takes the saved images (`product.images`) as a prop and looks up each path by id, so T2 reorders/removes by changing the id list.
 - decision | service name | the repository function is `findByIdForAdmin`, the service `getProductForAdmin`; images were added in the repository, the service passes them through.
+
+### T2
+
+- decision | accessible names of the image buttons | `aria-label` "Przesuń w lewo, zdjęcie {n} z {total}" (same for "Przesuń w prawo", "Usuń"), keys `imageMoveLeft`/`imageMoveRight`/`imageRemove`; the leading words are the DoD names, the suffix matches the thumbnail alt.
+- decision | what list move/remove edits | the list of `shown` ids (ids found in `saved`), written back with `setValue("images", ..., { shouldDirty: true })`; an id absent from `saved` is dropped from the form value on the first move/remove.
 
 ## Phases
 

@@ -1,8 +1,10 @@
 "use client"
 
+import { ArrowLeftIcon, ArrowRightIcon, Trash2Icon } from "lucide-react"
 import Image from "next/image"
 import { useFormContext, useWatch } from "react-hook-form"
 
+import { Button } from "@/components/ui/button"
 import type { AdminProductDetail } from "@/features/products/repositories/product.repository"
 import type { ProductFormInput } from "@/features/products/schemas"
 import { t } from "@/i18n/translate"
@@ -11,14 +13,24 @@ type SavedImage = AdminProductDetail["images"][number]
 
 // Siatka miniatur obrazków produktu (R1, R2): kolejność niesie lista `images` formularza (id obrazków), ścieżki
 // bierzemy z zapisanych obrazków produktu. Pierwsza miniatura ma etykietę „Główne”; przy tworzeniu siatka jest pusta (R3.1).
+// Przyciski zmieniają tylko listę w formularzu (R4, R5); do bazy trafia ona dopiero przez „Zapisz” (R6).
 export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
-  const { control } = useFormContext<ProductFormInput>()
+  const { control, setValue } = useFormContext<ProductFormInput>()
   const ids = useWatch({ control, name: "images" }) ?? []
   const pathById = new Map(saved.map((image) => [image.id, image.path]))
   const shown = ids.flatMap((id) => {
     const path = pathById.get(id)
     return path === undefined ? [] : [{ id, path }]
   })
+
+  const position = (index: number) => ({ n: index + 1, total: shown.length })
+  const update = (next: string[]) => setValue("images", next, { shouldDirty: true })
+  const move = (from: number, to: number) => {
+    const next = shown.map((image) => image.id)
+    const [moved] = next.splice(from, 1)
+    next.splice(to, 0, moved!)
+    update(next)
+  }
 
   return (
     <section aria-labelledby="admin-product-images-title" className="space-y-4">
@@ -37,17 +49,50 @@ export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
             <div className="relative aspect-square overflow-hidden rounded-lg border bg-muted">
               <Image
                 src={image.path}
-                alt={t("admin.products.form.imageLabel", { n: index + 1, total: shown.length })}
+                alt={t("admin.products.form.imageLabel", position(index))}
                 fill
                 sizes="(max-width: 640px) 50vw, 160px"
                 className="object-cover"
               />
             </div>
-            {index === 0 && (
-              <span className="inline-block rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
-                {t("admin.products.form.imagePrimary")}
-              </span>
-            )}
+            <div className="flex items-center gap-1">
+              {index === 0 && (
+                <span className="inline-block rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
+                  {t("admin.products.form.imagePrimary")}
+                </span>
+              )}
+              <div className="ml-auto flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("admin.products.form.imageMoveLeft", position(index))}
+                  disabled={index === 0}
+                  onClick={() => move(index, index - 1)}
+                >
+                  <ArrowLeftIcon aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("admin.products.form.imageMoveRight", position(index))}
+                  disabled={index === shown.length - 1}
+                  onClick={() => move(index, index + 1)}
+                >
+                  <ArrowRightIcon aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("admin.products.form.imageRemove", position(index))}
+                  onClick={() => update(shown.filter((_, i) => i !== index).map((i) => i.id))}
+                >
+                  <Trash2Icon aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
           </li>
         ))}
       </ul>

@@ -1,0 +1,203 @@
+diff --git a/features/admin/components/admin-product-form.test.tsx b/features/admin/components/admin-product-form.test.tsx
+index f6c8d39..ffac5db 100644
+--- a/features/admin/components/admin-product-form.test.tsx
++++ b/features/admin/components/admin-product-form.test.tsx
+@@ -500,6 +500,85 @@ describe("AdminProductForm: edycja", () => {
+     expect(within(items[0]!).getByText("Główne")).toBeInTheDocument()
+   })
+ 
++  describe("zdjęcia: przesuwanie i usuwanie", () => {
++    const gridItems = () =>
++      within(screen.getByRole("list", { name: "Zdjęcia" })).queryAllByRole("listitem")
++    const fileNames = () =>
++      gridItems().map((item) => {
++        const src = decodeURIComponent(within(item).getByRole("img").getAttribute("src")!)
++        return /([a-z]+)\.jpg/.exec(src)![1]
++      })
++    const imageButton = (action: string, n: number, total = 3) =>
++      screen.getByRole("button", { name: `${action}, zdjęcie ${n} z ${total}` })
++
++    it("każda miniatura ma przyciski „Przesuń w lewo”, „Przesuń w prawo” i „Usuń” z nazwą wskazującą zdjęcie", () => {
++      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
++
++      for (const n of [1, 2, 3]) {
++        const item = gridItems()[n - 1]!
++        expect(within(item).getAllByRole("button")).toHaveLength(3)
++        expect(imageButton("Przesuń w lewo", n)).toBeInTheDocument()
++        expect(imageButton("Przesuń w prawo", n)).toBeInTheDocument()
++        expect(imageButton("Usuń", n)).toBeInTheDocument()
++      }
++    })
++
++    it("„Przesuń w prawo” zamienia zdjęcie z następnym, a „Główne” zostaje na pierwszej miniaturze", async () => {
++      const user = userEvent.setup()
++      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
++
++      await user.click(imageButton("Przesuń w prawo", 1))
++
++      expect(fileNames()).toEqual(["pierwszy", "trzeci", "drugi"])
++      expect(screen.getAllByText("Główne")).toHaveLength(1)
++      expect(within(gridItems()[0]!).getByText("Główne")).toBeInTheDocument()
++    })
++
++    it("„Przesuń w lewo” zamienia zdjęcie z poprzednim", async () => {
++      const user = userEvent.setup()
++      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
++
++      await user.click(imageButton("Przesuń w lewo", 3))
++
++      expect(fileNames()).toEqual(["trzeci", "drugi", "pierwszy"])
++      expect(within(gridItems()[0]!).getByText("Główne")).toBeInTheDocument()
++    })
++
++    it("„Przesuń w lewo” pierwszego i „Przesuń w prawo” ostatniego zdjęcia są wyłączone, środkowe przyciski nie", () => {
++      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
++
++      expect(imageButton("Przesuń w lewo", 1)).toBeDisabled()
++      expect(imageButton("Przesuń w prawo", 3)).toBeDisabled()
++      expect(imageButton("Przesuń w prawo", 1)).toBeEnabled()
++      expect(imageButton("Przesuń w lewo", 2)).toBeEnabled()
++      expect(imageButton("Przesuń w prawo", 2)).toBeEnabled()
++      expect(imageButton("Przesuń w lewo", 3)).toBeEnabled()
++    })
++
++    it("„Usuń” zdejmuje zdjęcie z siatki, a po usunięciu pierwszego „Główne” dostaje nowe pierwsze", async () => {
++      const user = userEvent.setup()
++      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
++
++      await user.click(imageButton("Usuń", 1))
++
++      expect(fileNames()).toEqual(["pierwszy", "drugi"])
++      expect(screen.getAllByText("Główne")).toHaveLength(1)
++      expect(within(gridItems()[0]!).getByText("Główne")).toBeInTheDocument()
++    })
++
++    it("przesunięcie i usunięcie nie wywołują akcji zapisu produktu", async () => {
++      const user = userEvent.setup()
++      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
++
++      await user.click(imageButton("Przesuń w prawo", 1))
++      await user.click(imageButton("Przesuń w lewo", 3))
++      await user.click(imageButton("Usuń", 1))
++
++      expect(mocks.updateProductAction).not.toHaveBeenCalled()
++      expect(mocks.createProductAction).not.toHaveBeenCalled()
++    })
++  })
++
+   it("zapisany wariant nie ma przycisku usuwania, a wariant dodany na stronie ma i da się go usunąć", async () => {
+     const user = userEvent.setup()
+     render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+diff --git a/features/admin/components/admin-product-images-field.tsx b/features/admin/components/admin-product-images-field.tsx
+index 550c4e6..972edb1 100644
+--- a/features/admin/components/admin-product-images-field.tsx
++++ b/features/admin/components/admin-product-images-field.tsx
+@@ -1,8 +1,10 @@
+ "use client"
+ 
++import { ArrowLeftIcon, ArrowRightIcon, Trash2Icon } from "lucide-react"
+ import Image from "next/image"
+ import { useFormContext, useWatch } from "react-hook-form"
+ 
++import { Button } from "@/components/ui/button"
+ import type { AdminProductDetail } from "@/features/products/repositories/product.repository"
+ import type { ProductFormInput } from "@/features/products/schemas"
+ import { t } from "@/i18n/translate"
+@@ -11,8 +13,9 @@ type SavedImage = AdminProductDetail["images"][number]
+ 
+ // Siatka miniatur obrazków produktu (R1, R2): kolejność niesie lista `images` formularza (id obrazków), ścieżki
+ // bierzemy z zapisanych obrazków produktu. Pierwsza miniatura ma etykietę „Główne”; przy tworzeniu siatka jest pusta (R3.1).
++// Przyciski zmieniają tylko listę w formularzu (R4, R5); do bazy trafia ona dopiero przez „Zapisz” (R6).
+ export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
+-  const { control } = useFormContext<ProductFormInput>()
++  const { control, setValue } = useFormContext<ProductFormInput>()
+   const ids = useWatch({ control, name: "images" }) ?? []
+   const pathById = new Map(saved.map((image) => [image.id, image.path]))
+   const shown = ids.flatMap((id) => {
+@@ -20,6 +23,15 @@ export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
+     return path === undefined ? [] : [{ id, path }]
+   })
+ 
++  const position = (index: number) => ({ n: index + 1, total: shown.length })
++  const update = (next: string[]) => setValue("images", next, { shouldDirty: true })
++  const move = (from: number, to: number) => {
++    const next = shown.map((image) => image.id)
++    const [moved] = next.splice(from, 1)
++    next.splice(to, 0, moved!)
++    update(next)
++  }
++
+   return (
+     <section aria-labelledby="admin-product-images-title" className="space-y-4">
+       <h2 id="admin-product-images-title" className="text-xl font-semibold leading-7">
+@@ -37,17 +49,50 @@ export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
+             <div className="relative aspect-square overflow-hidden rounded-lg border bg-muted">
+               <Image
+                 src={image.path}
+-                alt={t("admin.products.form.imageLabel", { n: index + 1, total: shown.length })}
++                alt={t("admin.products.form.imageLabel", position(index))}
+                 fill
+                 sizes="(max-width: 640px) 50vw, 160px"
+                 className="object-cover"
+               />
+             </div>
+-            {index === 0 && (
+-              <span className="inline-block rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
+-                {t("admin.products.form.imagePrimary")}
+-              </span>
+-            )}
++            <div className="flex items-center gap-1">
++              {index === 0 && (
++                <span className="inline-block rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
++                  {t("admin.products.form.imagePrimary")}
++                </span>
++              )}
++              <div className="ml-auto flex items-center gap-1">
++                <Button
++                  type="button"
++                  variant="outline"
++                  size="icon"
++                  aria-label={t("admin.products.form.imageMoveLeft", position(index))}
++                  disabled={index === 0}
++                  onClick={() => move(index, index - 1)}
++                >
++                  <ArrowLeftIcon aria-hidden="true" />
++                </Button>
++                <Button
++                  type="button"
++                  variant="outline"
++                  size="icon"
++                  aria-label={t("admin.products.form.imageMoveRight", position(index))}
++                  disabled={index === shown.length - 1}
++                  onClick={() => move(index, index + 1)}
++                >
++                  <ArrowRightIcon aria-hidden="true" />
++                </Button>
++                <Button
++                  type="button"
++                  variant="ghost"
++                  size="icon"
++                  aria-label={t("admin.products.form.imageRemove", position(index))}
++                  onClick={() => update(shown.filter((_, i) => i !== index).map((i) => i.id))}
++                >
++                  <Trash2Icon aria-hidden="true" />
++                </Button>
++              </div>
++            </div>
+           </li>
+         ))}
+       </ul>
+diff --git a/i18n/pl/admin/admin.json b/i18n/pl/admin/admin.json
+index 0306f55..1f12b07 100644
+--- a/i18n/pl/admin/admin.json
++++ b/i18n/pl/admin/admin.json
+@@ -127,6 +127,9 @@
+       "imagesEmpty": "Produkt nie ma jeszcze zdjęć.",
+       "imagePrimary": "Główne",
+       "imageLabel": "Zdjęcie {n} z {total}",
++      "imageMoveLeft": "Przesuń w lewo, zdjęcie {n} z {total}",
++      "imageMoveRight": "Przesuń w prawo, zdjęcie {n} z {total}",
++      "imageRemove": "Usuń, zdjęcie {n} z {total}",
+       "submit": "Zapisz produkt",
+       "submitting": "Zapisywanie…",
+       "created": "Produkt utworzony",

@@ -500,6 +500,85 @@ describe("AdminProductForm: edycja", () => {
     expect(within(items[0]!).getByText("Główne")).toBeInTheDocument()
   })
 
+  describe("zdjęcia: przesuwanie i usuwanie", () => {
+    const gridItems = () =>
+      within(screen.getByRole("list", { name: "Zdjęcia" })).queryAllByRole("listitem")
+    const fileNames = () =>
+      gridItems().map((item) => {
+        const src = decodeURIComponent(within(item).getByRole("img").getAttribute("src")!)
+        return /([a-z]+)\.jpg/.exec(src)![1]
+      })
+    const imageButton = (action: string, n: number, total = 3) =>
+      screen.getByRole("button", { name: `${action}, zdjęcie ${n} z ${total}` })
+
+    it("każda miniatura ma przyciski „Przesuń w lewo”, „Przesuń w prawo” i „Usuń” z nazwą wskazującą zdjęcie", () => {
+      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+      for (const n of [1, 2, 3]) {
+        const item = gridItems()[n - 1]!
+        expect(within(item).getAllByRole("button")).toHaveLength(3)
+        expect(imageButton("Przesuń w lewo", n)).toBeInTheDocument()
+        expect(imageButton("Przesuń w prawo", n)).toBeInTheDocument()
+        expect(imageButton("Usuń", n)).toBeInTheDocument()
+      }
+    })
+
+    it("„Przesuń w prawo” zamienia zdjęcie z następnym, a „Główne” zostaje na pierwszej miniaturze", async () => {
+      const user = userEvent.setup()
+      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+      await user.click(imageButton("Przesuń w prawo", 1))
+
+      expect(fileNames()).toEqual(["pierwszy", "trzeci", "drugi"])
+      expect(screen.getAllByText("Główne")).toHaveLength(1)
+      expect(within(gridItems()[0]!).getByText("Główne")).toBeInTheDocument()
+    })
+
+    it("„Przesuń w lewo” zamienia zdjęcie z poprzednim", async () => {
+      const user = userEvent.setup()
+      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+      await user.click(imageButton("Przesuń w lewo", 3))
+
+      expect(fileNames()).toEqual(["trzeci", "drugi", "pierwszy"])
+      expect(within(gridItems()[0]!).getByText("Główne")).toBeInTheDocument()
+    })
+
+    it("„Przesuń w lewo” pierwszego i „Przesuń w prawo” ostatniego zdjęcia są wyłączone, środkowe przyciski nie", () => {
+      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+      expect(imageButton("Przesuń w lewo", 1)).toBeDisabled()
+      expect(imageButton("Przesuń w prawo", 3)).toBeDisabled()
+      expect(imageButton("Przesuń w prawo", 1)).toBeEnabled()
+      expect(imageButton("Przesuń w lewo", 2)).toBeEnabled()
+      expect(imageButton("Przesuń w prawo", 2)).toBeEnabled()
+      expect(imageButton("Przesuń w lewo", 3)).toBeEnabled()
+    })
+
+    it("„Usuń” zdejmuje zdjęcie z siatki, a po usunięciu pierwszego „Główne” dostaje nowe pierwsze", async () => {
+      const user = userEvent.setup()
+      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+      await user.click(imageButton("Usuń", 1))
+
+      expect(fileNames()).toEqual(["pierwszy", "drugi"])
+      expect(screen.getAllByText("Główne")).toHaveLength(1)
+      expect(within(gridItems()[0]!).getByText("Główne")).toBeInTheDocument()
+    })
+
+    it("przesunięcie i usunięcie nie wywołują akcji zapisu produktu", async () => {
+      const user = userEvent.setup()
+      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+      await user.click(imageButton("Przesuń w prawo", 1))
+      await user.click(imageButton("Przesuń w lewo", 3))
+      await user.click(imageButton("Usuń", 1))
+
+      expect(mocks.updateProductAction).not.toHaveBeenCalled()
+      expect(mocks.createProductAction).not.toHaveBeenCalled()
+    })
+  })
+
   it("zapisany wariant nie ma przycisku usuwania, a wariant dodany na stronie ma i da się go usunąć", async () => {
     const user = userEvent.setup()
     render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)

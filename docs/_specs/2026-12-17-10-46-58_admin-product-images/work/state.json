@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "ba67ff0679a807787405be2b81fb114567112d99",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -22,20 +22,23 @@
       ]
     },
     "2": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T2-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | accessible names of the image buttons | `aria-label` \"Przesuń w lewo, zdjęcie {n} z {total}\" (same for \"Przesuń w prawo\", \"Usuń\"), keys `imageMoveLeft`/`imageMoveRight`/`imageRemove`; the leading words are the DoD names, the suffix matches the thumbnail alt.",
+        "- decision | what list move/remove edits | the list of `shown` ids (ids found in `saved`), written back with `setValue(\"images\", ..., { shouldDirty: true })`; an id absent from `saved` is dropped from the form value on the first move/remove."
+      ]
     },
     "3": {
       "state": "todo",
