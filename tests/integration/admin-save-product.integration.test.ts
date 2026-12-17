@@ -337,11 +337,27 @@ describe("updateProductAction", () => {
 })
 
 describe("getProductForAdmin", () => {
-  it("zwraca produkt z kategorią i wariantami (id, SKU, cena jako Money, stan, atrybuty), także wyłączony, a dla nieznanego id repozytorium zwraca null", async () => {
+  it("zwraca produkt z kategorią, wariantami (id, SKU, cena jako Money, stan, atrybuty) i obrazkami (id, path) wg position, także wyłączony, a dla nieznanego id repozytorium zwraca null", async () => {
     const product = await seedProduct("get-by-id", { skus: ["GET-1", "GET-2"] })
     await prisma.product.update({ where: { id: product.id }, data: { isActive: false } })
+    // Wstawione w innej kolejności niż position: wynik ma iść wg position, nie wg wstawienia ani id.
+    const stored: { id: string; path: string; position: number }[] = []
+    for (const position of [2, 0, 1]) {
+      const image = await prisma.productImage.create({
+        data: {
+          productId: product.id,
+          path: `/images/products/asp-${position}.jpg`,
+          alt: "Stary opis",
+          position,
+          isPrimary: position === 0,
+        },
+      })
+      stored.push({ id: image.id, path: image.path, position })
+    }
+    const withoutImages = await seedProduct("get-by-id-bare", { skus: ["GET-BARE"] })
 
     const detail = await getProductForAdmin(product.id)
+    const bare = await getProductForAdmin(withoutImages.id)
 
     expect(detail).toEqual({
       id: product.id,
@@ -351,6 +367,10 @@ describe("getProductForAdmin", () => {
       description: "Opis klawiatury do edycji w teście.",
       isActive: false,
       category: { id: categoryId, name: "Klawiatury" },
+      images: [0, 1, 2].map((position) => {
+        const image = stored.find((i) => i.position === position)!
+        return { id: image.id, path: `/images/products/asp-${position}.jpg` }
+      }),
       variants: product.variants.map((v) => ({
         id: v.id,
         sku: v.sku,
@@ -359,6 +379,7 @@ describe("getProductForAdmin", () => {
         attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" },
       })),
     })
+    expect(bare.images).toEqual([])
     expect(await findByIdForAdmin("0a1b2c3d-0000-4000-8000-0000000000ff")).toBeNull()
   })
 })

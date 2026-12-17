@@ -204,6 +204,8 @@ export const productFormSchema = z.object({
     .transform((value) => value || null),
   description: z.string().trim().min(20).max(5000),
   isActive: z.boolean(),
+  // Id zapisanych obrazków produktu w kolejności z siatki w formularzu; brak listy to pusta lista.
+  images: z.array(z.uuid()).default([]),
   variants: z
     .array(productVariantFormSchema)
     .min(1)

@@ -359,6 +359,8 @@ export type AdminProductDetail = {
   description: string
   isActive: boolean
   category: { id: string; name: string }
+  // Obrazki produktu w kolejności zapisu (`position` rosnąco), do siatki miniatur w formularzu (R1, R2).
+  images: { id: string; path: string }[]
   variants: {
     id: string
     sku: string
@@ -379,6 +381,8 @@ export async function findByIdForAdmin(id: string): Promise<AdminProductDetail |
         select: { id: true, sku: true, stockQuantity: true, priceGross: true, attributes: true },
         orderBy: [{ sku: "asc" }, { id: "asc" }],
       },
+      // Para (produkt, position) nie jest unikalna, więc `id` rozstrzyga remisy i kolejność jest stała.
+      images: { select: { id: true, path: true }, orderBy: [{ position: "asc" }, { id: "asc" }] },
     },
   })
   if (!product) return null
@@ -391,6 +395,7 @@ export async function findByIdForAdmin(id: string): Promise<AdminProductDetail |
     description: product.description,
     isActive: product.isActive,
     category: product.category,
+    images: product.images,
     variants: product.variants.map((v) => ({
       id: v.id,
       sku: v.sku,

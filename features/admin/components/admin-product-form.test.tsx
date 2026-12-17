@@ -108,6 +108,16 @@ describe("AdminProductForm: układ formularza", () => {
     expect(screen.getAllByLabelText(/^SKU/)).toHaveLength(2)
   })
 
+  it("przy tworzeniu pokazuje sekcję zdjęć z pustą siatką, bez miniatur i bez etykiety „Główne”", () => {
+    render(<AdminProductForm categories={CATEGORIES} />)
+
+    expect(screen.getByRole("heading", { name: "Zdjęcia" })).toBeInTheDocument()
+    const grid = screen.getByRole("list", { name: "Zdjęcia" })
+    expect(within(grid).queryAllByRole("listitem")).toHaveLength(0)
+    expect(screen.queryByRole("img")).not.toBeInTheDocument()
+    expect(screen.queryByText("Główne")).not.toBeInTheDocument()
+  })
+
   it("grupuje kategorie-liście pod kategorią nadrzędną", async () => {
     const user = userEvent.setup()
     render(<AdminProductForm categories={CATEGORIES} />)
@@ -244,6 +254,7 @@ describe("AdminProductForm: zapis", () => {
       brand: "",
       description: DESCRIPTION,
       isActive: true,
+      images: [],
       variants: [
         {
           sku: "KB-1",
@@ -388,6 +399,11 @@ describe("AdminProductForm: edycja", () => {
   const PRODUCT_ID = "0a1b2c3d-0000-4000-8000-0000000000b1"
   const VARIANT_1 = "0a1b2c3d-0000-4000-8000-0000000000c1"
   const VARIANT_2 = "0a1b2c3d-0000-4000-8000-0000000000c2"
+  const IMAGES = [
+    { id: "0a1b2c3d-0000-4000-8000-0000000000d3", path: "/images/products/trzeci.jpg" },
+    { id: "0a1b2c3d-0000-4000-8000-0000000000d1", path: "/images/products/pierwszy.jpg" },
+    { id: "0a1b2c3d-0000-4000-8000-0000000000d2", path: "/images/products/drugi.jpg" },
+  ]
   const PRODUCT: AdminProductDetail = {
     id: PRODUCT_ID,
     slug: "klawiatura-edycja",
@@ -396,6 +412,7 @@ describe("AdminProductForm: edycja", () => {
     description: DESCRIPTION,
     isActive: false,
     category: { id: KEYBOARDS_ID, name: "Klawiatury" },
+    images: IMAGES,
     variants: [
       {
         id: VARIANT_1,
@@ -420,6 +437,7 @@ describe("AdminProductForm: edycja", () => {
     brand: "",
     description: DESCRIPTION,
     isActive: false,
+    images: IMAGES.map((i) => i.id),
     variants: [
       {
         id: VARIANT_1,
@@ -461,6 +479,25 @@ describe("AdminProductForm: edycja", () => {
     await user.type(field("Nazwa"), " Nowa")
 
     expect(field("Slug")).toHaveValue("klawiatura-edycja")
+  })
+
+  it("pokazuje obrazki produktu jako siatkę miniatur w kolejności zapisu, a etykietę „Główne” ma tylko pierwszy", () => {
+    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+    const items = within(screen.getByRole("list", { name: "Zdjęcia" })).getAllByRole("listitem")
+    const thumbnail = (item: HTMLElement) => within(item).getByRole("img")
+    expect(items.map((item) => thumbnail(item).getAttribute("alt"))).toEqual([
+      "Zdjęcie 1 z 3",
+      "Zdjęcie 2 z 3",
+      "Zdjęcie 3 z 3",
+    ])
+    expect(items.map((item) => decodeURIComponent(thumbnail(item).getAttribute("src")!))).toEqual([
+      expect.stringContaining("trzeci.jpg"),
+      expect.stringContaining("pierwszy.jpg"),
+      expect.stringContaining("drugi.jpg"),
+    ])
+    expect(screen.getAllByText("Główne")).toHaveLength(1)
+    expect(within(items[0]!).getByText("Główne")).toBeInTheDocument()
   })
 
   it("zapisany wariant nie ma przycisku usuwania, a wariant dodany na stronie ma i da się go usunąć", async () => {

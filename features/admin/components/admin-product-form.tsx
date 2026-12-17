@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/select"
 import { createProductAction } from "@/features/admin/actions/create-product.action"
 import { updateProductAction } from "@/features/admin/actions/update-product.action"
+import { AdminProductImagesField } from "@/features/admin/components/admin-product-images-field"
 import { buildAdminProductHref } from "@/features/products/admin-product-back"
 import type {
   AdminProductDetail,
@@ -268,6 +269,7 @@ function savedValues(product: AdminProductDetail): ProductFormInput {
     brand: product.brand ?? "",
     description: product.description,
     isActive: product.isActive,
+    images: product.images.map((image) => image.id),
     variants: product.variants.map((v) => ({
       id: v.id,
       sku: v.sku,
@@ -313,6 +315,7 @@ export function AdminProductForm({
           brand: "",
           description: "",
           isActive: true,
+          images: [],
           variants: [blankVariant(undefined)],
         },
   })
@@ -411,6 +414,8 @@ export function AdminProductForm({
           rows={6}
         />
         <FormCheckbox<ProductFormInput> name="isActive" label={t("admin.products.form.isActive")} />
+
+        <AdminProductImagesField saved={product?.images ?? []} />
 
         <section aria-labelledby="admin-product-variants-title" className="space-y-4">
           <h2 id="admin-product-variants-title" className="text-xl font-semibold leading-7">

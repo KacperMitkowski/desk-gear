@@ -2,20 +2,24 @@
   "base": "6f682d607d78726fe6db59acf57f4e67063f955b",
   "tasks": {
     "1": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T1-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | `images` in `productFormSchema`: required or optional | `z.array(z.uuid()).default([])`: input is optional, output always a list, so existing callers and `schemas.test.ts` (not in T1 Files) keep parsing without `images`; the form always sends it. Note for T3: an action call without `images` parses to `[]`, so T3 must treat the list as authoritative only as its DoD says.",
+        "- decision | where the thumbnail path comes from | form value `images` holds ids only; `AdminProductImagesField` takes the saved images (`product.images`) as a prop and looks up each path by id, so T2 reorders/removes by changing the id list.",
+        "- decision | service name | the repository function is `findByIdForAdmin`, the service `getProductForAdmin`; images were added in the repository, the service passes them through."
+      ]
     },
     "2": {
       "state": "todo",

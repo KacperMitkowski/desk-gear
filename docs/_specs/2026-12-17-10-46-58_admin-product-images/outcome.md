@@ -4,10 +4,18 @@ Issue: #76
 
 ## Tasks
 
-- T1 - Siatka miniatur obrazków w formularzu produktu admina: todo
+- T1 - Siatka miniatur obrazków w formularzu produktu admina: done
 - T2 - Przesuwanie i usuwanie obrazków w siatce formularza: todo
 - T3 - Zapis kolejności i usunięć obrazków z „Zapisz”: todo
 - T4 - Odrzucenie obcych obrazków przy zapisie produktu: todo
+
+## Notes
+
+### T1
+
+- decision | `images` in `productFormSchema`: required or optional | `z.array(z.uuid()).default([])`: input is optional, output always a list, so existing callers and `schemas.test.ts` (not in T1 Files) keep parsing without `images`; the form always sends it. Note for T3: an action call without `images` parses to `[]`, so T3 must treat the list as authoritative only as its DoD says.
+- decision | where the thumbnail path comes from | form value `images` holds ids only; `AdminProductImagesField` takes the saved images (`product.images`) as a prop and looks up each path by id, so T2 reorders/removes by changing the id list.
+- decision | service name | the repository function is `findByIdForAdmin`, the service `getProductForAdmin`; images were added in the repository, the service passes them through.
 
 ## Phases
 
