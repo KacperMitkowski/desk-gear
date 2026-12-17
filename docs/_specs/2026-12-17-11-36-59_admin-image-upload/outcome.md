@@ -11,7 +11,7 @@ Issue: #76
 - T5 - Endpoint /api/uploadthing tylko dla admina: done 10e674b
 - T6 - Usuwanie z UploadThing plików zdjętych obrazków po zapisie: done bcdd24a
 - T7 - Przycisk „Dodaj zdjęcia” wgrywa obrazki do siatki: done 4214cd1
-- T8 - Odrzucenie pliku i błąd zapisu obrazków przy polu obrazków: done
+- T8 - Odrzucenie pliku i błąd zapisu obrazków przy polu obrazków: done 543c0ab
 - T9 - Dokumentacja uploadu przez UploadThing: done 0b717ca
 
 ## Notes
