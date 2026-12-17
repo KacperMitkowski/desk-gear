@@ -796,4 +796,119 @@ describe("AdminProductForm: wgrywanie zdjęć", () => {
       expect(screen.getByRole("button", { name: "Zapisz produkt" })).toBeEnabled()
     },
   )
+
+  describe("odrzucenie pliku przy polu zdjęć", () => {
+    const MB = 1024 * 1024
+    const nineSaved: AdminProductDetail = {
+      ...SAVED_PRODUCT,
+      images: Array.from({ length: 9 }, (_, i) => ({
+        id: `0a1b2c3d-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`,
+        path: `/images/products/zapisane-${i}.jpg`,
+      })),
+    }
+    // Pole pliku ma `accept`, które user-event stosuje domyślnie: wyłączamy je, żeby plik o złym typie dotarł do formularza.
+    const pick = (container: HTMLElement, files: File[]) =>
+      userEvent.setup({ applyAccept: false }).upload(fileInput(container), files)
+
+    it.each([
+      [
+        "plik typu innego niż JPEG, PNG, WebP",
+        new File(["x"], "plan.pdf", { type: "application/pdf" }),
+        "Plik „plan.pdf” ma niedozwolony typ. Dozwolone: JPEG, PNG, WebP.",
+      ],
+      [
+        "plik większy niż 4 MB",
+        new File([new Uint8Array(4 * MB + 1)], "duze.png", { type: "image/png" }),
+        "Plik „duze.png” jest większy niż 4 MB.",
+      ],
+    ])(
+      "%s nie trafia do wgrywania ani do siatki, a przy polu jest komunikat",
+      async (_n, file, message) => {
+        const { container } = render(
+          <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
+        )
+
+        await pick(container, [file])
+
+        const section = screen.getByRole("region", { name: "Zdjęcia" })
+        expect(await within(section).findByRole("alert")).toHaveTextContent(message)
+        expect(mocks.startUpload).not.toHaveBeenCalled()
+        expect(gridSources()).toHaveLength(1)
+      },
+    )
+
+    it("plik o dokładnie 4 MB jest przyjmowany", async () => {
+      mocks.startUpload.mockResolvedValue([UPLOADED[0]])
+      const { container } = render(
+        <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
+      )
+
+      await pick(container, [
+        new File([new Uint8Array(4 * MB)], "rowne.png", { type: "image/png" }),
+      ])
+
+      await waitFor(() => expect(gridSources()).toHaveLength(2))
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    })
+
+    it("plik, przez który zapisane i wgrane zdjęcia przekroczyłyby 10, jest odrzucony z komunikatem, a mieszczące się pliki idą do wgrywania", async () => {
+      mocks.startUpload.mockResolvedValue([UPLOADED[0]])
+      const { container } = render(<AdminProductForm categories={CATEGORIES} product={nineSaved} />)
+      const fits = photo("miesci.png")
+
+      await pick(container, [fits, photo("za-duzo.png")])
+
+      await waitFor(() => expect(gridSources()).toHaveLength(10))
+      expect(mocks.startUpload).toHaveBeenCalledExactlyOnceWith([fits])
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Plik „za-duzo.png” się nie zmieści: produkt może mieć najwyżej 10 zdjęć.",
+      )
+    })
+
+    it("przy komplecie 10 zdjęć żaden nowy plik nie idzie do wgrywania", async () => {
+      const { container } = render(
+        <AdminProductForm
+          categories={CATEGORIES}
+          product={{
+            ...nineSaved,
+            images: [...nineSaved.images, { id: SAVED_ID, path: "/images/products/dziesiate.jpg" }],
+          }}
+        />,
+      )
+
+      await pick(container, [photo()])
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("najwyżej 10 zdjęć")
+      expect(mocks.startUpload).not.toHaveBeenCalled()
+      expect(gridSources()).toHaveLength(10)
+    })
+
+    it("błąd zapisu PRODUCT_IMAGES_INVALID przy `images` pokazuje swój tekst z rolą alert w sekcji zdjęć", async () => {
+      const user = userEvent.setup()
+      mocks.updateProductAction.mockResolvedValue({
+        status: "error",
+        error: {
+          type: "business",
+          message: "errors.PRODUCT_IMAGES_INVALID",
+          fieldErrors: [
+            {
+              code: "PRODUCT_IMAGES_INVALID",
+              message: "PRODUCT_IMAGES_INVALID",
+              params: {},
+              path: ["images"],
+            },
+          ],
+        },
+      })
+      render(<AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />)
+
+      await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
+
+      const section = screen.getByRole("region", { name: "Zdjęcia" })
+      expect(await within(section).findByRole("alert")).toHaveTextContent(
+        "Nie można zapisać zdjęć: lista zawiera zdjęcie spoza tego produktu",
+      )
+      expect(mocks.toastError).not.toHaveBeenCalled()
+    })
+  })
 })

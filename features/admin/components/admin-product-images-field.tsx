@@ -13,6 +13,11 @@ import { useUploadThing } from "@/lib/uploadthing/client"
 
 type SavedImage = AdminProductDetail["images"][number]
 
+// Dozwolone pliki i limit obrazków produktu (R4, D6); serwer UploadThing i akcja zapisu pilnują tego samego.
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"]
+const MAX_FILE_SIZE = 4 * 1024 * 1024
+const MAX_IMAGES = 10
+
 // Siatka miniatur obrazków produktu (R1, R2): kolejność niesie lista `images` formularza (id zapisanych obrazków albo
 // nowe obrazki `{url, key}`), ścieżki zapisanych bierzemy z obrazków produktu, a nowego z jego url. Pierwsza miniatura ma etykietę „Główne”; przy tworzeniu siatka jest pusta (R3.1).
 // Przyciski zmieniają tylko listę w formularzu (R4, R5); do bazy trafia ona dopiero przez „Zapisz” (R6).
@@ -35,10 +40,11 @@ export function AdminProductImagesField({
   const { startUpload } = useUploadThing("productImage")
   const fileInput = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
-  const [uploadError, setUploadError] = useState(false)
+  // Komunikat przy polu: odrzucony plik (R4) albo nieudane wgrywanie (R6).
+  const [uploadError, setUploadError] = useState<string | null>(null)
   // Błąd biznesowy PRODUCT_IMAGES_INVALID (R11, R12) przychodzi jako błąd pola `images`: bez tego komunikatu
   // odrzucony zapis kończyłby się bez żadnej informacji.
-  const errorMsg = uploadError ? t("admin.products.form.imagesUploadError") : errors.images?.message
+  const errorMsg = uploadError ?? errors.images?.message
   const items = useWatch({ control, name: "images" }) ?? []
   const pathById = new Map(saved.map((image) => [image.id, image.path]))
   const shown = items.flatMap((item) => {
@@ -59,18 +65,39 @@ export function AdminProductImagesField({
   }
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? [])
+    const picked = Array.from(event.target.files ?? [])
     // Pusty input pozwala wybrać ten sam plik jeszcze raz.
     event.target.value = ""
+    if (picked.length === 0) return
+    // Odrzucone pliki (R4) nie trafiają do wgrywania ani do siatki; pole pokazuje powód pierwszego z nich. Limit liczy
+    // zapisane i wgrane obrazki z listy formularza plus pliki już przyjęte z tego wyboru (D4).
+    const files: File[] = []
+    let rejection: string | null = null
+    let count = (getValues("images") ?? []).length
+    for (const file of picked) {
+      const reason = !ALLOWED_TYPES.includes(file.type)
+        ? "imagesRejectedType"
+        : file.size > MAX_FILE_SIZE
+          ? "imagesRejectedSize"
+          : count >= MAX_IMAGES
+            ? "imagesRejectedLimit"
+            : null
+      if (reason) {
+        rejection ??= t(`admin.products.form.${reason}`, { name: file.name })
+        continue
+      }
+      files.push(file)
+      count += 1
+    }
+    setUploadError(rejection)
     if (files.length === 0) return
-    setUploadError(false)
     setUploading(true)
     onUploadingChange(true)
     try {
       // Biblioteka sama łapie błąd wgrywania i zwraca undefined (bez onUploadError), wyjątek to np. przerwane wgrywanie.
       const uploaded = await startUpload(files)
       if (!uploaded) {
-        setUploadError(true)
+        setUploadError(t("admin.products.form.imagesUploadError"))
         return
       }
       // Lista z chwili zakończenia, nie z początku: admin mógł w trakcie przesunąć lub usunąć zapisane zdjęcia.
@@ -79,7 +106,7 @@ export function AdminProductImagesField({
         ...uploaded.map((file) => ({ url: file.ufsUrl, key: file.key })),
       ])
     } catch {
-      setUploadError(true)
+      setUploadError(t("admin.products.form.imagesUploadError"))
     } finally {
       setUploading(false)
       onUploadingChange(false)

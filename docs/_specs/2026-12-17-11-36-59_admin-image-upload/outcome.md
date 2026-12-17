@@ -10,8 +10,8 @@ Issue: #76
 - T4 - Tworzenie produktu zapisuje wgrane obrazki: done ff62d2a
 - T5 - Endpoint /api/uploadthing tylko dla admina: done 10e674b
 - T6 - Usuwanie z UploadThing plików zdjętych obrazków po zapisie: done bcdd24a
-- T7 - Przycisk „Dodaj zdjęcia” wgrywa obrazki do siatki: done
-- T8 - Odrzucenie pliku i błąd zapisu obrazków przy polu obrazków: todo
+- T7 - Przycisk „Dodaj zdjęcia” wgrywa obrazki do siatki: done 4214cd1
+- T8 - Odrzucenie pliku i błąd zapisu obrazków przy polu obrazków: done
 - T9 - Dokumentacja uploadu przez UploadThing: done 0b717ca
 
 ## Notes
@@ -63,6 +63,11 @@ Issue: #76
 - decision | R6.1-R6.3 messages | one message `imagesUploadError` for network error, missing token and server rejection: the library swallows the error and `startUpload` returns undefined, so the three cases are indistinguishable without `onUploadError` wiring.
 - decision | Limit of 10 images on upload (D4, R4.3) | not built: not in T7 Covers/DoD; save-side limit exists in the schema.
 - decision | "Zapisz" disabled during upload | `FormSubmitButton` has no `disabled` prop, so the form passes `pending` and keeps the label "Zapisz produkt" (submittingLabel) while uploading.
+
+### T8
+
+- decision | rejection of a mixed pick | per file, in pick order: rejected files are dropped and the alert shows the reason of the first one; accepted files still upload. A failed upload replaces that message with `imagesUploadError`.
+- decision | limit counting | `getValues("images").length` at pick time plus files already accepted from the same pick; the check is client-side only (D4's save-side limit exists in the schema).
 
 ### T9
 

@@ -125,7 +125,7 @@
       "open": null,
       "after": [3, 5],
       "extra": [],
-      "sha": null,
+      "sha": "4214cd1ce075548b5372e0ad947e3a3105f53970",
       "fix": null,
       "previous": null,
       "report": "review/T7-2.md",
@@ -137,20 +137,23 @@
       ]
     },
     "8": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [3, 7],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T8-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | rejection of a mixed pick | per file, in pick order: rejected files are dropped and the alert shows the reason of the first one; accepted files still upload. A failed upload replaces that message with `imagesUploadError`.",
+        "- decision | limit counting | `getValues(\"images\").length` at pick time plus files already accepted from the same pick; the check is client-side only (D4's save-side limit exists in the schema)."
+      ]
     },
     "9": {
       "state": "done",
