@@ -2,6 +2,13 @@
 
 Issue: #76
 
+## Summary
+
+Delivered: admin wgrywa zdjęcia przez „Dodaj zdjęcia” (wiele plików, UploadThing) przy tworzeniu i edycji produktu (R1, R2, R9.1); endpoint `/api/uploadthing` tylko dla admina, JPEG/PNG/WebP do 4 MB (R3); odrzucenie pliku (typ, rozmiar, liczba) i błąd wgrywania z komunikatem przy polu obrazków (R4, R6); „Wgrywanie…” i zablokowane zapisywanie w trakcie wgrywania (R5); zapis `{url, key}` z walidacją hosta i klucza względem tokena, kolumna `uploadKey`, limit 10, `images` wymagane (R7, R8, R9.2, R10, R11); usuwanie z UploadThing plików zdjętych obrazków po zapisie, błąd tylko do logu i Sentry (R12); wyświetlanie `*.ufs.sh` (R13); ADR, status ADR-011, §16 i `.env.example` (R14).
+Not delivered: none
+Spec drift: R6.1-R6.3 „Błąd wgrywania pokazuje komunikat…” (sieć, brak tokena, odrzucenie): build pokazuje jeden wspólny komunikat `imagesUploadError` dla wszystkich trzech przypadków. R5 „„Zapisz” jest wyłączony”: przycisk jest wyłączony, ale zachowuje etykietę „Zapisz produkt”.
+Next: testy nie były uruchamiane w tym przebiegu (verdict SKIP), uruchomić pełny zestaw; recenzje T3 i T6 zwróciły FAIL z uwagami do testów integracyjnych (T3: drugi obcy host `otherApp` w `tests/integration/admin-save-product.integration.test.ts:471`; T6: przypadek `success: false` w tym samym pliku od linii 564, do przeniesienia do testu jednostkowego `deleteUploadThingFiles`); T7/T8: limit 10 przy wgrywaniu sprawdzany tylko po stronie klienta w formularzu; uwagi końcowe (Minor): `UPLOADTHING_TOKEN` brak na liście zmiennych §15 w ARCHITECTURE.md:2660, diagram ER `ProductImage` w ARCHITECTURE.md:563 bez `uploadKey`; prawdziwy upload do sprawdzenia ręcznie na preview Vercel po dodaniu `UPLOADTHING_TOKEN` (D12).
+
 ## Tasks
 
 - T1 - Kolumna uploadKey w ProductImage: done 2c3b8b6
@@ -75,6 +82,11 @@ Issue: #76
 - decision | Oznaczenie punktu „Image upload (UploadThing) dla admin” na liście Fazy 3 (DoD.3) | Format przekreślenia jak przy Sentry i Wishlist: `~~...~~: zrobione (ADR ...)`, bez numeru issue, którego spec nie podaje.
 - decision | Nowy ADR a sekcja 17 ARCHITECTURE.md | Nowy ADR nie dostał wpisu w sekcji 17 (spec wymaga tylko pliku w docs/adr/ i odnośnika w ADR-011); status ADR-011 wskazuje plik.
 
+### Close
+
+- final review | Minor | ARCHITECTURE.md:2660 | The env variable list in §15 ("# Faza 3:" block, ending with `NEXT_PUBLIC_SENTRY_DSN=`) does not list `UPLOADTHING_TOKEN`, which the build added to env.ts:30 as an optional server variable and to .env.example:50.
+- final review | Minor | ARCHITECTURE.md:563 | The `ProductImage` entity in the ER diagram (`string id PK`, `productId`, `path "/products/..."`, `alt`, `position`, `isPrimary`) does not show the new nullable `uploadKey` column added in prisma/schema.prisma:139 (`uploadKey String? @map("upload_key")`), and its `path` example shows only the local form, not the full UploadThing URL.
+
 ## Phases
 
 - Wspólne: obrazki zarządzane w formularzu produktu admina (tworzenie i edycja), zapis z „Zapisz” w transakcji produktu (decyzja 1.1, odrzucone: osobna sekcja z natychmiastowym zapisem).
@@ -90,7 +102,7 @@ Issue: #76
 - Akcja zapisu przyjmuje tylko obrazki już zapisane przy tym produkcie; inne kończą zapis błędem walidacji bez zmian w bazie (decyzja 8.1).
 - Testy: jednostkowe formularza, integracyjne zapisu (kolejność, główny, alt, usunięcie, odrzucony obcy obrazek), E2E kolejności i usunięcia na obrazkach z seeda (decyzja 10.1).
 
-### P2 - Upload przez UploadThing
+### P2 - Upload przez UploadThing (built)
 
 - Pakiet UploadThing i endpoint `/api/uploadthing` przyjmujący plik tylko od zalogowanego admina, inaczej odrzucenie przed wgraniem (decyzja 8.1).
 - Dozwolone: JPEG, PNG, WebP, do 4 MB na plik, do 10 obrazków na produkt; odrzucenie (typ, rozmiar, liczba) pokazuje komunikat po polsku przy polu obrazków i nie dodaje pliku (decyzja 3.1, odrzucone: JPEG/PNG/WebP/AVIF do 8 MB i 20 obrazków).
