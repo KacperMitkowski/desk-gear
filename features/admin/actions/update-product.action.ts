@@ -12,7 +12,8 @@ import { requireRole } from "@/lib/auth/require-role"
 // Edycja produktu z wariantami przez administratora (R23, R26): rola ADMIN przed wszystkim (R26), potem walidacja
 // formularza (R31: pusta marka -> null), zapis w jednej transakcji bez ruszania `isFeatured` (R10) i odświeżenie całego
 // layoutu, żeby PLP, PDP i lista admina pokazały zmianę (R29). Zajęty slug lub SKU wraca jako błąd pola (R24).
-// Warianty z `id` są aktualizowane, bez `id` dodawane; zapisany wariant nigdy nie jest usuwany (D9).
+// Warianty z `id` są aktualizowane, bez `id` dodawane; zapisany wariant nigdy nie jest usuwany (D9). Lista `images` jest
+// ostateczna: kolejność, główny i `alt` z listy, obrazek spoza niej znika (R6-R10).
 export async function updateProductAction(
   id: string,
   input: ProductFormInput,

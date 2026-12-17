@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+[1A[2K[1/1] [chromium] › tests\e2e\admin-products.spec.ts:100:5 › admin przesuwa obrazek produktu z seeda na pierwsze miejsce i usuwa inny, a sklep pokazuje nowy główny obrazek
+[1A[2K  1 passed (27.1s)
+exit=0

@@ -1,0 +1,264 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zmiana kategorii > zmiana na kategorię innego typu zastępuje atrybuty każdego wariantu pustymi polami nowego typu
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SelectContentImpl inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SelectContentImpl inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zmiana kategorii > zmiana na kategorię innego typu zastępuje atrybuty każdego wariantu pustymi polami nowego typu
+A component suspended inside an `act` scope, but the `act` call was not awaited. When testing React components that depend on asynchronous data, you must await the result:
+
+await act(() => ...)
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zmiana kategorii > zmiana na inny liść tego samego typu zachowuje wpisane atrybuty każdego wariantu
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SelectContentImpl inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SelectContentImpl inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > udany zapis woła akcję z wartościami formularza, pokazuje „Produkt utworzony” i przechodzi na edycję zwróconego id
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > udany zapis woła akcję z wartościami formularza, pokazuje „Produkt utworzony” i przechodzi na edycję zwróconego id
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > nieudany zapis pokazuje toast błędu z traceId w opisie i zostaje na formularzu
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > nieudany zapis pokazuje toast błędu z traceId w opisie i zostaje na formularzu
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > zajęty slug z serwera pokazuje się przy polu slug, bez toastu
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > zajęty slug z serwera pokazuje się przy polu slug, bez toastu
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > zajęty SKU z serwera pokazuje się przy polu SKU drugiego wariantu, a nie pierwszego
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > zajęty SKU z serwera pokazuje się przy polu SKU drugiego wariantu, a nie pierwszego
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > zajęty SKU z serwera pokazuje się przy polu SKU drugiego wariantu, a nie pierwszego
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > błąd biznesowy bez pola pokazuje się jako toast, a nie przy żadnym polu
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | features/admin/components/admin-product-form.test.tsx > AdminProductForm: zapis > błąd biznesowy bez pola pokazuje się jako toast, a nie przy żadnym polu
+An update to SelectItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |unit| features/admin/components/admin-product-form.test.tsx (26 tests) 18109ms
+   ✓ AdminProductForm: układ formularza (3)
+     ✓ pokazuje pola w kolejności nazwa, slug, kategoria, marka, opis, Aktywny, z zaznaczonym Aktywny i jednym pustym wariantem, a „Dodaj wariant” dodaje następny  360ms
+     ✓ przy tworzeniu pokazuje sekcję zdjęć z pustą siatką, bez miniatur i bez etykiety „Główne” 70ms
+     ✓ grupuje kategorie-liście pod kategorią nadrzędną 163ms
+   ✓ AdminProductForm: slug (1)
+     ✓ podąża za nazwą, dopóki admin nie wpisze czegoś w pole slug, i potem już nie  560ms
+   ✓ AdminProductForm: warianty (2)
+     ✓ pokazuje cenę z przyrostkiem „zł” i atrybuty wybranej kategorii: enumy jako selecty z wartościami, wolne jako pola tekstowe  588ms
+     ✓ niezapisany wariant ma przycisk usuwania, który usuwa go z formularza 276ms
+   ✓ AdminProductForm: zmiana kategorii (2)
+     ✓ zmiana na kategorię innego typu zastępuje atrybuty każdego wariantu pustymi polami nowego typu  1092ms
+     ✓ zmiana na inny liść tego samego typu zachowuje wpisane atrybuty każdego wariantu  782ms
+   ✓ AdminProductForm: zapis (5)
+     ✓ udany zapis woła akcję z wartościami formularza, pokazuje „Produkt utworzony” i przechodzi na edycję zwróconego id  1955ms
+     ✓ nieudany zapis pokazuje toast błędu z traceId w opisie i zostaje na formularzu  2071ms
+     ✓ zajęty slug z serwera pokazuje się przy polu slug, bez toastu  1948ms
+     ✓ zajęty SKU z serwera pokazuje się przy polu SKU drugiego wariantu, a nie pierwszego  3156ms
+     ✓ błąd biznesowy bez pola pokazuje się jako toast, a nie przy żadnym polu  2118ms
+   ✓ AdminProductNewPage (1)
+     ✓ pokazuje link „Wróć do produktów” do adresu listy z parametru back 46ms
+   ✓ AdminProductForm: edycja (12)
+     ✓ pokazuje zapisane wartości, cenę z przecinkiem, a slug nie podąża za nazwą  335ms
+     ✓ pokazuje obrazki produktu jako siatkę miniatur w kolejności zapisu, a etykietę „Główne” ma tylko pierwszy 140ms
+     ✓ zdjęcia: przesuwanie i usuwanie (6)
+       ✓ każda miniatura ma przyciski „Przesuń w lewo”, „Przesuń w prawo” i „Usuń” z nazwą wskazującą zdjęcie 186ms
+       ✓ „Przesuń w prawo” zamienia zdjęcie z następnym, a „Główne” zostaje na pierwszej miniaturze 182ms
+       ✓ „Przesuń w lewo” zamienia zdjęcie z poprzednim 211ms
+       ✓ „Przesuń w lewo” pierwszego i „Przesuń w prawo” ostatniego zdjęcia są wyłączone, środkowe przyciski nie 150ms
+       ✓ „Usuń” zdejmuje zdjęcie z siatki, a po usunięciu pierwszego „Główne” dostaje nowe pierwsze 183ms
+       ✓ przesunięcie i usunięcie nie wywołują akcji zapisu produktu  334ms
+     ✓ zapisany wariant nie ma przycisku usuwania, a wariant dodany na stronie ma i da się go usunąć  368ms
+     ✓ udany zapis woła akcję edycji z id produktu i id każdego zapisanego wariantu, bez isFeatured, pokazuje „Zmiany zapisane” i zostaje na stronie z zapisanymi wartościami 252ms
+     ✓ „Zapisz” po przesunięciu i usunięciu zdjęć wysyła do akcji edycji listę id zdjęć w kolejności siatki, bez usuniętego  361ms
+     ✓ nieudany zapis edycji pokazuje toast błędu z traceId w opisie 218ms
+stdout | tests/integration/admin-save-product.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+ ✓ |integration| tests/integration/admin-save-product.integration.test.ts (10 tests) 7198ms
+   ✓ createProductAction (3)
+     ✓ zapisuje produkt ze wszystkimi wariantami, zwraca jego id, zapisuje pustą markę jako null i odświeża layout 270ms
+     ✓ zajęty slug daje PRODUCT_SLUG_TAKEN przy slug, a zajęty SKU VARIANT_SKU_TAKEN przy wariancie, który go niesie, i nic nie zostaje zapisane  608ms
+     ✓ bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i nic nie zapisuje 127ms
+   ✓ updateProductAction (5)
+     ✓ aktualizuje pola produktu i warianty z id, dodaje wariant bez id, nie usuwa niewysłanego, zachowuje isFeatured, zapisuje pustą markę jako null i odświeża layout  1295ms
+     ✓ zapisuje obrazki z listy: position 0..n-1, isPrimary tylko pierwszy (także gdy główny się zmienia), alt wg wzoru, usuwa obrazek spoza listy, a karta PLP i galeria PDP idą za nowym pierwszym  1320ms
+     ✓ produkt wyłączony przez edycję znika z zapytania PLP  782ms
+     ✓ slug lub SKU zajęty przez inny produkt daje błąd pola, a SKU własnego wariantu nie koliduje; nic z edycji nie zostaje zapisane  967ms
+     ✓ bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i produkt się nie zmienia  314ms
+   ✓ getProductForAdmin (1)
+     ✓ zwraca produkt z kategorią, wariantami (id, SKU, cena jako Money, stan, atrybuty) i obrazkami (id, path) wg position, także wyłączony, a dla nieznanego id repozytorium zwraca null  840ms
+   ✓ findLeafCategories (1)
+     ✓ zwraca każdą kategorię-liść z kategorią nadrzędną, bez działów nadrzędnych 65ms
+
+ Test Files  2 passed (2)
+      Tests  36 passed (36)
+   Start at  11:10:40
+   Duration  32.15s (transform 786ms, setup 1.11s, import 3.22s, tests 25.31s, environment 2.01s)
+
+exit=0

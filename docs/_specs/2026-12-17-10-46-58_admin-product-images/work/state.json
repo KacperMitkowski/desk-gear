@@ -30,7 +30,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "b0f36030e62652b2b5ae95ef8e7e2ee1e53dfda5",
       "fix": null,
       "previous": null,
       "report": "review/T2-2.md",
@@ -41,20 +41,24 @@
       ]
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 3,
       "open": null,
       "after": [1, 2],
       "extra": [],
       "sha": null,
-      "fix": null,
+      "fix": "fix/T3-check.md",
       "previous": null,
-      "report": null,
+      "report": "review/T3-3.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | `images` list authority when the input omits it | `productFormSchema` defaults it to `[]`, so an `updateProductAction` call without `images` deletes every saved image of the product; the admin form always sends the list, and `saveImages` treats it as final (T4 adds rejection of foreign ids; here ids not stored at the product are only skipped).",
+        "- decision | how the single primary survives the partial unique index | `saveImages` first sets `isPrimary = false` on all images of the product, then updates each kept image (position, isPrimary for index 0, alt) one by one, so changing the primary never violates the index.",
+        "- decision | DoD.1 red run | the form already sent `images` since T1/T2, so the new form test passes without new code (it fixes the behaviour); the logged red run failed only on a wrong expectation of mine, corrected before the green run."
+      ]
     },
     "4": {
       "state": "todo",

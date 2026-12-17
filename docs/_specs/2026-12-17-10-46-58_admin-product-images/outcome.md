@@ -5,8 +5,8 @@ Issue: #76
 ## Tasks
 
 - T1 - Siatka miniatur obrazków w formularzu produktu admina: done ba67ff0
-- T2 - Przesuwanie i usuwanie obrazków w siatce formularza: done
-- T3 - Zapis kolejności i usunięć obrazków z „Zapisz”: todo
+- T2 - Przesuwanie i usuwanie obrazków w siatce formularza: done b0f3603
+- T3 - Zapis kolejności i usunięć obrazków z „Zapisz”: done
 - T4 - Odrzucenie obcych obrazków przy zapisie produktu: todo
 
 ## Notes
@@ -21,6 +21,12 @@ Issue: #76
 
 - decision | accessible names of the image buttons | `aria-label` "Przesuń w lewo, zdjęcie {n} z {total}" (same for "Przesuń w prawo", "Usuń"), keys `imageMoveLeft`/`imageMoveRight`/`imageRemove`; the leading words are the DoD names, the suffix matches the thumbnail alt.
 - decision | what list move/remove edits | the list of `shown` ids (ids found in `saved`), written back with `setValue("images", ..., { shouldDirty: true })`; an id absent from `saved` is dropped from the form value on the first move/remove.
+
+### T3
+
+- decision | `images` list authority when the input omits it | `productFormSchema` defaults it to `[]`, so an `updateProductAction` call without `images` deletes every saved image of the product; the admin form always sends the list, and `saveImages` treats it as final (T4 adds rejection of foreign ids; here ids not stored at the product are only skipped).
+- decision | how the single primary survives the partial unique index | `saveImages` first sets `isPrimary = false` on all images of the product, then updates each kept image (position, isPrimary for index 0, alt) one by one, so changing the primary never violates the index.
+- decision | DoD.1 red run | the form already sent `images` since T1/T2, so the new form test passes without new code (it fixes the behaviour); the logged red run failed only on a wrong expectation of mine, corrected before the green run.
 
 ## Phases
 

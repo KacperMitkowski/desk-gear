@@ -612,6 +612,23 @@ describe("AdminProductForm: edycja", () => {
     expect(prices()).toEqual(["99,99", "120,00"])
   })
 
+  it("„Zapisz” po przesunięciu i usunięciu zdjęć wysyła do akcji edycji listę id zdjęć w kolejności siatki, bez usuniętego", async () => {
+    const user = userEvent.setup()
+    mocks.updateProductAction.mockResolvedValue({ status: "success", data: { id: PRODUCT_ID } })
+    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+
+    // Zapisana kolejność d3, d1, d2: ostatnie o jedno miejsce w lewo (d3, d2, d1), potem usunięcie pierwszego (d3).
+    await user.click(screen.getByRole("button", { name: "Przesuń w lewo, zdjęcie 3 z 3" }))
+    await user.click(screen.getByRole("button", { name: "Usuń, zdjęcie 1 z 3" }))
+    await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
+
+    await waitFor(() => expect(mocks.updateProductAction).toHaveBeenCalledTimes(1))
+    expect(mocks.updateProductAction.mock.calls[0]![1].images).toEqual([
+      "0a1b2c3d-0000-4000-8000-0000000000d2",
+      "0a1b2c3d-0000-4000-8000-0000000000d1",
+    ])
+  })
+
   it("nieudany zapis edycji pokazuje toast błędu z traceId w opisie", async () => {
     const user = userEvent.setup()
     mocks.updateProductAction.mockResolvedValue({

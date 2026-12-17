@@ -176,6 +176,7 @@ describe("createProductAction", () => {
 
 // Produkt zapisany wprost w bazie, z `isFeatured` (R10), z trzema wariantami o stanie 5; edycja ma go zmienić przez akcję.
 const BRAND_PLP = "AspPlpBrand"
+const BRAND_IMAGES = "AspImagesBrand"
 
 async function seedProduct(slug: string, options: { brand?: string; skus: string[] }) {
   return prisma.product.create({
@@ -254,6 +255,64 @@ describe("updateProductAction", () => {
       digest: expect.stringContaining("NEXT_HTTP_ERROR_FALLBACK;404"),
     })
     await expect(getBySlug(stored.slug)).resolves.toMatchObject({ slug: stored.slug })
+  })
+
+  it("zapisuje obrazki z listy: position 0..n-1, isPrimary tylko pierwszy (także gdy główny się zmienia), alt wg wzoru, usuwa obrazek spoza listy, a karta PLP i galeria PDP idą za nowym pierwszym", async () => {
+    const product = await seedProduct("edit-images", { brand: BRAND_IMAGES, skus: ["IMG-1"] })
+    // Zapisane jak w seedzie: stary alt, A główny na pozycji 0; edycja ma dać głównego C i usunąć D.
+    const stored: Record<string, { id: string }> = {}
+    for (const [position, key] of ["A", "B", "C", "D"].entries()) {
+      stored[key] = await prisma.productImage.create({
+        data: {
+          productId: product.id,
+          path: `/images/products/asp-img-${key.toLowerCase()}.jpg`,
+          alt: "Stary opis",
+          position,
+          isPrimary: position === 0,
+        },
+        select: { id: true },
+      })
+    }
+    const other = await seedProduct("edit-images-other", { skus: ["IMG-OTHER"] })
+    const otherImage = await prisma.productImage.create({
+      data: {
+        productId: other.id,
+        path: "/images/products/asp-other.jpg",
+        alt: "Obcy",
+        isPrimary: true,
+      },
+      select: { id: true },
+    })
+    const plp = () => findMany({ ...listProductsSchema.parse({}), brand: [BRAND_IMAGES] })
+
+    const result = await updateProductAction(product.id, {
+      ...form("edit-images", [{ id: product.variants[0]!.id, ...keyboard("IMG-1") }], BRAND_IMAGES),
+      name: "Klawiatura ze zdjęciami",
+      images: [stored.C!.id, stored.A!.id, stored.B!.id],
+    })
+
+    expect(result).toEqual({ status: "success", data: { id: product.id } })
+    const rows = await prisma.productImage.findMany({
+      where: { productId: product.id },
+      orderBy: { position: "asc" },
+    })
+    expect(rows.map((r) => [r.id, r.position, r.isPrimary, r.alt])).toEqual([
+      [stored.C!.id, 0, true, "Klawiatura ze zdjęciami, zdjęcie 1"],
+      [stored.A!.id, 1, false, "Klawiatura ze zdjęciami, zdjęcie 2"],
+      [stored.B!.id, 2, false, "Klawiatura ze zdjęciami, zdjęcie 3"],
+    ])
+    expect(await prisma.productImage.count({ where: { id: stored.D!.id } })).toBe(0)
+    expect(await prisma.productImage.count({ where: { id: otherImage.id } })).toBe(1)
+    expect((await plp()).items[0]!.primaryImage).toEqual({
+      path: "/images/products/asp-img-c.jpg",
+      alt: "Klawiatura ze zdjęciami, zdjęcie 1",
+    })
+    const detail = await getBySlug(`${SLUG_PREFIX}edit-images`)
+    expect(detail.images.map((i) => i.path)).toEqual([
+      "/images/products/asp-img-c.jpg",
+      "/images/products/asp-img-a.jpg",
+      "/images/products/asp-img-b.jpg",
+    ])
   })
 
   it("produkt wyłączony przez edycję znika z zapytania PLP", async () => {

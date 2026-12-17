@@ -1,0 +1,282 @@
+diff --git a/features/admin/CLAUDE.md b/features/admin/CLAUDE.md
+index c06665d..7059dcf 100644
+--- a/features/admin/CLAUDE.md
++++ b/features/admin/CLAUDE.md
+@@ -4,7 +4,7 @@
+ - #51 (panel access) adds no wrapper for this rule: each admin action calls `requireRole` itself, and its integration test proves the rejection of a non-admin.
+ - `actions/change-order-status.action.ts` (`changeOrderStatusAction({ orderId, toStatus })`, requires ADMIN) is the first admin action: it calls `changeStatus` with the admin as author, revalidates the order list and `/admin/orders/[number]`, and after a change to SHIPPED or DELIVERED schedules `sendOrderStatusEmail(orderId, toStatus)` with `after()` (the response does not wait for the email; no other status and no failed change schedules one).
+ - `actions/create-product.action.ts` (`createProductAction(input)`, requires ADMIN) parses `productFormSchema`, creates the product with its variants in one transaction via `createProduct` (a taken slug or SKU is a field error `PRODUCT_SLUG_TAKEN` at `slug` / `VARIANT_SKU_TAKEN` at `variants.{n}.sku`, nothing stored), revalidates `("/", "layout")` and returns `{ id }`.
+-- `actions/update-product.action.ts` (`updateProductAction(id, input)`, requires ADMIN) parses `productFormSchema`, updates the product and its variants in one transaction via `updateProduct` (a variant sent with `id` is updated, one without is inserted, a saved variant is never deleted, `isFeatured` is kept; a slug or SKU taken by another product is the same field error as on create, nothing stored; an unknown product or a variant of another product throws `notFound()` inside `toActionResult`, so the caller gets a `server` error (`errors.unexpected` with a traceId), not a 404), revalidates `("/", "layout")` and returns `{ id }`.
++- `actions/update-product.action.ts` (`updateProductAction(id, input)`, requires ADMIN) parses `productFormSchema`, updates the product and its variants in one transaction via `updateProduct` (a variant sent with `id` is updated, one without is inserted, a saved variant is never deleted, `isFeatured` is kept; the `images` list (ids of the product's saved images) is authoritative and saved in the same transaction: images get `position` 0..n-1 in list order, only the first has `isPrimary`, `alt` becomes `{product name}, zdjęcie {n}` (also for seed images), a saved image missing from the list is deleted (its file stays), ids not stored at the product are skipped here; a slug or SKU taken by another product is the same field error as on create, nothing stored; an unknown product or a variant of another product throws `notFound()` inside `toActionResult`, so the caller gets a `server` error (`errors.unexpected` with a traceId), not a 404), revalidates `("/", "layout")` and returns `{ id }`.
+ - `app/admin/layout.tsx` re-checks access on the server for every /admin page: a session without user id goes to `/login?callbackUrl=` built from the proxy's `x-admin-path` header, accepted only as a relative /admin path passing `isSafeRedirectPath` (else `/admin`); a role other than ADMIN gets `notFound()`.
+ - Dashboard integration tests run on the shared seeded database (8 orders made at seed time, random variant stock 0-50): assert deltas or a fixed past `now`, never absolute counts.
+ - The role comes from the JWT, so a role change takes effect only after the user logs in again.
+diff --git a/features/admin/actions/update-product.action.ts b/features/admin/actions/update-product.action.ts
+index 07149a8..5abe71e 100644
+--- a/features/admin/actions/update-product.action.ts
++++ b/features/admin/actions/update-product.action.ts
+@@ -12,7 +12,8 @@ import { requireRole } from "@/lib/auth/require-role"
+ // Edycja produktu z wariantami przez administratora (R23, R26): rola ADMIN przed wszystkim (R26), potem walidacja
+ // formularza (R31: pusta marka -> null), zapis w jednej transakcji bez ruszania `isFeatured` (R10) i odświeżenie całego
+ // layoutu, żeby PLP, PDP i lista admina pokazały zmianę (R29). Zajęty slug lub SKU wraca jako błąd pola (R24).
+-// Warianty z `id` są aktualizowane, bez `id` dodawane; zapisany wariant nigdy nie jest usuwany (D9).
++// Warianty z `id` są aktualizowane, bez `id` dodawane; zapisany wariant nigdy nie jest usuwany (D9). Lista `images` jest
++// ostateczna: kolejność, główny i `alt` z listy, obrazek spoza niej znika (R6-R10).
+ export async function updateProductAction(
+   id: string,
+   input: ProductFormInput,
+diff --git a/features/admin/components/admin-product-form.test.tsx b/features/admin/components/admin-product-form.test.tsx
+index ffac5db..e411b0f 100644
+--- a/features/admin/components/admin-product-form.test.tsx
++++ b/features/admin/components/admin-product-form.test.tsx
+@@ -612,6 +612,23 @@ describe("AdminProductForm: edycja", () => {
+     expect(prices()).toEqual(["99,99", "120,00"])
+   })
+ 
++  it("„Zapisz” po przesunięciu i usunięciu zdjęć wysyła do akcji edycji listę id zdjęć w kolejności siatki, bez usuniętego", async () => {
++    const user = userEvent.setup()
++    mocks.updateProductAction.mockResolvedValue({ status: "success", data: { id: PRODUCT_ID } })
++    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
++
++    // Zapisana kolejność d3, d1, d2: ostatnie o jedno miejsce w lewo (d3, d2, d1), potem usunięcie pierwszego (d3).
++    await user.click(screen.getByRole("button", { name: "Przesuń w lewo, zdjęcie 3 z 3" }))
++    await user.click(screen.getByRole("button", { name: "Usuń, zdjęcie 1 z 3" }))
++    await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
++
++    await waitFor(() => expect(mocks.updateProductAction).toHaveBeenCalledTimes(1))
++    expect(mocks.updateProductAction.mock.calls[0]![1].images).toEqual([
++      "0a1b2c3d-0000-4000-8000-0000000000d2",
++      "0a1b2c3d-0000-4000-8000-0000000000d1",
++    ])
++  })
++
+   it("nieudany zapis edycji pokazuje toast błędu z traceId w opisie", async () => {
+     const user = userEvent.setup()
+     mocks.updateProductAction.mockResolvedValue({
+diff --git a/features/products/repositories/product.repository.ts b/features/products/repositories/product.repository.ts
+index 169d2a0..49707ce 100644
+--- a/features/products/repositories/product.repository.ts
++++ b/features/products/repositories/product.repository.ts
+@@ -499,8 +499,34 @@ async function findTakenByOthers(
+   }
+ }
+ 
++// Obrazki produktu z listy `values.images` (R6.1, R7-R10): lista jest ostateczna, więc zapisany obrazek spoza niej jest
++// usuwany (R10.1), a pozostałe dostają `position` 0..n-1 w kolejności listy, `isPrimary` tylko pierwszy (R7) i `alt`
++// „{nazwa}, zdjęcie {n}” (R8). Najpierw zdejmujemy `isPrimary` ze wszystkich, bo baza dopuszcza jeden obrazek główny
++// na produkt, a nowy główny bywa zapisywany przed starym. Id spoza produktu pomija: ich odrzucanie to osobna walidacja.
++async function saveImages(
++  tx: Pick<Prisma.TransactionClient, "productImage">,
++  productId: string,
++  values: ProductFormValues,
++): Promise<void> {
++  const stored = await tx.productImage.findMany({ where: { productId }, select: { id: true } })
++  const storedIds = new Set(stored.map((image) => image.id))
++  const kept = [...new Set(values.images)].filter((imageId) => storedIds.has(imageId))
++  await tx.productImage.deleteMany({ where: { productId, id: { notIn: kept } } })
++  await tx.productImage.updateMany({ where: { productId }, data: { isPrimary: false } })
++  for (const [index, imageId] of kept.entries()) {
++    await tx.productImage.update({
++      where: { id: imageId },
++      data: {
++        position: index,
++        isPrimary: index === 0,
++        alt: `${values.name}, zdjęcie ${index + 1}`,
++      },
++    })
++  }
++}
++
+ // Zapisuje edycję produktu w jednej transakcji (R23): pola produktu bez `isFeatured` (R10), warianty z `id` są
+-// aktualizowane, bez `id` dodawane, a żaden zapisany wariant nie jest usuwany (D9). Zajęty slug albo SKU kończy się
++// aktualizowane, bez `id` dodawane, a żaden zapisany wariant nie jest usuwany (D9), obrazki jak w `saveImages`. Zajęty slug albo SKU kończy się
+ // konfliktem i niczym w bazie (R24); P2002 wyprzedzone przez równoległy zapis traktujemy jak create.
+ export async function updateWithVariants(
+   id: string,
+@@ -542,6 +568,7 @@ export async function updateWithVariants(
+         if (v.id) await tx.productVariant.update({ where: { id: v.id }, data })
+         else await tx.productVariant.create({ data: { ...data, productId: id } })
+       }
++      await saveImages(tx, id, values)
+       return { status: "updated" }
+     })
+   } catch (error) {
+diff --git a/tests/e2e/admin-products.spec.ts b/tests/e2e/admin-products.spec.ts
+index aa73fc0..6aefcfe 100644
+--- a/tests/e2e/admin-products.spec.ts
++++ b/tests/e2e/admin-products.spec.ts
+@@ -25,9 +25,24 @@ const SKU = `E2E-${RUN}`
+ const DESCRIPTION =
+   "Opis z **pogrubieniem** i _kursywą_, który ma zostać zwykłym tekstem w sklepie."
+ 
++// Obrazki produktu z seeda sprzed testu obrazków (R6-R10): test je zapisuje przez formularz, więc po nim wracają do bazy
++// jak były (te same id, kolejność, alt), a usunięty wiersz wraca z tym samym id.
++let seedImages: {
++  id: string
++  productId: string
++  path: string
++  alt: string
++  position: number
++  isPrimary: boolean
++}[] = []
++
+ // Produkt z testu usuwany po nim samym (D14); kaskada sprząta jego warianty.
+ test.afterAll(async () => {
+   await prisma.product.deleteMany({ where: { slug: SLUG } })
++  if (seedImages.length > 0) {
++    await prisma.productImage.deleteMany({ where: { productId: seedImages[0]!.productId } })
++    await prisma.productImage.createMany({ data: seedImages })
++  }
+   await prisma.$disconnect()
+ })
+ 
+@@ -81,3 +96,72 @@ test("admin tworzy produkt", async ({ page }) => {
+   await expect(page.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible()
+   await expect(page.getByText(DESCRIPTION, { exact: true })).toBeVisible()
+ })
++
++test("admin przesuwa obrazek produktu z seeda na pierwsze miejsce i usuwa inny, a sklep pokazuje nowy główny obrazek", async ({
++  page,
++}) => {
++  test.setTimeout(180_000)
++
++  // Produkt z seeda z marką i co najmniej trzema obrazkami (jedna marka w kategorii zawęża listę do jednej strony).
++  const product = await prisma.product.findFirstOrThrow({
++    where: { isActive: true, brand: { not: null }, images: { some: { position: 2 } } },
++    select: {
++      id: true,
++      slug: true,
++      name: true,
++      brand: true,
++      category: { select: { slug: true } },
++      images: { orderBy: { position: "asc" } },
++    },
++  })
++  seedImages = product.images
++  const [first, second, third, ...rest] = product.images
++  // Nowa kolejność po zapisie: drugi przesunięty na początek, trzeci usunięty.
++  const expectedPaths = [second!, first!, ...rest].map((image) => image.path)
++  const removedPath = third!.path
++  const total = product.images.length
++  const srcOf = (path: string) => `img[src*="${encodeURIComponent(path)}"]`
++
++  await page.goto("/admin")
++  await page.getByLabel("Adres email").fill(ADMIN_EMAIL)
++  await page.getByLabel("Hasło", { exact: true }).fill(ADMIN_PASSWORD)
++  await page.getByRole("button", { name: "Zaloguj się" }).click()
++  await expect(page).toHaveURL(/\/admin$/)
++
++  await page.goto(`/admin/products/${product.id}`)
++  await expect(
++    page.getByRole("heading", { level: 1, name: product.name, exact: true }),
++  ).toBeVisible()
++  await page
++    .getByRole("button", { name: `Przesuń w lewo, zdjęcie 2 z ${total}`, exact: true })
++    .click()
++  await page.getByRole("button", { name: `Usuń, zdjęcie 3 z ${total}`, exact: true }).click()
++  await page.getByRole("button", { name: "Zapisz produkt", exact: true }).click()
++  await expect(page.getByText("Zmiany zapisane", { exact: true })).toBeVisible({ timeout: 30_000 })
++
++  // Karta na liście: nowy obrazek główny (alt ustawiony przy zapisie, R8).
++  await page.goto(
++    `/products?category=${product.category.slug}&brand=${encodeURIComponent(product.brand!)}`,
++  )
++  const card = page.locator(`a[href="/products/${product.slug}"]`)
++  await expect(card.locator(srcOf(expectedPaths[0]!))).toBeVisible({ timeout: 30_000 })
++  await expect(card.getByAltText(`${product.name}, zdjęcie 1`, { exact: true })).toBeVisible()
++
++  // Strona produktu: nowy pierwszy obrazek w galerii, bez usuniętego (R9.2, R10.2).
++  await page.goto(`/products/${product.slug}`)
++  await expect(
++    page.getByTestId("gallery-main").getByAltText(`${product.name}, zdjęcie 1`, { exact: true }),
++  ).toBeVisible()
++  await expect(page.getByTestId("gallery-main").locator(srcOf(expectedPaths[0]!))).toBeVisible()
++  for (const [index, path] of expectedPaths.entries()) {
++    await expect(
++      page
++        .getByRole("button", {
++          name: `Pokaż zdjęcie ${index + 1} z ${expectedPaths.length}`,
++          exact: true,
++        })
++        .locator(srcOf(path)),
++    ).toHaveCount(1)
++  }
++  await expect(page.locator(srcOf(removedPath))).toHaveCount(0)
++})
+diff --git a/tests/integration/admin-save-product.integration.test.ts b/tests/integration/admin-save-product.integration.test.ts
+index eba94e4..1f47e65 100644
+--- a/tests/integration/admin-save-product.integration.test.ts
++++ b/tests/integration/admin-save-product.integration.test.ts
+@@ -176,6 +176,7 @@ describe("createProductAction", () => {
+ 
+ // Produkt zapisany wprost w bazie, z `isFeatured` (R10), z trzema wariantami o stanie 5; edycja ma go zmienić przez akcję.
+ const BRAND_PLP = "AspPlpBrand"
++const BRAND_IMAGES = "AspImagesBrand"
+ 
+ async function seedProduct(slug: string, options: { brand?: string; skus: string[] }) {
+   return prisma.product.create({
+@@ -256,6 +257,64 @@ describe("updateProductAction", () => {
+     await expect(getBySlug(stored.slug)).resolves.toMatchObject({ slug: stored.slug })
+   })
+ 
++  it("zapisuje obrazki z listy: position 0..n-1, isPrimary tylko pierwszy (także gdy główny się zmienia), alt wg wzoru, usuwa obrazek spoza listy, a karta PLP i galeria PDP idą za nowym pierwszym", async () => {
++    const product = await seedProduct("edit-images", { brand: BRAND_IMAGES, skus: ["IMG-1"] })
++    // Zapisane jak w seedzie: stary alt, A główny na pozycji 0; edycja ma dać głównego C i usunąć D.
++    const stored: Record<string, { id: string }> = {}
++    for (const [position, key] of ["A", "B", "C", "D"].entries()) {
++      stored[key] = await prisma.productImage.create({
++        data: {
++          productId: product.id,
++          path: `/images/products/asp-img-${key.toLowerCase()}.jpg`,
++          alt: "Stary opis",
++          position,
++          isPrimary: position === 0,
++        },
++        select: { id: true },
++      })
++    }
++    const other = await seedProduct("edit-images-other", { skus: ["IMG-OTHER"] })
++    const otherImage = await prisma.productImage.create({
++      data: {
++        productId: other.id,
++        path: "/images/products/asp-other.jpg",
++        alt: "Obcy",
++        isPrimary: true,
++      },
++      select: { id: true },
++    })
++    const plp = () => findMany({ ...listProductsSchema.parse({}), brand: [BRAND_IMAGES] })
++
++    const result = await updateProductAction(product.id, {
++      ...form("edit-images", [{ id: product.variants[0]!.id, ...keyboard("IMG-1") }], BRAND_IMAGES),
++      name: "Klawiatura ze zdjęciami",
++      images: [stored.C!.id, stored.A!.id, stored.B!.id],
++    })
++
++    expect(result).toEqual({ status: "success", data: { id: product.id } })
++    const rows = await prisma.productImage.findMany({
++      where: { productId: product.id },
++      orderBy: { position: "asc" },
++    })
++    expect(rows.map((r) => [r.id, r.position, r.isPrimary, r.alt])).toEqual([
++      [stored.C!.id, 0, true, "Klawiatura ze zdjęciami, zdjęcie 1"],
++      [stored.A!.id, 1, false, "Klawiatura ze zdjęciami, zdjęcie 2"],
++      [stored.B!.id, 2, false, "Klawiatura ze zdjęciami, zdjęcie 3"],
++    ])
++    expect(await prisma.productImage.count({ where: { id: stored.D!.id } })).toBe(0)
++    expect(await prisma.productImage.count({ where: { id: otherImage.id } })).toBe(1)
++    expect((await plp()).items[0]!.primaryImage).toEqual({
++      path: "/images/products/asp-img-c.jpg",
++      alt: "Klawiatura ze zdjęciami, zdjęcie 1",
++    })
++    const detail = await getBySlug(`${SLUG_PREFIX}edit-images`)
++    expect(detail.images.map((i) => i.path)).toEqual([
++      "/images/products/asp-img-c.jpg",
++      "/images/products/asp-img-a.jpg",
++      "/images/products/asp-img-b.jpg",
++    ])
++  })
++
+   it("produkt wyłączony przez edycję znika z zapytania PLP", async () => {
+     const product = await seedProduct("edit-plp", { brand: BRAND_PLP, skus: ["PLP-1"] })
+     const plp = () => findMany({ ...listProductsSchema.parse({}), brand: [BRAND_PLP] })

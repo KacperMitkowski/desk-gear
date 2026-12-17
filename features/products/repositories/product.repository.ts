@@ -499,8 +499,34 @@ async function findTakenByOthers(
   }
 }
 
+// Obrazki produktu z listy `values.images` (R6.1, R7-R10): lista jest ostateczna, więc zapisany obrazek spoza niej jest
+// usuwany (R10.1), a pozostałe dostają `position` 0..n-1 w kolejności listy, `isPrimary` tylko pierwszy (R7) i `alt`
+// „{nazwa}, zdjęcie {n}” (R8). Najpierw zdejmujemy `isPrimary` ze wszystkich, bo baza dopuszcza jeden obrazek główny
+// na produkt, a nowy główny bywa zapisywany przed starym. Id spoza produktu pomija: ich odrzucanie to osobna walidacja.
+async function saveImages(
+  tx: Pick<Prisma.TransactionClient, "productImage">,
+  productId: string,
+  values: ProductFormValues,
+): Promise<void> {
+  const stored = await tx.productImage.findMany({ where: { productId }, select: { id: true } })
+  const storedIds = new Set(stored.map((image) => image.id))
+  const kept = [...new Set(values.images)].filter((imageId) => storedIds.has(imageId))
+  await tx.productImage.deleteMany({ where: { productId, id: { notIn: kept } } })
+  await tx.productImage.updateMany({ where: { productId }, data: { isPrimary: false } })
+  for (const [index, imageId] of kept.entries()) {
+    await tx.productImage.update({
+      where: { id: imageId },
+      data: {
+        position: index,
+        isPrimary: index === 0,
+        alt: `${values.name}, zdjęcie ${index + 1}`,
+      },
+    })
+  }
+}
+
 // Zapisuje edycję produktu w jednej transakcji (R23): pola produktu bez `isFeatured` (R10), warianty z `id` są
-// aktualizowane, bez `id` dodawane, a żaden zapisany wariant nie jest usuwany (D9). Zajęty slug albo SKU kończy się
+// aktualizowane, bez `id` dodawane, a żaden zapisany wariant nie jest usuwany (D9), obrazki jak w `saveImages`. Zajęty slug albo SKU kończy się
 // konfliktem i niczym w bazie (R24); P2002 wyprzedzone przez równoległy zapis traktujemy jak create.
 export async function updateWithVariants(
   id: string,
@@ -542,6 +568,7 @@ export async function updateWithVariants(
         if (v.id) await tx.productVariant.update({ where: { id: v.id }, data })
         else await tx.productVariant.create({ data: { ...data, productId: id } })
       }
+      await saveImages(tx, id, values)
       return { status: "updated" }
     })
   } catch (error) {

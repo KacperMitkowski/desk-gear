@@ -25,9 +25,24 @@ const SKU = `E2E-${RUN}`
 const DESCRIPTION =
   "Opis z **pogrubieniem** i _kursywą_, który ma zostać zwykłym tekstem w sklepie."
 
+// Obrazki produktu z seeda sprzed testu obrazków (R6-R10): test je zapisuje przez formularz, więc po nim wracają do bazy
+// jak były (te same id, kolejność, alt), a usunięty wiersz wraca z tym samym id.
+let seedImages: {
+  id: string
+  productId: string
+  path: string
+  alt: string
+  position: number
+  isPrimary: boolean
+}[] = []
+
 // Produkt z testu usuwany po nim samym (D14); kaskada sprząta jego warianty.
 test.afterAll(async () => {
   await prisma.product.deleteMany({ where: { slug: SLUG } })
+  if (seedImages.length > 0) {
+    await prisma.productImage.deleteMany({ where: { productId: seedImages[0]!.productId } })
+    await prisma.productImage.createMany({ data: seedImages })
+  }
   await prisma.$disconnect()
 })
 
@@ -80,4 +95,73 @@ test("admin tworzy produkt", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/products/${SLUG}$`))
   await expect(page.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible()
   await expect(page.getByText(DESCRIPTION, { exact: true })).toBeVisible()
+})
+
+test("admin przesuwa obrazek produktu z seeda na pierwsze miejsce i usuwa inny, a sklep pokazuje nowy główny obrazek", async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+
+  // Produkt z seeda z marką i co najmniej trzema obrazkami (jedna marka w kategorii zawęża listę do jednej strony).
+  const product = await prisma.product.findFirstOrThrow({
+    where: { isActive: true, brand: { not: null }, images: { some: { position: 2 } } },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      brand: true,
+      category: { select: { slug: true } },
+      images: { orderBy: { position: "asc" } },
+    },
+  })
+  seedImages = product.images
+  const [first, second, third, ...rest] = product.images
+  // Nowa kolejność po zapisie: drugi przesunięty na początek, trzeci usunięty.
+  const expectedPaths = [second!, first!, ...rest].map((image) => image.path)
+  const removedPath = third!.path
+  const total = product.images.length
+  const srcOf = (path: string) => `img[src*="${encodeURIComponent(path)}"]`
+
+  await page.goto("/admin")
+  await page.getByLabel("Adres email").fill(ADMIN_EMAIL)
+  await page.getByLabel("Hasło", { exact: true }).fill(ADMIN_PASSWORD)
+  await page.getByRole("button", { name: "Zaloguj się" }).click()
+  await expect(page).toHaveURL(/\/admin$/)
+
+  await page.goto(`/admin/products/${product.id}`)
+  await expect(
+    page.getByRole("heading", { level: 1, name: product.name, exact: true }),
+  ).toBeVisible()
+  await page
+    .getByRole("button", { name: `Przesuń w lewo, zdjęcie 2 z ${total}`, exact: true })
+    .click()
+  await page.getByRole("button", { name: `Usuń, zdjęcie 3 z ${total}`, exact: true }).click()
+  await page.getByRole("button", { name: "Zapisz produkt", exact: true }).click()
+  await expect(page.getByText("Zmiany zapisane", { exact: true })).toBeVisible({ timeout: 30_000 })
+
+  // Karta na liście: nowy obrazek główny (alt ustawiony przy zapisie, R8).
+  await page.goto(
+    `/products?category=${product.category.slug}&brand=${encodeURIComponent(product.brand!)}`,
+  )
+  const card = page.locator(`a[href="/products/${product.slug}"]`)
+  await expect(card.locator(srcOf(expectedPaths[0]!))).toBeVisible({ timeout: 30_000 })
+  await expect(card.getByAltText(`${product.name}, zdjęcie 1`, { exact: true })).toBeVisible()
+
+  // Strona produktu: nowy pierwszy obrazek w galerii, bez usuniętego (R9.2, R10.2).
+  await page.goto(`/products/${product.slug}`)
+  await expect(
+    page.getByTestId("gallery-main").getByAltText(`${product.name}, zdjęcie 1`, { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByTestId("gallery-main").locator(srcOf(expectedPaths[0]!))).toBeVisible()
+  for (const [index, path] of expectedPaths.entries()) {
+    await expect(
+      page
+        .getByRole("button", {
+          name: `Pokaż zdjęcie ${index + 1} z ${expectedPaths.length}`,
+          exact: true,
+        })
+        .locator(srcOf(path)),
+    ).toHaveCount(1)
+  }
+  await expect(page.locator(srcOf(removedPath))).toHaveCount(0)
 })
