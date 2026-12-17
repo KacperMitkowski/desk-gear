@@ -1,0 +1,115 @@
+diff --git a/features/products/schemas.test.ts b/features/products/schemas.test.ts
+index 529797f..5a97cf3 100644
+--- a/features/products/schemas.test.ts
++++ b/features/products/schemas.test.ts
+@@ -236,6 +236,7 @@ const validProduct = {
+   brand: "Keychron",
+   description: "Klawiatura mechaniczna w układzie 75% z przełącznikami brązowymi.",
+   isActive: true,
++  images: [],
+   variants: [validVariant],
+ }
+ 
+@@ -314,6 +315,33 @@ describe("productFormSchema — obrazki (R11.3)", () => {
+     const id = "0a1b2c3d-0000-4000-8000-0000000000ff"
+     expect(errorPaths({ images: [id] })).toEqual([])
+   })
++
++  it("brak pola images daje błąd przy images zamiast pustej listy (R10)", () => {
++    const withoutImages: Record<string, unknown> = { ...validProduct }
++    delete withoutImages.images
++    const result = productFormSchema.safeParse(withoutImages)
++
++    expect(result.success).toBe(false)
++    expect(result.success ? [] : result.error.issues.map((issue) => issue.path.join("."))).toEqual([
++      "images",
++    ])
++  })
++
++  it("lista 11 obrazków daje błąd przy images z kodem PRODUCT_IMAGES_INVALID, a 10 przechodzi (R8.4)", () => {
++    const ids = (count: number) =>
++      Array.from(
++        { length: count },
++        (_, i) => `0a1b2c3d-0000-4000-8000-${String(i).padStart(12, "0")}`,
++      )
++
++    const tooMany = productFormSchema.safeParse({ ...validProduct, images: ids(11) })
++
++    expect(tooMany.success).toBe(false)
++    if (tooMany.success) return
++    expect(tooMany.error.issues.map((issue) => issue.path.join("."))).toEqual(["images"])
++    expect(JSON.parse(tooMany.error.issues[0]!.message)).toEqual({ code: "PRODUCT_IMAGES_INVALID" })
++    expect(errorPaths({ images: ids(10) })).toEqual([])
++  })
+ })
+ 
+ describe("productFormSchema — warianty (R14-R16)", () => {
+diff --git a/features/products/schemas.ts b/features/products/schemas.ts
+index 7130f33..3769788 100644
+--- a/features/products/schemas.ts
++++ b/features/products/schemas.ts
+@@ -187,6 +187,10 @@ export const productVariantFormSchema = z.object({
+ // Własny kod błędu (POZIOM 2 kaskady), ten sam co zajęty SKU w bazie (D11). Powtórzony SKU w formularzu: błąd przy drugim i każdym kolejnym wystąpieniu, nie przy pierwszym (R16).
+ const DUPLICATE_SKU_MESSAGE = JSON.stringify({ code: "VARIANT_SKU_TAKEN" })
+ 
++// Limit obrazków produktu (D4) i ten sam kod błędu co odrzucone obrazki w akcji zapisu.
++const MAX_IMAGES = 10
++const IMAGES_INVALID_MESSAGE = JSON.stringify({ code: "PRODUCT_IMAGES_INVALID" })
++
+ export const productFormSchema = z.object({
+   name: z.string().trim().min(3).max(120),
+   slug: z
+@@ -204,8 +208,9 @@ export const productFormSchema = z.object({
+     .transform((value) => value || null),
+   description: z.string().trim().min(20).max(5000),
+   isActive: z.boolean(),
+-  // Id zapisanych obrazków produktu w kolejności z siatki w formularzu; brak listy to pusta lista.
+-  images: z.array(z.uuid()).default([]),
++  // Id zapisanych obrazków produktu w kolejności z siatki w formularzu. Pole jest wymagane: brak listy to błąd, nie
++  // pusta lista, bo pusta lista kasuje obrazki produktu (R10). Najwyżej 10 elementów, błąd z kodem PRODUCT_IMAGES_INVALID (R8.4).
++  images: z.array(z.uuid()).max(MAX_IMAGES, { message: IMAGES_INVALID_MESSAGE }),
+   variants: z
+     .array(productVariantFormSchema)
+     .min(1)
+diff --git a/tests/integration/admin-save-product.integration.test.ts b/tests/integration/admin-save-product.integration.test.ts
+index 0fad9e0..9d34829 100644
+--- a/tests/integration/admin-save-product.integration.test.ts
++++ b/tests/integration/admin-save-product.integration.test.ts
+@@ -55,6 +55,7 @@ function form(
+     brand,
+     description: "Opis klawiatury testowej do zapisu.",
+     isActive: true,
++    images: [],
+     variants,
+   }
+ }
+@@ -364,7 +365,7 @@ describe("updateProductAction", () => {
+     ])
+   })
+ 
+-  it("obcy id albo obrazek innego produktu na liście daje PRODUCT_IMAGES_INVALID przy images, a produkt, jego warianty i obrazki obu produktów zostają bez zmian", async () => {
++  it("obcy id albo obrazek innego produktu na liście daje PRODUCT_IMAGES_INVALID przy images, a brak pola images błąd walidacji przy images, i w obu przypadkach produkt, jego warianty i obrazki obu produktów zostają bez zmian", async () => {
+     const product = await seedProduct("edit-foreign-images", { skus: ["FOR-1"] })
+     const other = await seedProduct("edit-foreign-images-other", { skus: ["FOR-OTHER"] })
+     const own = await prisma.productImage.create({
+@@ -405,6 +406,9 @@ describe("updateProductAction", () => {
+       input([own.id, "0a1b2c3d-0000-4000-8000-0000000000ff"]),
+     )
+     const foreign = await updateProductAction(product.id, input([otherImage.id, own.id]))
++    const withoutImages: Partial<ProductFormInput> = input([])
++    delete withoutImages.images
++    const missing = await updateProductAction(product.id, withoutImages as ProductFormInput)
+ 
+     for (const result of [unknown, foreign]) {
+       expect(result).toMatchObject({
+@@ -416,6 +420,10 @@ describe("updateProductAction", () => {
+         },
+       })
+     }
++    expect(missing).toMatchObject({
++      status: "error",
++      error: { type: "validation", fieldErrors: [{ path: ["images"] }] },
++    })
+     expect(errors.PRODUCT_IMAGES_INVALID).toMatch(/zdjęć/)
+     expect(await snapshot()).toEqual(before)
+     expect(revalidatePath).not.toHaveBeenCalled()

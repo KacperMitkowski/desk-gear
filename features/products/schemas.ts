@@ -187,6 +187,10 @@ export const productVariantFormSchema = z.object({
 // Własny kod błędu (POZIOM 2 kaskady), ten sam co zajęty SKU w bazie (D11). Powtórzony SKU w formularzu: błąd przy drugim i każdym kolejnym wystąpieniu, nie przy pierwszym (R16).
 const DUPLICATE_SKU_MESSAGE = JSON.stringify({ code: "VARIANT_SKU_TAKEN" })
 
+// Limit obrazków produktu (D4) i ten sam kod błędu co odrzucone obrazki w akcji zapisu.
+const MAX_IMAGES = 10
+const IMAGES_INVALID_MESSAGE = JSON.stringify({ code: "PRODUCT_IMAGES_INVALID" })
+
 export const productFormSchema = z.object({
   name: z.string().trim().min(3).max(120),
   slug: z
@@ -204,8 +208,9 @@ export const productFormSchema = z.object({
     .transform((value) => value || null),
   description: z.string().trim().min(20).max(5000),
   isActive: z.boolean(),
-  // Id zapisanych obrazków produktu w kolejności z siatki w formularzu; brak listy to pusta lista.
-  images: z.array(z.uuid()).default([]),
+  // Id zapisanych obrazków produktu w kolejności z siatki w formularzu. Pole jest wymagane: brak listy to błąd, nie
+  // pusta lista, bo pusta lista kasuje obrazki produktu (R10). Najwyżej 10 elementów, błąd z kodem PRODUCT_IMAGES_INVALID (R8.4).
+  images: z.array(z.uuid()).max(MAX_IMAGES, { message: IMAGES_INVALID_MESSAGE }),
   variants: z
     .array(productVariantFormSchema)
     .min(1)

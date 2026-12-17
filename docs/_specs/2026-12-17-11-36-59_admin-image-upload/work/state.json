@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": ["prisma/migrations/20261217120000_add_product_image_upload_key/migration.sql"],
-      "sha": null,
+      "sha": "2c3b8b640ac87f313e2ef375a4ce52ea96f74018",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -20,20 +20,22 @@
       ]
     },
     "2": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 1,
-      "open": "T2.coder.1",
+      "seq": 4,
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T2-1.md",
+      "previous": "fix/T2-1.md",
+      "report": "review/T2-4.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | DoD.3 asks for a test without `images` on a product with saved images | extended the existing foreign-images integration test (it already has the saved image and snapshot) instead of adding a new one; the missing-field call is cast to ProductFormInput."
+      ]
     },
     "3": {
       "state": "todo",

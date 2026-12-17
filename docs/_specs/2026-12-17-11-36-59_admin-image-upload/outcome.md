@@ -4,8 +4,8 @@ Issue: #76
 
 ## Tasks
 
-- T1 - Kolumna uploadKey w ProductImage: done
-- T2 - Pole images wymagane i najwyżej 10 w zapisie produktu: coder
+- T1 - Kolumna uploadKey w ProductImage: done 2c3b8b6
+- T2 - Pole images wymagane i najwyżej 10 w zapisie produktu: done
 - T3 - Zapis edycji przyjmuje nowy obrazek UploadThing {url, key}: todo
 - T4 - Tworzenie produktu zapisuje wgrane obrazki: todo
 - T5 - Endpoint /api/uploadthing tylko dla admina: todo
@@ -19,6 +19,10 @@ Issue: #76
 ### T1
 
 - decision | Nazwa kolumny w bazie dla uploadKey | @map("upload_key") zgodnie z konwencja snake_case innych kolumn (np. is_primary); pole w Prisma to uploadKey jak w Contracts. Migracja: 20261217120000_add_product_image_upload_key (ADD COLUMN nullable, bez zmiany wierszy).
+
+### T2
+
+- decision | DoD.3 asks for a test without `images` on a product with saved images | extended the existing foreign-images integration test (it already has the saved image and snapshot) instead of adding a new one; the missing-field call is cast to ProductFormInput.
 
 ### T9
 

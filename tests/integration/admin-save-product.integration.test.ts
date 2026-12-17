@@ -55,6 +55,7 @@ function form(
     brand,
     description: "Opis klawiatury testowej do zapisu.",
     isActive: true,
+    images: [],
     variants,
   }
 }
@@ -364,7 +365,7 @@ describe("updateProductAction", () => {
     ])
   })
 
-  it("obcy id albo obrazek innego produktu na liście daje PRODUCT_IMAGES_INVALID przy images, a produkt, jego warianty i obrazki obu produktów zostają bez zmian", async () => {
+  it("obcy id albo obrazek innego produktu na liście daje PRODUCT_IMAGES_INVALID przy images, a brak pola images błąd walidacji przy images, i w obu przypadkach produkt, jego warianty i obrazki obu produktów zostają bez zmian", async () => {
     const product = await seedProduct("edit-foreign-images", { skus: ["FOR-1"] })
     const other = await seedProduct("edit-foreign-images-other", { skus: ["FOR-OTHER"] })
     const own = await prisma.productImage.create({
@@ -405,6 +406,9 @@ describe("updateProductAction", () => {
       input([own.id, "0a1b2c3d-0000-4000-8000-0000000000ff"]),
     )
     const foreign = await updateProductAction(product.id, input([otherImage.id, own.id]))
+    const withoutImages: Partial<ProductFormInput> = input([])
+    delete withoutImages.images
+    const missing = await updateProductAction(product.id, withoutImages as ProductFormInput)
 
     for (const result of [unknown, foreign]) {
       expect(result).toMatchObject({
@@ -416,6 +420,10 @@ describe("updateProductAction", () => {
         },
       })
     }
+    expect(missing).toMatchObject({
+      status: "error",
+      error: { type: "validation", fieldErrors: [{ path: ["images"] }] },
+    })
     expect(errors.PRODUCT_IMAGES_INVALID).toMatch(/zdjęć/)
     expect(await snapshot()).toEqual(before)
     expect(revalidatePath).not.toHaveBeenCalled()

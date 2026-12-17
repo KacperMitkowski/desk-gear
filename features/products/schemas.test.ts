@@ -236,6 +236,7 @@ const validProduct = {
   brand: "Keychron",
   description: "Klawiatura mechaniczna w układzie 75% z przełącznikami brązowymi.",
   isActive: true,
+  images: [],
   variants: [validVariant],
 }
 
@@ -313,6 +314,33 @@ describe("productFormSchema — obrazki (R11.3)", () => {
   it("akceptuje id obrazka w liście obrazków", () => {
     const id = "0a1b2c3d-0000-4000-8000-0000000000ff"
     expect(errorPaths({ images: [id] })).toEqual([])
+  })
+
+  it("brak pola images daje błąd przy images zamiast pustej listy (R10)", () => {
+    const withoutImages: Record<string, unknown> = { ...validProduct }
+    delete withoutImages.images
+    const result = productFormSchema.safeParse(withoutImages)
+
+    expect(result.success).toBe(false)
+    expect(result.success ? [] : result.error.issues.map((issue) => issue.path.join("."))).toEqual([
+      "images",
+    ])
+  })
+
+  it("lista 11 obrazków daje błąd przy images z kodem PRODUCT_IMAGES_INVALID, a 10 przechodzi (R8.4)", () => {
+    const ids = (count: number) =>
+      Array.from(
+        { length: count },
+        (_, i) => `0a1b2c3d-0000-4000-8000-${String(i).padStart(12, "0")}`,
+      )
+
+    const tooMany = productFormSchema.safeParse({ ...validProduct, images: ids(11) })
+
+    expect(tooMany.success).toBe(false)
+    if (tooMany.success) return
+    expect(tooMany.error.issues.map((issue) => issue.path.join("."))).toEqual(["images"])
+    expect(JSON.parse(tooMany.error.issues[0]!.message)).toEqual({ code: "PRODUCT_IMAGES_INVALID" })
+    expect(errorPaths({ images: ids(10) })).toEqual([])
   })
 })
 
