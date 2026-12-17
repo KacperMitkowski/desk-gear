@@ -1,0 +1,258 @@
+diff --git a/features/admin/CLAUDE.md b/features/admin/CLAUDE.md
+index a138838..77a7db7 100644
+--- a/features/admin/CLAUDE.md
++++ b/features/admin/CLAUDE.md
+@@ -4,7 +4,7 @@
+ - #51 (panel access) adds no wrapper for this rule: each admin action calls `requireRole` itself, and its integration test proves the rejection of a non-admin.
+ - `actions/change-order-status.action.ts` (`changeOrderStatusAction({ orderId, toStatus })`, requires ADMIN) is the first admin action: it calls `changeStatus` with the admin as author, revalidates the order list and `/admin/orders/[number]`, and after a change to SHIPPED or DELIVERED schedules `sendOrderStatusEmail(orderId, toStatus)` with `after()` (the response does not wait for the email; no other status and no failed change schedules one).
+ - `actions/create-product.action.ts` (`createProductAction(input)`, requires ADMIN) parses `productFormSchema`, creates the product with its variants in one transaction via `createProduct` (a taken slug or SKU is a field error `PRODUCT_SLUG_TAKEN` at `slug` / `VARIANT_SKU_TAKEN` at `variants.{n}.sku`, nothing stored), saves the new UploadThing images `{url, key}` of the `images` list in the same transaction (`path` = url, `uploadKey` = key, `position` 0..n-1 in list order, only the first `isPrimary`, `alt` `{product name}, zdjęcie {n}`); a list holding an image id (a new product has no saved images), or a new image that fails the `isOwnUfsImage` check (foreign host, key differing from the url, `UPLOADTHING_TOKEN` unset), is rejected as the business field error `PRODUCT_IMAGES_INVALID` at `images` before any write, revalidates `("/", "layout")` and returns `{ id }`.
+-- `actions/update-product.action.ts` (`updateProductAction(id, input)`, requires ADMIN) parses `productFormSchema`, updates the product and its variants in one transaction via `updateProduct` (a variant sent with `id` is updated, one without is inserted, a saved variant is never deleted, `isFeatured` is kept; the `images` list is authoritative and saved in the same transaction; an element is the id of one of the product's saved images or a new UploadThing image `{url, key}` (inserted as a new row with `path` = url and `uploadKey` = key): images get `position` 0..n-1 in list order, only the first has `isPrimary`, `alt` becomes `{product name}, zdjęcie {n}` (also for seed images), a saved image missing from the list is deleted (its file stays); an id not stored at this product (unknown, or an image of another product) is rejected as the field error `PRODUCT_IMAGES_INVALID` at `images` and nothing is stored (a string that is not a UUID, such as a URL, or an object of another shape fails the schema earlier, at `images.{n}`); a new image whose url is not `https://<appId>.ufs.sh/f/<key>` (appId from `UPLOADTHING_TOKEN`), whose key differs from the key in the url, or any new image while `UPLOADTHING_TOKEN` is unset, is rejected as the same field error before any write (`updateProduct` checks it with `isOwnUfsImage` from `lib/uploadthing/ufs-url.ts`); a slug or SKU taken by another product is the same field error as on create, nothing stored; an unknown product or a variant of another product throws `notFound()` inside `toActionResult`, so the caller gets a `server` error (`errors.unexpected` with a traceId), not a 404), revalidates `("/", "layout")` and returns `{ id }`.
++- `actions/update-product.action.ts` (`updateProductAction(id, input)`, requires ADMIN) parses `productFormSchema`, updates the product and its variants in one transaction via `updateProduct` (a variant sent with `id` is updated, one without is inserted, a saved variant is never deleted, `isFeatured` is kept; the `images` list is authoritative and saved in the same transaction; an element is the id of one of the product's saved images or a new UploadThing image `{url, key}` (inserted as a new row with `path` = url and `uploadKey` = key): images get `position` 0..n-1 in list order, only the first has `isPrimary`, `alt` becomes `{product name}, zdjęcie {n}` (also for seed images), a saved image missing from the list is deleted, and after the commit its UploadThing file is deleted too (`deleteUploadThingFiles` from `lib/uploadthing/delete-files.ts`, by `uploadKey`; a failed deletion is logged and sent to `reportError` while the action still returns success; a seed image without `uploadKey` just disappears from the database, no UTApi call; a rejected save deletes nothing); an id not stored at this product (unknown, or an image of another product) is rejected as the field error `PRODUCT_IMAGES_INVALID` at `images` and nothing is stored (a string that is not a UUID, such as a URL, or an object of another shape fails the schema earlier, at `images.{n}`); a new image whose url is not `https://<appId>.ufs.sh/f/<key>` (appId from `UPLOADTHING_TOKEN`), whose key differs from the key in the url, or any new image while `UPLOADTHING_TOKEN` is unset, is rejected as the same field error before any write (`updateProduct` checks it with `isOwnUfsImage` from `lib/uploadthing/ufs-url.ts`); a slug or SKU taken by another product is the same field error as on create, nothing stored; an unknown product or a variant of another product throws `notFound()` inside `toActionResult`, so the caller gets a `server` error (`errors.unexpected` with a traceId), not a 404), revalidates `("/", "layout")` and returns `{ id }`.
+ - `app/admin/layout.tsx` re-checks access on the server for every /admin page: a session without user id goes to `/login?callbackUrl=` built from the proxy's `x-admin-path` header, accepted only as a relative /admin path passing `isSafeRedirectPath` (else `/admin`); a role other than ADMIN gets `notFound()`.
+ - Dashboard integration tests run on the shared seeded database (8 orders made at seed time, random variant stock 0-50): assert deltas or a fixed past `now`, never absolute counts.
+ - The role comes from the JWT, so a role change takes effect only after the user logs in again.
+diff --git a/features/admin/actions/update-product.action.ts b/features/admin/actions/update-product.action.ts
+index dca9d18..4bc111c 100644
+--- a/features/admin/actions/update-product.action.ts
++++ b/features/admin/actions/update-product.action.ts
+@@ -16,7 +16,9 @@ import { requireRole } from "@/lib/auth/require-role"
+ // ostateczna: kolejność, główny i `alt` z listy, obrazek spoza niej znika (R6-R10); id, którego nie ma przy tym produkcie,
+ // kończy zapis błędem pola `images` i niczym w bazie (R11). Element listy to id zapisanego obrazka albo nowy obrazek
+ // `{url, key}` z UploadThing (zapisywany jako nowy wiersz z `path` = url i `uploadKey` = key, R7): obcy host, niezgodny
+-// klucz albo brak `UPLOADTHING_TOKEN` to ten sam błąd pola `images` i nic w bazie (R8.1-R8.3).
++// klucz albo brak `UPLOADTHING_TOKEN` to ten sam błąd pola `images` i nic w bazie (R8.1-R8.3). Po udanym zapisie serwis usuwa z UploadThing
++// pliki zdjętych obrazków z `uploadKey` (R12.1); błąd usunięcia tylko trafia do logu i Sentry, a akcja zwraca sukces
++// (R12.2). Obrazek z seeda (bez `uploadKey`) tylko znika z bazy (R12.3); odrzucony zapis niczego nie usuwa.
+ export async function updateProductAction(
+   id: string,
+   input: ProductFormInput,
+diff --git a/features/products/repositories/product.repository.ts b/features/products/repositories/product.repository.ts
+index 71bf704..106707b 100644
+--- a/features/products/repositories/product.repository.ts
++++ b/features/products/repositories/product.repository.ts
+@@ -499,7 +499,7 @@ export async function createWithVariants(values: ProductFormValues): Promise<Cre
+ // Wynik zapisu edycji produktu: zapisany, konflikt z unikalnością (R24, D11) albo brak produktu (lub wariantu spoza
+ // tego produktu), o który prosi formularz, albo lista obrazków z obrazkiem spoza produktu (R11).
+ export type UpdateProductResult =
+-  | { status: "updated" }
++  | { status: "updated"; removedUploadKeys: string[] }
+   | { status: "invalid-images" }
+   | { status: "conflict"; slugTaken: boolean; takenSkus: string[] }
+   | { status: "not-found" }
+@@ -533,13 +533,17 @@ async function findTakenByOthers(
+ // „{nazwa}, zdjęcie {n}” (R8). Najpierw zdejmujemy `isPrimary` ze wszystkich, bo baza dopuszcza jeden obrazek główny
+ // na produkt, a nowy główny bywa zapisywany przed starym. Id spoza produktu odrzuca wcześniej `updateWithVariants` (R11),
+ // więc tu każde id z listy jest zapisanym obrazkiem produktu. Nowy obrazek `{url, key}` (R7) trafia jako nowy wiersz
+-// z `path` = url i `uploadKey` = key, na swojej pozycji z listy; adres sprawdził już serwis.
++// z `path` = url i `uploadKey` = key, na swojej pozycji z listy; adres sprawdził już serwis. Zwraca `uploadKey` usuniętych
++// obrazków (R12.1): pliki w UploadThing sprząta po zapisie serwis; obrazki z seeda nie mają klucza (R12.3).
+ async function saveImages(
+   tx: Pick<Prisma.TransactionClient, "productImage">,
+   productId: string,
+   values: ProductFormValues,
+-): Promise<void> {
+-  const stored = await tx.productImage.findMany({ where: { productId }, select: { id: true } })
++): Promise<string[]> {
++  const stored = await tx.productImage.findMany({
++    where: { productId },
++    select: { id: true, uploadKey: true },
++  })
+   const storedIds = new Set(stored.map((image) => image.id))
+   // Lista bez powtórzeń: zapisany obrazek raz wg id, nowy raz wg klucza; zapisane id spoza produktu odpadają.
+   const seen = new Set<string>()
+@@ -550,6 +554,10 @@ async function saveImages(
+     return typeof image !== "string" || storedIds.has(image)
+   })
+   const kept = items.filter((image) => typeof image === "string")
++  const keptIds = new Set(kept)
++  const removedUploadKeys = stored.flatMap((image) =>
++    !keptIds.has(image.id) && image.uploadKey !== null ? [image.uploadKey] : [],
++  )
+   await tx.productImage.deleteMany({ where: { productId, id: { notIn: kept } } })
+   await tx.productImage.updateMany({ where: { productId }, data: { isPrimary: false } })
+   for (const [index, image] of items.entries()) {
+@@ -565,6 +573,7 @@ async function saveImages(
+       })
+     }
+   }
++  return removedUploadKeys
+ }
+ 
+ // Zapisuje edycję produktu w jednej transakcji (R23): pola produktu bez `isFeatured` (R10), warianty z `id` są
+@@ -614,8 +623,8 @@ export async function updateWithVariants(
+         if (v.id) await tx.productVariant.update({ where: { id: v.id }, data })
+         else await tx.productVariant.create({ data: { ...data, productId: id } })
+       }
+-      await saveImages(tx, id, values)
+-      return { status: "updated" }
++      const removedUploadKeys = await saveImages(tx, id, values)
++      return { status: "updated", removedUploadKeys }
+     })
+   } catch (error) {
+     if (!isUniqueViolation(error)) throw error
+diff --git a/features/products/services/product.service.ts b/features/products/services/product.service.ts
+index 396eaed..ffbe594 100644
+--- a/features/products/services/product.service.ts
++++ b/features/products/services/product.service.ts
+@@ -3,6 +3,7 @@ import * as z from "zod"
+ 
+ import { env } from "@/env"
+ import { AppErrors } from "@/lib/errors/app-error"
++import { deleteUploadThingFiles } from "@/lib/uploadthing/delete-files"
+ import { isOwnUfsImage } from "@/lib/uploadthing/ufs-url"
+ 
+ import type { AdminProductSort, AdminProductStatus } from "../admin-product-filters"
+@@ -130,7 +131,11 @@ export async function updateProduct(
+   const result = await productRepository.updateWithVariants(id, values)
+   if (result.status === "not-found") notFound()
+   if (result.status === "invalid-images") throw AppErrors.productImagesInvalid()
+-  if (result.status === "updated") return { id }
++  if (result.status === "updated") {
++    // Zapis jest już w bazie: pliki zdjętych obrazków sprząta UploadThing po fakcie, a jego błąd nie psuje zapisu (R12).
++    await deleteUploadThingFiles(result.removedUploadKeys)
++    return { id }
++  }
+   if (result.slugTaken) throw AppErrors.productSlugTaken()
+   const index = values.variants.findIndex((v) => result.takenSkus.includes(v.sku))
+   throw AppErrors.variantSkuTaken(index)
+diff --git a/lib/uploadthing/delete-files.ts b/lib/uploadthing/delete-files.ts
+new file mode 100644
+index 0000000..4e639fd
+--- /dev/null
++++ b/lib/uploadthing/delete-files.ts
+@@ -0,0 +1,20 @@
++import { UTApi } from "uploadthing/server"
++
++import { env } from "@/env"
++import { reportError } from "@/lib/observability/report-error"
++
++// Usuwa z UploadThing pliki o podanych kluczach (R12.1). Wołane po udanym zapisie produktu, więc nigdy nie rzuca:
++// błąd UploadThing (także brak `UPLOADTHING_TOKEN`) jest tylko logowany i raportowany do Sentry, a zapis zostaje (R12.2).
++// Pusta lista nie woła UploadThing.
++export async function deleteUploadThingFiles(keys: string[]): Promise<void> {
++  if (keys.length === 0) return
++  try {
++    const result = await new UTApi({ token: env.UPLOADTHING_TOKEN }).deleteFiles(keys, {
++      keyType: "fileKey",
++    })
++    if (!result.success) throw new Error("UploadThing nie usunął plików")
++  } catch (error) {
++    console.error("[uploadthing] Nie udało się usunąć plików", { keys, error })
++    await reportError(error, { source: "uploadthing-delete-files" })
++  }
++}
+diff --git a/tests/integration/admin-save-product.integration.test.ts b/tests/integration/admin-save-product.integration.test.ts
+index 6903a4e..1572cba 100644
+--- a/tests/integration/admin-save-product.integration.test.ts
++++ b/tests/integration/admin-save-product.integration.test.ts
+@@ -13,6 +13,16 @@ vi.mock("@/lib/auth/auth", () => ({
+ const revalidatePath = vi.hoisted(() => vi.fn())
+ vi.mock("next/cache", () => ({ revalidatePath }))
+ 
++// UTApi to obce API UploadThing (R12): usuwanie plików zdjętych obrazków jest mockowane, a błędy idą do reportError.
++const deleteFiles = vi.hoisted(() => vi.fn())
++vi.mock("uploadthing/server", () => ({
++  UTApi: class {
++    deleteFiles = deleteFiles
++  },
++}))
++const reportError = vi.hoisted(() => vi.fn(async () => undefined))
++vi.mock("@/lib/observability/report-error", () => ({ reportError }))
++
+ // Token UploadThing z .env.local (jeśli jest) nie wpływa na test: każdy test ustawia własny przez nakładkę na env.
+ const envOverrides = vi.hoisted(() => ({}) as Record<string, string | undefined>)
+ vi.mock("@/env", async (importOriginal) => {
+@@ -106,6 +116,9 @@ beforeAll(async () => {
+ beforeEach(() => {
+   session.value = { user: { id: adminId, role: "ADMIN" } }
+   revalidatePath.mockClear()
++  deleteFiles.mockReset()
++  deleteFiles.mockResolvedValue({ success: true, deletedCount: 1 })
++  reportError.mockClear()
+   envOverrides.UPLOADTHING_TOKEN = UFS_TOKEN
+ })
+ 
+@@ -498,6 +511,83 @@ describe("updateProductAction", () => {
+     ])
+   })
+ 
++  it("po zapisie usuwa przez UTApi plik obrazka zdjętego z produktu (tylko z uploadKey), błąd usunięcia idzie do logu i reportError bez psucia zapisu, a obrazek z seeda i odrzucony zapis nie wołają UTApi", async () => {
++    const product = await seedProduct("edit-cleanup", { skus: ["CLEAN-1"] })
++    const variantId = product.variants[0]!.id
++    const mk = (key: string, uploadKey: string | null, position: number) =>
++      prisma.productImage.create({
++        data: {
++          productId: product.id,
++          path: uploadKey ? ufsImage(uploadKey).url : `/images/products/asp-clean-${key}.jpg`,
++          uploadKey,
++          alt: "Stary opis",
++          position,
++          isPrimary: position === 0,
++        },
++        select: { id: true },
++      })
++    const seed = await mk("seed", null, 0)
++    const uploadedA = await mk("a", "aspcleana", 1)
++    const uploadedB = await mk("b", "aspcleanb", 2)
++    const uploadedC = await mk("c", "aspcleanc", 3)
++    const save = (images: ProductFormInput["images"]) =>
++      updateProductAction(product.id, {
++        ...form("edit-cleanup", [{ id: variantId, ...keyboard("CLEAN-1") }]),
++        images,
++      })
++    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined)
++
++    // R12.1: zdjęty obrazek z uploadKey, plik usuwany po zapisie; obrazek z seeda zostaje na liście.
++    const removed = await save([seed.id, uploadedB.id, uploadedC.id])
++    expect(removed).toEqual({ status: "success", data: { id: product.id } })
++    expect(deleteFiles).toHaveBeenCalledTimes(1)
++    expect(deleteFiles).toHaveBeenCalledWith(["aspcleana"], { keyType: "fileKey" })
++    expect(await prisma.productImage.count({ where: { id: uploadedA.id } })).toBe(0)
++    expect(reportError).not.toHaveBeenCalled()
++
++    // R12.2: UTApi rzuca, a zapis zostaje w bazie, błąd w logu i reportError.
++    deleteFiles.mockClear()
++    deleteFiles.mockRejectedValue(new Error("UploadThing niedostępny"))
++    const failed = await save([seed.id, uploadedC.id])
++    expect(failed).toEqual({ status: "success", data: { id: product.id } })
++    expect(deleteFiles).toHaveBeenCalledWith(["aspcleanb"], { keyType: "fileKey" })
++    expect(await prisma.productImage.count({ where: { id: uploadedB.id } })).toBe(0)
++    expect(reportError).toHaveBeenCalledTimes(1)
++    expect(reportError).toHaveBeenCalledWith(
++      expect.objectContaining({ message: "UploadThing niedostępny" }),
++      {
++        source: "uploadthing-delete-files",
++      },
++    )
++    expect(consoleError).toHaveBeenCalled()
++
++    // R12.2: UTApi odpowiada success=false, tak samo nie psuje zapisu.
++    deleteFiles.mockReset()
++    deleteFiles.mockResolvedValue({ success: false, deletedCount: 0 })
++    reportError.mockClear()
++    const bad = await save([seed.id])
++    expect(bad).toEqual({ status: "success", data: { id: product.id } })
++    expect(reportError).toHaveBeenCalledTimes(1)
++    expect(await prisma.productImage.count({ where: { id: uploadedC.id } })).toBe(0)
++
++    // R12.3: zdjęty obrazek z seeda tylko znika z bazy.
++    deleteFiles.mockReset()
++    deleteFiles.mockResolvedValue({ success: true, deletedCount: 1 })
++    reportError.mockClear()
++    const seedOnly = await save([])
++    expect(seedOnly).toEqual({ status: "success", data: { id: product.id } })
++    expect(await prisma.productImage.count({ where: { productId: product.id } })).toBe(0)
++    expect(deleteFiles).not.toHaveBeenCalled()
++
++    // Odrzucony zapis (obcy host nowego obrazka) niczego nie usuwa.
++    const spare = await mk("spare", "aspcleanspare", 0)
++    const rejected = await save([{ url: "https://evil.test/f/aspkey", key: "aspkey" }])
++    expect(rejected).toMatchObject({ status: "error", error: { type: "business" } })
++    expect(deleteFiles).not.toHaveBeenCalled()
++    expect(await prisma.productImage.count({ where: { id: spare.id } })).toBe(1)
++    consoleError.mockRestore()
++  })
++
+   it("nowy obrazek z obcego hosta, z niezgodnym kluczem albo bez UPLOADTHING_TOKEN daje PRODUCT_IMAGES_INVALID przy images, a produkt, warianty i obrazki zostają bez zmian", async () => {
+     const product = await seedProduct("edit-bad-new-image", { skus: ["BAD-1"] })
+     const own = await prisma.productImage.create({

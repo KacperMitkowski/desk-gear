@@ -8,9 +8,9 @@ Issue: #76
 - T2 - Pole images wymagane i najwyżej 10 w zapisie produktu: done 47bab95
 - T3 - Zapis edycji przyjmuje nowy obrazek UploadThing {url, key}: done 3024fae
 - T4 - Tworzenie produktu zapisuje wgrane obrazki: done ff62d2a
-- T5 - Endpoint /api/uploadthing tylko dla admina: done
-- T6 - Usuwanie z UploadThing plików zdjętych obrazków po zapisie: todo
-- T7 - Przycisk „Dodaj zdjęcia” wgrywa obrazki do siatki: todo
+- T5 - Endpoint /api/uploadthing tylko dla admina: done 10e674b
+- T6 - Usuwanie z UploadThing plików zdjętych obrazków po zapisie: done
+- T7 - Przycisk „Dodaj zdjęcia” wgrywa obrazki do siatki: coder
 - T8 - Odrzucenie pliku i błąd zapisu obrazków przy polu obrazków: todo
 - T9 - Dokumentacja uploadu przez UploadThing: done 0b717ca
 
@@ -45,6 +45,18 @@ Issue: #76
 ### T5
 
 - decision | Limit 10 plików w routerze | `maxFileCount: 10` na każdy typ MIME; łączny limit 10 obrazków na produkt pilnuje formularz i akcja zapisu (D4).
+
+### T6
+
+- decision | Czy czekać na usunięcie plików przed odpowiedzią akcji | czekamy (await), dla deterministycznego testu i bo błąd i tak jest połknięty.
+- malformed | Critical | tests/integration/admin-save-product.integration.test.ts:564 | Test | The integration test adds a second failure case to the same deletion path that DoD.2 already covers with the thrown error at line 548. This case is the `if (!result.success) throw` branch of `lib/uploadthing/delete-files.ts`, a decision in the logic that the database does not reveal. testing-strategy and integration-tests say: "One test per path to a real dependency ..., never per case" and "Never for a decision in the logic". No DoD clause names `success: false`:
+  // R12.2: UTApi odpowiada success=false, tak samo nie psuje zapisu.
+  deleteFiles.mockReset()
+  deleteFiles.mockResolvedValue({ success: false, deletedCount: 0 })
+  reportError.mockClear()
+  const bad = await save([seed.id])
+  | Drop the `success=false` block (lines 564-570) from the integration test, and make the R12.3 step remove both `uploadedC` and the seed image. If the `success: false` branch needs proof, put it in a unit test of `deleteUploadThingFiles` that mocks UTApi and `reportError`.
+- review | returned FAIL with no finding a coder can act on
 
 ### T9
 

@@ -3,6 +3,7 @@ import * as z from "zod"
 
 import { env } from "@/env"
 import { AppErrors } from "@/lib/errors/app-error"
+import { deleteUploadThingFiles } from "@/lib/uploadthing/delete-files"
 import { isOwnUfsImage } from "@/lib/uploadthing/ufs-url"
 
 import type { AdminProductSort, AdminProductStatus } from "../admin-product-filters"
@@ -130,7 +131,11 @@ export async function updateProduct(
   const result = await productRepository.updateWithVariants(id, values)
   if (result.status === "not-found") notFound()
   if (result.status === "invalid-images") throw AppErrors.productImagesInvalid()
-  if (result.status === "updated") return { id }
+  if (result.status === "updated") {
+    // Zapis jest już w bazie: pliki zdjętych obrazków sprząta UploadThing po fakcie, a jego błąd nie psuje zapisu (R12).
+    await deleteUploadThingFiles(result.removedUploadKeys)
+    return { id }
+  }
   if (result.slugTaken) throw AppErrors.productSlugTaken()
   const index = values.variants.findIndex((v) => result.takenSkus.includes(v.sku))
   throw AppErrors.variantSkuTaken(index)

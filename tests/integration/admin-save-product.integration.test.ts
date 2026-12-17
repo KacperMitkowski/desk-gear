@@ -13,6 +13,16 @@ vi.mock("@/lib/auth/auth", () => ({
 const revalidatePath = vi.hoisted(() => vi.fn())
 vi.mock("next/cache", () => ({ revalidatePath }))
 
+// UTApi to obce API UploadThing (R12): usuwanie plików zdjętych obrazków jest mockowane, a błędy idą do reportError.
+const deleteFiles = vi.hoisted(() => vi.fn())
+vi.mock("uploadthing/server", () => ({
+  UTApi: class {
+    deleteFiles = deleteFiles
+  },
+}))
+const reportError = vi.hoisted(() => vi.fn(async () => undefined))
+vi.mock("@/lib/observability/report-error", () => ({ reportError }))
+
 // Token UploadThing z .env.local (jeśli jest) nie wpływa na test: każdy test ustawia własny przez nakładkę na env.
 const envOverrides = vi.hoisted(() => ({}) as Record<string, string | undefined>)
 vi.mock("@/env", async (importOriginal) => {
@@ -106,6 +116,9 @@ beforeAll(async () => {
 beforeEach(() => {
   session.value = { user: { id: adminId, role: "ADMIN" } }
   revalidatePath.mockClear()
+  deleteFiles.mockReset()
+  deleteFiles.mockResolvedValue({ success: true, deletedCount: 1 })
+  reportError.mockClear()
   envOverrides.UPLOADTHING_TOKEN = UFS_TOKEN
 })
 
@@ -496,6 +509,83 @@ describe("updateProductAction", () => {
       "/images/products/asp-new-a.jpg",
       last.url,
     ])
+  })
+
+  it("po zapisie usuwa przez UTApi plik obrazka zdjętego z produktu (tylko z uploadKey), błąd usunięcia idzie do logu i reportError bez psucia zapisu, a obrazek z seeda i odrzucony zapis nie wołają UTApi", async () => {
+    const product = await seedProduct("edit-cleanup", { skus: ["CLEAN-1"] })
+    const variantId = product.variants[0]!.id
+    const mk = (key: string, uploadKey: string | null, position: number) =>
+      prisma.productImage.create({
+        data: {
+          productId: product.id,
+          path: uploadKey ? ufsImage(uploadKey).url : `/images/products/asp-clean-${key}.jpg`,
+          uploadKey,
+          alt: "Stary opis",
+          position,
+          isPrimary: position === 0,
+        },
+        select: { id: true },
+      })
+    const seed = await mk("seed", null, 0)
+    const uploadedA = await mk("a", "aspcleana", 1)
+    const uploadedB = await mk("b", "aspcleanb", 2)
+    const uploadedC = await mk("c", "aspcleanc", 3)
+    const save = (images: ProductFormInput["images"]) =>
+      updateProductAction(product.id, {
+        ...form("edit-cleanup", [{ id: variantId, ...keyboard("CLEAN-1") }]),
+        images,
+      })
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined)
+
+    // R12.1: zdjęty obrazek z uploadKey, plik usuwany po zapisie; obrazek z seeda zostaje na liście.
+    const removed = await save([seed.id, uploadedB.id, uploadedC.id])
+    expect(removed).toEqual({ status: "success", data: { id: product.id } })
+    expect(deleteFiles).toHaveBeenCalledTimes(1)
+    expect(deleteFiles).toHaveBeenCalledWith(["aspcleana"], { keyType: "fileKey" })
+    expect(await prisma.productImage.count({ where: { id: uploadedA.id } })).toBe(0)
+    expect(reportError).not.toHaveBeenCalled()
+
+    // R12.2: UTApi rzuca, a zapis zostaje w bazie, błąd w logu i reportError.
+    deleteFiles.mockClear()
+    deleteFiles.mockRejectedValue(new Error("UploadThing niedostępny"))
+    const failed = await save([seed.id, uploadedC.id])
+    expect(failed).toEqual({ status: "success", data: { id: product.id } })
+    expect(deleteFiles).toHaveBeenCalledWith(["aspcleanb"], { keyType: "fileKey" })
+    expect(await prisma.productImage.count({ where: { id: uploadedB.id } })).toBe(0)
+    expect(reportError).toHaveBeenCalledTimes(1)
+    expect(reportError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "UploadThing niedostępny" }),
+      {
+        source: "uploadthing-delete-files",
+      },
+    )
+    expect(consoleError).toHaveBeenCalled()
+
+    // R12.2: UTApi odpowiada success=false, tak samo nie psuje zapisu.
+    deleteFiles.mockReset()
+    deleteFiles.mockResolvedValue({ success: false, deletedCount: 0 })
+    reportError.mockClear()
+    const bad = await save([seed.id])
+    expect(bad).toEqual({ status: "success", data: { id: product.id } })
+    expect(reportError).toHaveBeenCalledTimes(1)
+    expect(await prisma.productImage.count({ where: { id: uploadedC.id } })).toBe(0)
+
+    // R12.3: zdjęty obrazek z seeda tylko znika z bazy.
+    deleteFiles.mockReset()
+    deleteFiles.mockResolvedValue({ success: true, deletedCount: 1 })
+    reportError.mockClear()
+    const seedOnly = await save([])
+    expect(seedOnly).toEqual({ status: "success", data: { id: product.id } })
+    expect(await prisma.productImage.count({ where: { productId: product.id } })).toBe(0)
+    expect(deleteFiles).not.toHaveBeenCalled()
+
+    // Odrzucony zapis (obcy host nowego obrazka) niczego nie usuwa.
+    const spare = await mk("spare", "aspcleanspare", 0)
+    const rejected = await save([{ url: "https://evil.test/f/aspkey", key: "aspkey" }])
+    expect(rejected).toMatchObject({ status: "error", error: { type: "business" } })
+    expect(deleteFiles).not.toHaveBeenCalled()
+    expect(await prisma.productImage.count({ where: { id: spare.id } })).toBe(1)
+    consoleError.mockRestore()
   })
 
   it("nowy obrazek z obcego hosta, z niezgodnym kluczem albo bez UPLOADTHING_TOKEN daje PRODUCT_IMAGES_INVALID przy images, a produkt, warianty i obrazki zostają bez zmian", async () => {

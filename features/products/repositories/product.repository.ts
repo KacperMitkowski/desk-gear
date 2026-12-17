@@ -499,7 +499,7 @@ export async function createWithVariants(values: ProductFormValues): Promise<Cre
 // Wynik zapisu edycji produktu: zapisany, konflikt z unikalnością (R24, D11) albo brak produktu (lub wariantu spoza
 // tego produktu), o który prosi formularz, albo lista obrazków z obrazkiem spoza produktu (R11).
 export type UpdateProductResult =
-  | { status: "updated" }
+  | { status: "updated"; removedUploadKeys: string[] }
   | { status: "invalid-images" }
   | { status: "conflict"; slugTaken: boolean; takenSkus: string[] }
   | { status: "not-found" }
@@ -533,13 +533,17 @@ async function findTakenByOthers(
 // „{nazwa}, zdjęcie {n}” (R8). Najpierw zdejmujemy `isPrimary` ze wszystkich, bo baza dopuszcza jeden obrazek główny
 // na produkt, a nowy główny bywa zapisywany przed starym. Id spoza produktu odrzuca wcześniej `updateWithVariants` (R11),
 // więc tu każde id z listy jest zapisanym obrazkiem produktu. Nowy obrazek `{url, key}` (R7) trafia jako nowy wiersz
-// z `path` = url i `uploadKey` = key, na swojej pozycji z listy; adres sprawdził już serwis.
+// z `path` = url i `uploadKey` = key, na swojej pozycji z listy; adres sprawdził już serwis. Zwraca `uploadKey` usuniętych
+// obrazków (R12.1): pliki w UploadThing sprząta po zapisie serwis; obrazki z seeda nie mają klucza (R12.3).
 async function saveImages(
   tx: Pick<Prisma.TransactionClient, "productImage">,
   productId: string,
   values: ProductFormValues,
-): Promise<void> {
-  const stored = await tx.productImage.findMany({ where: { productId }, select: { id: true } })
+): Promise<string[]> {
+  const stored = await tx.productImage.findMany({
+    where: { productId },
+    select: { id: true, uploadKey: true },
+  })
   const storedIds = new Set(stored.map((image) => image.id))
   // Lista bez powtórzeń: zapisany obrazek raz wg id, nowy raz wg klucza; zapisane id spoza produktu odpadają.
   const seen = new Set<string>()
@@ -550,6 +554,10 @@ async function saveImages(
     return typeof image !== "string" || storedIds.has(image)
   })
   const kept = items.filter((image) => typeof image === "string")
+  const keptIds = new Set(kept)
+  const removedUploadKeys = stored.flatMap((image) =>
+    !keptIds.has(image.id) && image.uploadKey !== null ? [image.uploadKey] : [],
+  )
   await tx.productImage.deleteMany({ where: { productId, id: { notIn: kept } } })
   await tx.productImage.updateMany({ where: { productId }, data: { isPrimary: false } })
   for (const [index, image] of items.entries()) {
@@ -565,6 +573,7 @@ async function saveImages(
       })
     }
   }
+  return removedUploadKeys
 }
 
 // Zapisuje edycję produktu w jednej transakcji (R23): pola produktu bez `isFeatured` (R10), warianty z `id` są
@@ -614,8 +623,8 @@ export async function updateWithVariants(
         if (v.id) await tx.productVariant.update({ where: { id: v.id }, data })
         else await tx.productVariant.create({ data: { ...data, productId: id } })
       }
-      await saveImages(tx, id, values)
-      return { status: "updated" }
+      const removedUploadKeys = await saveImages(tx, id, values)
+      return { status: "updated", removedUploadKeys }
     })
   } catch (error) {
     if (!isUniqueViolation(error)) throw error
