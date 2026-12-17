@@ -104,7 +104,11 @@ test("admin przesuwa obrazek produktu z seeda na pierwsze miejsce i usuwa inny, 
 
   // Produkt z seeda z marką i co najmniej trzema obrazkami (jedna marka w kategorii zawęża listę do jednej strony).
   const product = await prisma.product.findFirstOrThrow({
-    where: { isActive: true, brand: { not: null }, images: { some: { position: 2 } } },
+    where: {
+      isActive: true,
+      brand: { not: null },
+      images: { some: { position: 2, uploadKey: null } },
+    },
     select: {
       id: true,
       slug: true,

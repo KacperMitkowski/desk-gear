@@ -555,8 +555,14 @@ async function saveImages(
   })
   const kept = items.filter((image) => typeof image === "string")
   const keptIds = new Set(kept)
+  // Klucz wysłany znowu jako nowy obrazek trafia do nowego wiersza, więc jego pliku nie sprzątamy.
+  const resentKeys = new Set(
+    items.flatMap((image) => (typeof image === "string" ? [] : [image.key])),
+  )
   const removedUploadKeys = stored.flatMap((image) =>
-    !keptIds.has(image.id) && image.uploadKey !== null ? [image.uploadKey] : [],
+    !keptIds.has(image.id) && image.uploadKey !== null && !resentKeys.has(image.uploadKey)
+      ? [image.uploadKey]
+      : [],
   )
   await tx.productImage.deleteMany({ where: { productId, id: { notIn: kept } } })
   await tx.productImage.updateMany({ where: { productId }, data: { isPrimary: false } })

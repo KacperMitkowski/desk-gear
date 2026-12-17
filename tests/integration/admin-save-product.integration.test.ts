@@ -585,6 +585,17 @@ describe("updateProductAction", () => {
     expect(rejected).toMatchObject({ status: "error", error: { type: "business" } })
     expect(deleteFiles).not.toHaveBeenCalled()
     expect(await prisma.productImage.count({ where: { id: spare.id } })).toBe(1)
+
+    // Zapisany klucz wysłany ponownie jako {url, key} zastępuje wiersz, ale jego plik zostaje w UploadThing.
+    const resent = await save([ufsImage("aspcleanspare")])
+    expect(resent).toEqual({ status: "success", data: { id: product.id } })
+    expect(deleteFiles).not.toHaveBeenCalled()
+    expect(
+      await prisma.productImage.findMany({
+        where: { productId: product.id },
+        select: { uploadKey: true },
+      }),
+    ).toEqual([{ uploadKey: "aspcleanspare" }])
     consoleError.mockRestore()
   })
 
