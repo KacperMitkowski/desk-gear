@@ -5,18 +5,18 @@ Issue: #77
 ## Tasks
 
 - T1 - Wire next-intl with request locale from cookie or header: done fefdbc8
-- T2 - Move header and footer texts to next-intl: done
-- T3 - Add PL/EN language switcher to the shop header: todo
-- T4 - Move shared components and global error page to next-intl: todo
-- T5 - Move form components to next-intl: todo
-- T6 - Move auth components to next-intl: todo
-- T7 - Move cart and checkout components to next-intl: todo
+- T2 - Move header and footer texts to next-intl: done 918aa8e
+- T3 - Add PL/EN language switcher to the shop header: review
+- T4 - Move shared components and global error page to next-intl: done
+- T5 - Move form components to next-intl: coder
+- T6 - Move auth components to next-intl: held (tree check)
+- T7 - Move cart and checkout components to next-intl: coder
 - T8 - Move order components to next-intl: todo
 - T9 - Move product and wishlist components to next-intl: todo
 - T10 - Move shop pages to next-intl: todo
 - T11 - Move error pages to next-intl, admin panel locked to Polish: todo
 - T12 - Translate terms and privacy policy to English: done 0a9d823
-- T13 - Translate shop UI texts to English with key parity test: coder
+- T13 - Translate shop UI texts to English with key parity test: review
 - T14 - Serve shop in English on first visit by Accept-Language: todo
 - T15 - Move admin panel pages and components to Polish next-intl: todo
 
@@ -36,6 +36,32 @@ Issue: #77
 
 - decision | how SiteHeader (async server component) reads texts without `getTranslations` (needs request config, unavailable in vitest) | nav labels moved to a sync inner `SiteNav` using `useTranslations("layout.nav")`; works in RSC and under the test provider
 - decision | where the SiteFooter EN test lives (no footer test file in Files) | in components/layout/site-header.test.tsx, `describe("SiteFooter")`
+
+### T3
+
+- decision | Nazwa dostępna przycisku języka (brak klucza `layout.header.*` w Files, a JSON PL/EN należy do innych tasków) | przycisk nie ma `aria-label`; jego nazwą jest widoczny kod „PL”/„EN”; pozycje menu mają `lang` i `aria-current` dla bieżącego języka, nazwy „Polski”/„English” są stałe (endonimy, bez kluczy).
+- decision | Ukrycie pod /admin (R6) | `LocaleSwitcher` (komponent kliencki) czyta `usePathname()` i zwraca null dla `ROUTES.ADMIN` i `ROUTES.ADMIN/…`; `SiteHeader` jest w root layoucie, więc nie zna ścieżki.
+- decision | Odświeżenie strony po zapisie | akcja `setLocale` tylko zapisuje ciasteczko (httpOnly, lax, path `/`, maxAge 1 rok, secure na produkcji); klient po jej zakończeniu woła `router.refresh()` w `startTransition`; nieznany język jest ignorowany.
+
+### T4
+
+- decision | GlobalError needs hooks under its own provider | inner `GlobalErrorContent` in app/global-error.tsx uses `useTranslations`; provider gets only `errors` and `cart` PL namespaces (keeps bundle small), locale "pl"
+- malformed | Critical | components/shared/product-image-placeholder.tsx:3 | DoD.1 | The product card's image placeholder, rendered by `ProductCard` (components/shared/product-card.tsx:46 `<ProductImagePlaceholder />`) and inside this task's `components/shared/*.tsx`, still takes its text from the old translator, so in "en" the card still has the Polish aria-label (R1.2). No other task file names this file or the key `products.list.imagePlaceholder`.
+  import { t } from "@/i18n/translate"
+  ...
+  aria-label={t("products.list.imagePlaceholder")}
+  | Take the text from next-intl (`const t = useTranslations()` in `ProductImagePlaceholder`) and drop the `@/i18n/translate` import, as was done in product-card.tsx and pagination.tsx
+- review | returned FAIL with no finding a coder can act on
+
+### T6
+
+- held | tree check
+- Critical | features/auth/components/\_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it
+- left in the tree | features/auth/components/auth-card-tabs.test.tsx, features/auth/components/auth-card-tabs.tsx, features/auth/components/auth-footer.tsx, features/auth/components/auth-header.test.tsx, features/auth/components/auth-header.tsx, features/auth/components/auth-switch-link.test.tsx, features/auth/components/auth-switch-link.tsx, features/auth/components/forgot-password-form.tsx, features/auth/components/login-form.tsx, features/auth/components/oauth-buttons.tsx, features/auth/components/register-form.tsx, features/auth/components/reset-password-form.tsx
+
+### T13
+
+- decision | Waluta i NIP w EN | Zakresy cen w filtrach EN mają prefiks „PLN” (inne waluty poza zakresem); „NIP” tłumaczone jako „VAT ID (NIP)”, szt. jako „each” / „pcs” (faktura), „Koszyk” jako „Basket” (brytyjski).
 
 ## Phases
 

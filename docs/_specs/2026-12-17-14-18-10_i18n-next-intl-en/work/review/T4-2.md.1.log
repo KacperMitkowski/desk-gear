@@ -1,0 +1,61 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| components/shared/error-report.test.tsx (5 tests) 185ms
+   ✓ ErrorReport (4)
+     ✓ zgłasza błąd z digestem do Sentry z tagiem digest i bez użytkownika 91ms
+     ✓ pokazuje linię z ID błędu, gdy błąd ma digest 54ms
+     ✓ zgłasza błąd bez digestu bez tagu digest i nie pokazuje linii z ID 9ms
+     ✓ nie zgłasza tego samego błędu drugi raz przy ponownym renderze 15ms
+   ✓ ErrorReport w języku EN (1)
+     ✓ pokazuje linię z ID błędu po angielsku, gdy komunikat EN jest w providerze 9ms
+stderr | app/global-error.test.tsx > GlobalError > pokazuje komunikat i linię z ID błędu, gdy błąd ma digest
+In HTML, <html> cannot be a child of <div>.
+This will cause a hydration error.
+
+ ✓ |unit| app/global-error.test.tsx (4 tests) 424ms
+   ✓ GlobalError (4)
+     ✓ pokazuje komunikat i linię z ID błędu, gdy błąd ma digest 117ms
+     ✓ zgłasza błąd bez digestu bez tagu digest i nie pokazuje linii z ID 10ms
+     ✓ wywołuje unstable_retry raz po kliknięciu „Spróbuj ponownie” 276ms
+     ✓ zgłasza błąd z digestem do Sentry z tagiem digest 14ms
+ ✓ |unit| components/shared/product-card.test.tsx (15 tests) 602ms
+   ✓ ProductCard (14)
+     ✓ renderuje nazwę, markę i cenę 'od' 117ms
+     ✓ pokazuje badge 'Bestseller' gdy produkt jest wyróżniony 14ms
+     ✓ nie pokazuje badge gdy produkt nie jest wyróżniony 9ms
+     ✓ linkuje do PDP po slug 191ms
+     ✓ renderuje obrazek główny z alt 13ms
+     ✓ aboveFold ładuje obrazek od razu z wysokim priorytetem (kandydat na LCP) 10ms
+     ✓ bez aboveFold zostawia domyślne leniwe ładowanie 9ms
+     ✓ pokazuje placeholder zamiast obrazka gdy brak primaryImage 45ms
+     ✓ nie renderuje marki gdy brand jest null 9ms
+     ✓ serce stoi obok linku karty, a nie w nim, więc kliknięcie serca nie otwiera produktu 34ms
+     ✓ link karty nadal obejmuje całą kartę i prowadzi do produktu 34ms
+     ✓ serce produktu z listy życzeń oferuje usunięcie 31ms
+     ✓ serce produktu spoza listy życzeń oferuje dodanie 20ms
+     ✓ serce niezalogowanego przenosi na logowanie z adresem bieżącej listy 47ms
+   ✓ ProductCard w języku EN (1)
+     ✓ pokazuje cenę 'from' i badge z komunikatu EN 11ms
+ ✓ |unit| components/shared/pagination.test.tsx (6 tests) 490ms
+   ✓ Pagination (5)
+     ✓ nie renderuje się gdy jest tylko jedna strona (pageCount <= 1) 55ms
+     ✓ renderuje prev/next + status gdy jest więcej stron  315ms
+     ✓ buduje hrefy prev (page-1) i next (page+1) przez buildHref 31ms
+     ✓ na pierwszej stronie wyłącza 'Poprzednia', zostawia aktywne 'Następna' 33ms
+     ✓ na ostatniej stronie wyłącza 'Następna' 28ms
+   ✓ Pagination w języku EN (1)
+     ✓ pokazuje teksty EN, gdy komunikat EN jest w providerze 23ms
+ ✓ |unit| app/admin/products/(list)/page.test.tsx (4 tests) 650ms
+   ✓ AdminProductsPage (4)
+     ✓ przy braku produktów zostaje na stronie 1 bez przekierowania  306ms
+     ✓ pokazuje przycisk „Dodaj produkt” do strony dodawania bez back dla listy bez filtra na stronie 1 147ms
+     ✓ niesie adres bieżącej listy z filtrem i stroną w back przycisku i linku nazwy 113ms
+     ✓ pokazuje przycisk „Dodaj produkt” także na pustej liście 80ms
+
+ Test Files  5 passed (5)
+      Tests  34 passed (34)
+   Start at  15:11:17
+   Duration  8.85s (transform 2.15s, setup 7.20s, import 7.43s, tests 2.35s, environment 20.39s)
+
+exit=0

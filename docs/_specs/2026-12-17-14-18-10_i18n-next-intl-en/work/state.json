@@ -34,7 +34,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "918aa8ef6a3cd9eae84b12ef26fad7e9e9dc7975",
       "fix": null,
       "previous": null,
       "report": "review/T2-2.md",
@@ -45,44 +45,52 @@
       ]
     },
     "3": {
-      "state": "todo",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 2,
+      "open": "T3.review.2",
       "after": [1, 2],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T3-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Nazwa dostępna przycisku języka (brak klucza `layout.header.*` w Files, a JSON PL/EN należy do innych tasków) | przycisk nie ma `aria-label`; jego nazwą jest widoczny kod „PL”/„EN”; pozycje menu mają `lang` i `aria-current` dla bieżącego języka, nazwy „Polski”/„English” są stałe (endonimy, bez kluczy).",
+        "- decision | Ukrycie pod /admin (R6) | `LocaleSwitcher` (komponent kliencki) czyta `usePathname()` i zwraca null dla `ROUTES.ADMIN` i `ROUTES.ADMIN/…`; `SiteHeader` jest w root layoucie, więc nie zna ścieżki.",
+        "- decision | Odświeżenie strony po zapisie | akcja `setLocale` tylko zapisuje ciasteczko (httpOnly, lax, path `/`, maxAge 1 rok, secure na produkcji); klient po jej zakończeniu woła `router.refresh()` w `startTransition`; nieznany język jest ignorowany."
+      ]
     },
     "4": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T4-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | GlobalError needs hooks under its own provider | inner `GlobalErrorContent` in app/global-error.tsx uses `useTranslations`; provider gets only `errors` and `cart` PL namespaces (keeps bundle small), locale \"pl\"",
+        "- malformed | Critical | components/shared/product-image-placeholder.tsx:3 | DoD.1 | The product card's image placeholder, rendered by `ProductCard` (components/shared/product-card.tsx:46 `<ProductImagePlaceholder />`) and inside this task's `components/shared/*.tsx`, still takes its text from the old translator, so in \"en\" the card still has the Polish aria-label (R1.2). No other task file names this file or the key `products.list.imagePlaceholder`.\n    import { t } from \"@/i18n/translate\"\n    ...\n    aria-label={t(\"products.list.imagePlaceholder\")}\n  | Take the text from next-intl (`const t = useTranslations()` in `ProductImagePlaceholder`) and drop the `@/i18n/translate` import, as was done in product-card.tsx and pagination.tsx",
+        "- review | returned FAIL with no finding a coder can act on"
+      ]
     },
     "5": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T5.coder.1",
       "after": [2],
       "extra": [],
       "sha": null,
@@ -93,28 +101,42 @@
       "notes": []
     },
     "6": {
-      "state": "todo",
-      "attempt": 0,
+      "state": "held",
+      "attempt": 2,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2],
-      "extra": [],
+      "extra": [
+        "features/auth/components/auth-card-tabs.tsx",
+        "features/auth/components/auth-footer.tsx",
+        "features/auth/components/auth-header.tsx",
+        "features/auth/components/auth-switch-link.tsx",
+        "features/auth/components/forgot-password-form.tsx",
+        "features/auth/components/login-form.tsx",
+        "features/auth/components/oauth-buttons.tsx",
+        "features/auth/components/register-form.tsx",
+        "features/auth/components/reset-password-form.tsx"
+      ],
       "sha": null,
-      "fix": null,
+      "fix": "fix/T6-check.md",
       "previous": null,
       "report": null,
-      "why": "",
-      "notes": []
+      "why": "tree check",
+      "notes": [
+        "- held | tree check",
+        "- Critical | features/auth/components/_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it",
+        "- left in the tree | features/auth/components/auth-card-tabs.test.tsx, features/auth/components/auth-card-tabs.tsx, features/auth/components/auth-footer.tsx, features/auth/components/auth-header.test.tsx, features/auth/components/auth-header.tsx, features/auth/components/auth-switch-link.test.tsx, features/auth/components/auth-switch-link.tsx, features/auth/components/forgot-password-form.tsx, features/auth/components/login-form.tsx, features/auth/components/oauth-buttons.tsx, features/auth/components/register-form.tsx, features/auth/components/reset-password-form.tsx"
+      ]
     },
     "7": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T7.coder.1",
       "after": [2],
       "extra": [],
       "sha": null,
@@ -205,20 +227,22 @@
       "notes": []
     },
     "13": {
-      "state": "coder",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T13.coder.1",
+      "seq": 3,
+      "open": "T13.review.3",
       "after": [1, 12],
       "extra": [],
       "sha": null,
-      "fix": null,
+      "fix": "fix/T13-check.md",
       "previous": null,
-      "report": null,
+      "report": "review/T13-3.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Waluta i NIP w EN | Zakresy cen w filtrach EN mają prefiks „PLN” (inne waluty poza zakresem); „NIP” tłumaczone jako „VAT ID (NIP)”, szt. jako „each” / „pcs” (faktura), „Koszyk” jako „Basket” (brytyjski)."
+      ]
     },
     "14": {
       "state": "todo",

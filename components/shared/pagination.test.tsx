@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 // next/link sprowadzamy do zwykłego <a> (jsdom nie ma routera).
@@ -10,19 +10,21 @@ vi.mock("next/link", () => ({
   ),
 }))
 
+import { renderWithIntl } from "@/tests/intl"
+
 import { Pagination } from "./pagination"
 
 describe("Pagination", () => {
   it("nie renderuje się gdy jest tylko jedna strona (pageCount <= 1)", () => {
     const buildHref = vi.fn((p: number) => `/x?page=${p}`)
-    render(<Pagination page={1} pageCount={1} buildHref={buildHref} />)
+    renderWithIntl(<Pagination page={1} pageCount={1} buildHref={buildHref} />)
 
     expect(screen.queryByRole("navigation")).toBeNull()
     expect(buildHref).not.toHaveBeenCalled()
   })
 
   it("renderuje prev/next + status gdy jest więcej stron", () => {
-    render(<Pagination page={2} pageCount={5} buildHref={(p) => `/x?page=${p}`} />)
+    renderWithIntl(<Pagination page={2} pageCount={5} buildHref={(p) => `/x?page=${p}`} />)
 
     expect(screen.getByRole("navigation", { name: "Paginacja" })).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Poprzednia" })).toBeInTheDocument()
@@ -31,14 +33,14 @@ describe("Pagination", () => {
   })
 
   it("buduje hrefy prev (page-1) i next (page+1) przez buildHref", () => {
-    render(<Pagination page={3} pageCount={5} buildHref={(p) => `/x?page=${p}`} />)
+    renderWithIntl(<Pagination page={3} pageCount={5} buildHref={(p) => `/x?page=${p}`} />)
 
     expect(screen.getByRole("link", { name: "Poprzednia" })).toHaveAttribute("href", "/x?page=2")
     expect(screen.getByRole("link", { name: "Następna" })).toHaveAttribute("href", "/x?page=4")
   })
 
   it("na pierwszej stronie wyłącza 'Poprzednia', zostawia aktywne 'Następna'", () => {
-    render(<Pagination page={1} pageCount={3} buildHref={(p) => `/x?page=${p}`} />)
+    renderWithIntl(<Pagination page={1} pageCount={3} buildHref={(p) => `/x?page=${p}`} />)
 
     expect(screen.getByRole("button", { name: "Poprzednia" })).toBeDisabled()
     expect(screen.queryByRole("link", { name: "Poprzednia" })).toBeNull()
@@ -46,10 +48,31 @@ describe("Pagination", () => {
   })
 
   it("na ostatniej stronie wyłącza 'Następna'", () => {
-    render(<Pagination page={3} pageCount={3} buildHref={(p) => `/x?page=${p}`} />)
+    renderWithIntl(<Pagination page={3} pageCount={3} buildHref={(p) => `/x?page=${p}`} />)
 
     expect(screen.getByRole("button", { name: "Następna" })).toBeDisabled()
     expect(screen.queryByRole("link", { name: "Następna" })).toBeNull()
     expect(screen.getByRole("link", { name: "Poprzednia" })).toHaveAttribute("href", "/x?page=2")
+  })
+})
+
+describe("Pagination w języku EN", () => {
+  it("pokazuje teksty EN, gdy komunikat EN jest w providerze", () => {
+    renderWithIntl(<Pagination page={2} pageCount={5} buildHref={(p) => `/x?page=${p}`} />, {
+      locale: "en",
+      messages: {
+        pagination: {
+          label: "Pagination",
+          prev: "Previous",
+          next: "Next",
+          status: "Page {page} of {pageCount}",
+        },
+      },
+    })
+
+    expect(screen.getByRole("navigation", { name: "Pagination" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Previous" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Next" })).toBeInTheDocument()
+    expect(screen.getByText("Page 2 of 5")).toBeInTheDocument()
   })
 })
