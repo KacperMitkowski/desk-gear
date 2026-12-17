@@ -153,6 +153,54 @@ describe("createProductAction", () => {
     expect(await prisma.productVariant.count({ where: { sku: `${SKU_PREFIX}SKU-NEW` } })).toBe(0)
   })
 
+  it("niepusta lista obrazków daje PRODUCT_IMAGES_INVALID przy images i produkt nie powstaje, a pusta zapisuje produkt bez obrazków: karta bez głównego, galeria pusta", async () => {
+    const before = await storedBySlugPrefix()
+    const foreign = await seedProduct("create-foreign", { skus: ["CREATE-FOREIGN"] })
+    const foreignImage = await prisma.productImage.create({
+      data: {
+        productId: foreign.id,
+        path: "/images/products/asp-create-foreign.jpg",
+        alt: "Obcy",
+        isPrimary: true,
+      },
+      select: { id: true },
+    })
+    const foreignBefore = await storedById(foreign.id)
+
+    const rejected = await createProductAction({
+      ...form("create-with-images", [keyboard("CWI-1")], BRAND_NO_IMAGES),
+      images: [foreignImage.id],
+    })
+    const created = await createProductAction(
+      form("create-no-images", [keyboard("CNI-1")], BRAND_NO_IMAGES),
+    )
+
+    expect(rejected).toMatchObject({
+      status: "error",
+      error: {
+        type: "business",
+        message: "errors.PRODUCT_IMAGES_INVALID",
+        fieldErrors: [{ code: "PRODUCT_IMAGES_INVALID", path: ["images"] }],
+      },
+    })
+    expect(errors.PRODUCT_IMAGES_INVALID).toMatch(/zdjęć/)
+    expect(
+      await prisma.product.count({ where: { slug: `${SLUG_PREFIX}create-with-images` } }),
+    ).toBe(0)
+    expect(await prisma.productVariant.count({ where: { sku: `${SKU_PREFIX}CWI-1` } })).toBe(0)
+    expect(await storedById(foreign.id)).toEqual(foreignBefore)
+    expect(await prisma.productImage.count({ where: { id: foreignImage.id } })).toBe(1)
+
+    expect(created.status).toBe("success")
+    if (created.status !== "success") return
+    expect(await prisma.productImage.count({ where: { productId: created.data.id } })).toBe(0)
+    const card = (await findMany({ ...listProductsSchema.parse({}), brand: [BRAND_NO_IMAGES] }))
+      .items[0]!
+    expect(card).toMatchObject({ id: created.data.id, primaryImage: null })
+    expect((await getBySlug(`${SLUG_PREFIX}create-no-images`)).images).toEqual([])
+    expect((await storedBySlugPrefix()).length).toBe(before.length + 2)
+  })
+
   it("bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i nic nie zapisuje", async () => {
     const before = await storedBySlugPrefix()
 
@@ -177,6 +225,7 @@ describe("createProductAction", () => {
 // Produkt zapisany wprost w bazie, z `isFeatured` (R10), z trzema wariantami o stanie 5; edycja ma go zmienić przez akcję.
 const BRAND_PLP = "AspPlpBrand"
 const BRAND_IMAGES = "AspImagesBrand"
+const BRAND_NO_IMAGES = "AspNoImagesBrand"
 
 async function seedProduct(slug: string, options: { brand?: string; skus: string[] }) {
   return prisma.product.create({
@@ -313,6 +362,63 @@ describe("updateProductAction", () => {
       "/images/products/asp-img-a.jpg",
       "/images/products/asp-img-b.jpg",
     ])
+  })
+
+  it("obcy id albo obrazek innego produktu na liście daje PRODUCT_IMAGES_INVALID przy images, a produkt, jego warianty i obrazki obu produktów zostają bez zmian", async () => {
+    const product = await seedProduct("edit-foreign-images", { skus: ["FOR-1"] })
+    const other = await seedProduct("edit-foreign-images-other", { skus: ["FOR-OTHER"] })
+    const own = await prisma.productImage.create({
+      data: {
+        productId: product.id,
+        path: "/images/products/asp-for-own.jpg",
+        alt: "Stary opis",
+        isPrimary: true,
+      },
+      select: { id: true },
+    })
+    const otherImage = await prisma.productImage.create({
+      data: {
+        productId: other.id,
+        path: "/images/products/asp-for-other.jpg",
+        alt: "Obcy",
+        isPrimary: true,
+      },
+      select: { id: true },
+    })
+    const snapshot = async () => ({
+      product: await storedById(product.id),
+      other: await storedById(other.id),
+      images: await prisma.productImage.findMany({
+        where: { id: { in: [own.id, otherImage.id] } },
+        orderBy: { path: "asc" },
+      }),
+    })
+    const before = await snapshot()
+    const input = (images: string[]) => ({
+      ...form("edit-foreign-images", [{ id: product.variants[0]!.id, ...keyboard("FOR-1-NEW") }]),
+      name: "Nie powinno się zapisać",
+      images,
+    })
+
+    const unknown = await updateProductAction(
+      product.id,
+      input([own.id, "0a1b2c3d-0000-4000-8000-0000000000ff"]),
+    )
+    const foreign = await updateProductAction(product.id, input([otherImage.id, own.id]))
+
+    for (const result of [unknown, foreign]) {
+      expect(result).toMatchObject({
+        status: "error",
+        error: {
+          type: "business",
+          message: "errors.PRODUCT_IMAGES_INVALID",
+          fieldErrors: [{ code: "PRODUCT_IMAGES_INVALID", path: ["images"] }],
+        },
+      })
+    }
+    expect(errors.PRODUCT_IMAGES_INVALID).toMatch(/zdjęć/)
+    expect(await snapshot()).toEqual(before)
+    expect(revalidatePath).not.toHaveBeenCalled()
   })
 
   it("produkt wyłączony przez edycję znika z zapytania PLP", async () => {

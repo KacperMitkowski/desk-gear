@@ -13,7 +13,8 @@ import { requireRole } from "@/lib/auth/require-role"
 // formularza (R31: pusta marka -> null), zapis w jednej transakcji bez ruszania `isFeatured` (R10) i odświeżenie całego
 // layoutu, żeby PLP, PDP i lista admina pokazały zmianę (R29). Zajęty slug lub SKU wraca jako błąd pola (R24).
 // Warianty z `id` są aktualizowane, bez `id` dodawane; zapisany wariant nigdy nie jest usuwany (D9). Lista `images` jest
-// ostateczna: kolejność, główny i `alt` z listy, obrazek spoza niej znika (R6-R10).
+// ostateczna: kolejność, główny i `alt` z listy, obrazek spoza niej znika (R6-R10); id, którego nie ma przy tym produkcie,
+// kończy zapis błędem pola `images` i niczym w bazie (R11).
 export async function updateProductAction(
   id: string,
   input: ProductFormInput,

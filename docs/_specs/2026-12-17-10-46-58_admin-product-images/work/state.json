@@ -49,7 +49,7 @@
       "open": null,
       "after": [1, 2],
       "extra": [],
-      "sha": null,
+      "sha": "9335c8d2a76e58c0067c157e0c7cf326b19667d7",
       "fix": "fix/T3-check.md",
       "previous": null,
       "report": "review/T3-3.md",
@@ -61,20 +61,26 @@
       ]
     },
     "4": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 0,
+      "seq": 4,
       "open": null,
       "after": [1, 3],
       "extra": [],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T4-1.md",
+      "previous": "fix/T4-1.md",
+      "report": "review/T4-4.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | error type of the rejected images (DoD.2/3) | `AppErrors.productImagesInvalid()` (`PRODUCT_IMAGES_INVALID`, field `images`) like the slug/SKU errors: `type: \"business\"` with `fieldErrors[0].path = [\"images\"]` and the text from `errors.json`; a non-UUID value (URL) is rejected earlier by the Zod schema at `images.{n}` (type `validation`).",
+        "- decision | where each check lives | R12 (non-empty list on create) in `createProduct` before any DB access; R11 (id not stored at this product) inside the `updateWithVariants` transaction before any write, status `invalid-images` (after the not-found checks, before slug/SKU conflicts), so nothing is stored.",
+        "- decision | DoD.1 red run | the schema already rejects a non-UUID in `images` since T1 (`z.array(z.uuid())`), so the new schema tests pass on the red run (log in blocked/T4.md.red.log); kept as the fixture of R11.3, no schema code changed.",
+        "- Minor | - | No red run: blocked/T4.md.red.log ends with `exit=0` and runs only features/products/schemas.test.ts, where all 90 tests pass. The schema has rejected a non-UUID since T1 (`z.array(z.uuid())`). The integration tests were judged by reading: without the new checks, the update test's snapshot and the create test's rejection would fail.",
+        "- review | Critical by kind | Test 1"
+      ]
     }
   },
   "close": {

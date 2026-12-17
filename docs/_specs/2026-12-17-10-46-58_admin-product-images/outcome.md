@@ -6,8 +6,8 @@ Issue: #76
 
 - T1 - Siatka miniatur obrazków w formularzu produktu admina: done ba67ff0
 - T2 - Przesuwanie i usuwanie obrazków w siatce formularza: done b0f3603
-- T3 - Zapis kolejności i usunięć obrazków z „Zapisz”: done
-- T4 - Odrzucenie obcych obrazków przy zapisie produktu: todo
+- T3 - Zapis kolejności i usunięć obrazków z „Zapisz”: done 9335c8d
+- T4 - Odrzucenie obcych obrazków przy zapisie produktu: done
 
 ## Notes
 
@@ -27,6 +27,14 @@ Issue: #76
 - decision | `images` list authority when the input omits it | `productFormSchema` defaults it to `[]`, so an `updateProductAction` call without `images` deletes every saved image of the product; the admin form always sends the list, and `saveImages` treats it as final (T4 adds rejection of foreign ids; here ids not stored at the product are only skipped).
 - decision | how the single primary survives the partial unique index | `saveImages` first sets `isPrimary = false` on all images of the product, then updates each kept image (position, isPrimary for index 0, alt) one by one, so changing the primary never violates the index.
 - decision | DoD.1 red run | the form already sent `images` since T1/T2, so the new form test passes without new code (it fixes the behaviour); the logged red run failed only on a wrong expectation of mine, corrected before the green run.
+
+### T4
+
+- decision | error type of the rejected images (DoD.2/3) | `AppErrors.productImagesInvalid()` (`PRODUCT_IMAGES_INVALID`, field `images`) like the slug/SKU errors: `type: "business"` with `fieldErrors[0].path = ["images"]` and the text from `errors.json`; a non-UUID value (URL) is rejected earlier by the Zod schema at `images.{n}` (type `validation`).
+- decision | where each check lives | R12 (non-empty list on create) in `createProduct` before any DB access; R11 (id not stored at this product) inside the `updateWithVariants` transaction before any write, status `invalid-images` (after the not-found checks, before slug/SKU conflicts), so nothing is stored.
+- decision | DoD.1 red run | the schema already rejects a non-UUID in `images` since T1 (`z.array(z.uuid())`), so the new schema tests pass on the red run (log in blocked/T4.md.red.log); kept as the fixture of R11.3, no schema code changed.
+- Minor | - | No red run: blocked/T4.md.red.log ends with `exit=0` and runs only features/products/schemas.test.ts, where all 90 tests pass. The schema has rejected a non-UUID since T1 (`z.array(z.uuid())`). The integration tests were judged by reading: without the new checks, the update test's snapshot and the create test's rejection would fail.
+- review | Critical by kind | Test 1
 
 ## Phases
 

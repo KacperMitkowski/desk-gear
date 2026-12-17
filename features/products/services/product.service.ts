@@ -99,6 +99,8 @@ export async function getProductForAdmin(
 // Tworzy produkt z wariantami (R23, R24, D11): zajęty slug to błąd przy `slug` (ma pierwszeństwo), inaczej zajęty SKU
 // to błąd przy pierwszym wariancie, który go niesie; w obu przypadkach nic nie zostaje zapisane. Zwraca id produktu (R27).
 export async function createProduct(values: ProductFormValues): Promise<{ id: string }> {
+  // Nowy produkt nie ma jeszcze zapisanych obrazków, więc niepusta lista jest zawsze obca (R12).
+  if (values.images.length > 0) throw AppErrors.productImagesInvalid()
   const result = await productRepository.createWithVariants(values)
   if (result.status === "created") return { id: result.id }
   if (result.slugTaken) throw AppErrors.productSlugTaken()
@@ -114,6 +116,7 @@ export async function updateProduct(
 ): Promise<{ id: string }> {
   const result = await productRepository.updateWithVariants(id, values)
   if (result.status === "not-found") notFound()
+  if (result.status === "invalid-images") throw AppErrors.productImagesInvalid()
   if (result.status === "updated") return { id }
   if (result.slugTaken) throw AppErrors.productSlugTaken()
   const index = values.variants.findIndex((v) => result.takenSkus.includes(v.sku))

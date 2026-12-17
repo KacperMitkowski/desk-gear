@@ -301,6 +301,21 @@ describe("productFormSchema — marka (R31)", () => {
   })
 })
 
+describe("productFormSchema — obrazki (R11.3)", () => {
+  it.each([
+    ["adres URL", "https://example.com/obraz.jpg"],
+    ["ścieżka pliku", "/images/products/kb-1.jpg"],
+    ["tekst, który nie jest id", "abc"],
+  ])("odrzuca %s w liście obrazków błędem przy images.0", (_label, value) => {
+    expect(errorPaths({ images: [value] })).toEqual(["images.0"])
+  })
+
+  it("akceptuje id obrazka w liście obrazków", () => {
+    const id = "0a1b2c3d-0000-4000-8000-0000000000ff"
+    expect(errorPaths({ images: [id] })).toEqual([])
+  })
+})
+
 describe("productFormSchema — warianty (R14-R16)", () => {
   it("odrzuca produkt bez wariantu", () => {
     expect(errorPaths({ variants: [] })).toEqual(["variants"])

@@ -15,6 +15,7 @@ export type AppErrorCode =
   | "ORDER_ITEM_UNAVAILABLE"
   | "PRODUCT_SLUG_TAKEN"
   | "VARIANT_SKU_TAKEN"
+  | "PRODUCT_IMAGES_INVALID"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "INTERNAL_ERROR"
@@ -58,4 +59,7 @@ export const AppErrors = {
   productSlugTaken: () => new AppError("PRODUCT_SLUG_TAKEN", {}, "slug"),
   variantSkuTaken: (index: number) =>
     new AppError("VARIANT_SKU_TAKEN", {}, `variants.${index}.sku`),
+  // Lista obrazków z formularza niesie obrazek, którego nie ma przy tym produkcie (R11), albo jest niepusta przy
+  // tworzeniu (R12): błąd przy polu `images`, nic nie zostaje zapisane.
+  productImagesInvalid: () => new AppError("PRODUCT_IMAGES_INVALID", {}, "images"),
 }

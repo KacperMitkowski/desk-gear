@@ -1,0 +1,133 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/products/schemas.test.ts (90 tests) 33ms
+   ✓ variantAttributesSchema — happy paths (10)
+     ✓ akceptuje poprawne atrybuty dla categoryType=keyboard 3ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=mouse 1ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=headphones 1ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=microphone 1ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=monitor 1ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=drive 0ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=cable 1ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=chair 0ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=deskAccessories 1ms
+     ✓ akceptuje poprawne atrybuty dla categoryType=apparel 1ms
+   ✓ variantAttributesSchema — discriminator (2)
+     ✓ odrzuca nieznany categoryType (poza unią) 1ms
+     ✓ odrzuca brak pola categoryType (discriminator wymagany) 0ms
+   ✓ variantAttributesSchema — rejection per variant (13)
+     ✓ keyboard: odrzuca nieznany layout 0ms
+     ✓ mouse: odrzuca nieznane connectivity (np. 'bluetooth') 0ms
+     ✓ headphones: odrzuca nieznany driverSize 0ms
+     ✓ microphone: odrzuca nieznany pattern 0ms
+     ✓ monitor: odrzuca diagonal niezgodny z regex (litery) 0ms
+     ✓ monitor: akceptuje diagonal z kropką (regex `^\d+(\.\d+)?$`) 0ms
+     ✓ drive: odrzuca nieznaną capacity (np. '8TB') 0ms
+     ✓ cable: odrzuca nieznaną length 0ms
+     ✓ cable: akceptuje dowolny `standard` (string, nie enum) 0ms
+     ✓ chair: odrzuca nieznane armrests 0ms
+     ✓ deskAccessories: odrzuca nieznany type 0ms
+     ✓ apparel: odrzuca nieznany size 0ms
+     ✓ odrzuca pusty color (z.string().min(1)) 0ms
+   ✓ CATEGORY_TYPE_TO_SLUG i CATEGORY_SLUG_TO_TYPE (4)
+     ✓ CATEGORY_TYPE_TO_SLUG ma wpis dla każdego wariantu schematu 0ms
+     ✓ CATEGORY_TYPE_TO_SLUG nie ma duplikatów po stronie slug 0ms
+     ✓ CATEGORY_SLUG_TO_TYPE jest dokładną odwrotnością CATEGORY_TYPE_TO_SLUG 0ms
+     ✓ slugi są kebab-case lowercase (zgodne z URL convention z ADR-014) 0ms
+   ✓ productFormSchema — pola produktu (R9) (12)
+     ✓ akceptuje poprawny produkt 2ms
+     ✓ nazwa 2 znaki daje błąd przy swoim polu 0ms
+     ✓ nazwa 121 znaków daje błąd przy swoim polu 0ms
+     ✓ brak kategorii daje błąd przy swoim polu 0ms
+     ✓ marka 61 znaków daje błąd przy swoim polu 0ms
+     ✓ opis 19 znaków daje błąd przy swoim polu 0ms
+     ✓ opis 5001 znaków daje błąd przy swoim polu 0ms
+     ✓ nazwa 3 znaki przechodzi 0ms
+     ✓ nazwa 120 znaków przechodzi 0ms
+     ✓ marka 60 znaków przechodzi 0ms
+     ✓ opis 20 znaków przechodzi 0ms
+     ✓ opis 5000 znaków przechodzi 0ms
+   ✓ productFormSchema — slug (R12) (12)
+     ✓ odrzuca slug "Abc" 0ms
+     ✓ odrzuca slug "-abc" 0ms
+     ✓ odrzuca slug "abc-" 0ms
+     ✓ odrzuca slug "ab--cd" 0ms
+     ✓ odrzuca slug "ab" 0ms
+     ✓ odrzuca slug "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" 0ms
+     ✓ odrzuca slug "ab c" 0ms
+     ✓ odrzuca slug "zażółć" 0ms
+     ✓ akceptuje slug "abc" 0ms
+     ✓ akceptuje slug "a-b-c" 0ms
+     ✓ akceptuje slug "a1-2b" 0ms
+     ✓ akceptuje slug "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" 0ms
+   ✓ productFormSchema — marka (R31) (3)
+     ✓ pusta marka "" zapisuje się jako null 0ms
+     ✓ pusta marka "   " zapisuje się jako null 0ms
+     ✓ obcina spacje wokół marki 0ms
+   ✓ productFormSchema — obrazki (R11.3) (4)
+     ✓ odrzuca adres URL w liście obrazków błędem przy images.0 1ms
+     ✓ odrzuca ścieżka pliku w liście obrazków błędem przy images.0 0ms
+     ✓ odrzuca tekst, który nie jest id w liście obrazków błędem przy images.0 0ms
+     ✓ akceptuje id obrazka w liście obrazków 0ms
+   ✓ productFormSchema — warianty (R14-R16) (9)
+     ✓ odrzuca produkt bez wariantu 0ms
+     ✓ SKU: małe litery daje błąd przy variants.0.sku 0ms
+     ✓ SKU: spacja daje błąd przy variants.0.sku 0ms
+     ✓ SKU: 2 znaki daje błąd przy variants.0.sku 0ms
+     ✓ SKU: 41 znaków daje błąd przy variants.0.sku 0ms
+     ✓ akceptuje SKU "KB-001" 0ms
+     ✓ akceptuje SKU "ABC" 0ms
+     ✓ akceptuje SKU "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" 0ms
+     ✓ powtórzone SKU daje błąd przy drugim i każdym kolejnym wystąpieniu, nie przy pierwszym 0ms
+   ✓ productFormSchema — cena (R17, R18) (13)
+     ✓ cena "99,99" zapisuje się jako "99.99" 0ms
+     ✓ cena "99.99" zapisuje się jako "99.99" 0ms
+     ✓ cena "99999,99" zapisuje się jako "99999.99" 0ms
+     ✓ cena "5" zapisuje się jako "5.00" 0ms
+     ✓ cena "0,5" zapisuje się jako "0.50" 0ms
+     ✓ odrzuca cenę "0" przy variants.0.price 0ms
+     ✓ odrzuca cenę "0,00" przy variants.0.price 0ms
+     ✓ odrzuca cenę "1,999" przy variants.0.price 0ms
+     ✓ odrzuca cenę "100000" przy variants.0.price 0ms
+     ✓ odrzuca cenę "abc" przy variants.0.price 0ms
+     ✓ odrzuca cenę "" przy variants.0.price 0ms
+     ✓ odrzuca cenę "-5" przy variants.0.price 0ms
+     ✓ odrzuca cenę "99999,995" przy variants.0.price 0ms
+   ✓ productFormSchema — stan magazynowy (R19) (6)
+     ✓ odrzuca stan -1 przy variants.0.stock 0ms
+     ✓ odrzuca stan 1.5 przy variants.0.stock 0ms
+     ✓ odrzuca stan 100000 przy variants.0.stock 0ms
+     ✓ odrzuca stan null przy variants.0.stock 0ms
+     ✓ akceptuje stan 0 0ms
+     ✓ akceptuje stan 99999 0ms
+   ✓ productFormSchema — atrybuty wariantu (R20) (2)
+     ✓ brakujący atrybut daje błąd pod variants.0.attributes 0ms
+     ✓ średnica monitora 27a daje błąd pod variants.0.attributes 0ms
+stdout | tests/integration/admin-save-product.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ✓ |integration| tests/integration/admin-save-product.integration.test.ts (12 tests) 7792ms
+   ✓ createProductAction (4)
+     ✓ zapisuje produkt ze wszystkimi wariantami, zwraca jego id, zapisuje pustą markę jako null i odświeża layout 282ms
+     ✓ zajęty slug daje PRODUCT_SLUG_TAKEN przy slug, a zajęty SKU VARIANT_SKU_TAKEN przy wariancie, który go niesie, i nic nie zostaje zapisane  792ms
+     ✓ niepusta lista obrazków daje PRODUCT_IMAGES_INVALID przy images i produkt nie powstaje, a pusta zapisuje produkt bez obrazków: karta bez głównego, galeria pusta  920ms
+     ✓ bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i nic nie zapisuje 96ms
+   ✓ updateProductAction (6)
+     ✓ aktualizuje pola produktu i warianty z id, dodaje wariant bez id, nie usuwa niewysłanego, zachowuje isFeatured, zapisuje pustą markę jako null i odświeża layout  763ms
+     ✓ zapisuje obrazki z listy: position 0..n-1, isPrimary tylko pierwszy (także gdy główny się zmienia), alt wg wzoru, usuwa obrazek spoza listy, a karta PLP i galeria PDP idą za nowym pierwszym  1039ms
+     ✓ obcy id albo obrazek innego produktu na liście daje PRODUCT_IMAGES_INVALID przy images, a produkt, jego warianty i obrazki obu produktów zostają bez zmian  843ms
+     ✓ produkt wyłączony przez edycję znika z zapytania PLP  802ms
+     ✓ slug lub SKU zajęty przez inny produkt daje błąd pola, a SKU własnego wariantu nie koliduje; nic z edycji nie zostaje zapisane  849ms
+     ✓ bez sesji zwraca UNAUTHORIZED, a z rolą inną niż ADMIN FORBIDDEN, i produkt się nie zmienia 241ms
+   ✓ getProductForAdmin (1)
+     ✓ zwraca produkt z kategorią, wariantami (id, SKU, cena jako Money, stan, atrybuty) i obrazkami (id, path) wg position, także wyłączony, a dla nieznanego id repozytorium zwraca null  597ms
+   ✓ findLeafCategories (1)
+     ✓ zwraca każdą kategorię-liść z kategorią nadrzędną, bez działów nadrzędnych 55ms
+
+ Test Files  2 passed (2)
+      Tests  102 passed (102)
+   Start at  11:17:16
+   Duration  13.36s (transform 333ms, setup 1.06s, import 1.98s, tests 7.83s, environment 1.98s)
+
+exit=0

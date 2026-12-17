@@ -469,9 +469,10 @@ export async function createWithVariants(values: ProductFormValues): Promise<Cre
 }
 
 // Wynik zapisu edycji produktu: zapisany, konflikt z unikalnością (R24, D11) albo brak produktu (lub wariantu spoza
-// tego produktu), o który prosi formularz.
+// tego produktu), o który prosi formularz, albo lista obrazków z obrazkiem spoza produktu (R11).
 export type UpdateProductResult =
   | { status: "updated" }
+  | { status: "invalid-images" }
   | { status: "conflict"; slugTaken: boolean; takenSkus: string[] }
   | { status: "not-found" }
 
@@ -502,7 +503,8 @@ async function findTakenByOthers(
 // Obrazki produktu z listy `values.images` (R6.1, R7-R10): lista jest ostateczna, więc zapisany obrazek spoza niej jest
 // usuwany (R10.1), a pozostałe dostają `position` 0..n-1 w kolejności listy, `isPrimary` tylko pierwszy (R7) i `alt`
 // „{nazwa}, zdjęcie {n}” (R8). Najpierw zdejmujemy `isPrimary` ze wszystkich, bo baza dopuszcza jeden obrazek główny
-// na produkt, a nowy główny bywa zapisywany przed starym. Id spoza produktu pomija: ich odrzucanie to osobna walidacja.
+// na produkt, a nowy główny bywa zapisywany przed starym. Id spoza produktu odrzuca wcześniej `updateWithVariants` (R11),
+// więc tu każde id z listy jest zapisanym obrazkiem produktu.
 async function saveImages(
   tx: Pick<Prisma.TransactionClient, "productImage">,
   productId: string,
@@ -536,12 +538,16 @@ export async function updateWithVariants(
     return await prisma.$transaction(async (tx): Promise<UpdateProductResult> => {
       const existing = await tx.product.findUnique({
         where: { id },
-        select: { variants: { select: { id: true } } },
+        select: { variants: { select: { id: true } }, images: { select: { id: true } } },
       })
       if (!existing) return { status: "not-found" }
       const ownIds = new Set(existing.variants.map((v) => v.id))
       if (values.variants.some((v) => v.id !== undefined && !ownIds.has(v.id))) {
         return { status: "not-found" }
+      }
+      const ownImageIds = new Set(existing.images.map((image) => image.id))
+      if (values.images.some((imageId) => !ownImageIds.has(imageId))) {
+        return { status: "invalid-images" }
       }
 
       const taken = await findTakenByOthers(tx, id, values)
