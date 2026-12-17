@@ -1,9 +1,10 @@
-import { t } from "@/i18n/translate"
+import { useTranslations } from "next-intl"
 
 import type { OrderAddress } from "../types"
 
 // Wpis „Adres dostawy” na liście danych zamówienia (R14): para dt/dd, więc stoi wewnątrz listy `dl` strony zamówienia.
 export function OrderShippingAddress({ address }: { address: OrderAddress }) {
+  const t = useTranslations()
   return (
     <>
       <dt className="text-sm leading-5 text-muted-foreground">

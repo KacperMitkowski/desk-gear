@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
 
 import { Label } from "@/components/ui/label"
@@ -10,7 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { t } from "@/i18n/translate"
 
 import { buildProductsQuery, type ProductFilterValues } from "../filters-url"
 import { productSortSchema, type ProductSort } from "../schemas"
@@ -21,6 +21,7 @@ type Props = {
 }
 
 export function ProductsSort({ current, filters }: Props) {
+  const t = useTranslations()
   const router = useRouter()
 
   const options: { value: ProductSort; label: string }[] = [

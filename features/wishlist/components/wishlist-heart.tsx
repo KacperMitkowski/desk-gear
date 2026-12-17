@@ -1,13 +1,13 @@
 "use client"
 
 import { Heart } from "lucide-react"
+import { useTranslations, type TranslationValues } from "next-intl"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { addToWishlistAction } from "@/features/wishlist/actions/add-to-wishlist.action"
 import { removeFromWishlistAction } from "@/features/wishlist/actions/remove-from-wishlist.action"
-import { t } from "@/i18n/translate"
 import { cn } from "@/lib/utils"
 import { ROUTES } from "@/lib/routes"
 
@@ -29,6 +29,7 @@ export function WishlistHeart({
   isAuthenticated,
   className,
 }: WishlistHeartProps) {
+  const t = useTranslations()
   const router = useRouter()
   const pathname = usePathname()
   const query = useSearchParams().toString()
@@ -59,8 +60,10 @@ export function WishlistHeart({
         toast.error(t("errors.unexpected"))
         return
       }
-      toast.error(t(result.error.message, result.error.params), {
-        description: result.error.traceId ? `ID błędu: ${result.error.traceId}` : undefined,
+      toast.error(t(result.error.message, result.error.params as TranslationValues), {
+        description: result.error.traceId
+          ? t("errors.errorId", { id: result.error.traceId })
+          : undefined,
       })
     } finally {
       pending.current = false

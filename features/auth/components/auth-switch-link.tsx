@@ -1,12 +1,13 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 
 export function AuthSwitchLink() {
+  const t = useTranslations()
   const pathname = usePathname()
   const isRegister = pathname?.startsWith(ROUTES.REGISTER) ?? false
   const isForgotPassword = pathname?.startsWith(ROUTES.FORGOT_PASSWORD) ?? false

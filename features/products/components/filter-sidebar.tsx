@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef } from "react"
 import { FormProvider, useForm } from "react-hook-form"
@@ -8,7 +9,6 @@ import { FormCheckbox } from "@/components/form/form-checkbox"
 import { FormMultiSelect, type MultiSelectOption } from "@/components/form/form-multi-select"
 import { FormRadioGroup, type RadioOption } from "@/components/form/form-radio-group"
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 
 import { buildProductsQuery } from "../filters-url"
@@ -84,6 +84,7 @@ function toQuery(values: FilterFormValues): string {
 }
 
 export function FilterSidebar({ categories, brands, current }: FilterSidebarProps) {
+  const t = useTranslations()
   const router = useRouter()
   const form = useForm<FilterFormValues>({
     defaultValues: toFormValues(current),

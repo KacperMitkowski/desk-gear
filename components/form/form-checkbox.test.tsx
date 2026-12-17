@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { FormProvider, useForm, type Resolver, type UseFormProps } from "react-hook-form"
@@ -8,6 +8,8 @@ import * as z from "zod"
 
 // Side-effect: globalna mapa błędów Zoda (JSON z code/params), bez niej kaskada nie ma czego dekodować.
 import "@/lib/validation/zod-error-map"
+
+import { renderWithIntl } from "@/tests/intl"
 
 import { FormCheckbox } from "./form-checkbox"
 
@@ -22,7 +24,7 @@ function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> =
     })
     return <FormProvider {...methods}>{field}</FormProvider>
   }
-  return render(<Wrapper />)
+  return renderWithIntl(<Wrapper />)
 }
 
 describe("FormCheckbox", () => {

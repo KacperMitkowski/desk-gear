@@ -1,11 +1,13 @@
+import { useTranslations } from "next-intl"
+
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
-import { t } from "@/i18n/translate"
 import { formatMoney } from "@/lib/money/format"
 
 import type { OrderItemView } from "../types"
 
 // Pozycje zamówienia ze snapshotów (R14): nagłówek i lista nazwa, atrybuty, ilość i cena jednostkowa.
 export function OrderItems({ items }: { items: OrderItemView[] }) {
+  const t = useTranslations()
   return (
     <>
       <h2 className="mt-12 text-xl font-semibold leading-7">{t("orders.details.items.title")}</h2>

@@ -1,11 +1,13 @@
 "use client"
 
 import { AlertTriangle, Loader2 } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
 import { toast } from "sonner"
 
+import { useErrorTranslator } from "@/components/form/use-error-translator"
 import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
 import { Button } from "@/components/ui/button"
 import { removeFromCartAction } from "@/features/cart/actions/remove-from-cart.action"
@@ -16,7 +18,6 @@ import {
 } from "@/features/cart/components/cart-item-quantity"
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
 import type { CartItemView } from "@/features/cart/types"
-import { t } from "@/i18n/translate"
 import { formatMoney } from "@/lib/money/format"
 import { ROUTES } from "@/lib/routes"
 import { cn } from "@/lib/utils"
@@ -25,7 +26,9 @@ import { cn } from "@/lib/utils"
 // W trakcie akcji na pozycji zablokowane są kontrolki ilości i „Usuń”; po odpowiedzi serwer przerysowuje stronę (R14, D9).
 // Ilość ponad stan (stan > 0) ostrzega (R12); pozycja niedostępna ma oznaczenie i wyszarzoną wartość (R5, R11).
 export function CartItemRow({ item }: { item: CartItemView }) {
-  const attributes = formatVariantAttributes(item.attributes)
+  const t = useTranslations()
+  const translate = useErrorTranslator()
+  const attributes = formatVariantAttributes(item.attributes, translate)
   const overStock = item.available && item.quantity > item.stock
   const [pending, setPending] = useState(false)
   const [removing, setRemoving] = useState(false)
@@ -37,7 +40,7 @@ export function CartItemRow({ item }: { item: CartItemView }) {
     try {
       const result = await updateCartItemAction({ itemId: item.id, quantity })
       if (result.status === "success") return true
-      showCartActionError(result.error)
+      showCartActionError(result.error, translate)
       return false
     } catch {
       toast.error(t("errors.unexpected"))
@@ -54,7 +57,7 @@ export function CartItemRow({ item }: { item: CartItemView }) {
     try {
       const result = await removeFromCartAction({ itemId: item.id })
       if (result.status === "success") toast.success(t("cart.item.removed"))
-      else showCartActionError(result.error)
+      else showCartActionError(result.error, translate)
     } catch {
       toast.error(t("errors.unexpected"))
     } finally {

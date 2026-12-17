@@ -1,11 +1,12 @@
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 
 // Dummy linki do "/auth/google" i "/auth/facebook" — prawdziwa integracja providerów
 // dochodzi w kolejnych taskach. Na razie chodzi tylko o UI.
 export function OAuthButtons() {
+  const t = useTranslations()
   return (
     <div className="flex flex-col gap-4">
       <div className="relative">

@@ -1,9 +1,8 @@
 "use client"
 
 import * as Sentry from "@sentry/nextjs"
+import { useTranslations } from "next-intl"
 import { useEffect } from "react"
-
-import { t } from "@/i18n/translate"
 
 type ErrorReportProps = {
   error: Error & { digest?: string }
@@ -12,6 +11,7 @@ type ErrorReportProps = {
 // Zgłasza błąd ekranu błędu do Sentry (tag `digest` łączy zdarzenie z serwerowym, bez użytkownika)
 // i pokazuje klientowi ID błędu, o ile błąd ma digest.
 export function ErrorReport({ error }: ErrorReportProps) {
+  const t = useTranslations()
   const digest = error.digest
 
   useEffect(() => {

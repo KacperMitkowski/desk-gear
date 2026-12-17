@@ -1,8 +1,8 @@
+import { useTranslations } from "next-intl"
 import Image from "next/image"
 import Link from "next/link"
 
 import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
-import { t } from "@/i18n/translate"
 import { WishlistHeart } from "@/features/wishlist/components/wishlist-heart"
 import type { ProductListItem } from "@/features/products/repositories/product.repository"
 import { formatMoney } from "@/lib/money/format"
@@ -23,6 +23,8 @@ export function ProductCard({
   isAuthenticated: boolean
   aboveFold?: boolean
 }) {
+  const t = useTranslations()
+
   return (
     <div className="relative flex">
       <Link

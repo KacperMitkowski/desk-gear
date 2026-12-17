@@ -1,5 +1,7 @@
-import { act, render, screen } from "@testing-library/react"
+import { act, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+import { renderWithIntl } from "@/tests/intl"
 
 const mocks = vi.hoisted(() => ({ refresh: vi.fn() }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }))
@@ -20,7 +22,7 @@ afterEach(() => {
 
 describe("OrderPaymentPending", () => {
   it("pokazuje komunikat o potwierdzaniu płatności ze wskaźnikiem ładowania, bez komunikatu o e-mailu", () => {
-    render(<OrderPaymentPending />)
+    renderWithIntl(<OrderPaymentPending />)
 
     const status = screen.getByRole("status")
     expect(status).toHaveTextContent(CONFIRMING)
@@ -29,7 +31,7 @@ describe("OrderPaymentPending", () => {
   })
 
   it("odświeża stronę co 2 sekundy", () => {
-    render(<OrderPaymentPending />)
+    renderWithIntl(<OrderPaymentPending />)
     expect(mocks.refresh).not.toHaveBeenCalled()
 
     act(() => {
@@ -49,7 +51,7 @@ describe("OrderPaymentPending", () => {
   })
 
   it("po 30 sekundach zastępuje komunikat informacją o e-mailu i przestaje odświeżać", () => {
-    render(<OrderPaymentPending />)
+    renderWithIntl(<OrderPaymentPending />)
 
     act(() => {
       vi.advanceTimersByTime(29_999)
@@ -73,7 +75,7 @@ describe("OrderPaymentPending", () => {
   })
 
   it("po zniknięciu z widoku przestaje odświeżać", () => {
-    const { unmount } = render(<OrderPaymentPending />)
+    const { unmount } = renderWithIntl(<OrderPaymentPending />)
     act(() => {
       vi.advanceTimersByTime(2000)
     })
@@ -84,5 +86,14 @@ describe("OrderPaymentPending", () => {
       vi.advanceTimersByTime(40_000)
     })
     expect(mocks.refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it("w „en” z komunikatem EN pokazuje komunikat o potwierdzaniu płatności po angielsku", () => {
+    renderWithIntl(<OrderPaymentPending />, {
+      locale: "en",
+      messages: { checkout: { thankYou: { paymentPending: "Confirming your payment…" } } },
+    })
+
+    expect(screen.getByRole("status")).toHaveTextContent("Confirming your payment…")
   })
 })

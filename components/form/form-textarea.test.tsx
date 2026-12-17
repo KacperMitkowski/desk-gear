@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { FormProvider, useForm, type UseFormProps } from "react-hook-form"
@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest"
 import * as z from "zod"
 
 import "@/lib/validation/zod-error-map"
+
+import { renderWithIntl } from "@/tests/intl"
 
 import { FormTextarea } from "./form-textarea"
 
@@ -21,7 +23,7 @@ function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> =
     })
     return <FormProvider {...methods}>{field}</FormProvider>
   }
-  return render(<Wrapper />)
+  return renderWithIntl(<Wrapper />)
 }
 
 describe("FormTextarea", () => {

@@ -1,11 +1,11 @@
 "use client"
 
 import { Eye, EyeOff } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useState, type ComponentProps } from "react"
 import type { FieldValues } from "react-hook-form"
 
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 
 import { FormTextInput } from "./form-text-input"
 
@@ -15,6 +15,7 @@ type FormPasswordInputProps<T extends FieldValues> = Omit<
 >
 
 export function FormPasswordInput<T extends FieldValues>(props: FormPasswordInputProps<T>) {
+  const t = useTranslations()
   const [visible, setVisible] = useState(false)
 
   return (

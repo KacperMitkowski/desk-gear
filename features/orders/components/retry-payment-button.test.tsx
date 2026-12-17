@@ -1,6 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+import { renderWithIntl } from "@/tests/intl"
 
 const mocks = vi.hoisted(() => ({
   assign: vi.fn(),
@@ -29,7 +31,7 @@ describe("RetryPaymentButton", () => {
   it("woła akcję z numerem zamówienia, przechodzi pełną nawigacją na URL ze Stripe i zostaje zablokowany", async () => {
     mocks.retryPaymentAction.mockResolvedValue({ status: "success", data: STRIPE_URL })
     const user = userEvent.setup()
-    render(<RetryPaymentButton orderNumber="DG-2026-0001" />)
+    renderWithIntl(<RetryPaymentButton orderNumber="DG-2026-0001" />)
 
     await user.click(screen.getByRole("button", { name: "Zapłać ponownie" }))
 
@@ -42,7 +44,7 @@ describe("RetryPaymentButton", () => {
   it("jest zablokowany, gdy akcja jeszcze nie odpowiedziała, i nie wywołuje jej drugi raz", async () => {
     mocks.retryPaymentAction.mockReturnValue(new Promise(() => {}))
     const user = userEvent.setup()
-    render(<RetryPaymentButton orderNumber="DG-2026-0001" />)
+    renderWithIntl(<RetryPaymentButton orderNumber="DG-2026-0001" />)
 
     await user.click(screen.getByRole("button", { name: "Zapłać ponownie" }))
     await user.click(screen.getByRole("button", { name: "Zapłać ponownie" }))
@@ -58,7 +60,7 @@ describe("RetryPaymentButton", () => {
       error: { type: "server", message: "errors.unexpected", traceId: "trace-456" },
     })
     const user = userEvent.setup()
-    render(<RetryPaymentButton orderNumber="DG-2026-0001" />)
+    renderWithIntl(<RetryPaymentButton orderNumber="DG-2026-0001" />)
 
     await user.click(screen.getByRole("button", { name: "Zapłać ponownie" }))
 
@@ -74,7 +76,7 @@ describe("RetryPaymentButton", () => {
   it("gdy akcja odrzuca obietnicę (np. zerwane połączenie), pokazuje toast błędu i odblokowuje przycisk", async () => {
     mocks.retryPaymentAction.mockRejectedValue(new Error("network"))
     const user = userEvent.setup()
-    render(<RetryPaymentButton orderNumber="DG-2026-0001" />)
+    renderWithIntl(<RetryPaymentButton orderNumber="DG-2026-0001" />)
 
     await user.click(screen.getByRole("button", { name: "Zapłać ponownie" }))
 
@@ -83,5 +85,14 @@ describe("RetryPaymentButton", () => {
     )
     expect(mocks.assign).not.toHaveBeenCalled()
     expect(screen.getByRole("button", { name: "Zapłać ponownie" })).toBeEnabled()
+  })
+
+  it("w „en” z komunikatem EN pokazuje przycisk po angielsku", () => {
+    renderWithIntl(<RetryPaymentButton orderNumber="DG-2026-0001" />, {
+      locale: "en",
+      messages: { checkout: { payment: { retry: "Pay again" } } },
+    })
+
+    expect(screen.getByRole("button", { name: "Pay again" })).toBeInTheDocument()
   })
 })

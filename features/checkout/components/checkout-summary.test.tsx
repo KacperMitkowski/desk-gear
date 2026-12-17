@@ -1,9 +1,11 @@
-import { render, screen, within } from "@testing-library/react"
+import { screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import type { Cart, CartItemView } from "@/features/cart/types"
+import { messagesEn } from "@/i18n/messages"
 import { toMoney } from "@/lib/money/types"
+import { renderWithIntl } from "@/tests/intl"
 
 import { CheckoutSummary, type CheckoutInvoice } from "./checkout-summary"
 
@@ -67,8 +69,9 @@ function renderSummary(
     onEditInvoice?: () => void
   } = {},
   invoiceData: CheckoutInvoice | null = null,
+  options?: Parameters<typeof renderWithIntl>[1],
 ) {
-  return render(
+  return renderWithIntl(
     <CheckoutSummary
       cart={cart}
       email="jan@example.com"
@@ -78,8 +81,24 @@ function renderSummary(
       onEditAddress={handlers.onEditAddress ?? vi.fn()}
       onEditInvoice={handlers.onEditInvoice ?? vi.fn()}
     />,
+    options,
   )
 }
+
+describe("CheckoutSummary: język", () => {
+  it("w języku en z komunikatem EN pokazuje etykiety, atrybuty i bloki po angielsku", () => {
+    renderSummary({}, invoice, { locale: "en", messages: messagesEn })
+
+    expect(screen.getByText("Products")).toBeInTheDocument()
+    expect(screen.getByText("Layout: TKL · Switch: Brown · Colour: czarny")).toBeInTheDocument()
+    expect(screen.getByText("Products subtotal")).toBeInTheDocument()
+    expect(screen.getByText("Courier: 0,00 zł")).toBeInTheDocument()
+    expect(screen.getByRole("region", { name: "Delivery address" })).toBeInTheDocument()
+    expect(screen.getByRole("region", { name: "Invoice" })).toBeInTheDocument()
+    expect(screen.getByText("VAT ID (NIP): 1234563218")).toBeInTheDocument()
+    expect(screen.getAllByRole("button", { name: "Change" })).toHaveLength(3)
+  })
+})
 
 describe("CheckoutSummary: pozycje koszyka", () => {
   it("pokazuje nazwę, atrybuty, ilość z ceną jednostkową i wartość pozycji", () => {
@@ -134,7 +153,7 @@ describe("CheckoutSummary: wpisane dane", () => {
   })
 
   it("pomija drugą linię adresu, gdy jest pusta", () => {
-    render(
+    renderWithIntl(
       <CheckoutSummary
         cart={cart}
         email="jan@example.com"

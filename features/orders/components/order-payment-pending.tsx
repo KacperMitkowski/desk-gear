@@ -1,10 +1,9 @@
 "use client"
 
 import { Loader2 } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
-
-import { t } from "@/i18n/translate"
 
 const REFRESH_INTERVAL_MS = 2_000
 const WAIT_LIMIT_MS = 30_000
@@ -13,6 +12,7 @@ const WAIT_LIMIT_MS = 30_000
 // nowy status po webhooku Stripe, a po 30 s przestaje i zastępuje komunikat informacją o e-mailu. Gdy status się
 // zmieni, strona przestaje renderować ten komponent (R18), co kasuje timery.
 export function OrderPaymentPending() {
+  const t = useTranslations()
   const { refresh } = useRouter()
   const [expired, setExpired] = useState(false)
 

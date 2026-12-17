@@ -1,4 +1,5 @@
-import { t } from "@/i18n/translate"
+import { useTranslations } from "next-intl"
+
 import { formatMoney } from "@/lib/money/format"
 
 import type { OrderView } from "../types"
@@ -7,8 +8,8 @@ type OrderSummaryProps = Pick<OrderView, "subtotal" | "shipping" | "total" | "sh
 
 // Podsumowanie kwot zamówienia (R8, R14). Nazwa sposobu dostawy z tekstów; bez tłumaczenia zostaje zapisana wartość (R8).
 export function OrderSummary({ subtotal, shipping, total, shippingMethod }: OrderSummaryProps) {
+  const t = useTranslations()
   const shippingMethodKey = `orders.details.shippingMethods.${shippingMethod}`
-  const shippingMethodLabel = t(shippingMethodKey)
 
   return (
     <>
@@ -18,8 +19,7 @@ export function OrderSummary({ subtotal, shipping, total, shippingMethod }: Orde
         <dd className="text-right text-base leading-6 tabular-nums">{formatMoney(subtotal)}</dd>
         <dt className="text-base leading-6">
           {t("orders.details.summary.shipping", {
-            method:
-              shippingMethodLabel === shippingMethodKey ? shippingMethod : shippingMethodLabel,
+            method: t.has(shippingMethodKey) ? t(shippingMethodKey) : shippingMethod,
           })}
         </dt>
         <dd className="text-right text-base leading-6 tabular-nums">{formatMoney(shipping)}</dd>

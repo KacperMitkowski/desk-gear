@@ -1,7 +1,7 @@
-import type { OrderStatus } from "@/lib/generated/prisma"
+import { useTranslations } from "next-intl"
 
+import type { OrderStatus } from "@/lib/generated/prisma"
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 
 import type { OrderInvoice } from "../types"
@@ -20,6 +20,7 @@ export function OrderInvoiceEntry({
   orderNumber: string
   status: OrderStatus
 }) {
+  const t = useTranslations()
   if (!invoice) return null
   const address = invoice.billingAddress
 

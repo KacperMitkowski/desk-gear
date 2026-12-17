@@ -1,5 +1,6 @@
+import { useTranslations } from "next-intl"
+
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 import { cn } from "@/lib/utils"
 
 export type CheckoutStep = 1 | 2 | 3
@@ -18,6 +19,7 @@ export function CheckoutStepBar({
   currentStep: CheckoutStep
   onSelectStep: (step: CheckoutStep) => void
 }) {
+  const t = useTranslations()
   return (
     <nav aria-label={t("checkout.stepBar.label")}>
       <ol className="flex items-center justify-between gap-2">

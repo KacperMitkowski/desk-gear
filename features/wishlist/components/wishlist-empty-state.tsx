@@ -1,12 +1,14 @@
 import { Heart } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 
 // Stan pusty listy życzeń (R4): wzorowany na pustym stanie historii zamówień, z ikoną serca jak na karcie produktu.
 export function WishlistEmptyState() {
+  const t = useTranslations()
+
   return (
     <div className="flex min-h-[420px] flex-col items-center justify-center rounded-xl border border-dashed bg-muted/30 px-6 py-16 text-center">
       <div

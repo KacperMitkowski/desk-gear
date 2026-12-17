@@ -17,7 +17,7 @@ Issue: #77
 - T11 - Move error pages to next-intl, admin panel locked to Polish: done 8e8ad82
 - T12 - Translate terms and privacy policy to English: done 0a9d823
 - T13 - Translate shop UI texts to English with key parity test: done ccca0a8
-- T14 - Serve shop in English on first visit by Accept-Language: done
+- T14 - Serve shop in English on first visit by Accept-Language: done 9f85926
 - T15 - Move admin panel pages and components to Polish next-intl: skipped (after T5)
 
 ## Notes

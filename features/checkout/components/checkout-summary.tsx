@@ -1,10 +1,11 @@
+import { useTranslations } from "next-intl"
 import { useId } from "react"
 
+import { useErrorTranslator } from "@/components/form/use-error-translator"
 import { Button } from "@/components/ui/button"
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
 import type { Cart } from "@/features/cart/types"
 import type { PlaceOrderInput } from "@/features/orders/schemas"
-import { t } from "@/i18n/translate"
 import { formatMoney } from "@/lib/money/format"
 import { toMoney } from "@/lib/money/types"
 
@@ -21,6 +22,7 @@ function SummaryBlock({
   onEdit: () => void
   children: React.ReactNode
 }) {
+  const t = useTranslations()
   const titleId = useId()
   return (
     <section aria-labelledby={titleId} className="flex items-start justify-between gap-4">
@@ -66,13 +68,15 @@ export function CheckoutSummary({
   onEditAddress: () => void
   onEditInvoice: () => void
 }) {
+  const t = useTranslations()
+  const translate = useErrorTranslator()
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-2">
         <h3 className="text-base font-medium leading-6">{t("checkout.summary.items")}</h3>
         <ul className="divide-y border-y">
           {cart.items.map((item) => {
-            const attributes = formatVariantAttributes(item.attributes)
+            const attributes = formatVariantAttributes(item.attributes, translate)
             return (
               <li key={item.id} className="flex items-start justify-between gap-4 py-4">
                 <div className="flex min-w-0 flex-col gap-1">

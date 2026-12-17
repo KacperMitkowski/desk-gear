@@ -13,11 +13,12 @@ import {
 } from "react-hook-form"
 
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 import {
   resolveErrorMessage,
   type ErrorMessageOverride,
 } from "@/lib/validation/resolve-error-message"
+
+import { useErrorTranslator } from "./use-error-translator"
 
 type FormFieldArrayProps<T extends FieldValues> = {
   name: ArrayPath<T>
@@ -43,6 +44,7 @@ export function FormFieldArray<T extends FieldValues>({
   errorMessages,
   children,
 }: FormFieldArrayProps<T>) {
+  const translateError = useErrorTranslator()
   const {
     control,
     formState: { errors },
@@ -54,7 +56,7 @@ export function FormFieldArray<T extends FieldValues>({
   const rawMessage: unknown = arrayError?.root?.message ?? arrayError?.message
   const errorMsg =
     typeof rawMessage === "string" && rawMessage
-      ? resolveErrorMessage(rawMessage, "string", errorMessages, t)
+      ? resolveErrorMessage(rawMessage, "string", errorMessages, translateError)
       : undefined
 
   return (

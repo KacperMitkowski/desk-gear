@@ -1,8 +1,9 @@
-import { act, render, screen } from "@testing-library/react"
+import { act, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { ActionResult } from "@/lib/actions/action-result"
+import { renderWithIntl } from "@/tests/intl"
 
 // Server Actions to granica z bazą i cookies (przetestowane osobno), więc mockowane.
 const addToWishlistAction = vi.hoisted(() =>
@@ -53,7 +54,7 @@ beforeEach(() => {
 })
 
 function renderHeart(inWishlist: boolean, isAuthenticated = true) {
-  return render(
+  return renderWithIntl(
     <>
       <WishlistHeart
         productId={PRODUCT_ID}
@@ -184,5 +185,14 @@ describe("WishlistHeart", () => {
     await user.click(screen.getByRole("button", { name: ADD_LABEL }))
 
     expect(navigation.push).toHaveBeenCalledWith("/login?callbackUrl=%2Fproducts%2Fmysz-x")
+  })
+
+  it("w języku en z komunikatem EN etykieta serca jest po angielsku", () => {
+    renderWithIntl(
+      <WishlistHeart productId={PRODUCT_ID} initialInWishlist={false} isAuthenticated />,
+      { locale: "en", messages: { wishlist: { heart: { add: "Add to wishlist" } } } },
+    )
+
+    expect(screen.getByRole("button", { name: "Add to wishlist" })).toBeInTheDocument()
   })
 })

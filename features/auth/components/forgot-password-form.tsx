@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Mail } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useState } from "react"
 import { FormProvider, useForm } from "react-hook-form"
@@ -12,10 +13,10 @@ import { FormTextInput } from "@/components/form/form-text-input"
 import { requestPasswordResetAction } from "@/features/auth/actions"
 import { AuthSwitchLink } from "@/features/auth/components/auth-switch-link"
 import { forgotPasswordSchema, type ForgotPasswordFormValues } from "@/features/auth/schemas"
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 
 export function ForgotPasswordForm() {
+  const t = useTranslations()
   // Po udanym wysłaniu formularz znika, a karta pokazuje potwierdzenie z wpisanym adresem.
   const [sentEmail, setSentEmail] = useState<string | null>(null)
   const form = useForm<ForgotPasswordFormValues>({
@@ -42,7 +43,7 @@ export function ForgotPasswordForm() {
     }
 
     toast.error(t(error.message), {
-      description: error.traceId ? `ID błędu: ${error.traceId}` : undefined,
+      description: error.traceId ? t("errors.errorId", { id: error.traceId }) : undefined,
     })
   }
 

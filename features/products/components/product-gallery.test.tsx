@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
@@ -12,6 +12,8 @@ vi.mock("next/image", () => ({
     return <img {...imgProps} />
   },
 }))
+
+import { renderWithIntl } from "@/tests/intl"
 
 import { ProductGallery } from "./product-gallery"
 
@@ -27,7 +29,7 @@ function largeImage() {
 
 describe("ProductGallery", () => {
   it("pokazuje pierwsze zdjęcie jako duże i miniaturę dla każdego zdjęcia w podanej kolejności", () => {
-    render(<ProductGallery images={IMAGES} />)
+    renderWithIntl(<ProductGallery images={IMAGES} />)
 
     expect(largeImage()).toHaveAttribute("src", "/products/a.jpg")
     expect(largeImage()).toHaveAttribute("alt", "Główne")
@@ -41,7 +43,7 @@ describe("ProductGallery", () => {
   })
 
   it("po kliknięciu miniatury zastępuje duże zdjęcie tym zdjęciem", async () => {
-    render(<ProductGallery images={IMAGES} />)
+    renderWithIntl(<ProductGallery images={IMAGES} />)
 
     await userEvent.click(screen.getByRole("button", { name: "Pokaż zdjęcie 3 z 3" }))
 
@@ -50,7 +52,7 @@ describe("ProductGallery", () => {
   })
 
   it("miniatury są dostępne z klawiatury (Tab, Enter) i mają etykiety z tłumaczeń", async () => {
-    render(<ProductGallery images={IMAGES} />)
+    renderWithIntl(<ProductGallery images={IMAGES} />)
 
     await userEvent.tab()
     expect(screen.getByRole("button", { name: "Pokaż zdjęcie 1 z 3" })).toHaveFocus()
@@ -62,16 +64,27 @@ describe("ProductGallery", () => {
   })
 
   it("przy jednym zdjęciu nie pokazuje miniatur", () => {
-    render(<ProductGallery images={[IMAGES[0]!]} />)
+    renderWithIntl(<ProductGallery images={[IMAGES[0]!]} />)
 
     expect(largeImage()).toHaveAttribute("src", "/products/a.jpg")
     expect(screen.queryByRole("button")).not.toBeInTheDocument()
   })
 
   it("bez zdjęć pokazuje placeholder zdjęcia produktu", () => {
-    render(<ProductGallery images={[]} />)
+    renderWithIntl(<ProductGallery images={[]} />)
 
     expect(screen.getByRole("img", { name: "Brak zdjęcia" })).toBeInTheDocument()
     expect(screen.queryByRole("button")).not.toBeInTheDocument()
+  })
+
+  it("w języku en z komunikatem EN etykiety miniatur są po angielsku", () => {
+    renderWithIntl(<ProductGallery images={IMAGES} />, {
+      locale: "en",
+      messages: {
+        products: { detail: { gallery: { showImage: "Show image {index} of {total}" } } },
+      },
+    })
+
+    expect(screen.getByRole("button", { name: "Show image 2 of 3" })).toBeInTheDocument()
   })
 })
