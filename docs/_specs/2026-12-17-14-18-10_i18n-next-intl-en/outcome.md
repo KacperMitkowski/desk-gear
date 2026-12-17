@@ -14,10 +14,10 @@ Issue: #77
 - T8 - Move order components to next-intl: held (tree check)
 - T9 - Move product and wishlist components to next-intl: held (tree check)
 - T10 - Move shop pages to next-intl: done 8d81634
-- T11 - Move error pages to next-intl, admin panel locked to Polish: done
+- T11 - Move error pages to next-intl, admin panel locked to Polish: done 8e8ad82
 - T12 - Translate terms and privacy policy to English: done 0a9d823
 - T13 - Translate shop UI texts to English with key parity test: done ccca0a8
-- T14 - Serve shop in English on first visit by Accept-Language: review
+- T14 - Serve shop in English on first visit by Accept-Language: done
 - T15 - Move admin panel pages and components to Polish next-intl: skipped (after T5)
 
 ## Notes

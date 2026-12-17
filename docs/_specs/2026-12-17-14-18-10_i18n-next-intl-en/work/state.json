@@ -234,7 +234,7 @@
       "open": null,
       "after": [1, 2],
       "extra": [],
-      "sha": null,
+      "sha": "8e8ad8276ef6b84278fe3eb4353fd30d7ee754b1",
       "fix": "fix/T11-check.md",
       "previous": null,
       "report": "review/T11-3.md",
@@ -279,12 +279,12 @@
       ]
     },
     "14": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T14.review.2",
+      "open": null,
       "after": [1, 2, 10, 13],
       "extra": [],
       "sha": null,
