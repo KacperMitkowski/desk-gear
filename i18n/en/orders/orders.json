@@ -1,0 +1,130 @@
+{
+  "statuses": {
+    "PENDING": "Awaiting payment",
+    "PAID": "Paid",
+    "PROCESSING": "Processing",
+    "SHIPPED": "Shipped",
+    "DELIVERED": "Delivered",
+    "CANCELLED": "Cancelled"
+  },
+  "list": {
+    "title": "My orders",
+    "tableLabel": "Order list",
+    "columns": {
+      "number": "Number",
+      "date": "Date",
+      "status": "Status",
+      "total": "Amount"
+    }
+  },
+  "empty": {
+    "title": "You don't have any orders yet",
+    "description": "Once you place an order, you will see it here.",
+    "action": "Browse products"
+  },
+  "error": {
+    "message": "Your orders could not be loaded.",
+    "retry": "Try again"
+  },
+  "details": {
+    "back": "Back to orders",
+    "title": "Order {orderNumber}",
+    "orderNumber": "Order number",
+    "createdAt": "Date placed",
+    "status": "Status",
+    "email": "Email",
+    "shippingAddress": "Delivery address",
+    "invoice": "Invoice",
+    "invoiceNumber": "Invoice number: {number}",
+    "invoiceDownload": "Download invoice (PDF)",
+    "invoicePending": "The invoice will be issued once the order has been paid for.",
+    "vatId": "VAT ID (NIP): {vatId}",
+    "address": {
+      "postalCity": "{postalCode} {city}"
+    },
+    "items": {
+      "title": "Ordered products",
+      "quantity": "Quantity: {quantity}",
+      "unitPrice": "{price} each"
+    },
+    "summary": {
+      "title": "Summary",
+      "subtotal": "Products subtotal",
+      "shipping": "Delivery: {method}",
+      "total": "Total"
+    },
+    "statusHistory": {
+      "title": "Status history",
+      "empty": "No status history"
+    },
+    "shippingMethods": {
+      "COURIER": "Courier"
+    },
+    "error": {
+      "message": "The order could not be loaded.",
+      "retry": "Try again"
+    }
+  },
+  "invoicePdf": {
+    "title": "VAT invoice no. {number}",
+    "issuedAt": "Date of issue",
+    "saleDate": "Date of sale",
+    "orderNumber": "Order number",
+    "seller": "Seller",
+    "buyer": "Buyer",
+    "vatId": "VAT ID (NIP): {vatId}",
+    "table": {
+      "position": "No.",
+      "name": "Name",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "unitValue": "pcs",
+      "unitNet": "Unit price (net)",
+      "net": "Net value",
+      "vatRate": "VAT rate",
+      "vat": "VAT amount",
+      "gross": "Gross value",
+      "rate": "{rate}%",
+      "shipping": "Delivery: {method}"
+    },
+    "summary": {
+      "totalNet": "Total net",
+      "vat": "VAT {rate}%",
+      "totalGross": "Total gross",
+      "paymentMethod": "Payment method: card (Stripe)",
+      "paid": "Paid: {amount}"
+    }
+  },
+  "confirmationEmail": {
+    "subject": "Order confirmation {orderNumber}",
+    "preview": "We have received your order {orderNumber}",
+    "heading": "Thank you for your order",
+    "orderNumber": "Order number: {orderNumber}",
+    "placedAt": "Date placed: {date}",
+    "itemsTitle": "Ordered products",
+    "quantity": "Quantity: {quantity}",
+    "unitPrice": "Price: {price} each",
+    "lineTotal": "Value: {price}",
+    "subtotal": "Products {price}",
+    "shipping": "{method} {price}",
+    "total": "Total {price}",
+    "shippingAddress": "Delivery address",
+    "invoice": "Invoice",
+    "invoiceAttached": "Please find attached VAT invoice no. {invoiceNumber}.",
+    "button": "View order"
+  },
+  "statusEmail": {
+    "shipped": {
+      "subject": "Order {orderNumber} has been shipped",
+      "preview": "Your order {orderNumber} is on its way",
+      "heading": "Your order is on its way",
+      "sentence": "We have handed your order over to the courier. It will arrive shortly at the address shown below."
+    },
+    "delivered": {
+      "subject": "Order {orderNumber} has been delivered",
+      "preview": "Your order {orderNumber} has arrived",
+      "heading": "Your order has been delivered",
+      "sentence": "Your order has arrived at the address shown below. Thank you for shopping at Desk Gear!"
+    }
+  }
+}

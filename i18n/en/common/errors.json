@@ -1,0 +1,59 @@
+{
+  "invalid_type": {
+    "string": "This field is required",
+    "number": "A number is required",
+    "date": "A valid date is required",
+    "default": "Invalid value type"
+  },
+  "too_small": {
+    "string": "At least {minimum} characters required",
+    "number": "The value must be at least {minimum}",
+    "date": "The date cannot be earlier than {minimum}",
+    "default": "The value is too small"
+  },
+  "too_big": {
+    "string": "At most {maximum} characters allowed",
+    "number": "The value can be at most {maximum}",
+    "date": "The date cannot be later than {maximum}",
+    "default": "The value is too large"
+  },
+  "invalid_format": {
+    "string": "Invalid format",
+    "email": "Invalid email address",
+    "url": "Invalid URL",
+    "uuid": "Invalid UUID",
+    "default": "Invalid value format"
+  },
+  "invalid_email": "Invalid email address",
+  "not_multiple_of": "The value must be a multiple of {divisor}",
+  "unrecognized_keys": "The object contains unrecognised fields",
+  "invalid_union": "The value does not match any of the allowed variants",
+  "invalid_key": "Invalid key in the object",
+  "invalid_element": "Invalid element in the collection",
+  "invalid_value": "Value not allowed",
+  "custom": "Invalid value",
+  "INVALID_CREDENTIALS": "Invalid sign-in details",
+  "EMAIL_ALREADY_EXISTS": "An account with this email address already exists",
+  "INVALID_RESET_TOKEN": "The link is invalid or has expired. Request a new link.",
+  "INSUFFICIENT_STOCK": "Only {available} available, and you already have {requested} in your basket",
+  "PRODUCT_UNAVAILABLE": "The product is unavailable",
+  "WISHLIST_PRODUCT_UNAVAILABLE": "This product is unavailable",
+  "CART_QUANTITY_EXCEEDS_STOCK": "Only {available} available",
+  "CART_ITEM_NOT_FOUND": "The item is not in your basket",
+  "CART_EMPTY": "Your basket is empty",
+  "ORDER_INVALID_STATUS_TRANSITION": "This order status change is not allowed",
+  "ORDER_ITEM_UNAVAILABLE": "The product {productName} is not available in the ordered quantity (available: {available}, in basket: {requested})",
+  "PRODUCT_SLUG_TAKEN": "This slug is already taken",
+  "VARIANT_SKU_TAKEN": "This SKU is already taken",
+  "PRODUCT_IMAGES_INVALID": "The images could not be saved: the list contains an image from another product or with an invalid address, has more than 10 images, or image uploading is not configured. Refresh the page and try again.",
+  "UNAUTHORIZED": "Your session has expired. Please sign in again.",
+  "FORBIDDEN": "You do not have permission to perform this action.",
+  "INVALID_POSTAL_CODE": "Enter the postcode in the format 00-000",
+  "INVALID_NIP_LENGTH": "The VAT ID (NIP) must have 10 digits",
+  "INVALID_NIP": "Invalid VAT ID (NIP)",
+  "unexpected": "Something went wrong. Please try again.",
+  "errorId": "Error ID: {id}",
+  "validation": {
+    "failed": "Correct the errors in the form"
+  }
+}

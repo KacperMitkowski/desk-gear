@@ -1,0 +1,39 @@
+{
+  "list": {
+    "title": "Products",
+    "results": "Products found: {total}",
+    "empty": "No products match the selected criteria.",
+    "emptyState": {
+      "title": "No products",
+      "description": "We couldn't find any products matching the selected filters. Try widening your criteria or clear the filters."
+    },
+    "bestseller": "Bestseller",
+    "priceFrom": "from {price}",
+    "imagePlaceholder": "No image",
+    "retry": "Try again",
+    "filters": {
+      "heading": "Filters",
+      "category": "Category",
+      "allCategories": "All categories",
+      "brand": "Brand",
+      "allBrands": "All brands",
+      "price": "Price",
+      "priceRanges": {
+        "all": "All prices",
+        "to250": "Up to PLN 250",
+        "from250to500": "PLN 250 – 500",
+        "from500to1500": "PLN 500 – 1,500",
+        "from1500to3000": "PLN 1,500 – 3,000",
+        "from3000": "PLN 3,000 and more"
+      },
+      "inStock": "In stock only",
+      "sort": "Sort by",
+      "reset": "Clear filters"
+    },
+    "sort": {
+      "newest": "Newest",
+      "priceAsc": "Price: low to high",
+      "priceDesc": "Price: high to low"
+    }
+  }
+}

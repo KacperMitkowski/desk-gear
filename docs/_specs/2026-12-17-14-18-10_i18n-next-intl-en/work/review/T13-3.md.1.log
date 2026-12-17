@@ -1,0 +1,30 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| i18n/keys.test.ts (18 tests) 17ms
+   ✓ parity of Polish and English translation files (18)
+     ✓ każdy polski plik poza panelem admina ma angielski odpowiednik i odwrotnie 2ms
+     ✓ auth/login.json ma w EN te same klucze co w PL 1ms
+     ✓ auth/password-reset.json ma w EN te same klucze co w PL 1ms
+     ✓ auth/register.json ma w EN te same klucze co w PL 1ms
+     ✓ cart/cart.json ma w EN te same klucze co w PL 1ms
+     ✓ checkout/checkout.json ma w EN te same klucze co w PL 1ms
+     ✓ common/errors.json ma w EN te same klucze co w PL 1ms
+     ✓ common/forms.json ma w EN te same klucze co w PL 1ms
+     ✓ common/layout.json ma w EN te same klucze co w PL 1ms
+     ✓ common/nav.json ma w EN te same klucze co w PL 1ms
+     ✓ common/pages.json ma w EN te same klucze co w PL 1ms
+     ✓ common/pagination.json ma w EN te same klucze co w PL 1ms
+     ✓ common/privacy.json ma w EN te same klucze co w PL 1ms
+     ✓ common/terms.json ma w EN te same klucze co w PL 1ms
+     ✓ orders/orders.json ma w EN te same klucze co w PL 1ms
+     ✓ products/detail.json ma w EN te same klucze co w PL 1ms
+     ✓ products/list.json ma w EN te same klucze co w PL 1ms
+     ✓ wishlist/wishlist.json ma w EN te same klucze co w PL 0ms
+
+ Test Files  1 passed (1)
+      Tests  18 passed (18)
+   Start at  15:11:40
+   Duration  3.09s (transform 50ms, setup 680ms, import 26ms, tests 17ms, environment 2.10s)
+
+exit=0

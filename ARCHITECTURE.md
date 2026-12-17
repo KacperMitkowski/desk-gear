@@ -1986,7 +1986,9 @@ export function FormTextField<T extends FieldValues>({
 
 ### 11.1. Faza 1 — minimal viable i18n z plikami per feature
 
-**Nie używamy `next-intl`** w fazie 1. Powód: jedna wersja językowa, ale chcemy żeby **wszystkie stringi były w plikach JSON od dnia 1**, żeby przejście na 2 języki było bezbolesne.
+> **Stan na dziś**: faza 1 jest historyczna. Sklep działa już na `next-intl` (patrz 11.2), a poniższy układ plików, kolektor i `t()` opisują, skąd pochodzą klucze. Rzeczywisty układ to `i18n/pl/<feature>/*.json` i `i18n/en/<feature>/*.json` z kolektorami PL i EN w `i18n/messages.ts`.
+
+W fazie 1 **nie używamy `next-intl`**. Powód: jedna wersja językowa, ale chcemy żeby **wszystkie stringi były w plikach JSON od dnia 1**, żeby przejście na 2 języki było bezbolesne.
 
 **Zasada**: pliki tłumaczeń **per feature**, nie jedna wielka kolekcja. To powtórzenie struktury `src/features/`.
 
@@ -2093,14 +2095,20 @@ export function t(key: string, params?: Record<string, unknown>): string {
 
 Użycie: `t('products.created')` → "Produkt został utworzony".
 
-### 11.2. Faza 2 — next-intl
+### 11.2. Faza 2 — next-intl (wdrożona)
 
-Gdy dodajemy angielski:
+Sklep jest po polsku i po angielsku (brytyjski angielski, `en-GB`). Panel admina zostaje tylko po polsku.
 
-- `t()` → `useTranslations()` (jednorazowy refactor — klucze zostają)
-- Cookie-based locale (`__dg_locale`, bez `[locale]` w URL — decyzja ze Setlist projektu)
-- Middleware ustawia locale na podstawie cookie / Accept-Language
-- Dla każdego pliku `pl.json` powstaje równoległy `en.json`
+- `t()` zastąpiły `useTranslations()` (komponenty klienckie) i `getTranslations()` (serwerowe, maile, serwisy); **klucze zostały te same**.
+- Język w ciasteczku `__dg_locale` (wartość `pl` albo `en`, ważność 1 rok), **bez `[locale]` w URL**. Ciasteczko ustawia wyłącznie przełącznik języka; wykryty język nie jest do niego zapisywany, a `proxy.ts` zostaje bez zmian.
+- Język żądania wyznacza `i18n/request.ts` (`resolveLocale` w `i18n/locale.ts`): ciasteczko, a bez niego nagłówek `Accept-Language` (pl albo en), a bez obu `pl`.
+- Dwa kolektory w `i18n/messages.ts`:
+  - `messages` — komunikaty PL z `i18n/pl/**` (łącznie z panelem admina),
+  - `messagesEn` — komunikaty EN z `i18n/en/**`, bez przestrzeni `admin`; jego typ jest wywnioskowany z kolektora PL (`Omit<Messages, "admin">`), więc klucz brakujący w pliku EN wywraca `tsc`.
+- Dla każdego pliku `i18n/pl/**.json` (poza `admin/admin.json`) istnieje plik `i18n/en/**.json` z tymi samymi kluczami. Zgodność pilnuje też test jednostkowy `i18n/keys.test.ts`, uruchamiany przez `npm test` (hook pre-push i CI).
+- Brakujący klucz EN pokazuje tekst PL z ostrzeżeniem w logu; rozstrzygania zależne od istnienia klucza używają `t.has`.
+- Treści z bazy (nazwy i opisy produktów, wartości atrybutów wariantów, teksty alternatywne zdjęć) zostają po polsku w obu językach; tłumaczone są etykiety atrybutów.
+- Teksty strony błędu globalnego (bez providera) są zawsze po polsku, zgodnie z `lang="pl"`.
 
 ---
 
@@ -3278,7 +3286,7 @@ Lista decyzji wraz z odrzuconymi alternatywami. **ADR-y są append-only** — gd
 ### ADR-016: i18n per feature (nie monolityczny `pl.json`)
 
 **Status**: Accepted
-**Decyzja**: każdy feature ma `i18n/pl.json`, plus globalne `i18n/pl/common/{errors,nav,forms}.json`. Collector zbiera w `i18n/messages.ts`.
+**Decyzja**: tłumaczenia leżą w plikach per feature (`i18n/pl/<feature>/*.json`, globalne w `i18n/pl/common/`), a od wdrożenia `next-intl` każdy plik PL ma odpowiednik w `i18n/en/` (poza panelem admina). Kolektory PL i EN zbiera `i18n/messages.ts`, a język wybiera ciasteczko `__dg_locale`.
 **Odrzucone**: monolityczny `pl.json` (jeden plik) — szybciej rośnie do nieczytelnego, więcej konfliktów git.
 **Konsekwencje**: trochę więcej plików, ale samowystarczalne feature foldery i łatwiejsze code reviews.
 

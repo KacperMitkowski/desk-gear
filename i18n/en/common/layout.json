@@ -1,0 +1,33 @@
+{
+  "nav": {
+    "keyboards": "Keyboards",
+    "audio": "Audio",
+    "display": "Monitors",
+    "workspace": "Accessories"
+  },
+  "header": {
+    "cartWithCount": "Basket, number of products: {count}",
+    "toggleTheme": "Toggle theme"
+  },
+  "footer": {
+    "tagline": "Desk accessories for professionals. Designed to make work better.",
+    "shop": "Shop",
+    "company": "Company",
+    "support": "Support",
+    "links": {
+      "keyboards": "Keyboards",
+      "audio": "Audio",
+      "displays": "Monitors",
+      "workspace": "Accessories",
+      "about": "About us",
+      "careers": "Careers",
+      "blog": "Blog",
+      "press": "Press",
+      "help": "Help centre",
+      "shipping": "Delivery",
+      "returns": "Returns",
+      "contact": "Contact"
+    },
+    "rights": "All rights reserved."
+  }
+}

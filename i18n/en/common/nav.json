@@ -1,0 +1,11 @@
+{
+  "dashboard": "Dashboard",
+  "shop": "Shop",
+  "cart": "Basket",
+  "account": "Account",
+  "login": "Sign in",
+  "profile": "Profile",
+  "orders": "Orders",
+  "wishlist": "Wishlist",
+  "menuLabel": "User menu"
+}

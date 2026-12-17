@@ -1,0 +1,6 @@
+{
+  "prev": "Previous",
+  "next": "Next",
+  "status": "Page {page} of {pageCount}",
+  "label": "Pagination"
+}

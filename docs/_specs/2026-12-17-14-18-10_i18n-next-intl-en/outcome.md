@@ -7,16 +7,16 @@ Issue: #77
 - T1 - Wire next-intl with request locale from cookie or header: done fefdbc8
 - T2 - Move header and footer texts to next-intl: done 918aa8e
 - T3 - Add PL/EN language switcher to the shop header: review
-- T4 - Move shared components and global error page to next-intl: done
+- T4 - Move shared components and global error page to next-intl: done 8ae0891
 - T5 - Move form components to next-intl: coder
 - T6 - Move auth components to next-intl: held (tree check)
 - T7 - Move cart and checkout components to next-intl: coder
-- T8 - Move order components to next-intl: todo
+- T8 - Move order components to next-intl: coder
 - T9 - Move product and wishlist components to next-intl: todo
 - T10 - Move shop pages to next-intl: todo
 - T11 - Move error pages to next-intl, admin panel locked to Polish: todo
 - T12 - Translate terms and privacy policy to English: done 0a9d823
-- T13 - Translate shop UI texts to English with key parity test: review
+- T13 - Translate shop UI texts to English with key parity test: done
 - T14 - Serve shop in English on first visit by Accept-Language: todo
 - T15 - Move admin panel pages and components to Polish next-intl: todo
 

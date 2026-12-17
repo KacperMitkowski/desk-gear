@@ -1,0 +1,1 @@
+- Critical | - | Files | FILES names 'C:/Users/Dell/Desktop/Projekty/desk-gear/ARCHITECTURE.md (the 15 new JSON files are all listed in )', which is no file of this repository outside .temp/ | return in FILES only repo-relative paths of files this task changed

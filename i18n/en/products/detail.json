@@ -1,0 +1,15 @@
+{
+  "detail": {
+    "notFound": {
+      "title": "Product not found",
+      "backToList": "Back to the product list"
+    },
+    "gallery": {
+      "showImage": "Show image {index} of {total}"
+    },
+    "availability": {
+      "inStock": "In stock",
+      "outOfStock": "Out of stock"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "home": {
+    "badge": "Under construction",
+    "title": "DESKGEAR",
+    "subtitle": "The home page is being built. In the meantime, take a look at our full range of products.",
+    "cta": "Browse products"
+  },
+  "notFound": {
+    "title": "We couldn't find this page",
+    "subtitle": "The page you are looking for does not exist or has been moved. Check the address or go back to the home page.",
+    "home": "Home page",
+    "products": "Browse products"
+  }
+}

@@ -1,0 +1,294 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| i18n/keys.test.ts (18 tests | 16 failed) 39ms
+   ❯ parity of Polish and English translation files (18)
+     × każdy polski plik poza panelem admina ma angielski odpowiednik i odwrotnie 11ms
+     × auth/login.json ma w EN te same klucze co w PL 3ms
+     × auth/password-reset.json ma w EN te same klucze co w PL 2ms
+     × auth/register.json ma w EN te same klucze co w PL 1ms
+     × cart/cart.json ma w EN te same klucze co w PL 1ms
+     × checkout/checkout.json ma w EN te same klucze co w PL 1ms
+     × common/errors.json ma w EN te same klucze co w PL 1ms
+     × common/forms.json ma w EN te same klucze co w PL 1ms
+     × common/layout.json ma w EN te same klucze co w PL 2ms
+     × common/nav.json ma w EN te same klucze co w PL 1ms
+     × common/pages.json ma w EN te same klucze co w PL 1ms
+     × common/pagination.json ma w EN te same klucze co w PL 1ms
+     ✓ common/privacy.json ma w EN te same klucze co w PL 2ms
+     ✓ common/terms.json ma w EN te same klucze co w PL 1ms
+     × orders/orders.json ma w EN te same klucze co w PL 2ms
+     × products/detail.json ma w EN te same klucze co w PL 1ms
+     × products/list.json ma w EN te same klucze co w PL 1ms
+     × wishlist/wishlist.json ma w EN te same klucze co w PL 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 16 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > każdy polski plik poza panelem admina ma angielski odpowiednik i odwrotnie
+AssertionError: expected [ 'common/privacy.json', …(1) ] to deeply equal [ 'auth/login.json', …(16) ]
+
+- Expected
++ Received
+
+  [
+-   "auth/login.json",
+-   "auth/password-reset.json",
+-   "auth/register.json",
+-   "cart/cart.json",
+-   "checkout/checkout.json",
+-   "common/errors.json",
+-   "common/forms.json",
+-   "common/layout.json",
+-   "common/nav.json",
+-   "common/pages.json",
+-   "common/pagination.json",
+    "common/privacy.json",
+    "common/terms.json",
+-   "orders/orders.json",
+-   "products/detail.json",
+-   "products/list.json",
+-   "wishlist/wishlist.json",
+  ]
+
+ ❯ i18n/keys.test.ts:40:21
+     38| describe("parity of Polish and English translation files", () => {
+     39|   it("każdy polski plik poza panelem admina ma angielski odpowiednik i…
+     40|     expect(enFiles).toEqual(plFiles)
+       |                     ^
+     41|   })
+     42|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > auth/login.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\auth\login.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\auth\login.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > auth/password-reset.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\auth\password-reset.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\auth\password-reset.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > auth/register.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\auth\register.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\auth\register.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > cart/cart.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\cart\cart.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\cart\cart.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > checkout/checkout.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\checkout\checkout.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\checkout\checkout.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > common/errors.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\common\errors.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\common\errors.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > common/forms.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\common\forms.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\common\forms.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > common/layout.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\common\layout.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\common\layout.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > common/nav.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\common\nav.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\common\nav.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > common/pages.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\common\pages.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\common\pages.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > common/pagination.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\common\pagination.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\common\pagination.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > orders/orders.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\orders\orders.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\orders\orders.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > products/detail.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\products\detail.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\products\detail.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > products/list.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\products\list.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\products\list.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/16]⎯
+
+ FAIL  |unit| i18n/keys.test.ts > parity of Polish and English translation files > wishlist/wishlist.json ma w EN te same klucze co w PL
+Error: ENOENT: no such file or directory, open 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\wishlist\wishlist.json'
+ ❯ readKeys i18n/keys.test.ts:30:30
+     28|
+     29| function readKeys(file: string): string[] {
+     30|   return leafKeys(JSON.parse(readFileSync(file, "utf8"))).sort()
+       |                              ^
+     31| }
+     32|
+ ❯ i18n/keys.test.ts:45:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { errno: -4058, code: 'ENOENT', syscall: 'open', path: 'C:\Users\Dell\Desktop\Projekty\desk-gear\i18n\en\wishlist\wishlist.json' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/16]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  16 failed | 2 passed (18)
+   Start at  15:08:30
+   Duration  3.79s (transform 70ms, setup 846ms, import 38ms, tests 39ms, environment 2.39s)
+
+exit=1
