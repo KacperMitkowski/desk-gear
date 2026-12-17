@@ -300,6 +300,8 @@ export function AdminProductForm({
   const router = useRouter()
   // Po sukcesie przycisk zostaje zablokowany do końca nawigacji.
   const [redirecting, setRedirecting] = useState(false)
+  // Trwa wgrywanie zdjęć (R5, D8): „Zapisz” czeka do jego końca, żeby nie zgubić niewgranych.
+  const [uploadingImages, setUploadingImages] = useState(false)
   const slugEdited = useRef(product !== undefined)
   // Zapisane warianty zawsze stoją przed dodanymi na stronie, więc o zapisanym wariancie mówi sam indeks.
   const savedVariantCount = product?.variants.length ?? 0
@@ -415,7 +417,10 @@ export function AdminProductForm({
         />
         <FormCheckbox<ProductFormInput> name="isActive" label={t("admin.products.form.isActive")} />
 
-        <AdminProductImagesField saved={product?.images ?? []} />
+        <AdminProductImagesField
+          saved={product?.images ?? []}
+          onUploadingChange={setUploadingImages}
+        />
 
         <section aria-labelledby="admin-product-variants-title" className="space-y-4">
           <h2 id="admin-product-variants-title" className="text-xl font-semibold leading-7">
@@ -437,8 +442,10 @@ export function AdminProductForm({
 
         <FormSubmitButton
           label={t("admin.products.form.submit")}
-          submittingLabel={t("admin.products.form.submitting")}
-          pending={redirecting}
+          submittingLabel={
+            uploadingImages ? t("admin.products.form.submit") : t("admin.products.form.submitting")
+          }
+          pending={redirecting || uploadingImages}
           className="self-start"
         />
       </form>

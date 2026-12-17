@@ -1,0 +1,380 @@
+diff --git a/features/admin/components/admin-product-form.test.tsx b/features/admin/components/admin-product-form.test.tsx
+index e411b0f..2fe7f86 100644
+--- a/features/admin/components/admin-product-form.test.tsx
++++ b/features/admin/components/admin-product-form.test.tsx
+@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
+   toastSuccess: vi.fn(),
+   toastError: vi.fn(),
+   findLeafCategories: vi.fn(),
++  startUpload: vi.fn(),
++  useUploadThing: vi.fn(),
+ }))
+ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }))
+ vi.mock("@/features/admin/actions/create-product.action", () => ({
+@@ -20,6 +22,10 @@ vi.mock("@/features/admin/actions/update-product.action", () => ({
+   updateProductAction: mocks.updateProductAction,
+ }))
+ vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }))
++// Usuwanie plików z UploadThing (UTApi, sieć) nie należy do formularza; serwis strony go importuje.
++vi.mock("@/lib/uploadthing/delete-files", () => ({ deleteUploadThingFiles: vi.fn() }))
++// Wgrywanie do UploadThing opuszcza proces testu (sieć), więc hook jest granicą, którą zastępujemy.
++vi.mock("@/lib/uploadthing/client", () => ({ useUploadThing: mocks.useUploadThing }))
+ // Repozytorium to granica z bazą; serwis, strona i formularz działają naprawdę.
+ vi.mock("@/features/products/repositories/product.repository", () => ({
+   findLeafCategories: mocks.findLeafCategories,
+@@ -56,6 +62,7 @@ const DESCRIPTION = "Opis klawiatury testowej do zapisu."
+ 
+ beforeEach(() => {
+   Object.values(mocks).forEach((mock) => mock.mockReset())
++  mocks.useUploadThing.mockReturnValue({ startUpload: mocks.startUpload, isUploading: false })
+ })
+ 
+ // Etykiety pól wymaganych niosą gwiazdkę, więc szukamy po początku nazwy.
+@@ -648,3 +655,145 @@ describe("AdminProductForm: edycja", () => {
+     expect(mocks.toastSuccess).not.toHaveBeenCalled()
+   })
+ })
++
++describe("AdminProductForm: wgrywanie zdjęć", () => {
++  const PRODUCT_ID = "0a1b2c3d-0000-4000-8000-0000000000b1"
++  const SAVED_ID = "0a1b2c3d-0000-4000-8000-0000000000d1"
++  const SAVED_PRODUCT: AdminProductDetail = {
++    id: PRODUCT_ID,
++    slug: "klawiatura-edycja",
++    name: "Klawiatura Edycja",
++    brand: null,
++    description: DESCRIPTION,
++    isActive: true,
++    category: { id: KEYBOARDS_ID, name: "Klawiatury" },
++    images: [{ id: SAVED_ID, path: "/images/products/zapisane.jpg" }],
++    variants: [
++      {
++        id: "0a1b2c3d-0000-4000-8000-0000000000c1",
++        sku: "KB-1",
++        price: toMoney("99.99"),
++        stock: 5,
++        attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" },
++      },
++    ],
++  }
++  const UPLOADED = [
++    { key: "klucz-a", ufsUrl: "https://app123.ufs.sh/f/klucz-a" },
++    { key: "klucz-b", ufsUrl: "https://app123.ufs.sh/f/klucz-b" },
++  ]
++  const NEW_IMAGES = [
++    { url: "https://app123.ufs.sh/f/klucz-a", key: "klucz-a" },
++    { url: "https://app123.ufs.sh/f/klucz-b", key: "klucz-b" },
++  ]
++  const photo = (name = "a.png") => new File(["x"], name, { type: "image/png" })
++  const fileInput = (container: HTMLElement) =>
++    container.querySelector<HTMLInputElement>('input[type="file"]')!
++  const gridSources = () =>
++    within(screen.getByRole("list", { name: "Zdjęcia" }))
++      .queryAllByRole("img")
++      .map((img) => decodeURIComponent(img.getAttribute("src")!))
++
++  it("przy tworzeniu i edycji ma przycisk „Dodaj zdjęcia” z ukrytym polem pliku na wiele plików", () => {
++    const create = render(<AdminProductForm categories={CATEGORIES} />)
++    expect(screen.getByRole("button", { name: "Dodaj zdjęcia" })).toBeInTheDocument()
++    expect(fileInput(create.container)).toHaveAttribute("multiple")
++    create.unmount()
++
++    const edit = render(<AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />)
++    expect(screen.getByRole("button", { name: "Dodaj zdjęcia" })).toBeInTheDocument()
++    expect(fileInput(edit.container)).toHaveAttribute("multiple")
++  })
++
++  it("wybrane pliki idą do wgrywania, wgrane obrazki dochodzą na koniec siatki z miniaturą z url, a „Zapisz” wysyła je jako {url, key} w tej kolejności", async () => {
++    const user = userEvent.setup()
++    mocks.startUpload.mockResolvedValue(UPLOADED)
++    mocks.updateProductAction.mockResolvedValue({ status: "success", data: { id: PRODUCT_ID } })
++    const { container } = render(
++      <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
++    )
++    const files = [photo("a.png"), photo("b.png")]
++
++    await user.upload(fileInput(container), files)
++
++    await waitFor(() => expect(gridSources()).toHaveLength(3))
++    expect(mocks.startUpload).toHaveBeenCalledExactlyOnceWith(files)
++    const sources = gridSources()
++    expect(sources[0]).toContain("zapisane.jpg")
++    expect(sources[1]).toContain(NEW_IMAGES[0]!.url)
++    expect(sources[2]).toContain(NEW_IMAGES[1]!.url)
++
++    await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
++
++    await waitFor(() => expect(mocks.updateProductAction).toHaveBeenCalledTimes(1))
++    expect(mocks.updateProductAction.mock.calls[0]![1].images).toEqual([SAVED_ID, ...NEW_IMAGES])
++  })
++
++  it("przy tworzeniu wgrany obrazek da się przesunąć i usunąć jak zapisany, a „Zapisz” wysyła pozostałe", async () => {
++    const user = userEvent.setup()
++    mocks.startUpload.mockResolvedValue(UPLOADED)
++    mocks.createProductAction.mockResolvedValue({ status: "success", data: { id: "new-id" } })
++    const { container } = render(<AdminProductForm categories={CATEGORIES} />)
++
++    await user.upload(fileInput(container), [photo("a.png"), photo("b.png")])
++    await waitFor(() => expect(gridSources()).toHaveLength(2))
++    await user.click(screen.getByRole("button", { name: "Przesuń w lewo, zdjęcie 2 z 2" }))
++    expect(gridSources()[0]).toContain("klucz-b")
++    await user.click(screen.getByRole("button", { name: "Usuń, zdjęcie 2 z 2" }))
++    expect(gridSources()).toHaveLength(1)
++
++    await fillValidKeyboard(user)
++    await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
++
++    await waitFor(() => expect(mocks.createProductAction).toHaveBeenCalledTimes(1))
++    expect(mocks.createProductAction.mock.calls[0]![0].images).toEqual([NEW_IMAGES[1]])
++  })
++
++  it("w trakcie wgrywania pokazuje „Wgrywanie…” i wyłącza „Zapisz” do końca wgrywania", async () => {
++    const user = userEvent.setup()
++    let finish!: (files: typeof UPLOADED) => void
++    mocks.startUpload.mockReturnValue(new Promise((resolve) => (finish = resolve)))
++    const { container } = render(
++      <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
++    )
++
++    await user.upload(fileInput(container), [photo()])
++
++    expect(await screen.findByText("Wgrywanie…")).toBeInTheDocument()
++    expect(screen.getByRole("button", { name: /Zapisz produkt/ })).toBeDisabled()
++
++    finish(UPLOADED)
++
++    await waitFor(() => expect(screen.queryByText("Wgrywanie…")).not.toBeInTheDocument())
++    expect(screen.getByRole("button", { name: "Zapisz produkt" })).toBeEnabled()
++  })
++
++  it.each([
++    [
++      "błąd sieci (wyjątek)",
++      () => mocks.startUpload.mockRejectedValue(new Error("Failed to fetch")),
++    ],
++    [
++      "odrzucenie przez serwer lub brak tokena (biblioteka zwraca undefined)",
++      () => mocks.startUpload.mockResolvedValue(undefined),
++    ],
++  ])(
++    "%s pokazuje komunikat przy polu zdjęć, a siatka i pozostałe pola zostają bez zmian, a „Zapisz” znów działa",
++    async (_name, fail) => {
++      const user = userEvent.setup()
++      fail()
++      const { container } = render(
++        <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
++      )
++
++      await user.upload(fileInput(container), [photo()])
++
++      const alert = await screen.findByRole("alert")
++      expect(alert).toHaveTextContent("Nie udało się wgrać zdjęć. Spróbuj ponownie.")
++      expect(gridSources()).toHaveLength(1)
++      expect(field("Nazwa")).toHaveValue("Klawiatura Edycja")
++      expect(screen.queryByText("Wgrywanie…")).not.toBeInTheDocument()
++      expect(screen.getByRole("button", { name: "Zapisz produkt" })).toBeEnabled()
++    },
++  )
++})
+diff --git a/features/admin/components/admin-product-form.tsx b/features/admin/components/admin-product-form.tsx
+index 72dcee7..7099dd8 100644
+--- a/features/admin/components/admin-product-form.tsx
++++ b/features/admin/components/admin-product-form.tsx
+@@ -300,6 +300,8 @@ export function AdminProductForm({
+   const router = useRouter()
+   // Po sukcesie przycisk zostaje zablokowany do końca nawigacji.
+   const [redirecting, setRedirecting] = useState(false)
++  // Trwa wgrywanie zdjęć (R5, D8): „Zapisz” czeka do jego końca, żeby nie zgubić niewgranych.
++  const [uploadingImages, setUploadingImages] = useState(false)
+   const slugEdited = useRef(product !== undefined)
+   // Zapisane warianty zawsze stoją przed dodanymi na stronie, więc o zapisanym wariancie mówi sam indeks.
+   const savedVariantCount = product?.variants.length ?? 0
+@@ -415,7 +417,10 @@ export function AdminProductForm({
+         />
+         <FormCheckbox<ProductFormInput> name="isActive" label={t("admin.products.form.isActive")} />
+ 
+-        <AdminProductImagesField saved={product?.images ?? []} />
++        <AdminProductImagesField
++          saved={product?.images ?? []}
++          onUploadingChange={setUploadingImages}
++        />
+ 
+         <section aria-labelledby="admin-product-variants-title" className="space-y-4">
+           <h2 id="admin-product-variants-title" className="text-xl font-semibold leading-7">
+@@ -437,8 +442,10 @@ export function AdminProductForm({
+ 
+         <FormSubmitButton
+           label={t("admin.products.form.submit")}
+-          submittingLabel={t("admin.products.form.submitting")}
+-          pending={redirecting}
++          submittingLabel={
++            uploadingImages ? t("admin.products.form.submit") : t("admin.products.form.submitting")
++          }
++          pending={redirecting || uploadingImages}
+           className="self-start"
+         />
+       </form>
+diff --git a/features/admin/components/admin-product-images-field.tsx b/features/admin/components/admin-product-images-field.tsx
+index eae9b1c..916151d 100644
+--- a/features/admin/components/admin-product-images-field.tsx
++++ b/features/admin/components/admin-product-images-field.tsx
+@@ -1,28 +1,44 @@
+ "use client"
+ 
+-import { ArrowLeftIcon, ArrowRightIcon, Trash2Icon } from "lucide-react"
++import { ArrowLeftIcon, ArrowRightIcon, ImagePlusIcon, Trash2Icon } from "lucide-react"
+ import Image from "next/image"
++import { useRef, useState, type ChangeEvent } from "react"
+ import { useFormContext, useWatch } from "react-hook-form"
+ 
+ import { Button } from "@/components/ui/button"
+ import type { AdminProductDetail } from "@/features/products/repositories/product.repository"
+ import type { ProductFormInput } from "@/features/products/schemas"
+ import { t } from "@/i18n/translate"
++import { useUploadThing } from "@/lib/uploadthing/client"
+ 
+ type SavedImage = AdminProductDetail["images"][number]
+ 
+ // Siatka miniatur obrazków produktu (R1, R2): kolejność niesie lista `images` formularza (id zapisanych obrazków albo
+ // nowe obrazki `{url, key}`), ścieżki zapisanych bierzemy z obrazków produktu, a nowego z jego url. Pierwsza miniatura ma etykietę „Główne”; przy tworzeniu siatka jest pusta (R3.1).
+ // Przyciski zmieniają tylko listę w formularzu (R4, R5); do bazy trafia ona dopiero przez „Zapisz” (R6).
+-export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
++// „Dodaj zdjęcia” (R1, D2) wgrywa wybrane pliki do UploadThing i dokłada je na koniec listy jako `{url, key}` (R2); do końca
++// wgrywania formularz dostaje `uploading` i wyłącza „Zapisz” (R5, D8). Błąd wgrywania (sieć, brak tokena, odrzucenie
++// przez serwer) to jeden komunikat przy polu, bez zmian w liście (R6).
++export function AdminProductImagesField({
++  saved,
++  onUploadingChange,
++}: {
++  saved: SavedImage[]
++  onUploadingChange: (uploading: boolean) => void
++}) {
+   const {
+     control,
++    getValues,
+     setValue,
+     formState: { errors },
+   } = useFormContext<ProductFormInput>()
++  const { startUpload } = useUploadThing("productImage")
++  const fileInput = useRef<HTMLInputElement>(null)
++  const [uploading, setUploading] = useState(false)
++  const [uploadError, setUploadError] = useState(false)
+   // Błąd biznesowy PRODUCT_IMAGES_INVALID (R11, R12) przychodzi jako błąd pola `images`: bez tego komunikatu
+   // odrzucony zapis kończyłby się bez żadnej informacji.
+-  const errorMsg = errors.images?.message
++  const errorMsg = uploadError ? t("admin.products.form.imagesUploadError") : errors.images?.message
+   const items = useWatch({ control, name: "images" }) ?? []
+   const pathById = new Map(saved.map((image) => [image.id, image.path]))
+   const shown = items.flatMap((item) => {
+@@ -42,6 +58,34 @@ export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
+     update(next)
+   }
+ 
++  async function upload(event: ChangeEvent<HTMLInputElement>) {
++    const files = Array.from(event.target.files ?? [])
++    // Pusty input pozwala wybrać ten sam plik jeszcze raz.
++    event.target.value = ""
++    if (files.length === 0) return
++    setUploadError(false)
++    setUploading(true)
++    onUploadingChange(true)
++    try {
++      // Biblioteka sama łapie błąd wgrywania i zwraca undefined (bez onUploadError), wyjątek to np. przerwane wgrywanie.
++      const uploaded = await startUpload(files)
++      if (!uploaded) {
++        setUploadError(true)
++        return
++      }
++      // Lista z chwili zakończenia, nie z początku: admin mógł w trakcie przesunąć lub usunąć zapisane zdjęcia.
++      update([
++        ...(getValues("images") ?? []),
++        ...uploaded.map((file) => ({ url: file.ufsUrl, key: file.key })),
++      ])
++    } catch {
++      setUploadError(true)
++    } finally {
++      setUploading(false)
++      onUploadingChange(false)
++    }
++  }
++
+   return (
+     <section aria-labelledby="admin-product-images-title" className="space-y-4">
+       <h2 id="admin-product-images-title" className="text-xl font-semibold leading-7">
+@@ -106,6 +150,33 @@ export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
+           </li>
+         ))}
+       </ul>
++      <div className="flex items-center gap-3">
++        <input
++          ref={fileInput}
++          type="file"
++          multiple
++          accept="image/jpeg,image/png,image/webp"
++          tabIndex={-1}
++          aria-hidden="true"
++          className="sr-only"
++          onChange={upload}
++        />
++        <Button
++          type="button"
++          variant="outline"
++          disabled={uploading}
++          aria-describedby={errorMsg ? "images-error" : undefined}
++          onClick={() => fileInput.current?.click()}
++        >
++          <ImagePlusIcon aria-hidden="true" />
++          {t("admin.products.form.imagesAdd")}
++        </Button>
++        {uploading && (
++          <p role="status" className="text-sm text-muted-foreground">
++            {t("admin.products.form.imagesUploading")}
++          </p>
++        )}
++      </div>
+       {errorMsg && (
+         <p id="images-error" role="alert" className="text-sm text-destructive">
+           {errorMsg}
+diff --git a/i18n/pl/admin/admin.json b/i18n/pl/admin/admin.json
+index 1f12b07..25d3667 100644
+--- a/i18n/pl/admin/admin.json
++++ b/i18n/pl/admin/admin.json
+@@ -125,6 +125,9 @@
+       "removeVariant": "Usuń wariant {n}",
+       "images": "Zdjęcia",
+       "imagesEmpty": "Produkt nie ma jeszcze zdjęć.",
++      "imagesAdd": "Dodaj zdjęcia",
++      "imagesUploading": "Wgrywanie…",
++      "imagesUploadError": "Nie udało się wgrać zdjęć. Spróbuj ponownie.",
+       "imagePrimary": "Główne",
+       "imageLabel": "Zdjęcie {n} z {total}",
+       "imageMoveLeft": "Przesuń w lewo, zdjęcie {n} z {total}",
+diff --git a/lib/uploadthing/client.ts b/lib/uploadthing/client.ts
+new file mode 100644
+index 0000000..8c83c69
+--- /dev/null
++++ b/lib/uploadthing/client.ts
+@@ -0,0 +1,7 @@
++import { generateReactHelpers } from "@uploadthing/react"
++
++import type { AppFileRouter } from "@/lib/uploadthing/file-router"
++
++// Hook wgrywania zdjęć produktu (R1, D2) związany z routerem plików: endpoint `productImage` i adres `/api/uploadthing`.
++// Import routera jest tylko typowy, więc kod serwera nie trafia do paczki klienta.
++export const { useUploadThing } = generateReactHelpers<AppFileRouter>()
+diff --git a/next.config.ts b/next.config.ts
+index b4e24b7..eed61fd 100644
+--- a/next.config.ts
++++ b/next.config.ts
+@@ -6,6 +6,11 @@ import { withSentryConfig } from "@sentry/nextjs"
+ import "./env"
+ 
+ const nextConfig: NextConfig = {
++  // Zdjęcia produktów wgrane do UploadThing (R13): adresy `https://<appId>.ufs.sh/f/<key>`. Zdjęcia z `public/products/`
++  // są lokalne i nie potrzebują wpisu.
++  images: {
++    remotePatterns: [{ protocol: "https", hostname: "*.ufs.sh", pathname: "/f/**" }],
++  },
+   // PDF faktury czyta font Roboto z dysku ścieżką liczoną w runtime, której śledzenie plików nie widzi:
+   // dołączamy fonty jawnie do funkcji route'a pobrania (D6) i webhooka Stripe, który generuje PDF do maila.
+   outputFileTracingIncludes: {

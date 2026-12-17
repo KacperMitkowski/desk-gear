@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   findLeafCategories: vi.fn(),
+  startUpload: vi.fn(),
+  useUploadThing: vi.fn(),
 }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }))
 vi.mock("@/features/admin/actions/create-product.action", () => ({
@@ -20,6 +22,10 @@ vi.mock("@/features/admin/actions/update-product.action", () => ({
   updateProductAction: mocks.updateProductAction,
 }))
 vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }))
+// Usuwanie plików z UploadThing (UTApi, sieć) nie należy do formularza; serwis strony go importuje.
+vi.mock("@/lib/uploadthing/delete-files", () => ({ deleteUploadThingFiles: vi.fn() }))
+// Wgrywanie do UploadThing opuszcza proces testu (sieć), więc hook jest granicą, którą zastępujemy.
+vi.mock("@/lib/uploadthing/client", () => ({ useUploadThing: mocks.useUploadThing }))
 // Repozytorium to granica z bazą; serwis, strona i formularz działają naprawdę.
 vi.mock("@/features/products/repositories/product.repository", () => ({
   findLeafCategories: mocks.findLeafCategories,
@@ -56,6 +62,7 @@ const DESCRIPTION = "Opis klawiatury testowej do zapisu."
 
 beforeEach(() => {
   Object.values(mocks).forEach((mock) => mock.mockReset())
+  mocks.useUploadThing.mockReturnValue({ startUpload: mocks.startUpload, isUploading: false })
 })
 
 // Etykiety pól wymaganych niosą gwiazdkę, więc szukamy po początku nazwy.
@@ -647,4 +654,146 @@ describe("AdminProductForm: edycja", () => {
     )
     expect(mocks.toastSuccess).not.toHaveBeenCalled()
   })
+})
+
+describe("AdminProductForm: wgrywanie zdjęć", () => {
+  const PRODUCT_ID = "0a1b2c3d-0000-4000-8000-0000000000b1"
+  const SAVED_ID = "0a1b2c3d-0000-4000-8000-0000000000d1"
+  const SAVED_PRODUCT: AdminProductDetail = {
+    id: PRODUCT_ID,
+    slug: "klawiatura-edycja",
+    name: "Klawiatura Edycja",
+    brand: null,
+    description: DESCRIPTION,
+    isActive: true,
+    category: { id: KEYBOARDS_ID, name: "Klawiatury" },
+    images: [{ id: SAVED_ID, path: "/images/products/zapisane.jpg" }],
+    variants: [
+      {
+        id: "0a1b2c3d-0000-4000-8000-0000000000c1",
+        sku: "KB-1",
+        price: toMoney("99.99"),
+        stock: 5,
+        attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" },
+      },
+    ],
+  }
+  const UPLOADED = [
+    { key: "klucz-a", ufsUrl: "https://app123.ufs.sh/f/klucz-a" },
+    { key: "klucz-b", ufsUrl: "https://app123.ufs.sh/f/klucz-b" },
+  ]
+  const NEW_IMAGES = [
+    { url: "https://app123.ufs.sh/f/klucz-a", key: "klucz-a" },
+    { url: "https://app123.ufs.sh/f/klucz-b", key: "klucz-b" },
+  ]
+  const photo = (name = "a.png") => new File(["x"], name, { type: "image/png" })
+  const fileInput = (container: HTMLElement) =>
+    container.querySelector<HTMLInputElement>('input[type="file"]')!
+  const gridSources = () =>
+    within(screen.getByRole("list", { name: "Zdjęcia" }))
+      .queryAllByRole("img")
+      .map((img) => decodeURIComponent(img.getAttribute("src")!))
+
+  it("przy tworzeniu i edycji ma przycisk „Dodaj zdjęcia” z ukrytym polem pliku na wiele plików", () => {
+    const create = render(<AdminProductForm categories={CATEGORIES} />)
+    expect(screen.getByRole("button", { name: "Dodaj zdjęcia" })).toBeInTheDocument()
+    expect(fileInput(create.container)).toHaveAttribute("multiple")
+    create.unmount()
+
+    const edit = render(<AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />)
+    expect(screen.getByRole("button", { name: "Dodaj zdjęcia" })).toBeInTheDocument()
+    expect(fileInput(edit.container)).toHaveAttribute("multiple")
+  })
+
+  it("wybrane pliki idą do wgrywania, wgrane obrazki dochodzą na koniec siatki z miniaturą z url, a „Zapisz” wysyła je jako {url, key} w tej kolejności", async () => {
+    const user = userEvent.setup()
+    mocks.startUpload.mockResolvedValue(UPLOADED)
+    mocks.updateProductAction.mockResolvedValue({ status: "success", data: { id: PRODUCT_ID } })
+    const { container } = render(
+      <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
+    )
+    const files = [photo("a.png"), photo("b.png")]
+
+    await user.upload(fileInput(container), files)
+
+    await waitFor(() => expect(gridSources()).toHaveLength(3))
+    expect(mocks.startUpload).toHaveBeenCalledExactlyOnceWith(files)
+    const sources = gridSources()
+    expect(sources[0]).toContain("zapisane.jpg")
+    expect(sources[1]).toContain(NEW_IMAGES[0]!.url)
+    expect(sources[2]).toContain(NEW_IMAGES[1]!.url)
+
+    await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
+
+    await waitFor(() => expect(mocks.updateProductAction).toHaveBeenCalledTimes(1))
+    expect(mocks.updateProductAction.mock.calls[0]![1].images).toEqual([SAVED_ID, ...NEW_IMAGES])
+  })
+
+  it("przy tworzeniu wgrany obrazek da się przesunąć i usunąć jak zapisany, a „Zapisz” wysyła pozostałe", async () => {
+    const user = userEvent.setup()
+    mocks.startUpload.mockResolvedValue(UPLOADED)
+    mocks.createProductAction.mockResolvedValue({ status: "success", data: { id: "new-id" } })
+    const { container } = render(<AdminProductForm categories={CATEGORIES} />)
+
+    await user.upload(fileInput(container), [photo("a.png"), photo("b.png")])
+    await waitFor(() => expect(gridSources()).toHaveLength(2))
+    await user.click(screen.getByRole("button", { name: "Przesuń w lewo, zdjęcie 2 z 2" }))
+    expect(gridSources()[0]).toContain("klucz-b")
+    await user.click(screen.getByRole("button", { name: "Usuń, zdjęcie 2 z 2" }))
+    expect(gridSources()).toHaveLength(1)
+
+    await fillValidKeyboard(user)
+    await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
+
+    await waitFor(() => expect(mocks.createProductAction).toHaveBeenCalledTimes(1))
+    expect(mocks.createProductAction.mock.calls[0]![0].images).toEqual([NEW_IMAGES[1]])
+  })
+
+  it("w trakcie wgrywania pokazuje „Wgrywanie…” i wyłącza „Zapisz” do końca wgrywania", async () => {
+    const user = userEvent.setup()
+    let finish!: (files: typeof UPLOADED) => void
+    mocks.startUpload.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const { container } = render(
+      <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
+    )
+
+    await user.upload(fileInput(container), [photo()])
+
+    expect(await screen.findByText("Wgrywanie…")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Zapisz produkt/ })).toBeDisabled()
+
+    finish(UPLOADED)
+
+    await waitFor(() => expect(screen.queryByText("Wgrywanie…")).not.toBeInTheDocument())
+    expect(screen.getByRole("button", { name: "Zapisz produkt" })).toBeEnabled()
+  })
+
+  it.each([
+    [
+      "błąd sieci (wyjątek)",
+      () => mocks.startUpload.mockRejectedValue(new Error("Failed to fetch")),
+    ],
+    [
+      "odrzucenie przez serwer lub brak tokena (biblioteka zwraca undefined)",
+      () => mocks.startUpload.mockResolvedValue(undefined),
+    ],
+  ])(
+    "%s pokazuje komunikat przy polu zdjęć, a siatka i pozostałe pola zostają bez zmian, a „Zapisz” znów działa",
+    async (_name, fail) => {
+      const user = userEvent.setup()
+      fail()
+      const { container } = render(
+        <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
+      )
+
+      await user.upload(fileInput(container), [photo()])
+
+      const alert = await screen.findByRole("alert")
+      expect(alert).toHaveTextContent("Nie udało się wgrać zdjęć. Spróbuj ponownie.")
+      expect(gridSources()).toHaveLength(1)
+      expect(field("Nazwa")).toHaveValue("Klawiatura Edycja")
+      expect(screen.queryByText("Wgrywanie…")).not.toBeInTheDocument()
+      expect(screen.getByRole("button", { name: "Zapisz produkt" })).toBeEnabled()
+    },
+  )
 })

@@ -6,6 +6,11 @@ import { withSentryConfig } from "@sentry/nextjs"
 import "./env"
 
 const nextConfig: NextConfig = {
+  // Zdjęcia produktów wgrane do UploadThing (R13): adresy `https://<appId>.ufs.sh/f/<key>`. Zdjęcia z `public/products/`
+  // są lokalne i nie potrzebują wpisu.
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "*.ufs.sh", pathname: "/f/**" }],
+  },
   // PDF faktury czyta font Roboto z dysku ścieżką liczoną w runtime, której śledzenie plików nie widzi:
   // dołączamy fonty jawnie do funkcji route'a pobrania (D6) i webhooka Stripe, który generuje PDF do maila.
   outputFileTracingIncludes: {

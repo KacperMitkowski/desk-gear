@@ -9,8 +9,8 @@ Issue: #76
 - T3 - Zapis edycji przyjmuje nowy obrazek UploadThing {url, key}: done 3024fae
 - T4 - Tworzenie produktu zapisuje wgrane obrazki: done ff62d2a
 - T5 - Endpoint /api/uploadthing tylko dla admina: done 10e674b
-- T6 - Usuwanie z UploadThing plików zdjętych obrazków po zapisie: done
-- T7 - Przycisk „Dodaj zdjęcia” wgrywa obrazki do siatki: coder
+- T6 - Usuwanie z UploadThing plików zdjętych obrazków po zapisie: done bcdd24a
+- T7 - Przycisk „Dodaj zdjęcia” wgrywa obrazki do siatki: done
 - T8 - Odrzucenie pliku i błąd zapisu obrazków przy polu obrazków: todo
 - T9 - Dokumentacja uploadu przez UploadThing: done 0b717ca
 
@@ -57,6 +57,12 @@ Issue: #76
   const bad = await save([seed.id])
   | Drop the `success=false` block (lines 564-570) from the integration test, and make the R12.3 step remove both `uploadedC` and the seed image. If the `success: false` branch needs proof, put it in a unit test of `deleteUploadThingFiles` that mocks UTApi and `reportError`.
 - review | returned FAIL with no finding a coder can act on
+
+### T7
+
+- decision | R6.1-R6.3 messages | one message `imagesUploadError` for network error, missing token and server rejection: the library swallows the error and `startUpload` returns undefined, so the three cases are indistinguishable without `onUploadError` wiring.
+- decision | Limit of 10 images on upload (D4, R4.3) | not built: not in T7 Covers/DoD; save-side limit exists in the schema.
+- decision | "Zapisz" disabled during upload | `FormSubmitButton` has no `disabled` prop, so the form passes `pending` and keeps the label "Zapisz produkt" (submittingLabel) while uploading.
 
 ### T9
 
