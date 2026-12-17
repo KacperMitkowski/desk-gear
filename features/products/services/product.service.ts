@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation"
 import * as z from "zod"
 
+import { env } from "@/env"
 import { AppErrors } from "@/lib/errors/app-error"
+import { isOwnUfsImage } from "@/lib/uploadthing/ufs-url"
 
 import type { AdminProductSort, AdminProductStatus } from "../admin-product-filters"
 import { ADMIN_PRODUCTS_PAGE_SIZE, PAGINATION_SIZE } from "../constants"
@@ -114,6 +116,12 @@ export async function updateProduct(
   id: string,
   values: ProductFormValues,
 ): Promise<{ id: string }> {
+  // Nowy obrazek `{url, key}` musi pochodzić z naszej aplikacji UploadThing (appId z `UPLOADTHING_TOKEN`): obcy host,
+  // niezgodny klucz albo brak tokena to PRODUCT_IMAGES_INVALID przed jakimkolwiek zapisem (R7, R8.1-R8.3).
+  const foreign = values.images.some(
+    (image) => typeof image !== "string" && !isOwnUfsImage(image, env.UPLOADTHING_TOKEN),
+  )
+  if (foreign) throw AppErrors.productImagesInvalid()
   const result = await productRepository.updateWithVariants(id, values)
   if (result.status === "not-found") notFound()
   if (result.status === "invalid-images") throw AppErrors.productImagesInvalid()

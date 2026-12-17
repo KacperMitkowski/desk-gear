@@ -504,7 +504,8 @@ async function findTakenByOthers(
 // usuwany (R10.1), a pozostałe dostają `position` 0..n-1 w kolejności listy, `isPrimary` tylko pierwszy (R7) i `alt`
 // „{nazwa}, zdjęcie {n}” (R8). Najpierw zdejmujemy `isPrimary` ze wszystkich, bo baza dopuszcza jeden obrazek główny
 // na produkt, a nowy główny bywa zapisywany przed starym. Id spoza produktu odrzuca wcześniej `updateWithVariants` (R11),
-// więc tu każde id z listy jest zapisanym obrazkiem produktu.
+// więc tu każde id z listy jest zapisanym obrazkiem produktu. Nowy obrazek `{url, key}` (R7) trafia jako nowy wiersz
+// z `path` = url i `uploadKey` = key, na swojej pozycji z listy; adres sprawdził już serwis.
 async function saveImages(
   tx: Pick<Prisma.TransactionClient, "productImage">,
   productId: string,
@@ -512,18 +513,29 @@ async function saveImages(
 ): Promise<void> {
   const stored = await tx.productImage.findMany({ where: { productId }, select: { id: true } })
   const storedIds = new Set(stored.map((image) => image.id))
-  const kept = [...new Set(values.images)].filter((imageId) => storedIds.has(imageId))
+  // Lista bez powtórzeń: zapisany obrazek raz wg id, nowy raz wg klucza; zapisane id spoza produktu odpadają.
+  const seen = new Set<string>()
+  const items = values.images.filter((image) => {
+    const identity = typeof image === "string" ? image : `new:${image.key}`
+    if (seen.has(identity)) return false
+    seen.add(identity)
+    return typeof image !== "string" || storedIds.has(image)
+  })
+  const kept = items.filter((image) => typeof image === "string")
   await tx.productImage.deleteMany({ where: { productId, id: { notIn: kept } } })
   await tx.productImage.updateMany({ where: { productId }, data: { isPrimary: false } })
-  for (const [index, imageId] of kept.entries()) {
-    await tx.productImage.update({
-      where: { id: imageId },
-      data: {
-        position: index,
-        isPrimary: index === 0,
-        alt: `${values.name}, zdjęcie ${index + 1}`,
-      },
-    })
+  for (const [index, image] of items.entries()) {
+    const data = {
+      position: index,
+      isPrimary: index === 0,
+      alt: `${values.name}, zdjęcie ${index + 1}`,
+    }
+    if (typeof image === "string") await tx.productImage.update({ where: { id: image }, data })
+    else {
+      await tx.productImage.create({
+        data: { ...data, productId, path: image.url, uploadKey: image.key },
+      })
+    }
   }
 }
 
@@ -546,7 +558,7 @@ export async function updateWithVariants(
         return { status: "not-found" }
       }
       const ownImageIds = new Set(existing.images.map((image) => image.id))
-      if (values.images.some((imageId) => !ownImageIds.has(imageId))) {
+      if (values.images.some((image) => typeof image === "string" && !ownImageIds.has(image))) {
         return { status: "invalid-images" }
       }
 

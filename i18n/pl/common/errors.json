@@ -45,7 +45,7 @@
   "ORDER_ITEM_UNAVAILABLE": "Produkt {productName} jest niedostępny w zamówionej ilości (dostępne: {available} szt., w koszyku: {requested})",
   "PRODUCT_SLUG_TAKEN": "Ten slug jest już zajęty",
   "VARIANT_SKU_TAKEN": "Ten SKU jest już zajęty",
-  "PRODUCT_IMAGES_INVALID": "Lista zdjęć zawiera zdjęcie, którego nie ma przy tym produkcie. Odśwież stronę i spróbuj ponownie.",
+  "PRODUCT_IMAGES_INVALID": "Nie można zapisać zdjęć: lista zawiera zdjęcie spoza tego produktu lub z niepoprawnym adresem, jest dłuższa niż 10 zdjęć albo wgrywanie zdjęć nie jest skonfigurowane. Odśwież stronę i spróbuj ponownie.",
   "UNAUTHORIZED": "Sesja wygasła. Zaloguj się ponownie.",
   "FORBIDDEN": "Nie masz uprawnień do tej operacji.",
   "INVALID_POSTAL_CODE": "Podaj kod pocztowy w formacie 00-000",

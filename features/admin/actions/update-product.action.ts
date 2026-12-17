@@ -14,7 +14,9 @@ import { requireRole } from "@/lib/auth/require-role"
 // layoutu, żeby PLP, PDP i lista admina pokazały zmianę (R29). Zajęty slug lub SKU wraca jako błąd pola (R24).
 // Warianty z `id` są aktualizowane, bez `id` dodawane; zapisany wariant nigdy nie jest usuwany (D9). Lista `images` jest
 // ostateczna: kolejność, główny i `alt` z listy, obrazek spoza niej znika (R6-R10); id, którego nie ma przy tym produkcie,
-// kończy zapis błędem pola `images` i niczym w bazie (R11).
+// kończy zapis błędem pola `images` i niczym w bazie (R11). Element listy to id zapisanego obrazka albo nowy obrazek
+// `{url, key}` z UploadThing (zapisywany jako nowy wiersz z `path` = url i `uploadKey` = key, R7): obcy host, niezgodny
+// klucz albo brak `UPLOADTHING_TOKEN` to ten sam błąd pola `images` i nic w bazie (R8.1-R8.3).
 export async function updateProductAction(
   id: string,
   input: ProductFormInput,

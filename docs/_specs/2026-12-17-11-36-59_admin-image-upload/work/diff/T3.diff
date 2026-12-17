@@ -1,0 +1,590 @@
+diff --git a/env.test.ts b/env.test.ts
+index 4328a15..bd3d948 100644
+--- a/env.test.ts
++++ b/env.test.ts
+@@ -14,6 +14,7 @@ function stubEnv(vars: Record<string, string | undefined>) {
+     EMAIL_FROM: undefined,
+     STRIPE_SECRET_KEY: undefined,
+     STRIPE_WEBHOOK_SECRET: undefined,
++    UPLOADTHING_TOKEN: undefined,
+     VERCEL_ENV: undefined,
+     VERCEL_BRANCH_URL: undefined,
+     ...BASE_ENV,
+@@ -361,3 +362,31 @@ describe("env: NEXT_PUBLIC_SENTRY_DSN", () => {
+     expect(issues.map((issue) => String(issue.path?.[0]))).toEqual(["NEXT_PUBLIC_SENTRY_DSN"])
+   })
+ })
++
++describe("env: UploadThing token", () => {
++  afterEach(() => {
++    vi.unstubAllEnvs()
++    vi.unstubAllGlobals()
++  })
++
++  it("loads without UPLOADTHING_TOKEN in development and in production", async () => {
++    stubEnv({ NODE_ENV: "development" })
++    expect((await loadEnv()).UPLOADTHING_TOKEN).toBeUndefined()
++
++    stubEnv({
++      NODE_ENV: "production",
++      RESEND_API_KEY: "re_test_key",
++      EMAIL_FROM: "Desk Gear <a@b.dev>",
++      ...STRIPE_PAIR,
++    })
++    expect((await loadEnv()).UPLOADTHING_TOKEN).toBeUndefined()
++  })
++
++  it("exposes UPLOADTHING_TOKEN when it is set", async () => {
++    stubEnv({ NODE_ENV: "development", UPLOADTHING_TOKEN: "token-value" })
++
++    const env = await loadEnv()
++
++    expect(env.UPLOADTHING_TOKEN).toBe("token-value")
++  })
++})
+diff --git a/env.ts b/env.ts
+index 333fa15..a21dd96 100644
+--- a/env.ts
++++ b/env.ts
+@@ -25,6 +25,9 @@ export const env = createEnv({
+     EMAIL_FROM: z.string().min(1).optional(),
+     STRIPE_SECRET_KEY: z.string().min(1).optional(),
+     STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),
++    // Token aplikacji UploadThing (upload zdjęć produktów). Opcjonalny: bez niego build i CI działają, a zapis nowego
++    // obrazka kończy się błędem PRODUCT_IMAGES_INVALID (R8.3).
++    UPLOADTHING_TOKEN: z.string().min(1).optional(),
+     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+   },
+   client: {
+@@ -42,6 +45,7 @@ export const env = createEnv({
+     EMAIL_FROM: process.env.EMAIL_FROM,
+     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
++    UPLOADTHING_TOKEN: process.env.UPLOADTHING_TOKEN,
+     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+     NODE_ENV: process.env.NODE_ENV,
+   },
+diff --git a/features/admin/CLAUDE.md b/features/admin/CLAUDE.md
+index d00df7d..0ef0612 100644
+--- a/features/admin/CLAUDE.md
++++ b/features/admin/CLAUDE.md
+@@ -4,7 +4,7 @@
+ - #51 (panel access) adds no wrapper for this rule: each admin action calls `requireRole` itself, and its integration test proves the rejection of a non-admin.
+ - `actions/change-order-status.action.ts` (`changeOrderStatusAction({ orderId, toStatus })`, requires ADMIN) is the first admin action: it calls `changeStatus` with the admin as author, revalidates the order list and `/admin/orders/[number]`, and after a change to SHIPPED or DELIVERED schedules `sendOrderStatusEmail(orderId, toStatus)` with `after()` (the response does not wait for the email; no other status and no failed change schedules one).
+ - `actions/create-product.action.ts` (`createProductAction(input)`, requires ADMIN) parses `productFormSchema`, creates the product with its variants in one transaction via `createProduct` (a taken slug or SKU is a field error `PRODUCT_SLUG_TAKEN` at `slug` / `VARIANT_SKU_TAKEN` at `variants.{n}.sku`, nothing stored), rejects a non-empty `images` list (a new product has no saved images) as a business field error `PRODUCT_IMAGES_INVALID` at `images` before any write, revalidates `("/", "layout")` and returns `{ id }`.
+-- `actions/update-product.action.ts` (`updateProductAction(id, input)`, requires ADMIN) parses `productFormSchema`, updates the product and its variants in one transaction via `updateProduct` (a variant sent with `id` is updated, one without is inserted, a saved variant is never deleted, `isFeatured` is kept; the `images` list (ids of the product's saved images) is authoritative and saved in the same transaction: images get `position` 0..n-1 in list order, only the first has `isPrimary`, `alt` becomes `{product name}, zdjęcie {n}` (also for seed images), a saved image missing from the list is deleted (its file stays); an id not stored at this product (unknown, or an image of another product) is rejected as the field error `PRODUCT_IMAGES_INVALID` at `images` and nothing is stored (a non-UUID value such as a URL fails the schema earlier, at `images.{n}`); a slug or SKU taken by another product is the same field error as on create, nothing stored; an unknown product or a variant of another product throws `notFound()` inside `toActionResult`, so the caller gets a `server` error (`errors.unexpected` with a traceId), not a 404), revalidates `("/", "layout")` and returns `{ id }`.
++- `actions/update-product.action.ts` (`updateProductAction(id, input)`, requires ADMIN) parses `productFormSchema`, updates the product and its variants in one transaction via `updateProduct` (a variant sent with `id` is updated, one without is inserted, a saved variant is never deleted, `isFeatured` is kept; the `images` list is authoritative and saved in the same transaction; an element is the id of one of the product's saved images or a new UploadThing image `{url, key}` (inserted as a new row with `path` = url and `uploadKey` = key): images get `position` 0..n-1 in list order, only the first has `isPrimary`, `alt` becomes `{product name}, zdjęcie {n}` (also for seed images), a saved image missing from the list is deleted (its file stays); an id not stored at this product (unknown, or an image of another product) is rejected as the field error `PRODUCT_IMAGES_INVALID` at `images` and nothing is stored (a string that is not a UUID, such as a URL, or an object of another shape fails the schema earlier, at `images.{n}`); a new image whose url is not `https://<appId>.ufs.sh/f/<key>` (appId from `UPLOADTHING_TOKEN`), whose key differs from the key in the url, or any new image while `UPLOADTHING_TOKEN` is unset, is rejected as the same field error before any write (`updateProduct` checks it with `isOwnUfsImage` from `lib/uploadthing/ufs-url.ts`); a slug or SKU taken by another product is the same field error as on create, nothing stored; an unknown product or a variant of another product throws `notFound()` inside `toActionResult`, so the caller gets a `server` error (`errors.unexpected` with a traceId), not a 404), revalidates `("/", "layout")` and returns `{ id }`.
+ - `app/admin/layout.tsx` re-checks access on the server for every /admin page: a session without user id goes to `/login?callbackUrl=` built from the proxy's `x-admin-path` header, accepted only as a relative /admin path passing `isSafeRedirectPath` (else `/admin`); a role other than ADMIN gets `notFound()`.
+ - Dashboard integration tests run on the shared seeded database (8 orders made at seed time, random variant stock 0-50): assert deltas or a fixed past `now`, never absolute counts.
+ - The role comes from the JWT, so a role change takes effect only after the user logs in again.
+diff --git a/features/admin/actions/update-product.action.ts b/features/admin/actions/update-product.action.ts
+index ca876e3..dca9d18 100644
+--- a/features/admin/actions/update-product.action.ts
++++ b/features/admin/actions/update-product.action.ts
+@@ -14,7 +14,9 @@ import { requireRole } from "@/lib/auth/require-role"
+ // layoutu, żeby PLP, PDP i lista admina pokazały zmianę (R29). Zajęty slug lub SKU wraca jako błąd pola (R24).
+ // Warianty z `id` są aktualizowane, bez `id` dodawane; zapisany wariant nigdy nie jest usuwany (D9). Lista `images` jest
+ // ostateczna: kolejność, główny i `alt` z listy, obrazek spoza niej znika (R6-R10); id, którego nie ma przy tym produkcie,
+-// kończy zapis błędem pola `images` i niczym w bazie (R11).
++// kończy zapis błędem pola `images` i niczym w bazie (R11). Element listy to id zapisanego obrazka albo nowy obrazek
++// `{url, key}` z UploadThing (zapisywany jako nowy wiersz z `path` = url i `uploadKey` = key, R7): obcy host, niezgodny
++// klucz albo brak `UPLOADTHING_TOKEN` to ten sam błąd pola `images` i nic w bazie (R8.1-R8.3).
+ export async function updateProductAction(
+   id: string,
+   input: ProductFormInput,
+diff --git a/features/admin/components/admin-product-images-field.tsx b/features/admin/components/admin-product-images-field.tsx
+index 2056761..eae9b1c 100644
+--- a/features/admin/components/admin-product-images-field.tsx
++++ b/features/admin/components/admin-product-images-field.tsx
+@@ -11,8 +11,8 @@ import { t } from "@/i18n/translate"
+ 
+ type SavedImage = AdminProductDetail["images"][number]
+ 
+-// Siatka miniatur obrazków produktu (R1, R2): kolejność niesie lista `images` formularza (id obrazków), ścieżki
+-// bierzemy z zapisanych obrazków produktu. Pierwsza miniatura ma etykietę „Główne”; przy tworzeniu siatka jest pusta (R3.1).
++// Siatka miniatur obrazków produktu (R1, R2): kolejność niesie lista `images` formularza (id zapisanych obrazków albo
++// nowe obrazki `{url, key}`), ścieżki zapisanych bierzemy z obrazków produktu, a nowego z jego url. Pierwsza miniatura ma etykietę „Główne”; przy tworzeniu siatka jest pusta (R3.1).
+ // Przyciski zmieniają tylko listę w formularzu (R4, R5); do bazy trafia ona dopiero przez „Zapisz” (R6).
+ export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
+   const {
+@@ -23,17 +23,20 @@ export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
+   // Błąd biznesowy PRODUCT_IMAGES_INVALID (R11, R12) przychodzi jako błąd pola `images`: bez tego komunikatu
+   // odrzucony zapis kończyłby się bez żadnej informacji.
+   const errorMsg = errors.images?.message
+-  const ids = useWatch({ control, name: "images" }) ?? []
++  const items = useWatch({ control, name: "images" }) ?? []
+   const pathById = new Map(saved.map((image) => [image.id, image.path]))
+-  const shown = ids.flatMap((id) => {
+-    const path = pathById.get(id)
+-    return path === undefined ? [] : [{ id, path }]
++  const shown = items.flatMap((item) => {
++    const path = typeof item === "string" ? pathById.get(item) : item.url
++    return path === undefined
++      ? []
++      : [{ id: typeof item === "string" ? item : item.key, item, path }]
+   })
+ 
+   const position = (index: number) => ({ n: index + 1, total: shown.length })
+-  const update = (next: string[]) => setValue("images", next, { shouldDirty: true })
++  const update = (next: ProductFormInput["images"]) =>
++    setValue("images", next, { shouldDirty: true })
+   const move = (from: number, to: number) => {
+-    const next = shown.map((image) => image.id)
++    const next = shown.map((image) => image.item)
+     const [moved] = next.splice(from, 1)
+     next.splice(to, 0, moved!)
+     update(next)
+@@ -94,7 +97,7 @@ export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
+                   variant="ghost"
+                   size="icon"
+                   aria-label={t("admin.products.form.imageRemove", position(index))}
+-                  onClick={() => update(shown.filter((_, i) => i !== index).map((i) => i.id))}
++                  onClick={() => update(shown.filter((_, i) => i !== index).map((i) => i.item))}
+                 >
+                   <Trash2Icon aria-hidden="true" />
+                 </Button>
+diff --git a/features/products/repositories/product.repository.ts b/features/products/repositories/product.repository.ts
+index 3403c2e..f6f62f8 100644
+--- a/features/products/repositories/product.repository.ts
++++ b/features/products/repositories/product.repository.ts
+@@ -504,7 +504,8 @@ async function findTakenByOthers(
+ // usuwany (R10.1), a pozostałe dostają `position` 0..n-1 w kolejności listy, `isPrimary` tylko pierwszy (R7) i `alt`
+ // „{nazwa}, zdjęcie {n}” (R8). Najpierw zdejmujemy `isPrimary` ze wszystkich, bo baza dopuszcza jeden obrazek główny
+ // na produkt, a nowy główny bywa zapisywany przed starym. Id spoza produktu odrzuca wcześniej `updateWithVariants` (R11),
+-// więc tu każde id z listy jest zapisanym obrazkiem produktu.
++// więc tu każde id z listy jest zapisanym obrazkiem produktu. Nowy obrazek `{url, key}` (R7) trafia jako nowy wiersz
++// z `path` = url i `uploadKey` = key, na swojej pozycji z listy; adres sprawdził już serwis.
+ async function saveImages(
+   tx: Pick<Prisma.TransactionClient, "productImage">,
+   productId: string,
+@@ -512,18 +513,29 @@ async function saveImages(
+ ): Promise<void> {
+   const stored = await tx.productImage.findMany({ where: { productId }, select: { id: true } })
+   const storedIds = new Set(stored.map((image) => image.id))
+-  const kept = [...new Set(values.images)].filter((imageId) => storedIds.has(imageId))
++  // Lista bez powtórzeń: zapisany obrazek raz wg id, nowy raz wg klucza; zapisane id spoza produktu odpadają.
++  const seen = new Set<string>()
++  const items = values.images.filter((image) => {
++    const identity = typeof image === "string" ? image : `new:${image.key}`
++    if (seen.has(identity)) return false
++    seen.add(identity)
++    return typeof image !== "string" || storedIds.has(image)
++  })
++  const kept = items.filter((image) => typeof image === "string")
+   await tx.productImage.deleteMany({ where: { productId, id: { notIn: kept } } })
+   await tx.productImage.updateMany({ where: { productId }, data: { isPrimary: false } })
+-  for (const [index, imageId] of kept.entries()) {
+-    await tx.productImage.update({
+-      where: { id: imageId },
+-      data: {
+-        position: index,
+-        isPrimary: index === 0,
+-        alt: `${values.name}, zdjęcie ${index + 1}`,
+-      },
+-    })
++  for (const [index, image] of items.entries()) {
++    const data = {
++      position: index,
++      isPrimary: index === 0,
++      alt: `${values.name}, zdjęcie ${index + 1}`,
++    }
++    if (typeof image === "string") await tx.productImage.update({ where: { id: image }, data })
++    else {
++      await tx.productImage.create({
++        data: { ...data, productId, path: image.url, uploadKey: image.key },
++      })
++    }
+   }
+ }
+ 
+@@ -546,7 +558,7 @@ export async function updateWithVariants(
+         return { status: "not-found" }
+       }
+       const ownImageIds = new Set(existing.images.map((image) => image.id))
+-      if (values.images.some((imageId) => !ownImageIds.has(imageId))) {
++      if (values.images.some((image) => typeof image === "string" && !ownImageIds.has(image))) {
+         return { status: "invalid-images" }
+       }
+ 
+diff --git a/features/products/schemas.test.ts b/features/products/schemas.test.ts
+index 5a97cf3..50c474a 100644
+--- a/features/products/schemas.test.ts
++++ b/features/products/schemas.test.ts
+@@ -316,6 +316,26 @@ describe("productFormSchema — obrazki (R11.3)", () => {
+     expect(errorPaths({ images: [id] })).toEqual([])
+   })
+ 
++  it("akceptuje nowy obrazek jako {url, key} i miesza go z id w kolejności z formularza", () => {
++    const id = "0a1b2c3d-0000-4000-8000-0000000000ff"
++    const fresh = { url: "https://abc123.ufs.sh/f/key-1", key: "key-1" }
++
++    const result = productFormSchema.safeParse({ ...validProduct, images: [id, fresh] })
++
++    expect(result.success && result.data.images).toEqual([id, fresh])
++  })
++
++  it.each([
++    ["obiekt bez key", { url: "https://abc123.ufs.sh/f/key-1" }],
++    ["obiekt bez url", { key: "key-1" }],
++    ["obiekt z pustym key", { url: "https://abc123.ufs.sh/f/key-1", key: "" }],
++    ["obiekt z url, który nie jest adresem", { url: "abc", key: "key-1" }],
++    ["obiekt z id zamiast pary", { id: "0a1b2c3d-0000-4000-8000-0000000000ff" }],
++    ["liczba", 7],
++  ])("odrzuca %s w liście obrazków błędem przy images.0", (_label, value) => {
++    expect(errorPaths({ images: [value] })).toEqual(["images.0"])
++  })
++
+   it("brak pola images daje błąd przy images zamiast pustej listy (R10)", () => {
+     const withoutImages: Record<string, unknown> = { ...validProduct }
+     delete withoutImages.images
+diff --git a/features/products/schemas.ts b/features/products/schemas.ts
+index 3769788..ff767a7 100644
+--- a/features/products/schemas.ts
++++ b/features/products/schemas.ts
+@@ -191,6 +191,17 @@ const DUPLICATE_SKU_MESSAGE = JSON.stringify({ code: "VARIANT_SKU_TAKEN" })
+ const MAX_IMAGES = 10
+ const IMAGES_INVALID_MESSAGE = JSON.stringify({ code: "PRODUCT_IMAGES_INVALID" })
+ 
++// Nowy obrazek z UploadThing. `custom` zamiast `object`, żeby każdy zły kształt dawał jeden błąd przy `images.{n}`,
++// a nie przy jego polu (`images.{n}.key`): formularz pokazuje tylko błąd pola `images`.
++const newProductImageSchema = z
++  .custom<{
++    url: string
++    key: string
++  }>((value) => typeof value === "object" && value !== null && "url" in value && "key" in value && z.url().safeParse(value.url).success && typeof value.key === "string" && value.key !== "")
++  .transform(({ url, key }) => ({ url, key }))
++
++const productImageInputSchema = z.union([z.uuid(), newProductImageSchema])
++
+ export const productFormSchema = z.object({
+   name: z.string().trim().min(3).max(120),
+   slug: z
+@@ -208,9 +219,11 @@ export const productFormSchema = z.object({
+     .transform((value) => value || null),
+   description: z.string().trim().min(20).max(5000),
+   isActive: z.boolean(),
+-  // Id zapisanych obrazków produktu w kolejności z siatki w formularzu. Pole jest wymagane: brak listy to błąd, nie
+-  // pusta lista, bo pusta lista kasuje obrazki produktu (R10). Najwyżej 10 elementów, błąd z kodem PRODUCT_IMAGES_INVALID (R8.4).
+-  images: z.array(z.uuid()).max(MAX_IMAGES, { message: IMAGES_INVALID_MESSAGE }),
++  // Obrazki produktu w kolejności z siatki w formularzu: id zapisanego obrazka albo nowy obrazek `{url, key}` z UploadThing
++  // (R7). Tu tylko kształt: że url i key należą do naszej aplikacji UploadThing, sprawdza serwis na serwerze, bo token
++  // nie istnieje w przeglądarce (R8.1-R8.3). Pole jest wymagane: brak listy to błąd, nie pusta lista, bo pusta lista kasuje
++  // obrazki produktu (R10). Najwyżej 10 elementów, błąd z kodem PRODUCT_IMAGES_INVALID (R8.4).
++  images: z.array(productImageInputSchema).max(MAX_IMAGES, { message: IMAGES_INVALID_MESSAGE }),
+   variants: z
+     .array(productVariantFormSchema)
+     .min(1)
+diff --git a/features/products/services/product.service.ts b/features/products/services/product.service.ts
+index 798fb20..cf2bd74 100644
+--- a/features/products/services/product.service.ts
++++ b/features/products/services/product.service.ts
+@@ -1,7 +1,9 @@
+ import { notFound } from "next/navigation"
+ import * as z from "zod"
+ 
++import { env } from "@/env"
+ import { AppErrors } from "@/lib/errors/app-error"
++import { isOwnUfsImage } from "@/lib/uploadthing/ufs-url"
+ 
+ import type { AdminProductSort, AdminProductStatus } from "../admin-product-filters"
+ import { ADMIN_PRODUCTS_PAGE_SIZE, PAGINATION_SIZE } from "../constants"
+@@ -114,6 +116,12 @@ export async function updateProduct(
+   id: string,
+   values: ProductFormValues,
+ ): Promise<{ id: string }> {
++  // Nowy obrazek `{url, key}` musi pochodzić z naszej aplikacji UploadThing (appId z `UPLOADTHING_TOKEN`): obcy host,
++  // niezgodny klucz albo brak tokena to PRODUCT_IMAGES_INVALID przed jakimkolwiek zapisem (R7, R8.1-R8.3).
++  const foreign = values.images.some(
++    (image) => typeof image !== "string" && !isOwnUfsImage(image, env.UPLOADTHING_TOKEN),
++  )
++  if (foreign) throw AppErrors.productImagesInvalid()
+   const result = await productRepository.updateWithVariants(id, values)
+   if (result.status === "not-found") notFound()
+   if (result.status === "invalid-images") throw AppErrors.productImagesInvalid()
+diff --git a/i18n/pl/common/errors.json b/i18n/pl/common/errors.json
+index 13f1840..8d0b027 100644
+--- a/i18n/pl/common/errors.json
++++ b/i18n/pl/common/errors.json
+@@ -45,7 +45,7 @@
+   "ORDER_ITEM_UNAVAILABLE": "Produkt {productName} jest niedostępny w zamówionej ilości (dostępne: {available} szt., w koszyku: {requested})",
+   "PRODUCT_SLUG_TAKEN": "Ten slug jest już zajęty",
+   "VARIANT_SKU_TAKEN": "Ten SKU jest już zajęty",
+-  "PRODUCT_IMAGES_INVALID": "Lista zdjęć zawiera zdjęcie, którego nie ma przy tym produkcie. Odśwież stronę i spróbuj ponownie.",
++  "PRODUCT_IMAGES_INVALID": "Nie można zapisać zdjęć: lista zawiera zdjęcie spoza tego produktu lub z niepoprawnym adresem, jest dłuższa niż 10 zdjęć albo wgrywanie zdjęć nie jest skonfigurowane. Odśwież stronę i spróbuj ponownie.",
+   "UNAUTHORIZED": "Sesja wygasła. Zaloguj się ponownie.",
+   "FORBIDDEN": "Nie masz uprawnień do tej operacji.",
+   "INVALID_POSTAL_CODE": "Podaj kod pocztowy w formacie 00-000",
+diff --git a/lib/uploadthing/ufs-url.test.ts b/lib/uploadthing/ufs-url.test.ts
+new file mode 100644
+index 0000000..b537ac6
+--- /dev/null
++++ b/lib/uploadthing/ufs-url.test.ts
+@@ -0,0 +1,59 @@
++import { describe, expect, it } from "vitest"
++
++import { isOwnUfsImage } from "./ufs-url"
++
++// Token UploadThing to base64 z JSON-a z `appId` (ten sam kształt, jaki wystawia konsola UploadThing).
++function tokenFor(appId: string): string {
++  return Buffer.from(JSON.stringify({ apiKey: "sk_live_test", appId, regions: ["sea1"] })).toString(
++    "base64",
++  )
++}
++
++const TOKEN = tokenFor("abc123")
++
++describe("isOwnUfsImage", () => {
++  it("przyjmuje url https://<appId>.ufs.sh/f/<key> z appId z tokena i kluczem równym key (R7)", () => {
++    const image = { url: "https://abc123.ufs.sh/f/key-1_AbC", key: "key-1_AbC" }
++
++    expect(isOwnUfsImage(image, TOKEN)).toBe(true)
++  })
++
++  it.each([
++    ["host innej aplikacji UploadThing", "https://other.ufs.sh/f/key-1", "key-1"],
++    ["obcy host", "https://example.com/f/key-1", "key-1"],
++    [
++      "host z naszym appId jako poddomeną obcego",
++      "https://abc123.ufs.sh.evil.test/f/key-1",
++      "key-1",
++    ],
++    ["obcy host z naszym appId w ścieżce", "https://evil.test/abc123.ufs.sh/f/key-1", "key-1"],
++    ["adres bez https", "http://abc123.ufs.sh/f/key-1", "key-1"],
++    ["klucz w adresie różny od key (R8.2)", "https://abc123.ufs.sh/f/key-2", "key-1"],
++    ["adres z dopisaną ścieżką po kluczu", "https://abc123.ufs.sh/f/key-1/extra", "key-1"],
++    ["adres z zapytaniem", "https://abc123.ufs.sh/f/key-1?x=1", "key-1"],
++    ["adres z danymi logowania", "https://user@abc123.ufs.sh/f/key-1", "key-1"],
++    ["adres z portem", "https://abc123.ufs.sh:8443/f/key-1", "key-1"],
++    ["ścieżka inna niż /f/", "https://abc123.ufs.sh/a/key-1", "key-1"],
++    ["pusty klucz", "https://abc123.ufs.sh/f/", ""],
++    ["tekst, który nie jest adresem", "abc", "abc"],
++  ])("odrzuca %s (R8.1, R8.2)", (_label, url, key) => {
++    expect(isOwnUfsImage({ url, key }, TOKEN)).toBe(false)
++  })
++
++  it("odrzuca nowy obrazek, gdy tokena brak (R8.3)", () => {
++    const image = { url: "https://abc123.ufs.sh/f/key-1", key: "key-1" }
++
++    expect(isOwnUfsImage(image, undefined)).toBe(false)
++    expect(isOwnUfsImage(image, "")).toBe(false)
++  })
++
++  it.each([
++    ["tekst, który nie jest base64 z JSON-em", "nie-token"],
++    ["JSON bez appId", Buffer.from(JSON.stringify({ apiKey: "sk" })).toString("base64")],
++    ["JSON z pustym appId", tokenFor("")],
++  ])("odrzuca nowy obrazek, gdy token to %s", (_label, token) => {
++    const image = { url: "https://abc123.ufs.sh/f/key-1", key: "key-1" }
++
++    expect(isOwnUfsImage(image, token)).toBe(false)
++  })
++})
+diff --git a/lib/uploadthing/ufs-url.ts b/lib/uploadthing/ufs-url.ts
+new file mode 100644
+index 0000000..337ba4b
+--- /dev/null
++++ b/lib/uploadthing/ufs-url.ts
+@@ -0,0 +1,39 @@
++// `appId` naszej aplikacji UploadThing: token to base64 z JSON-em `{ apiKey, appId, regions }`. Zły token (nie base64,
++// nie JSON, bez `appId`) to brak appId, tak samo jak brak tokena.
++function appIdFromToken(token: string | undefined): string | null {
++  if (!token) return null
++  try {
++    const parsed: unknown = JSON.parse(Buffer.from(token, "base64").toString("utf8"))
++    if (typeof parsed !== "object" || parsed === null || !("appId" in parsed)) return null
++    return typeof parsed.appId === "string" && parsed.appId !== "" ? parsed.appId : null
++  } catch {
++    return null
++  }
++}
++
++// Czy nowy obrazek `{url, key}` z formularza pochodzi z naszej aplikacji UploadThing (R7, R8): url to dokładnie
++// `https://<appId>.ufs.sh/f/<key>`, gdzie `appId` pochodzi z tokena, a klucz w adresie jest równy `key`. Inny host,
++// inny klucz, port, dane logowania, zapytanie albo brak tokena to nie nasz obrazek (R8.1-R8.3).
++export function isOwnUfsImage(
++  image: { url: string; key: string },
++  token: string | undefined,
++): boolean {
++  const appId = appIdFromToken(token)
++  if (appId === null || image.key === "") return false
++  let url: URL
++  try {
++    url = new URL(image.url)
++  } catch {
++    return false
++  }
++  return (
++    url.protocol === "https:" &&
++    url.hostname === `${appId}.ufs.sh` &&
++    url.port === "" &&
++    url.username === "" &&
++    url.password === "" &&
++    url.search === "" &&
++    url.hash === "" &&
++    url.pathname === `/f/${image.key}`
++  )
++}
+diff --git a/tests/integration/admin-save-product.integration.test.ts b/tests/integration/admin-save-product.integration.test.ts
+index 9d34829..75c321f 100644
+--- a/tests/integration/admin-save-product.integration.test.ts
++++ b/tests/integration/admin-save-product.integration.test.ts
+@@ -13,6 +13,16 @@ vi.mock("@/lib/auth/auth", () => ({
+ const revalidatePath = vi.hoisted(() => vi.fn())
+ vi.mock("next/cache", () => ({ revalidatePath }))
+ 
++// Token UploadThing z .env.local (jeśli jest) nie wpływa na test: każdy test ustawia własny przez nakładkę na env.
++const envOverrides = vi.hoisted(() => ({}) as Record<string, string | undefined>)
++vi.mock("@/env", async (importOriginal) => {
++  const actual = await importOriginal<typeof import("@/env")>()
++  const env = new Proxy(actual.env, {
++    get: (target, key: string) => (key in envOverrides ? envOverrides[key] : target[key as never]),
++  })
++  return { env }
++})
++
+ import { createProductAction } from "@/features/admin/actions/create-product.action"
+ import { updateProductAction } from "@/features/admin/actions/update-product.action"
+ import {
+@@ -30,6 +40,13 @@ const CUSTOMER_EMAIL = "admin-save-product-customer@desk-gear.test"
+ const SLUG_PREFIX = "admin-save-product-"
+ const SKU_PREFIX = "ASP-"
+ 
++// Token naszej aplikacji UploadThing: base64 z JSON-em z appId, z którego składa się adres https://<appId>.ufs.sh/f/<key>.
++const UFS_APP_ID = "aspappid"
++const UFS_TOKEN = Buffer.from(
++  JSON.stringify({ apiKey: "sk_live_test", appId: UFS_APP_ID, regions: ["sea1"] }),
++).toString("base64")
++const ufsImage = (key: string) => ({ url: `https://${UFS_APP_ID}.ufs.sh/f/${key}`, key })
++
+ let adminId: string
+ let customerId: string
+ let categoryId: string
+@@ -89,6 +106,7 @@ beforeAll(async () => {
+ beforeEach(() => {
+   session.value = { user: { id: adminId, role: "ADMIN" } }
+   revalidatePath.mockClear()
++  envOverrides.UPLOADTHING_TOKEN = UFS_TOKEN
+ })
+ 
+ afterAll(async () => {
+@@ -227,6 +245,7 @@ describe("createProductAction", () => {
+ const BRAND_PLP = "AspPlpBrand"
+ const BRAND_IMAGES = "AspImagesBrand"
+ const BRAND_NO_IMAGES = "AspNoImagesBrand"
++const BRAND_NEW_IMAGE = "AspNewImageBrand"
+ 
+ async function seedProduct(slug: string, options: { brand?: string; skus: string[] }) {
+   return prisma.product.create({
+@@ -365,6 +384,112 @@ describe("updateProductAction", () => {
+     ])
+   })
+ 
++  it("zapisuje nowy obrazek {url, key} jako wiersz z path = url i uploadKey = key na pozycji z listy, obok zapisanych, a karta PLP i galeria PDP idą za nowym pierwszym", async () => {
++    const product = await seedProduct("edit-new-image", { brand: BRAND_NEW_IMAGE, skus: ["NEW-1"] })
++    const stored: Record<string, { id: string }> = {}
++    for (const [position, key] of ["A", "B"].entries()) {
++      stored[key] = await prisma.productImage.create({
++        data: {
++          productId: product.id,
++          path: `/images/products/asp-new-${key.toLowerCase()}.jpg`,
++          alt: "Stary opis",
++          position,
++          isPrimary: position === 0,
++        },
++        select: { id: true },
++      })
++    }
++    const first = ufsImage("aspkeyfirst")
++    const last = ufsImage("aspkeylast")
++
++    const result = await updateProductAction(product.id, {
++      ...form(
++        "edit-new-image",
++        [{ id: product.variants[0]!.id, ...keyboard("NEW-1") }],
++        BRAND_NEW_IMAGE,
++      ),
++      name: "Klawiatura z nowymi zdjęciami",
++      images: [first, stored.A!.id, last],
++    })
++
++    expect(result).toEqual({ status: "success", data: { id: product.id } })
++    const rows = await prisma.productImage.findMany({
++      where: { productId: product.id },
++      orderBy: { position: "asc" },
++    })
++    expect(rows.map((r) => [r.path, r.uploadKey, r.position, r.isPrimary, r.alt])).toEqual([
++      [first.url, first.key, 0, true, "Klawiatura z nowymi zdjęciami, zdjęcie 1"],
++      [
++        "/images/products/asp-new-a.jpg",
++        null,
++        1,
++        false,
++        "Klawiatura z nowymi zdjęciami, zdjęcie 2",
++      ],
++      [last.url, last.key, 2, false, "Klawiatura z nowymi zdjęciami, zdjęcie 3"],
++    ])
++    expect(rows[1]!.id).toBe(stored.A!.id)
++    expect(await prisma.productImage.count({ where: { id: stored.B!.id } })).toBe(0)
++    const card = (await findMany({ ...listProductsSchema.parse({}), brand: [BRAND_NEW_IMAGE] }))
++      .items[0]!
++    expect(card.primaryImage).toEqual({
++      path: first.url,
++      alt: "Klawiatura z nowymi zdjęciami, zdjęcie 1",
++    })
++    const detail = await getBySlug(`${SLUG_PREFIX}edit-new-image`)
++    expect(detail.images.map((i) => i.path)).toEqual([
++      first.url,
++      "/images/products/asp-new-a.jpg",
++      last.url,
++    ])
++  })
++
++  it("nowy obrazek z obcego hosta, z niezgodnym kluczem albo bez UPLOADTHING_TOKEN daje PRODUCT_IMAGES_INVALID przy images, a produkt, warianty i obrazki zostają bez zmian", async () => {
++    const product = await seedProduct("edit-bad-new-image", { skus: ["BAD-1"] })
++    const own = await prisma.productImage.create({
++      data: {
++        productId: product.id,
++        path: "/images/products/asp-bad-own.jpg",
++        alt: "Stary opis",
++        isPrimary: true,
++      },
++      select: { id: true },
++    })
++    const snapshot = async () => ({
++      product: await storedById(product.id),
++      images: await prisma.productImage.findMany({ where: { productId: product.id } }),
++    })
++    const before = await snapshot()
++    const save = (images: ProductFormInput["images"]) =>
++      updateProductAction(product.id, {
++        ...form("edit-bad-new-image", [{ id: product.variants[0]!.id, ...keyboard("BAD-1-NEW") }]),
++        name: "Nie powinno się zapisać",
++        images,
++      })
++
++    const foreignHost = await save([own.id, { url: "https://evil.test/f/aspkey", key: "aspkey" }])
++    const otherApp = await save([
++      own.id,
++      { url: "https://otherapp.ufs.sh/f/aspkey", key: "aspkey" },
++    ])
++    const wrongKey = await save([own.id, { ...ufsImage("aspkey"), key: "inny-klucz" }])
++    envOverrides.UPLOADTHING_TOKEN = undefined
++    const noToken = await save([own.id, ufsImage("aspkey")])
++
++    for (const result of [foreignHost, otherApp, wrongKey, noToken]) {
++      expect(result).toMatchObject({
++        status: "error",
++        error: {
++          type: "business",
++          message: "errors.PRODUCT_IMAGES_INVALID",
++          fieldErrors: [{ code: "PRODUCT_IMAGES_INVALID", path: ["images"] }],
++        },
++      })
++    }
++    expect(await snapshot()).toEqual(before)
++    expect(revalidatePath).not.toHaveBeenCalled()
++  })
++
+   it("obcy id albo obrazek innego produktu na liście daje PRODUCT_IMAGES_INVALID przy images, a brak pola images błąd walidacji przy images, i w obu przypadkach produkt, jego warianty i obrazki obu produktów zostają bez zmian", async () => {
+     const product = await seedProduct("edit-foreign-images", { skus: ["FOR-1"] })
+     const other = await seedProduct("edit-foreign-images-other", { skus: ["FOR-OTHER"] })

@@ -13,6 +13,16 @@ vi.mock("@/lib/auth/auth", () => ({
 const revalidatePath = vi.hoisted(() => vi.fn())
 vi.mock("next/cache", () => ({ revalidatePath }))
 
+// Token UploadThing z .env.local (jeśli jest) nie wpływa na test: każdy test ustawia własny przez nakładkę na env.
+const envOverrides = vi.hoisted(() => ({}) as Record<string, string | undefined>)
+vi.mock("@/env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/env")>()
+  const env = new Proxy(actual.env, {
+    get: (target, key: string) => (key in envOverrides ? envOverrides[key] : target[key as never]),
+  })
+  return { env }
+})
+
 import { createProductAction } from "@/features/admin/actions/create-product.action"
 import { updateProductAction } from "@/features/admin/actions/update-product.action"
 import {
@@ -29,6 +39,13 @@ const ADMIN_EMAIL = "admin-save-product-admin@desk-gear.test"
 const CUSTOMER_EMAIL = "admin-save-product-customer@desk-gear.test"
 const SLUG_PREFIX = "admin-save-product-"
 const SKU_PREFIX = "ASP-"
+
+// Token naszej aplikacji UploadThing: base64 z JSON-em z appId, z którego składa się adres https://<appId>.ufs.sh/f/<key>.
+const UFS_APP_ID = "aspappid"
+const UFS_TOKEN = Buffer.from(
+  JSON.stringify({ apiKey: "sk_live_test", appId: UFS_APP_ID, regions: ["sea1"] }),
+).toString("base64")
+const ufsImage = (key: string) => ({ url: `https://${UFS_APP_ID}.ufs.sh/f/${key}`, key })
 
 let adminId: string
 let customerId: string
@@ -89,6 +106,7 @@ beforeAll(async () => {
 beforeEach(() => {
   session.value = { user: { id: adminId, role: "ADMIN" } }
   revalidatePath.mockClear()
+  envOverrides.UPLOADTHING_TOKEN = UFS_TOKEN
 })
 
 afterAll(async () => {
@@ -227,6 +245,7 @@ describe("createProductAction", () => {
 const BRAND_PLP = "AspPlpBrand"
 const BRAND_IMAGES = "AspImagesBrand"
 const BRAND_NO_IMAGES = "AspNoImagesBrand"
+const BRAND_NEW_IMAGE = "AspNewImageBrand"
 
 async function seedProduct(slug: string, options: { brand?: string; skus: string[] }) {
   return prisma.product.create({
@@ -363,6 +382,112 @@ describe("updateProductAction", () => {
       "/images/products/asp-img-a.jpg",
       "/images/products/asp-img-b.jpg",
     ])
+  })
+
+  it("zapisuje nowy obrazek {url, key} jako wiersz z path = url i uploadKey = key na pozycji z listy, obok zapisanych, a karta PLP i galeria PDP idą za nowym pierwszym", async () => {
+    const product = await seedProduct("edit-new-image", { brand: BRAND_NEW_IMAGE, skus: ["NEW-1"] })
+    const stored: Record<string, { id: string }> = {}
+    for (const [position, key] of ["A", "B"].entries()) {
+      stored[key] = await prisma.productImage.create({
+        data: {
+          productId: product.id,
+          path: `/images/products/asp-new-${key.toLowerCase()}.jpg`,
+          alt: "Stary opis",
+          position,
+          isPrimary: position === 0,
+        },
+        select: { id: true },
+      })
+    }
+    const first = ufsImage("aspkeyfirst")
+    const last = ufsImage("aspkeylast")
+
+    const result = await updateProductAction(product.id, {
+      ...form(
+        "edit-new-image",
+        [{ id: product.variants[0]!.id, ...keyboard("NEW-1") }],
+        BRAND_NEW_IMAGE,
+      ),
+      name: "Klawiatura z nowymi zdjęciami",
+      images: [first, stored.A!.id, last],
+    })
+
+    expect(result).toEqual({ status: "success", data: { id: product.id } })
+    const rows = await prisma.productImage.findMany({
+      where: { productId: product.id },
+      orderBy: { position: "asc" },
+    })
+    expect(rows.map((r) => [r.path, r.uploadKey, r.position, r.isPrimary, r.alt])).toEqual([
+      [first.url, first.key, 0, true, "Klawiatura z nowymi zdjęciami, zdjęcie 1"],
+      [
+        "/images/products/asp-new-a.jpg",
+        null,
+        1,
+        false,
+        "Klawiatura z nowymi zdjęciami, zdjęcie 2",
+      ],
+      [last.url, last.key, 2, false, "Klawiatura z nowymi zdjęciami, zdjęcie 3"],
+    ])
+    expect(rows[1]!.id).toBe(stored.A!.id)
+    expect(await prisma.productImage.count({ where: { id: stored.B!.id } })).toBe(0)
+    const card = (await findMany({ ...listProductsSchema.parse({}), brand: [BRAND_NEW_IMAGE] }))
+      .items[0]!
+    expect(card.primaryImage).toEqual({
+      path: first.url,
+      alt: "Klawiatura z nowymi zdjęciami, zdjęcie 1",
+    })
+    const detail = await getBySlug(`${SLUG_PREFIX}edit-new-image`)
+    expect(detail.images.map((i) => i.path)).toEqual([
+      first.url,
+      "/images/products/asp-new-a.jpg",
+      last.url,
+    ])
+  })
+
+  it("nowy obrazek z obcego hosta, z niezgodnym kluczem albo bez UPLOADTHING_TOKEN daje PRODUCT_IMAGES_INVALID przy images, a produkt, warianty i obrazki zostają bez zmian", async () => {
+    const product = await seedProduct("edit-bad-new-image", { skus: ["BAD-1"] })
+    const own = await prisma.productImage.create({
+      data: {
+        productId: product.id,
+        path: "/images/products/asp-bad-own.jpg",
+        alt: "Stary opis",
+        isPrimary: true,
+      },
+      select: { id: true },
+    })
+    const snapshot = async () => ({
+      product: await storedById(product.id),
+      images: await prisma.productImage.findMany({ where: { productId: product.id } }),
+    })
+    const before = await snapshot()
+    const save = (images: ProductFormInput["images"]) =>
+      updateProductAction(product.id, {
+        ...form("edit-bad-new-image", [{ id: product.variants[0]!.id, ...keyboard("BAD-1-NEW") }]),
+        name: "Nie powinno się zapisać",
+        images,
+      })
+
+    const foreignHost = await save([own.id, { url: "https://evil.test/f/aspkey", key: "aspkey" }])
+    const otherApp = await save([
+      own.id,
+      { url: "https://otherapp.ufs.sh/f/aspkey", key: "aspkey" },
+    ])
+    const wrongKey = await save([own.id, { ...ufsImage("aspkey"), key: "inny-klucz" }])
+    envOverrides.UPLOADTHING_TOKEN = undefined
+    const noToken = await save([own.id, ufsImage("aspkey")])
+
+    for (const result of [foreignHost, otherApp, wrongKey, noToken]) {
+      expect(result).toMatchObject({
+        status: "error",
+        error: {
+          type: "business",
+          message: "errors.PRODUCT_IMAGES_INVALID",
+          fieldErrors: [{ code: "PRODUCT_IMAGES_INVALID", path: ["images"] }],
+        },
+      })
+    }
+    expect(await snapshot()).toEqual(before)
+    expect(revalidatePath).not.toHaveBeenCalled()
   })
 
   it("obcy id albo obrazek innego produktu na liście daje PRODUCT_IMAGES_INVALID przy images, a brak pola images błąd walidacji przy images, i w obu przypadkach produkt, jego warianty i obrazki obu produktów zostają bez zmian", async () => {

@@ -28,7 +28,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "47bab959ac4d9e2d1918b4a90c8f2f038890ef3e",
       "fix": "fix/T2-1.md",
       "previous": "fix/T2-1.md",
       "report": "review/T2-4.md",
@@ -38,20 +38,27 @@
       ]
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 3,
       "open": null,
       "after": [1, 2],
       "extra": [],
       "sha": null,
-      "fix": null,
+      "fix": "fix/T3-check.md",
       "previous": null,
-      "report": null,
+      "report": "review/T3-3.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | How the server reads appId | `lib/uploadthing/ufs-url.ts` decodes `UPLOADTHING_TOKEN` itself (base64 JSON `{apiKey, appId, regions}`); the `uploadthing` package is not installed and this task does not need it. A malformed token counts as no token (R8.3).",
+        "- decision | Where the host/key check lives | In `updateProduct` (service), before any write, via `env.UPLOADTHING_TOKEN`; the schema only checks shape because it also runs in the browser, where the token does not exist.",
+        "- decision | Schema error path for a bad new-image shape | `newProductImageSchema` is `z.custom` + transform (not `z.object`), so every bad shape gives one error at `images.{n}` (a plain object schema would report `images.{n}.key`); extra properties are stripped.",
+        "- decision | Duplicates in the images list | `saveImages` drops repeats (saved id once, new image once by key); saved ids outside the product were already rejected earlier.",
+        "- malformed | Critical | tests/integration/admin-save-product.integration.test.ts:471 | Test | The integration test sends a second foreign-host image for the same decision (hostname is not `<appId>.ufs.sh`) that `foreignHost` at line 470 already covers. `lib/uploadthing/ufs-url.test.ts:22` proves this case at the unit layer, and DoD.5 names only \"obcy host\", not a second host. It repeats a lower-layer case in an integration test (testing-strategy Layer choice; integration-tests \"Never for a decision in the logic\"):\n    const otherApp = await save([\n      own.id,\n      { url: \"https://otherapp.ufs.sh/f/aspkey\", key: \"aspkey\" },\n    ])\n  | Drop the `otherApp` call and its entry in the `for (const result of [...])` list. Keep one foreign-host case, then the wrong-key and no-token cases that DoD.5 names.",
+        "- review | returned FAIL with no finding a coder can act on"
+      ]
     },
     "4": {
       "state": "todo",

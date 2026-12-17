@@ -191,6 +191,26 @@ const DUPLICATE_SKU_MESSAGE = JSON.stringify({ code: "VARIANT_SKU_TAKEN" })
 const MAX_IMAGES = 10
 const IMAGES_INVALID_MESSAGE = JSON.stringify({ code: "PRODUCT_IMAGES_INVALID" })
 
+// Nowy obrazek z UploadThing. `custom` zamiast `object`, żeby każdy zły kształt dawał jeden błąd przy `images.{n}`,
+// a nie przy jego polu (`images.{n}.key`): formularz pokazuje tylko błąd pola `images`.
+const newProductImageSchema = z
+  .custom<{
+    url: string
+    key: string
+  }>(
+    (value) =>
+      typeof value === "object" &&
+      value !== null &&
+      "url" in value &&
+      "key" in value &&
+      z.url().safeParse(value.url).success &&
+      typeof value.key === "string" &&
+      value.key !== "",
+  )
+  .transform(({ url, key }) => ({ url, key }))
+
+const productImageInputSchema = z.union([z.uuid(), newProductImageSchema])
+
 export const productFormSchema = z.object({
   name: z.string().trim().min(3).max(120),
   slug: z
@@ -208,9 +228,11 @@ export const productFormSchema = z.object({
     .transform((value) => value || null),
   description: z.string().trim().min(20).max(5000),
   isActive: z.boolean(),
-  // Id zapisanych obrazków produktu w kolejności z siatki w formularzu. Pole jest wymagane: brak listy to błąd, nie
-  // pusta lista, bo pusta lista kasuje obrazki produktu (R10). Najwyżej 10 elementów, błąd z kodem PRODUCT_IMAGES_INVALID (R8.4).
-  images: z.array(z.uuid()).max(MAX_IMAGES, { message: IMAGES_INVALID_MESSAGE }),
+  // Obrazki produktu w kolejności z siatki w formularzu: id zapisanego obrazka albo nowy obrazek `{url, key}` z UploadThing
+  // (R7). Tu tylko kształt: że url i key należą do naszej aplikacji UploadThing, sprawdza serwis na serwerze, bo token
+  // nie istnieje w przeglądarce (R8.1-R8.3). Pole jest wymagane: brak listy to błąd, nie pusta lista, bo pusta lista kasuje
+  // obrazki produktu (R10). Najwyżej 10 elementów, błąd z kodem PRODUCT_IMAGES_INVALID (R8.4).
+  images: z.array(productImageInputSchema).max(MAX_IMAGES, { message: IMAGES_INVALID_MESSAGE }),
   variants: z
     .array(productVariantFormSchema)
     .min(1)

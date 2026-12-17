@@ -5,8 +5,8 @@ Issue: #76
 ## Tasks
 
 - T1 - Kolumna uploadKey w ProductImage: done 2c3b8b6
-- T2 - Pole images wymagane i najwyżej 10 w zapisie produktu: done
-- T3 - Zapis edycji przyjmuje nowy obrazek UploadThing {url, key}: todo
+- T2 - Pole images wymagane i najwyżej 10 w zapisie produktu: done 47bab95
+- T3 - Zapis edycji przyjmuje nowy obrazek UploadThing {url, key}: done
 - T4 - Tworzenie produktu zapisuje wgrane obrazki: todo
 - T5 - Endpoint /api/uploadthing tylko dla admina: todo
 - T6 - Usuwanie z UploadThing plików zdjętych obrazków po zapisie: todo
@@ -23,6 +23,20 @@ Issue: #76
 ### T2
 
 - decision | DoD.3 asks for a test without `images` on a product with saved images | extended the existing foreign-images integration test (it already has the saved image and snapshot) instead of adding a new one; the missing-field call is cast to ProductFormInput.
+
+### T3
+
+- decision | How the server reads appId | `lib/uploadthing/ufs-url.ts` decodes `UPLOADTHING_TOKEN` itself (base64 JSON `{apiKey, appId, regions}`); the `uploadthing` package is not installed and this task does not need it. A malformed token counts as no token (R8.3).
+- decision | Where the host/key check lives | In `updateProduct` (service), before any write, via `env.UPLOADTHING_TOKEN`; the schema only checks shape because it also runs in the browser, where the token does not exist.
+- decision | Schema error path for a bad new-image shape | `newProductImageSchema` is `z.custom` + transform (not `z.object`), so every bad shape gives one error at `images.{n}` (a plain object schema would report `images.{n}.key`); extra properties are stripped.
+- decision | Duplicates in the images list | `saveImages` drops repeats (saved id once, new image once by key); saved ids outside the product were already rejected earlier.
+- malformed | Critical | tests/integration/admin-save-product.integration.test.ts:471 | Test | The integration test sends a second foreign-host image for the same decision (hostname is not `<appId>.ufs.sh`) that `foreignHost` at line 470 already covers. `lib/uploadthing/ufs-url.test.ts:22` proves this case at the unit layer, and DoD.5 names only "obcy host", not a second host. It repeats a lower-layer case in an integration test (testing-strategy Layer choice; integration-tests "Never for a decision in the logic"):
+  const otherApp = await save([
+  own.id,
+  { url: "https://otherapp.ufs.sh/f/aspkey", key: "aspkey" },
+  ])
+  | Drop the `otherApp` call and its entry in the `for (const result of [...])` list. Keep one foreign-host case, then the wrong-key and no-token cases that DoD.5 names.
+- review | returned FAIL with no finding a coder can act on
 
 ### T9
 

@@ -25,6 +25,9 @@ export const env = createEnv({
     EMAIL_FROM: z.string().min(1).optional(),
     STRIPE_SECRET_KEY: z.string().min(1).optional(),
     STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),
+    // Token aplikacji UploadThing (upload zdjęć produktów). Opcjonalny: bez niego build i CI działają, a zapis nowego
+    // obrazka kończy się błędem PRODUCT_IMAGES_INVALID (R8.3).
+    UPLOADTHING_TOKEN: z.string().min(1).optional(),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   },
   client: {
@@ -42,6 +45,7 @@ export const env = createEnv({
     EMAIL_FROM: process.env.EMAIL_FROM,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    UPLOADTHING_TOKEN: process.env.UPLOADTHING_TOKEN,
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
     NODE_ENV: process.env.NODE_ENV,
   },

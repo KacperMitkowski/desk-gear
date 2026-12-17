@@ -1,0 +1,1 @@
+- Critical | - | Files | FILES names 'i18n/pl/common/errors.json (both are in Files except none outside it); outside Files: none', which is no file of this repository outside .temp/ | return in FILES only repo-relative paths of files this task changed

@@ -11,8 +11,8 @@ import { t } from "@/i18n/translate"
 
 type SavedImage = AdminProductDetail["images"][number]
 
-// Siatka miniatur obrazków produktu (R1, R2): kolejność niesie lista `images` formularza (id obrazków), ścieżki
-// bierzemy z zapisanych obrazków produktu. Pierwsza miniatura ma etykietę „Główne”; przy tworzeniu siatka jest pusta (R3.1).
+// Siatka miniatur obrazków produktu (R1, R2): kolejność niesie lista `images` formularza (id zapisanych obrazków albo
+// nowe obrazki `{url, key}`), ścieżki zapisanych bierzemy z obrazków produktu, a nowego z jego url. Pierwsza miniatura ma etykietę „Główne”; przy tworzeniu siatka jest pusta (R3.1).
 // Przyciski zmieniają tylko listę w formularzu (R4, R5); do bazy trafia ona dopiero przez „Zapisz” (R6).
 export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
   const {
@@ -23,17 +23,20 @@ export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
   // Błąd biznesowy PRODUCT_IMAGES_INVALID (R11, R12) przychodzi jako błąd pola `images`: bez tego komunikatu
   // odrzucony zapis kończyłby się bez żadnej informacji.
   const errorMsg = errors.images?.message
-  const ids = useWatch({ control, name: "images" }) ?? []
+  const items = useWatch({ control, name: "images" }) ?? []
   const pathById = new Map(saved.map((image) => [image.id, image.path]))
-  const shown = ids.flatMap((id) => {
-    const path = pathById.get(id)
-    return path === undefined ? [] : [{ id, path }]
+  const shown = items.flatMap((item) => {
+    const path = typeof item === "string" ? pathById.get(item) : item.url
+    return path === undefined
+      ? []
+      : [{ id: typeof item === "string" ? item : item.key, item, path }]
   })
 
   const position = (index: number) => ({ n: index + 1, total: shown.length })
-  const update = (next: string[]) => setValue("images", next, { shouldDirty: true })
+  const update = (next: ProductFormInput["images"]) =>
+    setValue("images", next, { shouldDirty: true })
   const move = (from: number, to: number) => {
-    const next = shown.map((image) => image.id)
+    const next = shown.map((image) => image.item)
     const [moved] = next.splice(from, 1)
     next.splice(to, 0, moved!)
     update(next)
@@ -94,7 +97,7 @@ export function AdminProductImagesField({ saved }: { saved: SavedImage[] }) {
                   variant="ghost"
                   size="icon"
                   aria-label={t("admin.products.form.imageRemove", position(index))}
-                  onClick={() => update(shown.filter((_, i) => i !== index).map((i) => i.id))}
+                  onClick={() => update(shown.filter((_, i) => i !== index).map((i) => i.item))}
                 >
                   <Trash2Icon aria-hidden="true" />
                 </Button>

@@ -316,6 +316,26 @@ describe("productFormSchema — obrazki (R11.3)", () => {
     expect(errorPaths({ images: [id] })).toEqual([])
   })
 
+  it("akceptuje nowy obrazek jako {url, key} i miesza go z id w kolejności z formularza", () => {
+    const id = "0a1b2c3d-0000-4000-8000-0000000000ff"
+    const fresh = { url: "https://abc123.ufs.sh/f/key-1", key: "key-1" }
+
+    const result = productFormSchema.safeParse({ ...validProduct, images: [id, fresh] })
+
+    expect(result.success && result.data.images).toEqual([id, fresh])
+  })
+
+  it.each([
+    ["obiekt bez key", { url: "https://abc123.ufs.sh/f/key-1" }],
+    ["obiekt bez url", { key: "key-1" }],
+    ["obiekt z pustym key", { url: "https://abc123.ufs.sh/f/key-1", key: "" }],
+    ["obiekt z url, który nie jest adresem", { url: "abc", key: "key-1" }],
+    ["obiekt z id zamiast pary", { id: "0a1b2c3d-0000-4000-8000-0000000000ff" }],
+    ["liczba", 7],
+  ])("odrzuca %s w liście obrazków błędem przy images.0", (_label, value) => {
+    expect(errorPaths({ images: [value] })).toEqual(["images.0"])
+  })
+
   it("brak pola images daje błąd przy images zamiast pustej listy (R10)", () => {
     const withoutImages: Record<string, unknown> = { ...validProduct }
     delete withoutImages.images
