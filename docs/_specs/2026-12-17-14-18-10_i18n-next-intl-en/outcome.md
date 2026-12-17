@@ -6,19 +6,19 @@ Issue: #77
 
 - T1 - Wire next-intl with request locale from cookie or header: done fefdbc8
 - T2 - Move header and footer texts to next-intl: done 918aa8e
-- T3 - Add PL/EN language switcher to the shop header: done
+- T3 - Add PL/EN language switcher to the shop header: done d06d8e7
 - T4 - Move shared components and global error page to next-intl: done 8ae0891
-- T5 - Move form components to next-intl: coder
+- T5 - Move form components to next-intl: held (tree check)
 - T6 - Move auth components to next-intl: held (tree check)
 - T7 - Move cart and checkout components to next-intl: coder
-- T8 - Move order components to next-intl: coder
+- T8 - Move order components to next-intl: held (tree check)
 - T9 - Move product and wishlist components to next-intl: coder
-- T10 - Move shop pages to next-intl: todo
-- T11 - Move error pages to next-intl, admin panel locked to Polish: todo
+- T10 - Move shop pages to next-intl: done
+- T11 - Move error pages to next-intl, admin panel locked to Polish: coder
 - T12 - Translate terms and privacy policy to English: done 0a9d823
 - T13 - Translate shop UI texts to English with key parity test: done ccca0a8
 - T14 - Serve shop in English on first visit by Accept-Language: todo
-- T15 - Move admin panel pages and components to Polish next-intl: todo
+- T15 - Move admin panel pages and components to Polish next-intl: skipped (after T5)
 
 ## Notes
 
@@ -53,11 +53,28 @@ Issue: #77
   | Take the text from next-intl (`const t = useTranslations()` in `ProductImagePlaceholder`) and drop the `@/i18n/translate` import, as was done in product-card.tsx and pagination.tsx
 - review | returned FAIL with no finding a coder can act on
 
+### T5
+
+- held | tree check
+- Critical | components/form/\_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it
+- left in the tree | app/admin/products/[id]/page.test.tsx, components/form/form-checkbox.test.tsx, components/form/form-field-array.test.tsx, components/form/form-multi-select.test.tsx, components/form/form-number-input.test.tsx, components/form/form-password-input.test.tsx, components/form/form-radio-group.test.tsx, components/form/form-select.test.tsx, components/form/form-text-input.test.tsx, components/form/form-textarea.test.tsx, features/admin/components/admin-product-form.test.tsx, components/form/use-error-translator.tsx
+
 ### T6
 
 - held | tree check
 - Critical | features/auth/components/\_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it
 - left in the tree | features/auth/components/auth-card-tabs.test.tsx, features/auth/components/auth-card-tabs.tsx, features/auth/components/auth-footer.tsx, features/auth/components/auth-header.test.tsx, features/auth/components/auth-header.tsx, features/auth/components/auth-switch-link.test.tsx, features/auth/components/auth-switch-link.tsx, features/auth/components/forgot-password-form.tsx, features/auth/components/login-form.tsx, features/auth/components/oauth-buttons.tsx, features/auth/components/register-form.tsx, features/auth/components/reset-password-form.tsx
+
+### T8
+
+- held | tree check
+- Critical | features/orders/components/\_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it
+- left in the tree | features/orders/components/order-invoice-entry.test.tsx, features/orders/components/order-invoice-entry.tsx, features/orders/components/order-items.tsx, features/orders/components/order-payment-pending.test.tsx, features/orders/components/order-payment-pending.tsx, features/orders/components/order-shipping-address.tsx, features/orders/components/order-status-history.test.tsx, features/orders/components/order-status-history.tsx, features/orders/components/order-summary.tsx, features/orders/components/orders-empty-state.test.tsx, features/orders/components/orders-empty-state.tsx, features/orders/components/orders-list.test.tsx, features/orders/components/orders-list.tsx, features/orders/components/retry-payment-button.test.tsx, features/orders/components/retry-payment-button.tsx
+
+### T10
+
+- decision | `export const metadata` with t() cannot stay static (needs request locale) | replaced by `generateMetadata()` using `getTranslations()` in cart, checkout, privacy, terms, orders list, wishlist, payment, thank-you pages; checkout test now awaits `generateMetadata()` (same title assertion)
+- decision | how page tests get `getTranslations` (needs request config, unavailable in vitest) | each of the 4 page tests mocks `next-intl/server` with `createTranslator` over the PL messages; cart test makes the mock's locale/messages switchable (`vi.hoisted`) for the new EN test (DoD.1)
 
 ### T13
 

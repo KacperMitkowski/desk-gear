@@ -1,5 +1,8 @@
-import { render, screen } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+// Język i komunikaty tłumacza stron; domyślnie PL, test EN podmienia je na własne.
+const intl = vi.hoisted(() => ({ locale: "pl", messages: undefined as unknown }))
 
 // Kontekst i serwis koszyka to granica z cookies i bazą; wiersz pozycji testowany osobno (cart-item-row.test.tsx).
 vi.mock("@/features/cart/context", () => ({ getCartContext: vi.fn() }))
@@ -7,6 +10,19 @@ vi.mock("@/features/cart/services/cart.service", () => ({ getCart: vi.fn() }))
 vi.mock("@/features/cart/components/cart-item-row", () => ({
   CartItemRow: ({ item }: { item: { productName: string } }) => <li>{item.productName}</li>,
 }))
+// Strony biorą teksty z getTranslations, które wymaga konfiguracji żądania (cookies, headers); test podaje tłumacza z komunikatów `intl`.
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl")
+  const { messages } = await import("@/i18n/messages")
+  return {
+    getTranslations: async (namespace?: string) =>
+      createTranslator({
+        locale: intl.locale,
+        messages: (intl.messages ?? messages) as never,
+        namespace,
+      }),
+  }
+})
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: unknown; children: React.ReactNode }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
@@ -18,6 +34,7 @@ vi.mock("next/link", () => ({
 import * as cartService from "@/features/cart/services/cart.service"
 import type { Cart, CartItemView } from "@/features/cart/types"
 import { toMoney } from "@/lib/money/types"
+import { renderWithIntl } from "@/tests/intl"
 
 import CartPage from "./page"
 
@@ -49,13 +66,17 @@ async function renderWith(items: CartItemView[]) {
     total: toMoney(items.some((item) => item.available) ? "100.00" : "0.00"),
   }
   mockGetCart.mockResolvedValue(cart)
-  render(await CartPage())
+  renderWithIntl(await CartPage())
 }
 
 const UNAVAILABLE_TEXT = "Usuń z koszyka niedostępne produkty, aby przejść do kasy."
 
 describe("CartPage: „Do kasy”", () => {
-  beforeEach(() => mockGetCart.mockReset())
+  beforeEach(() => {
+    mockGetCart.mockReset()
+    intl.locale = "pl"
+    intl.messages = undefined
+  })
 
   it("przy pustym koszyku nie pokazuje „Do kasy”", async () => {
     await renderWith([])
@@ -85,5 +106,33 @@ describe("CartPage: „Do kasy”", () => {
     expect(button).toBeDisabled()
     expect(button).toHaveAccessibleDescription(UNAVAILABLE_TEXT)
     expect(screen.queryByRole("link", { name: "Do kasy" })).not.toBeInTheDocument()
+  })
+})
+
+describe("CartPage: język żądania", () => {
+  afterEach(() => {
+    intl.locale = "pl"
+    intl.messages = undefined
+  })
+
+  it("w „en” z komunikatem EN pokazuje teksty EN zamiast polskich", async () => {
+    intl.locale = "en"
+    intl.messages = {
+      cart: {
+        page: {
+          title: "Basket",
+          checkout: "Checkout",
+          total: "Total: {total}",
+          empty: { title: "Your basket is empty", browseProducts: "Browse products" },
+        },
+      },
+    }
+    mockGetCart.mockResolvedValue({ id: null, items: [], itemCount: 0, total: toMoney("0.00") })
+
+    renderWithIntl(await CartPage(), { locale: "en", messages: intl.messages as never })
+
+    expect(screen.getByRole("heading", { level: 1, name: "Basket" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Browse products" })).toBeInTheDocument()
+    expect(screen.queryByText("Koszyk")).not.toBeInTheDocument()
   })
 })

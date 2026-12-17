@@ -1,11 +1,11 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 
 import { Button } from "@/components/ui/button"
 import { AuthSwitchLink } from "@/features/auth/components/auth-switch-link"
 import { ResetPasswordForm } from "@/features/auth/components/reset-password-form"
 import { isResetTokenValid } from "@/features/auth/services/reset-password.service"
-import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
 import { ROUTES } from "@/lib/routes"
 import { firstValue, type SearchParams } from "@/lib/url/search-params"
@@ -22,6 +22,7 @@ export default async function ResetPasswordPage({
 
   // Brak tokenu, nieznany, wygasły i zużyty wyglądają tak samo — jeden ekran bez rozróżnienia przyczyny.
   if (!token || !(await isResetTokenValid(token))) {
+    const t = await getTranslations()
     return (
       <div className="flex flex-col gap-6">
         <p role="alert" className="text-center text-sm">

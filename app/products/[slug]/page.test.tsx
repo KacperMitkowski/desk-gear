@@ -1,7 +1,16 @@
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+// Strony biorą teksty z getTranslations, które wymaga konfiguracji żądania (cookies, headers); test podaje tłumacza PL z tych samych komunikatów.
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl")
+  const { messages } = await import("@/i18n/messages")
+  return {
+    getTranslations: async (namespace?: string) =>
+      createTranslator({ locale: "pl", messages: messages as never, namespace }),
+  }
+})
 // next/image sprowadzamy do prostego <img> (jsdom nie optymalizuje obrazów); `fill`/`priority` nie są atrybutami <img>.
 vi.mock("next/image", () => ({
   default: (props: Record<string, unknown>) => {
@@ -39,6 +48,7 @@ import * as productService from "@/features/products/services/product.service"
 import { toMoney } from "@/lib/money/types"
 import * as wishlistService from "@/features/wishlist/services/wishlist.service"
 import { auth } from "@/lib/auth/auth"
+import { renderWithIntl } from "@/tests/intl"
 import "@/lib/validation/zod-error-map"
 import ProductPage, { generateMetadata } from "./page"
 
@@ -54,7 +64,7 @@ const mockAuth = vi.mocked(auth) as unknown as { mockResolvedValue: (value: unkn
 const mockWishlisted = vi.mocked(wishlistService.getWishlistedProductIds)
 
 async function renderPage(slug: string) {
-  return render(await ProductPage({ params: Promise.resolve({ slug }) }))
+  return renderWithIntl(await ProductPage({ params: Promise.resolve({ slug }) }))
 }
 
 describe("ProductPage", () => {

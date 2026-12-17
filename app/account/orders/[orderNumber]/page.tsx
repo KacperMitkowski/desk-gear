@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 
 import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-entry"
 import { OrderItems } from "@/features/orders/components/order-items"
@@ -8,7 +9,6 @@ import { OrderShippingAddress } from "@/features/orders/components/order-shippin
 import { OrderStatusHistory } from "@/features/orders/components/order-status-history"
 import { OrderSummary } from "@/features/orders/components/order-summary"
 import { getOrderForViewer } from "@/features/orders/services/order.service"
-import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
 import { formatDateTime } from "@/lib/date/format"
 import { ROUTES } from "@/lib/routes"
@@ -17,6 +17,7 @@ type PageProps = { params: Promise<{ orderNumber: string }> }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { orderNumber } = await params
+  const t = await getTranslations()
   return { title: `${t("orders.details.title", { orderNumber })} | DeskGear` }
 }
 
@@ -24,6 +25,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 // cookie zamówienia gościa nie daje tu dostępu, a cudze, gościa i nieistniejące zamówienie to to samo globalne 404.
 // Dostęp zalogowanym pilnuje proxy; brak id użytkownika w sesji tu to przekierowanie na logowanie (R3, D9).
 export default async function AccountOrderDetailsPage({ params }: PageProps) {
+  const t = await getTranslations()
   const { orderNumber } = await params
   const userId = (await auth())?.user?.id
   if (!userId)

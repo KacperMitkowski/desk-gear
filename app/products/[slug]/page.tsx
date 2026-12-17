@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
+import { getTranslations } from "next-intl/server"
 import { AddToCartForm } from "@/features/cart/components/add-to-cart-form"
 import { ProductGallery } from "@/features/products/components/product-gallery"
 import { getStartingVariant } from "@/features/products/starting-variant"
 import { getBySlug } from "@/features/products/services/product.service"
 import { WishlistHeart } from "@/features/wishlist/components/wishlist-heart"
 import { getWishlistedProductIds } from "@/features/wishlist/services/wishlist.service"
-import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
 import { formatMoney } from "@/lib/money/format"
 
@@ -27,6 +27,7 @@ export async function generateMetadata({
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+  const t = await getTranslations()
   const { slug } = await params
   const product = await getBySlug(slug)
   // Cena i dostępność wariantu startowego (R6); liczby sztuk nie pokazujemy (R7).

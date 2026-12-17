@@ -53,7 +53,7 @@
       "open": null,
       "after": [1, 2],
       "extra": [],
-      "sha": null,
+      "sha": "d06d8e77b3a78513cbb1eae10619c30e82287c3a",
       "fix": null,
       "previous": null,
       "report": "review/T3-2.md",
@@ -85,20 +85,24 @@
       ]
     },
     "5": {
-      "state": "coder",
-      "attempt": 1,
+      "state": "held",
+      "attempt": 2,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T5.coder.2",
+      "open": null,
       "after": [2],
       "extra": ["components/form/use-error-translator.tsx"],
       "sha": null,
       "fix": "fix/T5-check.md",
       "previous": null,
       "report": null,
-      "why": "",
-      "notes": []
+      "why": "tree check",
+      "notes": [
+        "- held | tree check",
+        "- Critical | components/form/_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it",
+        "- left in the tree | app/admin/products/[id]/page.test.tsx, components/form/form-checkbox.test.tsx, components/form/form-field-array.test.tsx, components/form/form-multi-select.test.tsx, components/form/form-number-input.test.tsx, components/form/form-password-input.test.tsx, components/form/form-radio-group.test.tsx, components/form/form-select.test.tsx, components/form/form-text-input.test.tsx, components/form/form-textarea.test.tsx, features/admin/components/admin-product-form.test.tsx, components/form/use-error-translator.tsx"
+      ]
     },
     "6": {
       "state": "held",
@@ -132,35 +136,49 @@
     },
     "7": {
       "state": "coder",
-      "attempt": 0,
+      "attempt": 1,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T7.coder.1",
+      "seq": 2,
+      "open": "T7.coder.2",
       "after": [2],
-      "extra": [],
+      "extra": ["features/cart/format-variant-attributes.ts"],
       "sha": null,
-      "fix": null,
+      "fix": "fix/T7-check.md",
       "previous": null,
       "report": null,
       "why": "",
       "notes": []
     },
     "8": {
-      "state": "coder",
-      "attempt": 0,
+      "state": "held",
+      "attempt": 2,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T8.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [2],
-      "extra": [],
+      "extra": [
+        "features/orders/components/order-items.tsx",
+        "features/orders/components/order-shipping-address.tsx",
+        "features/orders/components/order-status-history.tsx",
+        "features/orders/components/orders-empty-state.tsx",
+        "features/orders/components/orders-list.tsx",
+        "features/orders/components/order-invoice-entry.tsx",
+        "features/orders/components/order-summary.tsx",
+        "features/orders/components/order-payment-pending.tsx",
+        "features/orders/components/retry-payment-button.tsx"
+      ],
       "sha": null,
-      "fix": null,
+      "fix": "fix/T8-check.md",
       "previous": null,
       "report": null,
-      "why": "",
-      "notes": []
+      "why": "tree check",
+      "notes": [
+        "- held | tree check",
+        "- Critical | features/orders/components/_.tsx | Files | Files names it and the tree does not hold it | restore it and make the task's change in it",
+        "- left in the tree | features/orders/components/order-invoice-entry.test.tsx, features/orders/components/order-invoice-entry.tsx, features/orders/components/order-items.tsx, features/orders/components/order-payment-pending.test.tsx, features/orders/components/order-payment-pending.tsx, features/orders/components/order-shipping-address.tsx, features/orders/components/order-status-history.test.tsx, features/orders/components/order-status-history.tsx, features/orders/components/order-summary.tsx, features/orders/components/orders-empty-state.test.tsx, features/orders/components/orders-empty-state.tsx, features/orders/components/orders-list.test.tsx, features/orders/components/orders-list.tsx, features/orders/components/retry-payment-button.test.tsx, features/orders/components/retry-payment-button.tsx"
+      ]
     },
     "9": {
       "state": "coder",
@@ -179,28 +197,31 @@
       "notes": []
     },
     "10": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T10-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | `export const metadata` with t() cannot stay static (needs request locale) | replaced by `generateMetadata()` using `getTranslations()` in cart, checkout, privacy, terms, orders list, wishlist, payment, thank-you pages; checkout test now awaits `generateMetadata()` (same title assertion)",
+        "- decision | how page tests get `getTranslations` (needs request config, unavailable in vitest) | each of the 4 page tests mocks `next-intl/server` with `createTranslator` over the PL messages; cart test makes the mock's locale/messages switchable (`vi.hoisted`) for the new EN test (DoD.1)"
+      ]
     },
     "11": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T11.coder.1",
       "after": [1, 2],
       "extra": [],
       "sha": null,
@@ -261,7 +282,7 @@
       "notes": []
     },
     "15": {
-      "state": "todo",
+      "state": "skipped",
       "attempt": 0,
       "round": 0,
       "lost": 0,
@@ -273,7 +294,7 @@
       "fix": null,
       "previous": null,
       "report": null,
-      "why": "",
+      "why": "after T5",
       "notes": []
     }
   },

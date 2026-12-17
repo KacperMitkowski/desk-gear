@@ -1,0 +1,670 @@
+diff --git a/app/(auth)/reset-password/page.tsx b/app/(auth)/reset-password/page.tsx
+index 206f314..2261a88 100644
+--- a/app/(auth)/reset-password/page.tsx
++++ b/app/(auth)/reset-password/page.tsx
+@@ -1,11 +1,11 @@
+ import Link from "next/link"
+ import { redirect } from "next/navigation"
++import { getTranslations } from "next-intl/server"
+ 
+ import { Button } from "@/components/ui/button"
+ import { AuthSwitchLink } from "@/features/auth/components/auth-switch-link"
+ import { ResetPasswordForm } from "@/features/auth/components/reset-password-form"
+ import { isResetTokenValid } from "@/features/auth/services/reset-password.service"
+-import { t } from "@/i18n/translate"
+ import { auth } from "@/lib/auth/auth"
+ import { ROUTES } from "@/lib/routes"
+ import { firstValue, type SearchParams } from "@/lib/url/search-params"
+@@ -22,6 +22,7 @@ export default async function ResetPasswordPage({
+ 
+   // Brak tokenu, nieznany, wygasły i zużyty wyglądają tak samo — jeden ekran bez rozróżnienia przyczyny.
+   if (!token || !(await isResetTokenValid(token))) {
++    const t = await getTranslations()
+     return (
+       <div className="flex flex-col gap-6">
+         <p role="alert" className="text-center text-sm">
+diff --git a/app/account/orders/[orderNumber]/page.tsx b/app/account/orders/[orderNumber]/page.tsx
+index 7ccb338..97aaa2a 100644
+--- a/app/account/orders/[orderNumber]/page.tsx
++++ b/app/account/orders/[orderNumber]/page.tsx
+@@ -1,6 +1,7 @@
+ import type { Metadata } from "next"
+ import Link from "next/link"
+ import { redirect } from "next/navigation"
++import { getTranslations } from "next-intl/server"
+ 
+ import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-entry"
+ import { OrderItems } from "@/features/orders/components/order-items"
+@@ -8,7 +9,6 @@ import { OrderShippingAddress } from "@/features/orders/components/order-shippin
+ import { OrderStatusHistory } from "@/features/orders/components/order-status-history"
+ import { OrderSummary } from "@/features/orders/components/order-summary"
+ import { getOrderForViewer } from "@/features/orders/services/order.service"
+-import { t } from "@/i18n/translate"
+ import { auth } from "@/lib/auth/auth"
+ import { formatDateTime } from "@/lib/date/format"
+ import { ROUTES } from "@/lib/routes"
+@@ -17,6 +17,7 @@ type PageProps = { params: Promise<{ orderNumber: string }> }
+ 
+ export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+   const { orderNumber } = await params
++  const t = await getTranslations()
+   return { title: `${t("orders.details.title", { orderNumber })} | DeskGear` }
+ }
+ 
+@@ -24,6 +25,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
+ // cookie zamówienia gościa nie daje tu dostępu, a cudze, gościa i nieistniejące zamówienie to to samo globalne 404.
+ // Dostęp zalogowanym pilnuje proxy; brak id użytkownika w sesji tu to przekierowanie na logowanie (R3, D9).
+ export default async function AccountOrderDetailsPage({ params }: PageProps) {
++  const t = await getTranslations()
+   const { orderNumber } = await params
+   const userId = (await auth())?.user?.id
+   if (!userId)
+diff --git a/app/account/orders/page.tsx b/app/account/orders/page.tsx
+index a0b6f5f..4511c68 100644
+--- a/app/account/orders/page.tsx
++++ b/app/account/orders/page.tsx
+@@ -1,17 +1,18 @@
+ import type { Metadata } from "next"
+ import { redirect } from "next/navigation"
++import { getTranslations } from "next-intl/server"
+ 
+ import { Pagination } from "@/components/shared/pagination"
+ import { OrdersEmptyState } from "@/features/orders/components/orders-empty-state"
+ import { OrdersList } from "@/features/orders/components/orders-list"
+ import { listOrdersForUser } from "@/features/orders/services/order.service"
+-import { t } from "@/i18n/translate"
+ import { auth } from "@/lib/auth/auth"
+ import { ROUTES } from "@/lib/routes"
+ import { firstValue, type SearchParams } from "@/lib/url/search-params"
+ 
+-export const metadata: Metadata = {
+-  title: `${t("orders.list.title")} | DeskGear`,
++export async function generateMetadata(): Promise<Metadata> {
++  const t = await getTranslations()
++  return { title: `${t("orders.list.title")} | DeskGear` }
+ }
+ 
+ const pageHref = (page: number) => `${ROUTES.ACCOUNT_ORDERS}?page=${page}`
+@@ -24,6 +25,7 @@ export default async function AccountOrdersPage({
+ }: {
+   searchParams: Promise<SearchParams>
+ }) {
++  const t = await getTranslations()
+   const userId = (await auth())?.user?.id
+   const raw = await searchParams
+   if (!userId) {
+diff --git a/app/account/wishlist/page.tsx b/app/account/wishlist/page.tsx
+index 1141264..636763a 100644
+--- a/app/account/wishlist/page.tsx
++++ b/app/account/wishlist/page.tsx
+@@ -1,19 +1,21 @@
+ import type { Metadata } from "next"
+ import { redirect } from "next/navigation"
++import { getTranslations } from "next-intl/server"
+ 
+ import { WishlistList } from "@/features/wishlist/components/wishlist-list"
+ import { getWishlistItems } from "@/features/wishlist/services/wishlist.service"
+-import { t } from "@/i18n/translate"
+ import { auth } from "@/lib/auth/auth"
+ import { ROUTES } from "@/lib/routes"
+ 
+-export const metadata: Metadata = {
+-  title: `${t("wishlist.page.title")} | DeskGear`,
++export async function generateMetadata(): Promise<Metadata> {
++  const t = await getTranslations()
++  return { title: `${t("wishlist.page.title")} | DeskGear` }
+ }
+ 
+ // Lista życzeń zalogowanego klienta (R1-R7): czytana po stronie serwera z serwisu po `userId` z sesji. Dostęp
+ // zalogowanym pilnuje proxy; brak sesji tu to tylko zabezpieczenie przed odczytem bez właściciela (R6).
+ export default async function AccountWishlistPage() {
++  const t = await getTranslations()
+   const userId = (await auth())?.user?.id
+   if (!userId) {
+     redirect(`${ROUTES.LOGIN}?callbackUrl=${encodeURIComponent(ROUTES.ACCOUNT_WISHLIST)}`)
+diff --git a/app/cart/page.test.tsx b/app/cart/page.test.tsx
+index 2de6358..a3054f0 100644
+--- a/app/cart/page.test.tsx
++++ b/app/cart/page.test.tsx
+@@ -1,5 +1,8 @@
+-import { render, screen } from "@testing-library/react"
+-import { beforeEach, describe, expect, it, vi } from "vitest"
++import { screen } from "@testing-library/react"
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
++
++// Język i komunikaty tłumacza stron; domyślnie PL, test EN podmienia je na własne.
++const intl = vi.hoisted(() => ({ locale: "pl", messages: undefined as unknown }))
+ 
+ // Kontekst i serwis koszyka to granica z cookies i bazą; wiersz pozycji testowany osobno (cart-item-row.test.tsx).
+ vi.mock("@/features/cart/context", () => ({ getCartContext: vi.fn() }))
+@@ -7,6 +10,19 @@ vi.mock("@/features/cart/services/cart.service", () => ({ getCart: vi.fn() }))
+ vi.mock("@/features/cart/components/cart-item-row", () => ({
+   CartItemRow: ({ item }: { item: { productName: string } }) => <li>{item.productName}</li>,
+ }))
++// Strony biorą teksty z getTranslations, które wymaga konfiguracji żądania (cookies, headers); test podaje tłumacza z komunikatów `intl`.
++vi.mock("next-intl/server", async () => {
++  const { createTranslator } = await import("next-intl")
++  const { messages } = await import("@/i18n/messages")
++  return {
++    getTranslations: async (namespace?: string) =>
++      createTranslator({
++        locale: intl.locale,
++        messages: (intl.messages ?? messages) as never,
++        namespace,
++      }),
++  }
++})
+ vi.mock("next/link", () => ({
+   default: ({ href, children, ...rest }: { href: unknown; children: React.ReactNode }) => (
+     <a href={typeof href === "string" ? href : "#"} {...rest}>
+@@ -18,6 +34,7 @@ vi.mock("next/link", () => ({
+ import * as cartService from "@/features/cart/services/cart.service"
+ import type { Cart, CartItemView } from "@/features/cart/types"
+ import { toMoney } from "@/lib/money/types"
++import { renderWithIntl } from "@/tests/intl"
+ 
+ import CartPage from "./page"
+ 
+@@ -49,13 +66,17 @@ async function renderWith(items: CartItemView[]) {
+     total: toMoney(items.some((item) => item.available) ? "100.00" : "0.00"),
+   }
+   mockGetCart.mockResolvedValue(cart)
+-  render(await CartPage())
++  renderWithIntl(await CartPage())
+ }
+ 
+ const UNAVAILABLE_TEXT = "Usuń z koszyka niedostępne produkty, aby przejść do kasy."
+ 
+ describe("CartPage: „Do kasy”", () => {
+-  beforeEach(() => mockGetCart.mockReset())
++  beforeEach(() => {
++    mockGetCart.mockReset()
++    intl.locale = "pl"
++    intl.messages = undefined
++  })
+ 
+   it("przy pustym koszyku nie pokazuje „Do kasy”", async () => {
+     await renderWith([])
+@@ -87,3 +108,31 @@ describe("CartPage: „Do kasy”", () => {
+     expect(screen.queryByRole("link", { name: "Do kasy" })).not.toBeInTheDocument()
+   })
+ })
++
++describe("CartPage: język żądania", () => {
++  afterEach(() => {
++    intl.locale = "pl"
++    intl.messages = undefined
++  })
++
++  it("w „en” z komunikatem EN pokazuje teksty EN zamiast polskich", async () => {
++    intl.locale = "en"
++    intl.messages = {
++      cart: {
++        page: {
++          title: "Basket",
++          checkout: "Checkout",
++          total: "Total: {total}",
++          empty: { title: "Your basket is empty", browseProducts: "Browse products" },
++        },
++      },
++    }
++    mockGetCart.mockResolvedValue({ id: null, items: [], itemCount: 0, total: toMoney("0.00") })
++
++    renderWithIntl(await CartPage(), { locale: "en", messages: intl.messages as never })
++
++    expect(screen.getByRole("heading", { level: 1, name: "Basket" })).toBeInTheDocument()
++    expect(screen.getByRole("link", { name: "Browse products" })).toBeInTheDocument()
++    expect(screen.queryByText("Koszyk")).not.toBeInTheDocument()
++  })
++})
+diff --git a/app/cart/page.tsx b/app/cart/page.tsx
+index 389a452..c6f00ac 100644
+--- a/app/cart/page.tsx
++++ b/app/cart/page.tsx
+@@ -1,22 +1,24 @@
+ import type { Metadata } from "next"
+ import Link from "next/link"
++import { getTranslations } from "next-intl/server"
+ 
+ import { Button } from "@/components/ui/button"
+ import { getCartContext } from "@/features/cart/context"
+ import { CartItemRow } from "@/features/cart/components/cart-item-row"
+ import { getCart } from "@/features/cart/services/cart.service"
+-import { t } from "@/i18n/translate"
+ import { formatMoney } from "@/lib/money/format"
+ import { ROUTES } from "@/lib/routes"
+ 
+-export const metadata: Metadata = {
+-  title: `${t("cart.page.title")} | DeskGear`,
++export async function generateMetadata(): Promise<Metadata> {
++  const t = await getTranslations()
++  return { title: `${t("cart.page.title")} | DeskGear` }
+ }
+ 
+ // Koszyk czytany po stronie serwera wprost z serwisu, bez Server Action (R1); dostępny dla gościa i zalogowanego.
+ // Bez widoku ładowania (R26, D12). „Do kasy” (R1) jest linkiem do checkoutu tylko wtedy, gdy każda pozycja jest dostępna;
+ // przy choć jednej niedostępnej jest nieaktywnym przyciskiem z opisem, że trzeba usunąć niedostępne produkty.
+ export default async function CartPage() {
++  const t = await getTranslations()
+   const cart = await getCart(await getCartContext())
+   const canCheckout = cart.items.every((item) => item.available)
+ 
+diff --git a/app/checkout/[orderNumber]/payment/page.tsx b/app/checkout/[orderNumber]/payment/page.tsx
+index d52c286..4b2bbf3 100644
+--- a/app/checkout/[orderNumber]/payment/page.tsx
++++ b/app/checkout/[orderNumber]/payment/page.tsx
+@@ -2,6 +2,7 @@ import { AlertCircle } from "lucide-react"
+ import type { Metadata } from "next"
+ import Link from "next/link"
+ import { redirect } from "next/navigation"
++import { getTranslations } from "next-intl/server"
+ 
+ import { Button } from "@/components/ui/button"
+ import { OrderItems } from "@/features/orders/components/order-items"
+@@ -9,14 +10,14 @@ import { OrderSummary } from "@/features/orders/components/order-summary"
+ import { RetryPaymentButton } from "@/features/orders/components/retry-payment-button"
+ import { getOrderForViewer } from "@/features/orders/services/order.service"
+ import type { OrderViewer } from "@/features/orders/types"
+-import { t } from "@/i18n/translate"
+ import { auth } from "@/lib/auth/auth"
+ import { readOrderCookie } from "@/lib/orders/order-cookie"
+ import { ROUTES } from "@/lib/routes"
+ import { firstValue, type SearchParams } from "@/lib/url/search-params"
+ 
+-export const metadata: Metadata = {
+-  title: `${t("checkout.payment.metaTitle")} | DeskGear`,
++export async function generateMetadata(): Promise<Metadata> {
++  const t = await getTranslations()
++  return { title: `${t("checkout.payment.metaTitle")} | DeskGear` }
+ }
+ 
+ // Kto pyta (R8): te same zasady dostępu co strona podziękowania, zalogowany po sesji, gość po podpisanym cookie.
+@@ -37,6 +38,7 @@ export default async function PaymentPage({
+   params: Promise<{ orderNumber: string }>
+   searchParams: Promise<SearchParams>
+ }) {
++  const t = await getTranslations()
+   const { orderNumber } = await params
+   // Flaga z `placeOrderAction`, gdy sesji Stripe nie udało się utworzyć po zapisaniu zamówienia (R7); tylko PENDING ją pokazuje.
+   const paymentProblem = firstValue((await searchParams).paymentProblem) === "1"
+diff --git a/app/checkout/[orderNumber]/thank-you/page.tsx b/app/checkout/[orderNumber]/thank-you/page.tsx
+index 77644e7..21959f0 100644
+--- a/app/checkout/[orderNumber]/thank-you/page.tsx
++++ b/app/checkout/[orderNumber]/thank-you/page.tsx
+@@ -1,5 +1,6 @@
+ import type { Metadata } from "next"
+ import Link from "next/link"
++import { getTranslations } from "next-intl/server"
+ 
+ import { Button } from "@/components/ui/button"
+ import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-entry"
+@@ -9,13 +10,13 @@ import { OrderShippingAddress } from "@/features/orders/components/order-shippin
+ import { OrderSummary } from "@/features/orders/components/order-summary"
+ import { getOrderForViewer } from "@/features/orders/services/order.service"
+ import type { OrderViewer } from "@/features/orders/types"
+-import { t } from "@/i18n/translate"
+ import { auth } from "@/lib/auth/auth"
+ import { readOrderCookie } from "@/lib/orders/order-cookie"
+ import { ROUTES } from "@/lib/routes"
+ 
+-export const metadata: Metadata = {
+-  title: `${t("checkout.thankYou.metaTitle")} | DeskGear`,
++export async function generateMetadata(): Promise<Metadata> {
++  const t = await getTranslations()
++  return { title: `${t("checkout.thankYou.metaTitle")} | DeskGear` }
+ }
+ 
+ // Kto pyta (R17): zalogowany po userId z sesji, gość po numerze z podpisanego cookie zamówienia (R13).
+@@ -33,6 +34,7 @@ export default async function ThankYouPage({
+ }: {
+   params: Promise<{ orderNumber: string }>
+ }) {
++  const t = await getTranslations()
+   const { orderNumber } = await params
+   const order = await getOrderForViewer(orderNumber, await getViewer())
+ 
+diff --git a/app/checkout/page.test.tsx b/app/checkout/page.test.tsx
+index 1c9572d..d78d0c2 100644
+--- a/app/checkout/page.test.tsx
++++ b/app/checkout/page.test.tsx
+@@ -1,7 +1,16 @@
+-import { render, screen } from "@testing-library/react"
++import { screen } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
++// Strony biorą teksty z getTranslations, które wymaga konfiguracji żądania (cookies, headers); test podaje tłumacza PL z tych samych komunikatów.
++vi.mock("next-intl/server", async () => {
++  const { createTranslator } = await import("next-intl")
++  const { messages } = await import("@/i18n/messages")
++  return {
++    getTranslations: async (namespace?: string) =>
++      createTranslator({ locale: "pl", messages: messages as never, namespace }),
++  }
++})
+ // Kontekst i serwis koszyka oraz sesja to granica z cookies i bazą; formularz działa naprawdę.
+ vi.mock("@/features/cart/context", () => ({ getCartContext: vi.fn() }))
+ vi.mock("@/features/cart/services/cart.service", () => ({ getCart: vi.fn() }))
+@@ -21,8 +30,9 @@ import * as cartService from "@/features/cart/services/cart.service"
+ import type { Cart, CartItemView } from "@/features/cart/types"
+ import { auth } from "@/lib/auth/auth"
+ import { toMoney } from "@/lib/money/types"
++import { renderWithIntl } from "@/tests/intl"
+ 
+-import CheckoutPage, { metadata } from "./page"
++import CheckoutPage, { generateMetadata } from "./page"
+ 
+ const mockGetCart = vi.mocked(cartService.getCart)
+ const mockAuth = vi.mocked(auth) as unknown as ReturnType<typeof vi.fn>
+@@ -77,24 +87,24 @@ describe("CheckoutPage", () => {
+   it("przy dostępnych pozycjach pokazuje nagłówek „Zamówienie” nad formularzem z krokiem Kontakt", async () => {
+     setCart([makeItem("a", true)])
+ 
+-    render(await CheckoutPage())
++    renderWithIntl(await CheckoutPage())
+ 
+     const heading = screen.getByRole("heading", { level: 1, name: "Zamówienie" })
+     const form = screen.getByLabelText("E-mail").closest("form")
+     expect(heading.compareDocumentPosition(form!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+     expect(screen.getByRole("heading", { name: "Kontakt" })).toBeInTheDocument()
+-    expect(metadata.title).toBe("Zamówienie | DeskGear")
++    expect((await generateMetadata()).title).toBe("Zamówienie | DeskGear")
+   })
+ 
+   it("wypełnia „E-mail” e-mailem konta zalogowanego, a dla gościa zostawia puste", async () => {
+     setCart([makeItem("a", true)])
+     mockAuth.mockResolvedValue({ user: { id: "u1", email: "jan@example.com" } })
+-    const { unmount } = render(await CheckoutPage())
++    const { unmount } = renderWithIntl(await CheckoutPage())
+     expect(screen.getByLabelText("E-mail")).toHaveValue("jan@example.com")
+     unmount()
+ 
+     mockAuth.mockResolvedValue(null)
+-    render(await CheckoutPage())
++    renderWithIntl(await CheckoutPage())
+     expect(screen.getByLabelText("E-mail")).toHaveValue("")
+   })
+ 
+@@ -102,7 +112,7 @@ describe("CheckoutPage", () => {
+     const user = userEvent.setup()
+     setCart([makeItem("a", true)])
+     mockAuth.mockResolvedValue({ user: { id: "u1", email: "jan@example.com" } })
+-    render(await CheckoutPage())
++    renderWithIntl(await CheckoutPage())
+     expect(screen.queryByText("Produkt a")).not.toBeInTheDocument()
+ 
+     await user.click(screen.getByRole("button", { name: "Dalej" }))
+diff --git a/app/checkout/page.tsx b/app/checkout/page.tsx
+index c5bacf0..c10f277 100644
+--- a/app/checkout/page.tsx
++++ b/app/checkout/page.tsx
+@@ -1,15 +1,16 @@
+ import type { Metadata } from "next"
+ import { redirect } from "next/navigation"
++import { getTranslations } from "next-intl/server"
+ 
+ import { getCartContext } from "@/features/cart/context"
+ import { getCart } from "@/features/cart/services/cart.service"
+ import { CheckoutForm } from "@/features/checkout/components/checkout-form"
+-import { t } from "@/i18n/translate"
+ import { auth } from "@/lib/auth/auth"
+ import { ROUTES } from "@/lib/routes"
+ 
+-export const metadata: Metadata = {
+-  title: `${t("checkout.page.title")} | DeskGear`,
++export async function generateMetadata(): Promise<Metadata> {
++  const t = await getTranslations()
++  return { title: `${t("checkout.page.title")} | DeskGear` }
+ }
+ 
+ // Kasa (R2, R9): pusty koszyk albo niedostępna pozycja odsyła na /cart (D2); jedna kolumna o szerokości formularzy logowania.
+@@ -20,6 +21,7 @@ export default async function CheckoutPage() {
+   }
+ 
+   const session = await auth()
++  const t = await getTranslations()
+ 
+   return (
+     <div className="mx-auto w-full max-w-[520px] px-4 py-8 md:py-12">
+diff --git a/app/not-found.tsx b/app/not-found.tsx
+index 85ca32a..09500de 100644
+--- a/app/not-found.tsx
++++ b/app/not-found.tsx
+@@ -1,10 +1,12 @@
+ import Link from "next/link"
++import { getTranslations } from "next-intl/server"
+ 
+ import { Button } from "@/components/ui/button"
+-import { t } from "@/i18n/translate"
+ import { ROUTES } from "@/lib/routes"
+ 
+-export default function NotFound() {
++export default async function NotFound() {
++  const t = await getTranslations()
++
+   return (
+     <section className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col items-center justify-center gap-5 px-6 py-24 text-center">
+       <p className="text-7xl font-extrabold leading-none tracking-tight text-primary">404</p>
+diff --git a/app/page.tsx b/app/page.tsx
+index ee73465..f0dfa18 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,11 +1,13 @@
+ import { ArrowRight } from "lucide-react"
+ import Link from "next/link"
++import { getTranslations } from "next-intl/server"
+ 
+ import { Button } from "@/components/ui/button"
+-import { t } from "@/i18n/translate"
+ import { ROUTES } from "@/lib/routes"
+ 
+-export default function HomePage() {
++export default async function HomePage() {
++  const t = await getTranslations()
++
+   return (
+     <section className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col items-center justify-center gap-6 px-6 py-24 text-center">
+       <span className="rounded-full border px-3 py-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+diff --git a/app/privacy/page.tsx b/app/privacy/page.tsx
+index 569e78a..9f89a9f 100644
+--- a/app/privacy/page.tsx
++++ b/app/privacy/page.tsx
+@@ -1,6 +1,6 @@
+ import type { Metadata } from "next"
+ 
+-import { t } from "@/i18n/translate"
++import { getTranslations } from "next-intl/server"
+ 
+ // Kolejność sekcji polityki prywatności; treść każdej żyje w i18n/pl/common/privacy.json (`t()` zwraca tylko stringi).
+ const SECTIONS = [
+@@ -14,11 +14,14 @@ const SECTIONS = [
+   "changes",
+ ] as const
+ 
+-export const metadata: Metadata = {
+-  title: t("privacy.metaTitle"),
++export async function generateMetadata(): Promise<Metadata> {
++  const t = await getTranslations()
++  return { title: t("privacy.metaTitle") }
+ }
+ 
+-export default function PrivacyPage() {
++export default async function PrivacyPage() {
++  const t = await getTranslations()
++
+   return (
+     <article className="mx-auto w-full max-w-3xl px-6 py-12">
+       <h1 className="text-3xl font-extrabold tracking-tight">{t("privacy.title")}</h1>
+diff --git a/app/products/(list)/page.test.tsx b/app/products/(list)/page.test.tsx
+index a3fb425..9b6c179 100644
+--- a/app/products/(list)/page.test.tsx
++++ b/app/products/(list)/page.test.tsx
+@@ -1,7 +1,16 @@
+-import { render, screen, within } from "@testing-library/react"
++import { screen, within } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
++// Strony biorą teksty z getTranslations, które wymaga konfiguracji żądania (cookies, headers); test podaje tłumacza PL z tych samych komunikatów.
++vi.mock("next-intl/server", async () => {
++  const { createTranslator } = await import("next-intl")
++  const { messages } = await import("@/i18n/messages")
++  return {
++    getTranslations: async (namespace?: string) =>
++      createTranslator({ locale: "pl", messages: messages as never, namespace }),
++  }
++})
+ vi.mock("next/image", () => ({
+   default: (props: Record<string, unknown>) => {
+     const imgProps = { ...props }
+@@ -49,6 +58,7 @@ import type { ProductListItem } from "@/features/products/repositories/product.r
+ import * as wishlistService from "@/features/wishlist/services/wishlist.service"
+ import { auth } from "@/lib/auth/auth"
+ import { toMoney } from "@/lib/money/types"
++import { renderWithIntl } from "@/tests/intl"
+ import "@/lib/validation/zod-error-map"
+ 
+ import ProductsPage from "./page"
+@@ -76,7 +86,7 @@ function makeProduct(id: string): ProductListItem {
+ }
+ 
+ async function renderPage() {
+-  return render(await ProductsPage({ searchParams: Promise.resolve({}) }))
++  return renderWithIntl(await ProductsPage({ searchParams: Promise.resolve({}) }))
+ }
+ 
+ // Serce karty produktu o danej nazwie: przycisk w tym samym kafelku co link do produktu.
+diff --git a/app/products/(list)/page.tsx b/app/products/(list)/page.tsx
+index a51d0e0..a6dc703 100644
+--- a/app/products/(list)/page.tsx
++++ b/app/products/(list)/page.tsx
+@@ -1,7 +1,7 @@
+ import { redirect } from "next/navigation"
++import { getTranslations } from "next-intl/server"
+ 
+ import { ProductCard } from "@/components/shared/product-card"
+-import { t } from "@/i18n/translate"
+ import { FilterSidebar } from "@/features/products/components/filter-sidebar"
+ import { ProductsEmptyState } from "@/features/products/components/products-empty-state"
+ import { ProductsSort } from "@/features/products/components/products-sort"
+@@ -18,6 +18,7 @@ export default async function ProductsPage({
+ }: {
+   searchParams: Promise<SearchParams>
+ }) {
++  const t = await getTranslations()
+   const raw = await searchParams
+   const filters = listProductsSchema.parse({
+     category: raw.category,
+diff --git a/app/products/[slug]/not-found.tsx b/app/products/[slug]/not-found.tsx
+index dccd92c..123b11d 100644
+--- a/app/products/[slug]/not-found.tsx
++++ b/app/products/[slug]/not-found.tsx
+@@ -1,10 +1,12 @@
+ import Link from "next/link"
++import { getTranslations } from "next-intl/server"
+ 
+ import { Button } from "@/components/ui/button"
+-import { t } from "@/i18n/translate"
+ import { ROUTES } from "@/lib/routes"
+ 
+-export default function ProductNotFound() {
++export default async function ProductNotFound() {
++  const t = await getTranslations()
++
+   return (
+     <section className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col items-center justify-center gap-5 px-4 py-24 text-center sm:px-6">
+       <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
+diff --git a/app/products/[slug]/page.test.tsx b/app/products/[slug]/page.test.tsx
+index ecc772a..c544700 100644
+--- a/app/products/[slug]/page.test.tsx
++++ b/app/products/[slug]/page.test.tsx
+@@ -1,7 +1,16 @@
+-import { render, screen } from "@testing-library/react"
++import { screen } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
++// Strony biorą teksty z getTranslations, które wymaga konfiguracji żądania (cookies, headers); test podaje tłumacza PL z tych samych komunikatów.
++vi.mock("next-intl/server", async () => {
++  const { createTranslator } = await import("next-intl")
++  const { messages } = await import("@/i18n/messages")
++  return {
++    getTranslations: async (namespace?: string) =>
++      createTranslator({ locale: "pl", messages: messages as never, namespace }),
++  }
++})
+ // next/image sprowadzamy do prostego <img> (jsdom nie optymalizuje obrazów); `fill`/`priority` nie są atrybutami <img>.
+ vi.mock("next/image", () => ({
+   default: (props: Record<string, unknown>) => {
+@@ -39,6 +48,7 @@ import * as productService from "@/features/products/services/product.service"
+ import { toMoney } from "@/lib/money/types"
+ import * as wishlistService from "@/features/wishlist/services/wishlist.service"
+ import { auth } from "@/lib/auth/auth"
++import { renderWithIntl } from "@/tests/intl"
+ import "@/lib/validation/zod-error-map"
+ import ProductPage, { generateMetadata } from "./page"
+ 
+@@ -54,7 +64,7 @@ const mockAuth = vi.mocked(auth) as unknown as { mockResolvedValue: (value: unkn
+ const mockWishlisted = vi.mocked(wishlistService.getWishlistedProductIds)
+ 
+ async function renderPage(slug: string) {
+-  return render(await ProductPage({ params: Promise.resolve({ slug }) }))
++  return renderWithIntl(await ProductPage({ params: Promise.resolve({ slug }) }))
+ }
+ 
+ describe("ProductPage", () => {
+diff --git a/app/products/[slug]/page.tsx b/app/products/[slug]/page.tsx
+index 1b2b708..861c33d 100644
+--- a/app/products/[slug]/page.tsx
++++ b/app/products/[slug]/page.tsx
+@@ -1,11 +1,11 @@
+ import type { Metadata } from "next"
++import { getTranslations } from "next-intl/server"
+ import { AddToCartForm } from "@/features/cart/components/add-to-cart-form"
+ import { ProductGallery } from "@/features/products/components/product-gallery"
+ import { getStartingVariant } from "@/features/products/starting-variant"
+ import { getBySlug } from "@/features/products/services/product.service"
+ import { WishlistHeart } from "@/features/wishlist/components/wishlist-heart"
+ import { getWishlistedProductIds } from "@/features/wishlist/services/wishlist.service"
+-import { t } from "@/i18n/translate"
+ import { auth } from "@/lib/auth/auth"
+ import { formatMoney } from "@/lib/money/format"
+ 
+@@ -27,6 +27,7 @@ export async function generateMetadata({
+ }
+ 
+ export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
++  const t = await getTranslations()
+   const { slug } = await params
+   const product = await getBySlug(slug)
+   // Cena i dostępność wariantu startowego (R6); liczby sztuk nie pokazujemy (R7).
+diff --git a/app/terms/page.tsx b/app/terms/page.tsx
+index bf21433..26c0ef1 100644
+--- a/app/terms/page.tsx
++++ b/app/terms/page.tsx
+@@ -1,6 +1,6 @@
+ import type { Metadata } from "next"
+ 
+-import { t } from "@/i18n/translate"
++import { getTranslations } from "next-intl/server"
+ 
+ // Kolejność sekcji regulaminu; treść każdej żyje w i18n/pl/common/terms.json (`t()` zwraca tylko stringi).
+ const SECTIONS = [
+@@ -14,11 +14,14 @@ const SECTIONS = [
+   "final",
+ ] as const
+ 
+-export const metadata: Metadata = {
+-  title: t("terms.metaTitle"),
++export async function generateMetadata(): Promise<Metadata> {
++  const t = await getTranslations()
++  return { title: t("terms.metaTitle") }
+ }
+ 
+-export default function TermsPage() {
++export default async function TermsPage() {
++  const t = await getTranslations()
++
+   return (
+     <article className="mx-auto w-full max-w-3xl px-6 py-12">
+       <h1 className="text-3xl font-extrabold tracking-tight">{t("terms.title")}</h1>
