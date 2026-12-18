@@ -49,6 +49,13 @@ Issue: #77
 - decision | etykiety pól formularza produktu | etykiety wymaganych pól mają gwiazdkę („Nazwa _”, „Slug _”), więc `getByLabel("Nazwa")` i `getByLabel("Slug")` dopasowują fragment; „Marka” bez gwiazdki dopasowana dokładnie.
 - decision | limit czasu testu | `test.setTimeout(120_000)`: pięć stron panelu w dev kompiluje się przy pierwszym wejściu; domyślne 30 s nie wystarczało (pierwszy run padł na limicie).
 
+### Close
+
+- final review | Minor | ARCHITECTURE.md:440 | the repository tree still lists the deleted module: `translate.ts        # helper t(key, params)`; the file is now `i18n/translator.ts` (`createLocaleTranslator(locale)`)
+- final review | Minor | i18n/request.test.ts:107 | the test title still names the admin panel as the user of `requestLocale`: `(panel admina zostaje po polsku)`; the build removed that same stale example from the comment in i18n/request.ts (D8), the panel does not use `requestLocale`
+- final review | Minor | app/admin/layout.tsx:39 | `lang="pl"` sits on the container as R5 asks, but the cancel confirmation and the select lists render outside it through a portal to `<body>` (components/ui/alert-dialog.tsx:47 `<AlertDialogPortal>`, components/ui/select.tsx:61 `<SelectPrimitive.Portal>`), so with "en" their Polish text still stands under `<html lang="en">`
+- memory | 6 bytes over the limit, the writer dispatched once more
+
 ## Phases
 
 Ustalenia wspólne dla faz:

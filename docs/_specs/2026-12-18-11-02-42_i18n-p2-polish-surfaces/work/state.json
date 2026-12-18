@@ -275,20 +275,25 @@
     }
   },
   "close": {
-    "step": "tasks",
+    "step": "writers",
     "open": [],
-    "seq": 0,
+    "seq": 4,
     "round": 0,
     "overruns": {
-      "memory": 0,
+      "memory": 1,
       "rules": 0
     },
     "ext": 0,
-    "tests": "not run",
+    "tests": "SKIP",
     "partial": false,
     "found": [],
     "left": [],
-    "notes": [],
+    "notes": [
+      "- final review | Minor | ARCHITECTURE.md:440 | the repository tree still lists the deleted module: `translate.ts        # helper t(key, params)`; the file is now `i18n/translator.ts` (`createLocaleTranslator(locale)`)",
+      "- final review | Minor | i18n/request.test.ts:107 | the test title still names the admin panel as the user of `requestLocale`: `(panel admina zostaje po polsku)`; the build removed that same stale example from the comment in i18n/request.ts (D8), the panel does not use `requestLocale`",
+      "- final review | Minor | app/admin/layout.tsx:39 | `lang=\"pl\"` sits on the container as R5 asks, but the cancel confirmation and the select lists render outside it through a portal to `<body>` (components/ui/alert-dialog.tsx:47 `<AlertDialogPortal>`, components/ui/select.tsx:61 `<SelectPrimitive.Portal>`), so with \"en\" their Polish text still stands under `<html lang=\"en\">`",
+      "- memory | 6 bytes over the limit, the writer dispatched once more"
+    ],
     "end": []
   },
   "before": [],
