@@ -11,11 +11,11 @@ Issue: #77
 - T5 - Maile o wysyłce i doręczeniu w języku zamówienia: done 8e527c5
 - T6 - Faktura PDF w języku zamówienia: done 822db56
 - T7 - Mail z resetem hasła w języku żądania: done 5fed29a
-- T8 - Płatność Stripe w języku zamówienia: done
-- T9 - Helper e2e płaci kartą w każdym języku strony Stripe: todo
+- T8 - Płatność Stripe w języku zamówienia: done 97b7656
+- T9 - Helper e2e płaci kartą w każdym języku strony Stripe: coder
 - T10 - Test e2e checkoutu gościa po angielsku: todo
 - T11 - ADR o językach sklepu i języku zamówienia: done 6adf895
-- T12 - Dokumentacja języka zamówienia zgodna ze stanem: todo
+- T12 - Dokumentacja języka zamówienia zgodna ze stanem: done
 
 ## Notes
 
@@ -57,6 +57,12 @@ Issue: #77
 - decision | placement and size of the R24 row in the two older ADRs | one row placed directly under the Status line, with a blank line before it and one after it; git diff therefore shows two added lines per file (the blank separator and the row), and the body text is unchanged
 - decision | the link in the R24 rows | relative markdown link to 20261218140000-shop-languages-and-order-locale.md, as the ADRs sit in one directory
 - decision | "what changed" wording for R23.6 and R23.7 | stated in the new ADR's Changes paragraph: the two older ADRs keep their decisions (the caller still passes the locale), and only the value passed changes
+
+### T12
+
+- decision | §9.1 strona podziękowania (język opisu w ARCHITECTURE.md) | napis „Dziękujemy za zamówienie” i wpis faktury opisane jako język żądania, bo strona sklepu idzie w języku żądania (R17, poza zakresem: język stron sklepu)
+- decision | §16 punkt „next-intl + tłumaczenia EN” Fazy 3 (R26) | oznaczony tak jak inne zrobione punkty tej listy: przekreślenie i „zrobione” z odesłaniem do nowego ADR-a; wiersz tabeli „EN i18n” w §16 zostaje bez zmian, bo R26 wskazuje tylko ten punkt
+- decision | §5.5 i diagram ERD (DoD.2, szkic modelu Order) | dopisane pole `locale` z domyślną „pl” i opisem CHECK; §5.4 (lista CHECK-ów) bez zmian, bo task nie wymaga jej poszerzać
 
 ## Phases
 

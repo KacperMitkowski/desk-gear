@@ -140,7 +140,7 @@
       "open": null,
       "after": [1, 2],
       "extra": [],
-      "sha": null,
+      "sha": "97b7656c31cfd80eba5fbceeb9e4abcdd75c8ca2",
       "fix": null,
       "previous": null,
       "report": "review/T8-2.md",
@@ -150,12 +150,12 @@
       ]
     },
     "9": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T9.coder.1",
       "after": [8],
       "extra": [],
       "sha": null,
@@ -203,11 +203,11 @@
       ]
     },
     "12": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 1,
       "open": null,
       "after": [2, 3, 4, 5, 6, 7, 8],
       "extra": [],
@@ -216,7 +216,11 @@
       "previous": null,
       "report": null,
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | §9.1 strona podziękowania (język opisu w ARCHITECTURE.md) | napis „Dziękujemy za zamówienie” i wpis faktury opisane jako język żądania, bo strona sklepu idzie w języku żądania (R17, poza zakresem: język stron sklepu)",
+        "- decision | §16 punkt „next-intl + tłumaczenia EN” Fazy 3 (R26) | oznaczony tak jak inne zrobione punkty tej listy: przekreślenie i „zrobione” z odesłaniem do nowego ADR-a; wiersz tabeli „EN i18n” w §16 zostaje bez zmian, bo R26 wskazuje tylko ten punkt",
+        "- decision | §5.5 i diagram ERD (DoD.2, szkic modelu Order) | dopisane pole `locale` z domyślną „pl” i opisem CHECK; §5.4 (lista CHECK-ów) bez zmian, bo task nie wymaga jej poszerzać"
+      ]
     }
   },
   "close": {
