@@ -13,7 +13,7 @@ Issue: #77
 - T7 - Mail z resetem hasła w języku żądania: done 5fed29a
 - T8 - Płatność Stripe w języku zamówienia: done 97b7656
 - T9 - Helper e2e płaci kartą w każdym języku strony Stripe: done 41ba464
-- T10 - Test e2e checkoutu gościa po angielsku: done
+- T10 - Test e2e checkoutu gościa po angielsku: done f51b880
 - T11 - ADR o językach sklepu i języku zamówienia: done 6adf895
 - T12 - Dokumentacja języka zamówienia zgodna ze stanem: done 52e9ec5
 
