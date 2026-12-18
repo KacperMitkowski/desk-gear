@@ -2,6 +2,13 @@
 
 Issue: #77
 
+## Summary
+
+Delivered: zamówienie zapisuje język żądania w `Order.locale` (R1-R6, także gość; istniejące zamówienia mają „pl”); potwierdzenie zamówienia, maile o wysyłce i doręczeniu oraz faktura PDF (teksty, kwoty, daty, notka, `language`, nazwa pliku) idą w języku zamówienia, także przy pobraniu i w załączniku (R7-R8, R10-R13, R27); mail z resetem hasła idzie w języku żądania (R9); sesja Stripe Checkout dostaje `locale`, a etykiety atrybutów w pozycjach są w języku zamówienia (R14-R15); kraj „Polska” pokazuje się jako „Poland” w „en” w mailach, fakturze i na stronach sklepu, a w adminie zostaje „Polska” (R16-R19); helper e2e płaci kartą niezależnie od języka Stripe (R21); nowy test e2e checkoutu gościa po angielsku (R20); testy unit i integracyjne (R22); nowy ADR z odesłaniami w dwóch starszych (R23-R24); ARCHITECTURE.md §11.2 i §16 zaktualizowane (R25-R26).
+Not delivered: none
+Spec drift: none
+Next: nic nie zostało wstrzymane ani pominięte, a wszystkie 12 zadań jest zrobionych. Testy: SKIP, więc pełny przebieg nie został wykonany w tym runie. Do sprawdzenia przez użytkownika w PR: angielskie teksty (w tym notka sprzedawcy, D9) i migracja `20261218120000_add_order_locale`, którą zastosowano na bazie deweloperskiej Neon, a na produkcję pójdzie przy wdrożeniu (D10). Zostały dwa drobne uwagi z końcowego przeglądu, oba to nieaktualne komentarze: `lib/email/templates/order-confirmation.tsx:36` („mail o zmianie statusu zostaje po polsku”) i `app/orders/[orderNumber]/invoice/route.ts:16` (nazwa pliku `faktura-…` także dla „en”). Test e2e z T10 nie otwierał polskiej strony Stripe, więc brak „Pay” na niej nie jest zmierzony.
+
 ## Tasks
 
 - T1 - Kolumna języka zamówienia i jej odczyt: done 3c401cd
@@ -69,6 +76,11 @@ Issue: #77
 - decision | §9.1 strona podziękowania (język opisu w ARCHITECTURE.md) | napis „Dziękujemy za zamówienie” i wpis faktury opisane jako język żądania, bo strona sklepu idzie w języku żądania (R17, poza zakresem: język stron sklepu)
 - decision | §16 punkt „next-intl + tłumaczenia EN” Fazy 3 (R26) | oznaczony tak jak inne zrobione punkty tej listy: przekreślenie i „zrobione” z odesłaniem do nowego ADR-a; wiersz tabeli „EN i18n” w §16 zostaje bez zmian, bo R26 wskazuje tylko ten punkt
 - decision | §5.5 i diagram ERD (DoD.2, szkic modelu Order) | dopisane pole `locale` z domyślną „pl” i opisem CHECK; §5.4 (lista CHECK-ów) bez zmian, bo task nie wymaga jej poszerzać
+
+### Close
+
+- final review | Minor | lib/email/templates/order-confirmation.tsx:36 | stale comment above `Address`: "mail o zmianie statusu zostaje po polsku", but the status email now passes the order's language (lib/email/templates/order-status.tsx:75 `<Address address={order.shippingAddress} locale={locale} />`, with `locale = order.locale`)
+- final review | Minor | app/orders/[orderNumber]/invoice/route.ts:16 | stale comment: "PDF faktury jako załącznik `faktura-FV-<rok>-<n>.pdf` (R16)", but an order in "en" is now downloaded as `invoice-FV-<rok>-<n>.pdf` (features/orders/services/invoice.service.ts:11 `{ pl: "faktura", en: "invoice" }`)
 
 ## Phases
 
@@ -185,7 +197,7 @@ Ustalenia wspólne dla faz:
 - features/auth/services/request-password-reset.service.test.ts:9 | jedyny mock `t`
 - auth-card-tabs, auth-header, auth-switch-link, request-password-reset.service, lib/errors/app-error.test.ts, lib/validation/resolve-error-message.test.ts, i18n/translate.test.ts | 7 plików testów importujących `t`
 
-### P4 - Język zamówienia
+### P4 - Język zamówienia (built)
 
 - Nowa kolumna `Order.locale` zapisuje przy składaniu zamówienia język żądania (także gość); istniejące zamówienia dostają w migracji `locale = "pl"` (założenie).
 - Potwierdzenie zamówienia (wysyłane z webhooka Stripe `app/api/webhooks/stripe/route.ts:25`, bez ciasteczka klienta) i mail o zmianie statusu (z akcji admina `features/admin/actions/change-order-status.action.ts:42`) idą w języku zamówienia, z tematem i fakturą PDF w załączniku. Decyzja użytkownika (2.1); odrzucone: dodatkowa kolumna `locale` w User aktualizowana przy zmianie języka.
