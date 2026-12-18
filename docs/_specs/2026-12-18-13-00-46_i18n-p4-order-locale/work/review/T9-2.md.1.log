@@ -1,0 +1,78 @@
+[1A[2K[2m[WebServer] [22m[@sentry/nextjs] Importing `withSentryConfig` from `@sentry/nextjs` is deprecated and will stop working in v11. Import it from `@sentry/nextjs/config` instead:
+[2m[WebServer] [22m  import { withSentryConfig } from '@sentry/nextjs/config';
+
+
+Running 2 tests using 2 workers
+
+[1A[2K[1/2] [chromium] › tests\e2e\checkout.spec.ts:8:5 › guest checkout
+[1A[2K[2/2] [chromium] › tests\e2e\checkout.spec.ts:30:5 › guest checkout with invoice and a separate invoice address
+[1A[2K[2m[WebServer] [22m<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+
+[1A[2K  1) [chromium] › tests\e2e\checkout.spec.ts:8:5 › guest checkout ──────────────────────────────────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByText('Opłacone', { exact: true })
+    Expected: visible
+    Timeout: 3000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 3000ms[22m
+    [2m  - waiting for getByText('Opłacone', { exact: true })[22m
+
+
+    Call Log:
+    - Timeout 30000ms exceeded while waiting on the predicate
+
+       at helpers\guest-checkout.ts:175
+
+      173 |       await page.reload()
+      174 |       await expect(paid).toBeVisible({ timeout: 3_000 })
+    > 175 |     }).toPass({ timeout: 30_000 })
+          |        ^
+      176 |   }
+      177 |   return decodeURIComponent(orderNumber)
+      178 | }
+        at placeGuestOrder (C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\helpers\guest-checkout.ts:175:8)
+        at C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\checkout.spec.ts:9:3
+
+    Error Context: test-results\checkout-guest-checkout-chromium\error-context.md
+
+
+[1A[2K  2) [chromium] › tests\e2e\checkout.spec.ts:30:5 › guest checkout with invoice and a separate invoice address 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByText('Opłacone', { exact: true })
+    Expected: visible
+    Timeout: 3000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 3000ms[22m
+    [2m  - waiting for getByText('Opłacone', { exact: true })[22m
+
+
+    Call Log:
+    - Timeout 30000ms exceeded while waiting on the predicate
+
+       at helpers\guest-checkout.ts:175
+
+      173 |       await page.reload()
+      174 |       await expect(paid).toBeVisible({ timeout: 3_000 })
+    > 175 |     }).toPass({ timeout: 30_000 })
+          |        ^
+      176 |   }
+      177 |   return decodeURIComponent(orderNumber)
+      178 | }
+        at placeGuestOrder (C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\helpers\guest-checkout.ts:175:8)
+        at C:\Users\Dell\Desktop\Projekty\desk-gear\tests\e2e\checkout.spec.ts:31:3
+
+    Error Context: test-results\checkout-guest-checkout-wi-95fb8--a-separate-invoice-address-chromium\error-context.md
+
+
+[1A[2K  2 failed
+    [chromium] › tests\e2e\checkout.spec.ts:8:5 › guest checkout ───────────────────────────────────
+    [chromium] › tests\e2e\checkout.spec.ts:30:5 › guest checkout with invoice and a separate invoice address 
+exit=1

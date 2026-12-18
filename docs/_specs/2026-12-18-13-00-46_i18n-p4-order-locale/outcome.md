@@ -12,10 +12,10 @@ Issue: #77
 - T6 - Faktura PDF w języku zamówienia: done 822db56
 - T7 - Mail z resetem hasła w języku żądania: done 5fed29a
 - T8 - Płatność Stripe w języku zamówienia: done 97b7656
-- T9 - Helper e2e płaci kartą w każdym języku strony Stripe: coder
+- T9 - Helper e2e płaci kartą w każdym języku strony Stripe: done
 - T10 - Test e2e checkoutu gościa po angielsku: todo
 - T11 - ADR o językach sklepu i języku zamówienia: done 6adf895
-- T12 - Dokumentacja języka zamówienia zgodna ze stanem: done
+- T12 - Dokumentacja języka zamówienia zgodna ze stanem: done 52e9ec5
 
 ## Notes
 
