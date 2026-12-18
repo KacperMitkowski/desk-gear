@@ -1,0 +1,236 @@
+diff --git a/features/orders/services/order-status-email.service.test.ts b/features/orders/services/order-status-email.service.test.ts
+index 570b436..a3e7475 100644
+--- a/features/orders/services/order-status-email.service.test.ts
++++ b/features/orders/services/order-status-email.service.test.ts
+@@ -1,3 +1,5 @@
++import { render } from "@react-email/render"
++import type { ReactElement } from "react"
+ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+ 
+ // Zewnętrzny świat (baza, Resend, Sentry) mockowany factory-em; env mutowalny, bez walidacji procesu.
+@@ -37,6 +39,33 @@ function order(userId: string | null): FoundOrder {
+   } as FoundOrder
+ }
+ 
++// Zamówienie w „en” z kompletem danych, które mail pokazuje: pozycja z atrybutami i adres z krajem „Polska”.
++function englishOrder(): FoundOrder {
++  return {
++    id: "o-en",
++    orderNumber: "DG-EN-7",
++    email: "customer@desk-gear.test",
++    userId: null,
++    locale: "en",
++    shippingAddress: {
++      fullName: "Jan Kowalski",
++      line1: "ul. Testowa 1",
++      city: "Warszawa",
++      postalCode: "00-001",
++      country: "Polska",
++    },
++    items: [
++      {
++        id: "i-1",
++        productName: "Klawiatura",
++        attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown" },
++        quantity: 2,
++        unitPrice: "124.50",
++      },
++    ],
++  } as unknown as FoundOrder
++}
++
+ describe("sendOrderStatusEmail", () => {
+   let consoleError: ReturnType<typeof vi.spyOn>
+   let consoleInfo: ReturnType<typeof vi.spyOn>
+@@ -45,7 +74,7 @@ describe("sendOrderStatusEmail", () => {
+     envMock.NODE_ENV = "test"
+     mockFind.mockReset()
+     mockSend.mockReset().mockResolvedValue(undefined)
+-    mockTemplate.mockClear()
++    mockTemplate.mockReset().mockImplementation(() => null)
+     vi.mocked(isEmailEnabled).mockReset().mockReturnValue(true)
+     vi.mocked(reportError).mockReset().mockResolvedValue(undefined)
+     consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
+@@ -125,4 +154,63 @@ describe("sendOrderStatusEmail", () => {
+     })
+     expect(reportError).toHaveBeenCalledWith(boom, { source: "order-status-email" })
+   })
++
++  it.each([
++    ["SHIPPED", "Order DG-EN-7 has been shipped"],
++    ["DELIVERED", "Order DG-EN-7 has been delivered"],
++  ] as const)(
++    "nadaje mailowi %s zamówienia w „en” temat po angielsku (R8.1, R8.4)",
++    async (status, subject) => {
++      mockFind.mockResolvedValue(englishOrder())
++
++      await sendOrderStatusEmail("order-en", status)
++
++      expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ subject }))
++    },
++  )
++
++  it.each([
++    [
++      "SHIPPED",
++      [
++        "Your order is on its way",
++        "We have handed your order over to the courier. It will arrive shortly at the address shown below.",
++      ],
++      "Dziękujemy",
++    ],
++    [
++      "DELIVERED",
++      [
++        "Your order has been delivered",
++        "Your order has arrived at the address shown below. Thank you for shopping at Desk Gear!",
++      ],
++      "doręczone",
++    ],
++  ] as const)(
++    "buduje treść maila %s zamówienia w „en” po angielsku: lang, etykiety atrybutów i kraj w adresie (R8.2, R8.3, R8.5, R8.6, R16.1)",
++    async (status, sentences, polishWord) => {
++      const actual = await vi.importActual<typeof import("@/lib/email/templates/order-status")>(
++        "@/lib/email/templates/order-status",
++      )
++      mockTemplate.mockImplementation(actual.OrderStatusEmail)
++      mockFind.mockResolvedValue(englishOrder())
++
++      await sendOrderStatusEmail("order-en", status)
++
++      const html = await render(mockSend.mock.calls[0]![0].react as ReactElement)
++      const text = html.replace(/<[^>]+>/g, "\n").replace(/&nbsp;|\u00a0/g, " ")
++      expect(html).toContain('lang="en"')
++      for (const sentence of sentences) expect(text).toContain(sentence)
++      expect(text).toContain("Order number: DG-EN-7")
++      expect(text).toContain("Ordered products")
++      expect(text).toContain("Layout: TKL · Switch: Brown")
++      expect(text).toContain("Quantity: 2")
++      expect(text).toContain("Delivery address")
++      expect(text).toContain("00-001 Warszawa")
++      expect(text).toContain("Poland")
++      expect(text).not.toContain("Polska")
++      expect(text).not.toContain(polishWord)
++      expect(text).not.toContain("Układ")
++    },
++  )
+ })
+diff --git a/features/orders/services/order-status-email.service.ts b/features/orders/services/order-status-email.service.ts
+index 3699bfc..ece31f7 100644
+--- a/features/orders/services/order-status-email.service.ts
++++ b/features/orders/services/order-status-email.service.ts
+@@ -11,7 +11,8 @@ import { ROUTES } from "@/lib/routes"
+ 
+ import { findOrderById } from "../repositories/order.repository"
+ 
+-// Mail o wysyłce (SHIPPED) albo doręczeniu (DELIVERED) zamówienia, wysyłany na adres z zamówienia (R7).
++// Mail o wysyłce (SHIPPED) albo doręczeniu (DELIVERED) zamówienia, wysyłany na adres z zamówienia (R7),
++// w języku zamówienia (R8), nie w języku żądania admina.
+ // Nigdy nie rzuca: status jest już zapisany, więc brak zamówienia, brak konfiguracji Resend i porażka
+ // wysyłki są tylko logowane, a brak zamówienia i porażka wysyłki także raportowane do Sentry (R5, R6).
+ export async function sendOrderStatusEmail(
+@@ -41,7 +42,7 @@ export async function sendOrderStatusEmail(
+       order.userId === null ? null : `${env.AUTH_URL}${ROUTES.ACCOUNT_ORDER(order.orderNumber)}`
+     await sendEmail({
+       to: order.email,
+-      subject: createLocaleTranslator("pl")(`${orderStatusEmailKey(status)}.subject`, {
++      subject: createLocaleTranslator(order.locale)(`${orderStatusEmailKey(status)}.subject`, {
+         orderNumber: order.orderNumber,
+       }),
+       react: OrderStatusEmail({ order, status, orderUrl }),
+diff --git a/lib/email/templates/order-status.tsx b/lib/email/templates/order-status.tsx
+index efcba56..1f77284 100644
+--- a/lib/email/templates/order-status.tsx
++++ b/lib/email/templates/order-status.tsx
+@@ -32,11 +32,13 @@ export function orderStatusEmailKey(status: OrderStatusEmailStatus): string {
+ 
+ // Mail o wysyłce albo doręczeniu zamówienia: układ jak w potwierdzeniu, ale bez cen, sum i faktury.
+ export function OrderStatusEmail({ order, status, orderUrl }: OrderStatusEmailProps) {
+-  const t = createLocaleTranslator("pl")
++  // Język zamówienia, nie język żądania admina, który zmienia status (R8).
++  const locale = order.locale
++  const t = createLocaleTranslator(locale)
+   const key = orderStatusEmailKey(status)
+ 
+   return (
+-    <Html lang="pl">
++    <Html lang={locale}>
+       <Head />
+       <Preview>{t(`${key}.preview`, { orderNumber: order.orderNumber })}</Preview>
+       <Body style={{ backgroundColor: "#f4f4f5", fontFamily: "Arial, sans-serif", margin: 0 }}>
+@@ -70,7 +72,7 @@ export function OrderStatusEmail({ order, status, orderUrl }: OrderStatusEmailPr
+           <Heading as="h2" style={SECTION_TITLE}>
+             {t("orders.confirmationEmail.shippingAddress")}
+           </Heading>
+-          <Address address={order.shippingAddress} locale="pl" />
++          <Address address={order.shippingAddress} locale={locale} />
+ 
+           {orderUrl && (
+             <Section style={{ margin: "24px 0 0" }}>
+diff --git a/tests/integration/order-status-email.integration.test.ts b/tests/integration/order-status-email.integration.test.ts
+index d5f0ac8..931d0d5 100644
+--- a/tests/integration/order-status-email.integration.test.ts
++++ b/tests/integration/order-status-email.integration.test.ts
+@@ -45,7 +45,10 @@ const COMPANY_ADDRESS = {
+   country: "Polska",
+ }
+ 
++const ENGLISH_ORDER_NUMBER = "DG-9004-0002"
++
+ let accountOrderId: string
++let englishOrderId: string
+ 
+ async function purgeTestData() {
+   await prisma.order.deleteMany({ where: { email: ORDER_EMAIL } })
+@@ -107,6 +110,33 @@ beforeAll(async () => {
+     },
+   })
+   accountOrderId = accountOrder.id
++  const englishOrder = await prisma.order.create({
++    data: {
++      orderNumber: ENGLISH_ORDER_NUMBER,
++      userId: null,
++      email: ORDER_EMAIL,
++      status: "SHIPPED",
++      locale: "en",
++      subtotal: "249.00",
++      shipping: "0.00",
++      total: "249.00",
++      shippingMethod: "COURIER",
++      shippingAddress: ADDRESS,
++      invoiceRequired: false,
++      items: {
++        create: [
++          {
++            variantId: product.variants[0]!.id,
++            quantity: 2,
++            unitPrice: "124.50",
++            productNameSnapshot: "Klawiatura ze snapshotu",
++            variantAttributesSnapshot: { categoryType: "keyboard", layout: "TKL", switch: "Brown" },
++          },
++        ],
++      },
++    },
++  })
++  englishOrderId = englishOrder.id
+ })
+ 
+ afterAll(async () => {
+@@ -169,4 +199,17 @@ describe("sendOrderStatusEmail", () => {
+     expect(html).not.toContain("Acme")
+     expect(html).not.toContain("<img")
+   })
++
++  it("dla zamówienia zapisanego w „en” czyta język z bazy i wysyła mail o wysyłce po angielsku", async () => {
++    await sendOrderStatusEmail(englishOrderId, "SHIPPED")
++
++    expect(resendRequests).toHaveLength(1)
++    const body: { subject: string; html: string } = await resendRequests[0]!.json()
++    expect(body.subject).toBe(`Order ${ENGLISH_ORDER_NUMBER} has been shipped`)
++    expect(body.html).toContain('lang="en"')
++    expect(body.html).toContain("Your order is on its way")
++    expect(body.html).toContain("Layout: TKL")
++    expect(body.html).toContain("Poland")
++    expect(body.html).not.toContain("Polska")
++  })
+ })

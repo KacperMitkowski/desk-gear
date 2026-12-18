@@ -11,7 +11,8 @@ import { ROUTES } from "@/lib/routes"
 
 import { findOrderById } from "../repositories/order.repository"
 
-// Mail o wysyłce (SHIPPED) albo doręczeniu (DELIVERED) zamówienia, wysyłany na adres z zamówienia (R7).
+// Mail o wysyłce (SHIPPED) albo doręczeniu (DELIVERED) zamówienia, wysyłany na adres z zamówienia (R7),
+// w języku zamówienia (R8), nie w języku żądania admina.
 // Nigdy nie rzuca: status jest już zapisany, więc brak zamówienia, brak konfiguracji Resend i porażka
 // wysyłki są tylko logowane, a brak zamówienia i porażka wysyłki także raportowane do Sentry (R5, R6).
 export async function sendOrderStatusEmail(
@@ -41,7 +42,7 @@ export async function sendOrderStatusEmail(
       order.userId === null ? null : `${env.AUTH_URL}${ROUTES.ACCOUNT_ORDER(order.orderNumber)}`
     await sendEmail({
       to: order.email,
-      subject: createLocaleTranslator("pl")(`${orderStatusEmailKey(status)}.subject`, {
+      subject: createLocaleTranslator(order.locale)(`${orderStatusEmailKey(status)}.subject`, {
         orderNumber: order.orderNumber,
       }),
       react: OrderStatusEmail({ order, status, orderUrl }),

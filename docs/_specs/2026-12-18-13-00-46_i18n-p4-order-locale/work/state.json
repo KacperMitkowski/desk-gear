@@ -63,7 +63,7 @@
       "open": null,
       "after": [1, 3],
       "extra": [],
-      "sha": null,
+      "sha": "3773090a6a527049ca2f31d7aad48214b6839e41",
       "fix": "fix/T4-1.md",
       "previous": "fix/T4-1.md",
       "report": "review/T4-4.md",
@@ -75,20 +75,24 @@
       ]
     },
     "5": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1, 4],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T5-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | how the unit seam proves DoD.2-4 though the service test mocks the template | the \"en\" test swaps the mocked `OrderStatusEmail` for the real one (`vi.importActual`) and renders the `react` passed to `sendEmail`; `beforeEach` now resets the template mock (`mockReset`) so that swap does not leak.",
+        "- decision | \"admin's request language is pl\" (DoD.2/3) | no test mocks the request locale: the service and template only ever receive `order.locale` through `createLocaleTranslator(order.locale)`, never `getLocale()`, so the admin's language cannot reach them.",
+        "- Minor | lib/email/templates/order-confirmation.tsx:36 | Comment made false by this task: \"mail o zmianie statusu zostaje po polsku\", while order-status.tsx now passes `locale={locale}` from the order; the file is outside the task's Files."
+      ]
     },
     "6": {
       "state": "todo",

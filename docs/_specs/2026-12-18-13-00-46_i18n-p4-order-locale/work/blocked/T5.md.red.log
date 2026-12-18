@@ -1,0 +1,117 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/orders/services/order-status-email.service.test.ts (10 tests | 4 failed) 72ms
+   ❯ sendOrderStatusEmail (10)
+     ✓ mail zamówienia z kontem dostaje przycisk do strony zamówienia (R9) 6ms
+     ✓ mail zamówienia gościa nie dostaje przycisku (R9) 1ms
+     ✓ dla nieznanego id nie wysyła maila, loguje i raportuje błąd z tagiem źródła, bez wyjątku (R5.2) 2ms
+     ✓ bez konfiguracji Resend nie wysyła maila i poza produkcją loguje numer i adresata (R6) 0ms
+     ✓ bez konfiguracji Resend nie wysyła maila i na produkcji nic nie loguje (R6) 0ms
+     ✓ gdy wysyłka przez Resend zawodzi, kończy się bez wyjątku, loguje i raportuje błąd z tagiem źródła (R5.1) 1ms
+     × nadaje mailowi SHIPPED zamówienia w „en” temat po angielsku (R8.1, R8.4) 5ms
+     × nadaje mailowi DELIVERED zamówienia w „en” temat po angielsku (R8.1, R8.4) 1ms
+     × buduje treść maila SHIPPED zamówienia w „en” po angielsku: lang, etykiety atrybutów i kraj w adresie (R8.2, R8.3, R8.5, R8.6, R16.1) 44ms
+     × buduje treść maila DELIVERED zamówienia w „en” po angielsku: lang, etykiety atrybutów i kraj w adresie (R8.2, R8.3, R8.5, R8.6, R16.1) 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/orders/services/order-status-email.service.test.ts > sendOrderStatusEmail > nadaje mailowi SHIPPED zamówienia w „en” temat po angielsku (R8.1, R8.4)
+AssertionError: expected "vi.fn()" to be called with arguments: [ ObjectContaining{…} ]
+
+Received:
+
+  1st vi.fn() call:
+
+  [
+-   ObjectContaining {
+-     "subject": "Order DG-EN-7 has been shipped",
++   {
++     "react": null,
++     "subject": "Zamówienie DG-EN-7 zostało wysłane",
++     "to": "customer@desk-gear.test",
+    },
+  ]
+
+
+Number of calls: 1
+
+ ❯ features/orders/services/order-status-email.service.test.ts:168:24
+    166|       await sendOrderStatusEmail("order-en", status)
+    167|
+    168|       expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ …
+       |                        ^
+    169|     },
+    170|   )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |unit| features/orders/services/order-status-email.service.test.ts > sendOrderStatusEmail > nadaje mailowi DELIVERED zamówienia w „en” temat po angielsku (R8.1, R8.4)
+AssertionError: expected "vi.fn()" to be called with arguments: [ ObjectContaining{…} ]
+
+Received:
+
+  1st vi.fn() call:
+
+  [
+-   ObjectContaining {
+-     "subject": "Order DG-EN-7 has been delivered",
++   {
++     "react": null,
++     "subject": "Zamówienie DG-EN-7 zostało doręczone",
++     "to": "customer@desk-gear.test",
+    },
+  ]
+
+
+Number of calls: 1
+
+ ❯ features/orders/services/order-status-email.service.test.ts:168:24
+    166|       await sendOrderStatusEmail("order-en", status)
+    167|
+    168|       expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ …
+       |                        ^
+    169|     },
+    170|   )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |unit| features/orders/services/order-status-email.service.test.ts > sendOrderStatusEmail > buduje treść maila SHIPPED zamówienia w „en” po angielsku: lang, etykiety atrybutów i kraj w adresie (R8.2, R8.3, R8.5, R8.6, R16.1)
+AssertionError: expected '<!DOCTYPE html PUBLIC "-//W3C//DTD XH…' to contain 'lang="en"'
+
+Expected: "lang="en""
+Received: "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="pl"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/></head><body style="background-color:#f4f4f5;margin:0"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Twoje zamówienie DG-EN-7 jest w drodze<div> ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿</div></div><!--body--><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td style="background-color:#f4f4f5;font-family:Arial, sans-serif;margin:0"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:480px;background-color:#ffffff;margin:24px auto;padding:24px"><tbody><tr style="width:100%"><td><h1 style="font-size:22px;margin:0 0 16px">Twoje zamówienie jest w drodze</h1><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Przekazaliśmy Twoje zamówienie kurierowi. Wkrótce dotrze na adres podany poniżej.</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Numer zamówienia: DG-EN-7</p><h2 style="font-size:16px;margin:24px 0 8px">Zamówione produkty</h2><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 12px"><tbody><tr><td><p style="font-size:15px;line-height:22px;margin:0 0 4px;font-weight:700;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Klawiatura</p><p style="font-size:14px;line-height:20px;margin:0 0 4px;color:#71717a;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Układ: TKL · Przełącznik: Brown</p><p style="font-size:14px;line-height:20px;margin:0 0 4px;color:#71717a;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Ilość: 2</p></td></tr></tbody></table><h2 style="font-size:16px;margin:24px 0 8px">Adres dostawy</h2><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Jan Kowalski</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">ul. Testowa 1</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">00-001 Warszawa</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Polska</p></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"
+
+ ❯ features/orders/services/order-status-email.service.test.ts:202:20
+    200|       const html = await render(mockSend.mock.calls[0]![0].react as Re…
+    201|       const text = html.replace(/<[^>]+>/g, "\n").replace(/&nbsp;|\u00…
+    202|       expect(html).toContain('lang="en"')
+       |                    ^
+    203|       for (const sentence of sentences) expect(text).toContain(sentenc…
+    204|       expect(text).toContain("Order number: DG-EN-7")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |unit| features/orders/services/order-status-email.service.test.ts > sendOrderStatusEmail > buduje treść maila DELIVERED zamówienia w „en” po angielsku: lang, etykiety atrybutów i kraj w adresie (R8.2, R8.3, R8.5, R8.6, R16.1)
+AssertionError: expected '<!DOCTYPE html PUBLIC "-//W3C//DTD XH…' to contain 'lang="en"'
+
+Expected: "lang="en""
+Received: "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="pl"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/></head><body style="background-color:#f4f4f5;margin:0"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Twoje zamówienie DG-EN-7 dotarło<div> ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿</div></div><!--body--><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td style="background-color:#f4f4f5;font-family:Arial, sans-serif;margin:0"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:480px;background-color:#ffffff;margin:24px auto;padding:24px"><tbody><tr style="width:100%"><td><h1 style="font-size:22px;margin:0 0 16px">Twoje zamówienie zostało doręczone</h1><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Zamówienie dotarło na adres podany poniżej. Dziękujemy za zakupy w Desk Gear!</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Numer zamówienia: DG-EN-7</p><h2 style="font-size:16px;margin:24px 0 8px">Zamówione produkty</h2><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 12px"><tbody><tr><td><p style="font-size:15px;line-height:22px;margin:0 0 4px;font-weight:700;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Klawiatura</p><p style="font-size:14px;line-height:20px;margin:0 0 4px;color:#71717a;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Układ: TKL · Przełącznik: Brown</p><p style="font-size:14px;line-height:20px;margin:0 0 4px;color:#71717a;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Ilość: 2</p></td></tr></tbody></table><h2 style="font-size:16px;margin:24px 0 8px">Adres dostawy</h2><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Jan Kowalski</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">ul. Testowa 1</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">00-001 Warszawa</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Polska</p></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"
+
+ ❯ features/orders/services/order-status-email.service.test.ts:202:20
+    200|       const html = await render(mockSend.mock.calls[0]![0].react as Re…
+    201|       const text = html.replace(/<[^>]+>/g, "\n").replace(/&nbsp;|\u00…
+    202|       expect(html).toContain('lang="en"')
+       |                    ^
+    203|       for (const sentence of sentences) expect(text).toContain(sentenc…
+    204|       expect(text).toContain("Order number: DG-EN-7")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 6 passed (10)
+   Start at  13:39:40
+   Duration  3.87s (transform 407ms, setup 596ms, import 1.07s, tests 72ms, environment 1.87s)
+
+exit=1

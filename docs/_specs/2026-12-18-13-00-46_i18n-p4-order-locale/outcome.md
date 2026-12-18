@@ -7,8 +7,8 @@ Issue: #77
 - T1 - Kolumna języka zamówienia i jej odczyt: done 3c401cd
 - T2 - Złożenie zamówienia zapisuje język żądania: done 7b2cd73
 - T3 - Kraj zamówienia w języku żądania na stronach sklepu: done 0d3a0ac
-- T4 - Potwierdzenie zamówienia w języku zamówienia: done
-- T5 - Maile o wysyłce i doręczeniu w języku zamówienia: todo
+- T4 - Potwierdzenie zamówienia w języku zamówienia: done 3773090
+- T5 - Maile o wysyłce i doręczeniu w języku zamówienia: done
 - T6 - Faktura PDF w języku zamówienia: todo
 - T7 - Mail z resetem hasła w języku żądania: todo
 - T8 - Płatność Stripe w języku zamówienia: todo
@@ -33,6 +33,12 @@ Issue: #77
 - decision | how the unit seam proves DoD.3-5 though the service test mocks the template | the "en" composite test in order-confirmation.service.test.ts swaps the mocked `OrderConfirmationEmail` for the real one (`vi.importActual`) and renders the `react` passed to `sendEmail` with `@react-email/render`.
 - decision | how `Address` gets its language | required prop `locale`; the confirmation passes `order.locale`, `order-status.tsx` passes the literal "pl" (DoD.2), so the status email is unchanged.
 - review | Critical by kind | Test 1
+
+### T5
+
+- decision | how the unit seam proves DoD.2-4 though the service test mocks the template | the "en" test swaps the mocked `OrderStatusEmail` for the real one (`vi.importActual`) and renders the `react` passed to `sendEmail`; `beforeEach` now resets the template mock (`mockReset`) so that swap does not leak.
+- decision | "admin's request language is pl" (DoD.2/3) | no test mocks the request locale: the service and template only ever receive `order.locale` through `createLocaleTranslator(order.locale)`, never `getLocale()`, so the admin's language cannot reach them.
+- Minor | lib/email/templates/order-confirmation.tsx:36 | Comment made false by this task: "mail o zmianie statusu zostaje po polsku", while order-status.tsx now passes `locale={locale}` from the order; the file is outside the task's Files.
 
 ### T11
 

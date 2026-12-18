@@ -45,7 +45,10 @@ const COMPANY_ADDRESS = {
   country: "Polska",
 }
 
+const ENGLISH_ORDER_NUMBER = "DG-9004-0002"
+
 let accountOrderId: string
+let englishOrderId: string
 
 async function purgeTestData() {
   await prisma.order.deleteMany({ where: { email: ORDER_EMAIL } })
@@ -107,6 +110,33 @@ beforeAll(async () => {
     },
   })
   accountOrderId = accountOrder.id
+  const englishOrder = await prisma.order.create({
+    data: {
+      orderNumber: ENGLISH_ORDER_NUMBER,
+      userId: null,
+      email: ORDER_EMAIL,
+      status: "SHIPPED",
+      locale: "en",
+      subtotal: "249.00",
+      shipping: "0.00",
+      total: "249.00",
+      shippingMethod: "COURIER",
+      shippingAddress: ADDRESS,
+      invoiceRequired: false,
+      items: {
+        create: [
+          {
+            variantId: product.variants[0]!.id,
+            quantity: 2,
+            unitPrice: "124.50",
+            productNameSnapshot: "Klawiatura ze snapshotu",
+            variantAttributesSnapshot: { categoryType: "keyboard", layout: "TKL", switch: "Brown" },
+          },
+        ],
+      },
+    },
+  })
+  englishOrderId = englishOrder.id
 })
 
 afterAll(async () => {
@@ -168,5 +198,18 @@ describe("sendOrderStatusEmail", () => {
     expect(html).not.toContain("NIP")
     expect(html).not.toContain("Acme")
     expect(html).not.toContain("<img")
+  })
+
+  it("dla zamówienia zapisanego w „en” czyta język z bazy i wysyła mail o wysyłce po angielsku", async () => {
+    await sendOrderStatusEmail(englishOrderId, "SHIPPED")
+
+    expect(resendRequests).toHaveLength(1)
+    const body: { subject: string; html: string } = await resendRequests[0]!.json()
+    expect(body.subject).toBe(`Order ${ENGLISH_ORDER_NUMBER} has been shipped`)
+    expect(body.html).toContain('lang="en"')
+    expect(body.html).toContain("Your order is on its way")
+    expect(body.html).toContain("Layout: TKL")
+    expect(body.html).toContain("Poland")
+    expect(body.html).not.toContain("Polska")
   })
 })
