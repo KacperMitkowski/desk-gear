@@ -1,12 +1,14 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import {
+  OrderInvoiceEntry,
+  OrderItems,
+  OrderShippingAddress,
+  OrderSummary,
+} from "@/features/admin/components/admin-order-sections"
 import { AdminOrderStatusActions } from "@/features/admin/components/admin-order-status-actions"
 import { AdminOrderStatusHistory } from "@/features/admin/components/admin-order-status-history"
-import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-entry"
-import { OrderItems } from "@/features/orders/components/order-items"
-import { OrderShippingAddress } from "@/features/orders/components/order-shipping-address"
-import { OrderSummary } from "@/features/orders/components/order-summary"
 import { parseAdminOrderBack } from "@/features/orders/admin-order-back"
 import { getOrderForAdmin } from "@/features/orders/services/order.service"
 import { t } from "@/i18n/translate"

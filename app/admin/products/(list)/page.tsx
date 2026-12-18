@@ -2,8 +2,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { Pagination } from "@/components/shared/pagination"
 import { Button } from "@/components/ui/button"
+import { AdminPagination } from "@/features/admin/components/admin-pagination"
 import { AdminProductsEmptyState } from "@/features/admin/components/admin-products-empty-state"
 import { AdminProductsFilters } from "@/features/admin/components/admin-products-filters"
 import { AdminProductsFiltersProvider } from "@/features/admin/components/admin-products-filters-state"
@@ -73,7 +73,12 @@ export default async function AdminProductsPage({
               listHref={listHref}
             />
           )}
-          <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />
+          <AdminPagination
+            page={page}
+            pageCount={pageCount}
+            prevHref={pageHref(page - 1)}
+            nextHref={pageHref(page + 1)}
+          />
         </div>
       </AdminProductsFiltersProvider>
     </div>
