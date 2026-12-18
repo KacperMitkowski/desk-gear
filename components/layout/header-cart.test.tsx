@@ -8,6 +8,7 @@ const location = vi.hoisted(() => ({ pathname: "/" }))
 vi.mock("next/navigation", () => ({
   usePathname: () => location.pathname,
   useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ refresh: vi.fn() }),
 }))
 
 // SiteHeader: sesja i odczyt koszyka to granica z bazą i cookies, więc mockowane.
