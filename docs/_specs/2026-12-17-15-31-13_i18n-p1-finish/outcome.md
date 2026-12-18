@@ -6,12 +6,12 @@ Issue: #77
 
 - T1 - Wspólne komponenty sklepu i placeholder zdjęcia na next-intl: done cdce3c9
 - T2 - Komponenty formularzy i tłumacz błędów na next-intl: done 71a0bee
-- T3 - Komponenty logowania i rejestracji na next-intl: coder
-- T4 - Koszyk i checkout na next-intl: coder
-- T5 - Komponenty zamówień na next-intl: done
+- T3 - Komponenty logowania i rejestracji na next-intl: done
+- T4 - Koszyk i checkout na next-intl: review
+- T5 - Komponenty zamówień na next-intl: done efd8de8
 - T6 - Lista życzeń i komponenty listy produktów na next-intl: coder
 - T7 - Opisowy aria-label przycisku przełącznika języka: coder
-- T8 - Testy nagłówka z koszykiem znowu zielone: todo
+- T8 - Testy nagłówka z koszykiem znowu zielone: review
 - T9 - Tytuł listy życzeń sprawdzany przez generateMetadata: todo
 - T10 - Testy integracyjne stron renderowane z next-intl: todo
 - T11 - Typy mocków next-intl/server w testach stron poprawione: todo
@@ -23,6 +23,15 @@ Issue: #77
 - decision | TDD red run: the T5 code was already in the tree (D1), so the new EN tests passed at once; no red log written | tests added for DoD.1/DoD.2 prove behaviour that stays as it is
 - decision | Review of T5 code (DoD.3): useErrorTranslator (t.has + t.raw string check), all form components and FormPasswordInput reviewed against R2.2; no bug found, no production file changed | only tests added (EN error per component using the translator, EN fallback to PL text for a missing EN key)
 - Minor | - | No red run: work/blocked/T2.md.red.log does not exist (the production code was already in HEAD, D1); each new test was judged by reading it against the code
+
+### T3
+
+- decision | red run of the new login/register tests | The T6 code was already in the tree (commit c0a8439), so the new EN/PL tests passed on the red run (log T3.md.red.log); they pin the behaviour as it is, no production code was stubbed to force red.
+- Minor | - | No red run: T3.md.red.log ends with exit=0, all 4 new tests passed because the production code was already committed in c0a8439; tests judged by reading
+
+### T4
+
+- decision | red run: code already in the tree and no red log exists, so the new test passes on arrival | no red run made (the earlier attempt's code is in the tree); the test pins DoD.2 as it stands.
 
 ### T5
 
