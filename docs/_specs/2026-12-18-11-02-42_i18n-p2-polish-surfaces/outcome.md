@@ -18,8 +18,8 @@ Issue: #77
 - T12 - Etykiety atrybutów w pozycjach Stripe z nowego tłumacza: done e5ed3d2
 - T13 - Faktura PDF na nowym tłumaczu: done 8d8dc89
 - T14 - Testy importujące stare t() na nowym tłumaczu: done b4f190d
-- T15 - Test Playwright polskiego panelu przy języku en: coder
-- T16 - Usunięcie starego t() i opis nowego tłumacza: done
+- T15 - Test Playwright polskiego panelu przy języku en: done
+- T16 - Usunięcie starego t() i opis nowego tłumacza: done b4124be
 
 ## Notes
 
@@ -41,6 +41,13 @@ Issue: #77
 ### T5
 
 - decision | filters test rerender | AdminOrdersFilters test wraps page() in NextIntlClientProvider (pl) itself, because RTL rerender drops the wrapper of renderWithIntl; empty-state test uses renderWithIntl.
+
+### T15
+
+- decision | numer zamówienia z seeda (DoD.4, R10.3 „ORD-000000”) | ORD-000001: seed tworzy ORD-000001..ORD-000008 (ORD-000000 nie istnieje); ORD-000001 ma status PENDING, więc nazwa „Oczekuje na płatność”, a lista sprawdza ją przez `?q=ORD-000001`.
+- decision | komenda Verify | dodano `--reporter=list`: reporter „html” z configu nie drukuje podsumowania runnera, a bez niego log byłby nieczytelny jako przebieg (test-run.md).
+- decision | etykiety pól formularza produktu | etykiety wymaganych pól mają gwiazdkę („Nazwa _”, „Slug _”), więc `getByLabel("Nazwa")` i `getByLabel("Slug")` dopasowują fragment; „Marka” bez gwiazdki dopasowana dokładnie.
+- decision | limit czasu testu | `test.setTimeout(120_000)`: pięć stron panelu w dev kompiluje się przy pierwszym wejściu; domyślne 30 s nie wystarczało (pierwszy run padł na limicie).
 
 ## Phases
 

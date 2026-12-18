@@ -1,0 +1,9 @@
+[2m[WebServer] [22m[@sentry/nextjs] Importing `withSentryConfig` from `@sentry/nextjs` is deprecated and will stop working in v11. Import it from `@sentry/nextjs/config` instead:
+[2m[WebServer] [22m  import { withSentryConfig } from '@sentry/nextjs/config';
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › tests\e2e\admin-locale.spec.ts:12:5 › admin z ciasteczkiem en widzi polski panel na każdej stronie (25.3s)
+
+  1 passed (42.3s)
+exit=0
