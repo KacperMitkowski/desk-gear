@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Manrope } from "next/font/google"
 import { NextIntlClientProvider } from "next-intl"
-import { getLocale } from "next-intl/server"
+import { getLocale, getTranslations } from "next-intl/server"
 import "./globals.css"
 
 import { SiteFooter } from "@/components/layout/site-footer"
@@ -14,9 +14,13 @@ const manrope = Manrope({
   subsets: ["latin", "latin-ext"],
 })
 
-export const metadata: Metadata = {
-  title: "DeskGear",
-  description: "DeskGear — sklep z akcesoriami biurkowymi",
+// Opis w języku żądania dziedziczą strony bez własnego (R9); tytuł zostaje „DeskGear” w obu językach (D4).
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("layout")
+  return {
+    title: "DeskGear",
+    description: t("metaDescription"),
+  }
 }
 
 export default async function RootLayout({

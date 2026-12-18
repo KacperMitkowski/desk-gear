@@ -1,0 +1,103 @@
+diff --git a/app/layout.test.tsx b/app/layout.test.tsx
+new file mode 100644
+index 0000000..03ebcf2
+--- /dev/null
++++ b/app/layout.test.tsx
+@@ -0,0 +1,47 @@
++import { describe, expect, it, vi } from "vitest"
++
++// Układ ciągnie czcionkę Google i komponenty chrome'u sklepu (sesja, koszyk, baza); test dotyka tylko metadanych.
++vi.mock("next/font/google", () => ({ Manrope: () => ({ variable: "--font-manrope" }) }))
++vi.mock("@/components/layout/site-header", () => ({ SiteHeader: () => null }))
++vi.mock("@/components/layout/site-footer", () => ({ SiteFooter: () => null }))
++vi.mock("@/components/theme/theme-provider", () => ({ ThemeProvider: () => null }))
++vi.mock("@/components/ui/sonner", () => ({ Toaster: () => null }))
++
++// Język żądania pochodzi z cookies i nagłówków; test ustawia go sam i podaje tłumacza z prawdziwych komunikatów.
++const request = vi.hoisted(() => ({ locale: "pl" as "pl" | "en" }))
++vi.mock("next-intl/server", async () => {
++  const { createTranslator } = await import("next-intl")
++  const { messages, messagesEn } = await import("@/i18n/messages")
++  return {
++    getLocale: async () => request.locale,
++    getTranslations: async (namespace?: string) =>
++      createTranslator({
++        locale: request.locale,
++        messages: (request.locale === "pl" ? messages : messagesEn) as never,
++        namespace: namespace as never,
++      }),
++  }
++})
++
++import { generateMetadata } from "./layout"
++
++describe("generateMetadata głównego layoutu", () => {
++  it.each([
++    ["pl", "DeskGear — sklep z akcesoriami biurkowymi"],
++    ["en", "DeskGear: desk accessories shop"],
++  ] as const)("w języku %s zwraca opis tego języka", async (locale, description) => {
++    request.locale = locale
++
++    const metadata = await generateMetadata()
++
++    expect(metadata.description).toBe(description)
++  })
++
++  it.each(["pl", "en"] as const)("w języku %s zostawia tytuł „DeskGear”", async (locale) => {
++    request.locale = locale
++
++    const metadata = await generateMetadata()
++
++    expect(metadata.title).toBe("DeskGear")
++  })
++})
+diff --git a/app/layout.tsx b/app/layout.tsx
+index a6f8af8..cfd805e 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -1,7 +1,7 @@
+ import type { Metadata } from "next"
+ import { Manrope } from "next/font/google"
+ import { NextIntlClientProvider } from "next-intl"
+-import { getLocale } from "next-intl/server"
++import { getLocale, getTranslations } from "next-intl/server"
+ import "./globals.css"
+ 
+ import { SiteFooter } from "@/components/layout/site-footer"
+@@ -14,9 +14,13 @@ const manrope = Manrope({
+   subsets: ["latin", "latin-ext"],
+ })
+ 
+-export const metadata: Metadata = {
+-  title: "DeskGear",
+-  description: "DeskGear — sklep z akcesoriami biurkowymi",
++// Opis w języku żądania dziedziczą strony bez własnego (R9); tytuł zostaje „DeskGear” w obu językach (D4).
++export async function generateMetadata(): Promise<Metadata> {
++  const t = await getTranslations("layout")
++  return {
++    title: "DeskGear",
++    description: t("metaDescription"),
++  }
+ }
+ 
+ export default async function RootLayout({
+diff --git a/i18n/en/common/layout.json b/i18n/en/common/layout.json
+index 95ef02e..b9b5030 100644
+--- a/i18n/en/common/layout.json
++++ b/i18n/en/common/layout.json
+@@ -1,4 +1,5 @@
+ {
++  "metaDescription": "DeskGear: desk accessories shop",
+   "nav": {
+     "keyboards": "Keyboards",
+     "audio": "Audio",
+diff --git a/i18n/pl/common/layout.json b/i18n/pl/common/layout.json
+index c8f84c5..aa4e19e 100644
+--- a/i18n/pl/common/layout.json
++++ b/i18n/pl/common/layout.json
+@@ -1,4 +1,5 @@
+ {
++  "metaDescription": "DeskGear — sklep z akcesoriami biurkowymi",
+   "nav": {
+     "keyboards": "Klawiatury",
+     "audio": "Audio",

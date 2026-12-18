@@ -1,0 +1,45 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| app/layout.test.tsx (4 tests | 4 failed) 11ms
+   ❯ generateMetadata głównego layoutu (4)
+     × w języku pl zwraca opis tego języka 5ms
+     × w języku en zwraca opis tego języka 1ms
+     × w języku pl zostawia tytuł „DeskGear” 1ms
+     × w języku en zostawia tytuł „DeskGear” 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| app/layout.test.tsx > generateMetadata głównego layoutu > w języku pl zwraca opis tego języka
+ FAIL  |unit| app/layout.test.tsx > generateMetadata głównego layoutu > w języku en zwraca opis tego języka
+TypeError: generateMetadata is not a function
+ ❯ app/layout.test.tsx:35:28
+     33|     request.locale = locale
+     34|
+     35|     const metadata = await generateMetadata()
+       |                            ^
+     36|
+     37|     expect(metadata.description).toBe(description)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |unit| app/layout.test.tsx > generateMetadata głównego layoutu > w języku pl zostawia tytuł „DeskGear”
+ FAIL  |unit| app/layout.test.tsx > generateMetadata głównego layoutu > w języku en zostawia tytuł „DeskGear”
+TypeError: generateMetadata is not a function
+ ❯ app/layout.test.tsx:43:28
+     41|     request.locale = locale
+     42|
+     43|     const metadata = await generateMetadata()
+       |                            ^
+     44|
+     45|     expect(metadata.title).toBe("DeskGear")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed (4)
+   Start at  12:35:52
+   Duration  4.50s (transform 405ms, setup 884ms, import 516ms, tests 11ms, environment 2.75s)
+
+exit=1

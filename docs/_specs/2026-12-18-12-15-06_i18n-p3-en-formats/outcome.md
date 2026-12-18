@@ -12,8 +12,8 @@ Issue: #77
 - T6 - Jawny polski format kwot i dat w panelu admina: todo
 - T7 - Jawny polski format w mailu i fakturze PDF: todo
 - T8 - Wymagany język w funkcjach formatujących: todo
-- T9 - Nazwy przycisków Google i Facebook w języku żądania: done
-- T10 - Opis strony w języku żądania: review
+- T9 - Nazwy przycisków Google i Facebook w języku żądania: done f03aa98
+- T10 - Opis strony w języku żądania: done
 - T11 - Polski opis stron panelu admina: todo
 - T12 - Nazwa obszaru powiadomień w języku żądania: todo
 - T13 - Atrybut lang w oknie potwierdzenia i liście rozwijanej: coder

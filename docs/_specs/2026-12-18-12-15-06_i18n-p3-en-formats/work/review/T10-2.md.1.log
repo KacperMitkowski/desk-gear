@@ -1,0 +1,16 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/layout.test.tsx (4 tests) 6ms
+   ✓ generateMetadata głównego layoutu (4)
+     ✓ w języku pl zwraca opis tego języka 2ms
+     ✓ w języku en zwraca opis tego języka 0ms
+     ✓ w języku pl zostawia tytuł „DeskGear” 0ms
+     ✓ w języku en zostawia tytuł „DeskGear” 0ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  12:36:42
+   Duration  3.64s (transform 370ms, setup 670ms, import 465ms, tests 6ms, environment 2.23s)
+
+exit=0
