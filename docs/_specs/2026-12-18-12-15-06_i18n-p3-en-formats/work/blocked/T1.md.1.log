@@ -1,0 +1,33 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| lib/money/format.test.ts (7 tests) 8ms
+   ✓ formatMoney (7)
+     ✓ formatuje typową wartość 2ms
+     ✓ formatuje zero 0ms
+     ✓ formatuje duże liczby z separatorem tysięcy 0ms
+     ✓ w „en” formatuje kwotę jako PLN z twardą spacją: typowa wartość 1ms
+     ✓ w „en” formatuje kwotę jako PLN z twardą spacją: tysiące 0ms
+     ✓ w „en” formatuje kwotę jako PLN z twardą spacją: duże liczby 0ms
+     ✓ w „en” formatuje kwotę jako PLN z twardą spacją: zero 0ms
+ ✓ |unit| lib/date/format.test.ts (11 tests) 8ms
+   ✓ formatDate (3)
+     ✓ formatuje datę jako dd.MM.yyyy 2ms
+     ✓ używa strefy Europe/Warsaw: późny wieczór UTC wypada następnego dnia 0ms
+     ✓ w „en” formatuje datę jako dd/MM/yyyy w strefie Europe/Warsaw 0ms
+   ✓ formatDateTime (8)
+     ✓ formatuje jako dd.MM.yyyy, HH:mm: zima (UTC+1) 0ms
+     ✓ formatuje jako dd.MM.yyyy, HH:mm: lato (UTC+2) 0ms
+     ✓ formatuje jako dd.MM.yyyy, HH:mm: północ w Warszawie, nie 24:30 0ms
+     ✓ formatuje jako dd.MM.yyyy, HH:mm: po zmianie na czas letni 0ms
+     ✓ w „en” formatuje jako dd/MM/yyyy, HH:mm: zima (UTC+1) 0ms
+     ✓ w „en” formatuje jako dd/MM/yyyy, HH:mm: lato (UTC+2) 0ms
+     ✓ w „en” formatuje jako dd/MM/yyyy, HH:mm: północ w Warszawie to 00:00, nie 24:00 0ms
+     ✓ w „en” formatuje jako dd/MM/yyyy, HH:mm: po zmianie na czas letni 0ms
+
+ Test Files  2 passed (2)
+      Tests  18 passed (18)
+   Start at  12:36:11
+   Duration  3.34s (transform 142ms, setup 1.42s, import 148ms, tests 16ms, environment 4.42s)
+
+exit=0

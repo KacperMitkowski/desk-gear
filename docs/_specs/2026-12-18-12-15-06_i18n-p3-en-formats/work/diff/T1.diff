@@ -1,0 +1,167 @@
+diff --git a/lib/date/format.test.ts b/lib/date/format.test.ts
+index 5c84084..4fa09f0 100644
+--- a/lib/date/format.test.ts
++++ b/lib/date/format.test.ts
+@@ -4,12 +4,17 @@ import { formatDate, formatDateTime } from "./format"
+ 
+ describe("formatDate", () => {
+   it("formatuje datę jako dd.MM.yyyy", () => {
+-    expect(formatDate(new Date("2026-03-05T10:00:00Z"))).toBe("05.03.2026")
++    expect(formatDate(new Date("2026-03-05T10:00:00Z"), "pl")).toBe("05.03.2026")
+   })
+ 
+   it("używa strefy Europe/Warsaw: późny wieczór UTC wypada następnego dnia", () => {
+-    expect(formatDate(new Date("2026-03-05T23:30:00Z"))).toBe("06.03.2026")
+-    expect(formatDate(new Date("2026-06-30T22:30:00Z"))).toBe("01.07.2026")
++    expect(formatDate(new Date("2026-03-05T23:30:00Z"), "pl")).toBe("06.03.2026")
++    expect(formatDate(new Date("2026-06-30T22:30:00Z"), "pl")).toBe("01.07.2026")
++  })
++
++  it("w „en” formatuje datę jako dd/MM/yyyy w strefie Europe/Warsaw", () => {
++    expect(formatDate(new Date("2026-03-05T10:00:00Z"), "en")).toBe("05/03/2026")
++    expect(formatDate(new Date("2026-06-30T22:30:00Z"), "en")).toBe("01/07/2026")
+   })
+ })
+ 
+@@ -20,6 +25,15 @@ describe("formatDateTime", () => {
+     ["północ w Warszawie, nie 24:30", "2026-03-05T23:30:00Z", "06.03.2026, 00:30"],
+     ["po zmianie na czas letni", "2026-03-29T10:00:00Z", "29.03.2026, 12:00"],
+   ])("formatuje jako dd.MM.yyyy, HH:mm: %s", (_name, iso, expected) => {
+-    expect(formatDateTime(new Date(iso))).toBe(expected)
++    expect(formatDateTime(new Date(iso), "pl")).toBe(expected)
++  })
++
++  it.each([
++    ["zima (UTC+1)", "2026-01-15T10:05:00Z", "15/01/2026, 11:05"],
++    ["lato (UTC+2)", "2026-07-01T10:05:00Z", "01/07/2026, 12:05"],
++    ["północ w Warszawie to 00:00, nie 24:00", "2026-03-05T23:00:00Z", "06/03/2026, 00:00"],
++    ["po zmianie na czas letni", "2026-03-29T10:00:00Z", "29/03/2026, 12:00"],
++  ])("w „en” formatuje jako dd/MM/yyyy, HH:mm: %s", (_name, iso, expected) => {
++    expect(formatDateTime(new Date(iso), "en")).toBe(expected)
+   })
+ })
+diff --git a/lib/date/format.ts b/lib/date/format.ts
+index db00fe1..6c3f16c 100644
+--- a/lib/date/format.ts
++++ b/lib/date/format.ts
+@@ -1,31 +1,42 @@
+-const LOCALE = "pl-PL"
++import type { Locale } from "@/i18n/locale"
++
+ const TIME_ZONE = "Europe/Warsaw"
+ 
+-const dateParts = new Intl.DateTimeFormat(LOCALE, {
+-  timeZone: TIME_ZONE,
+-  day: "2-digit",
+-  month: "2-digit",
+-  year: "numeric",
+-  hour: "2-digit",
+-  minute: "2-digit",
+-  hourCycle: "h23",
+-})
++const INTL_LOCALES: Record<Locale, string> = { pl: "pl-PL", en: "en-GB" }
++
++function createFormatter(locale: Locale): Intl.DateTimeFormat {
++  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
++    timeZone: TIME_ZONE,
++    day: "2-digit",
++    month: "2-digit",
++    year: "numeric",
++    hour: "2-digit",
++    minute: "2-digit",
++    hourCycle: "h23",
++  })
++}
++
++const dateParts: Record<Locale, Intl.DateTimeFormat> = {
++  pl: createFormatter("pl"),
++  en: createFormatter("en"),
++}
+ 
+ // Składamy wynik z części, nie z gotowego stringa Intl: format "dd.MM.yyyy" nie zależy od wersji ICU.
+-function partsOf(value: Date): Record<string, string> {
++function partsOf(value: Date, locale: Locale): Record<string, string> {
+   const parts: Record<string, string> = {}
+-  for (const { type, value: part } of dateParts.formatToParts(value)) parts[type] = part
++  for (const { type, value: part } of dateParts[locale].formatToParts(value)) parts[type] = part
+   return parts
+ }
+ 
+-// formatDate(new Date("2026-03-05T23:30:00Z")) → "06.03.2026" (czas Europe/Warsaw).
+-export function formatDate(value: Date): string {
+-  const p = partsOf(value)
+-  return `${p.day}.${p.month}.${p.year}`
++// Pominięty język znaczy „pl” do czasu T8 (DoD.5), potem parametr staje się wymagany (D1).
++// formatDate(new Date("2026-03-05T23:30:00Z"), "pl") → "06.03.2026", "en" → "06/03/2026" (czas Europe/Warsaw).
++export function formatDate(value: Date, locale: Locale = "pl"): string {
++  const p = partsOf(value, locale)
++  return locale === "en" ? `${p.day}/${p.month}/${p.year}` : `${p.day}.${p.month}.${p.year}`
+ }
+ 
+-// formatDateTime(new Date("2026-07-01T10:05:00Z")) → "01.07.2026, 12:05" (czas Europe/Warsaw).
+-export function formatDateTime(value: Date): string {
+-  const p = partsOf(value)
+-  return `${p.day}.${p.month}.${p.year}, ${p.hour}:${p.minute}`
++// formatDateTime(new Date("2026-07-01T10:05:00Z"), "pl") → "01.07.2026, 12:05", "en" → "01/07/2026, 12:05".
++export function formatDateTime(value: Date, locale: Locale = "pl"): string {
++  const p = partsOf(value, locale)
++  return `${formatDate(value, locale)}, ${p.hour}:${p.minute}`
+ }
+diff --git a/lib/money/format.test.ts b/lib/money/format.test.ts
+index 33bae6a..9636aad 100644
+--- a/lib/money/format.test.ts
++++ b/lib/money/format.test.ts
+@@ -9,14 +9,24 @@ const norm = (s: string) => s.replace(/\s/g, " ")
+ 
+ describe("formatMoney", () => {
+   it("formatuje typową wartość", () => {
+-    expect(norm(formatMoney(toMoney("249.00")))).toBe("249,00 zł")
++    expect(norm(formatMoney(toMoney("249.00"), "pl"))).toBe("249,00 zł")
+   })
+ 
+   it("formatuje zero", () => {
+-    expect(norm(formatMoney(toMoney("0.00")))).toBe("0,00 zł")
++    expect(norm(formatMoney(toMoney("0.00"), "pl"))).toBe("0,00 zł")
+   })
+ 
+   it("formatuje duże liczby z separatorem tysięcy", () => {
+-    expect(norm(formatMoney(toMoney("1234567.89")))).toBe("1 234 567,89 zł")
++    expect(norm(formatMoney(toMoney("1234567.89"), "pl"))).toBe("1 234 567,89 zł")
++  })
++
++  // Po „PLN” stoi twarda spacja U+00A0 — asercje bez normalizacji.
++  it.each([
++    ["typowa wartość", "249.00", "PLN\u00a0249.00"],
++    ["tysiące", "1234.00", "PLN\u00a01,234.00"],
++    ["duże liczby", "1234567.89", "PLN\u00a01,234,567.89"],
++    ["zero", "0.00", "PLN\u00a00.00"],
++  ])("w „en” formatuje kwotę jako PLN z twardą spacją: %s", (_name, value, expected) => {
++    expect(formatMoney(toMoney(value), "en")).toBe(expected)
+   })
+ })
+diff --git a/lib/money/format.ts b/lib/money/format.ts
+index e0962cd..aa61e20 100644
+--- a/lib/money/format.ts
++++ b/lib/money/format.ts
+@@ -1,7 +1,18 @@
++import type { Locale } from "@/i18n/locale"
++
+ import type { Money } from "./types"
+ 
+-// Formatuje wartość pieniężną do prezentacji: formatMoney("249.00") → "249,00 zł".
++// Waluta jest zawsze PLN; język wybiera tylko zapis (R1, R3).
++const INTL_LOCALES: Record<Locale, string> = { pl: "pl-PL", en: "en-GB" }
++
++const formatters: Record<Locale, Intl.NumberFormat> = {
++  pl: new Intl.NumberFormat(INTL_LOCALES.pl, { style: "currency", currency: "PLN" }),
++  en: new Intl.NumberFormat(INTL_LOCALES.en, { style: "currency", currency: "PLN" }),
++}
++
++// Formatuje wartość pieniężną do prezentacji: formatMoney("249.00", "pl") → "249,00 zł", "en" → "PLN 249.00".
+ // Konwersja na number TYLKO tutaj (warstwa prezentacji) — arytmetyka pieniężna idzie na Decimal w services.
+-export function formatMoney(value: Money, locale = "pl-PL", currency = "PLN"): string {
+-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(Number(value))
++// Pominięty język znaczy „pl” do czasu T8 (DoD.5), potem parametr staje się wymagany (D1).
++export function formatMoney(value: Money, locale: Locale = "pl"): string {
++  return formatters[locale].format(Number(value))
+ }
