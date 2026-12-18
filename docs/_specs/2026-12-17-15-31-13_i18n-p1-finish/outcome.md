@@ -4,17 +4,28 @@ Issue: #77
 
 ## Tasks
 
-- T1 - Wspólne komponenty sklepu i placeholder zdjęcia na next-intl: todo
-- T2 - Komponenty formularzy i tłumacz błędów na next-intl: todo
-- T3 - Komponenty logowania i rejestracji na next-intl: todo
-- T4 - Koszyk i checkout na next-intl: todo
-- T5 - Komponenty zamówień na next-intl: todo
+- T1 - Wspólne komponenty sklepu i placeholder zdjęcia na next-intl: done
+- T2 - Komponenty formularzy i tłumacz błędów na next-intl: review
+- T3 - Komponenty logowania i rejestracji na next-intl: coder
+- T4 - Koszyk i checkout na next-intl: coder
+- T5 - Komponenty zamówień na next-intl: review
 - T6 - Lista życzeń i komponenty listy produktów na next-intl: todo
 - T7 - Opisowy aria-label przycisku przełącznika języka: todo
 - T8 - Testy nagłówka z koszykiem znowu zielone: todo
 - T9 - Tytuł listy życzeń sprawdzany przez generateMetadata: todo
 - T10 - Testy integracyjne stron renderowane z next-intl: todo
 - T11 - Typy mocków next-intl/server w testach stron poprawione: todo
+
+## Notes
+
+### T2
+
+- decision | TDD red run: the T5 code was already in the tree (D1), so the new EN tests passed at once; no red log written | tests added for DoD.1/DoD.2 prove behaviour that stays as it is
+- decision | Review of T5 code (DoD.3): useErrorTranslator (t.has + t.raw string check), all form components and FormPasswordInput reviewed against R2.2; no bug found, no production file changed | only tests added (EN error per component using the translator, EN fallback to PL text for a missing EN key)
+
+### T5
+
+- decision | red run for a TDD task whose code already stood in HEAD | no red run: the T8 component code was already committed, so the 3 new test files (order-items, order-shipping-address, order-summary) were written against existing code and passed at once; they pin PL parity, EN text and the PL-only variant attributes (R3)
 
 ## Phases
 
