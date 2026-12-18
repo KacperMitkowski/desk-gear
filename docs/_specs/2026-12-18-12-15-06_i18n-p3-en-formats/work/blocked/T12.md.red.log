@@ -1,0 +1,61 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| components/ui/sonner.test.tsx (2 tests | 1 failed) 327ms
+   ❯ Toaster (2)
+     × pod providerem pl nazywa obszar powiadomień „Powiadomienia” (komunikat PL) 288ms
+     ✓ pod providerem en nazywa obszar powiadomień „Notifications” (komunikat EN) 32ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| components/ui/sonner.test.tsx > Toaster > pod providerem pl nazywa obszar powiadomień „Powiadomienia” (komunikat PL)
+TestingLibraryElementError: Unable to find an accessible element with the role "region" and name `/^Powiadomienia\b/`
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Notifications alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Notifications alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Notifications alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/ui/sonner.test.tsx:26:19
+     24|     renderWithIntl(<Toaster />)
+     25|
+     26|     expect(screen.getByRole("region", { name: /^Powiadomienia\b/ })).t…
+       |                   ^
+     27|   })
+     28|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  12:38:23
+   Duration  4.87s (transform 379ms, setup 876ms, import 672ms, tests 327ms, environment 2.63s)
+
+exit=1

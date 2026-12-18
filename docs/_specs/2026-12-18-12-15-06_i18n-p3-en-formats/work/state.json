@@ -52,12 +52,12 @@
       "notes": []
     },
     "4": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T4.coder.1",
       "after": [1],
       "extra": [],
       "sha": null,
@@ -164,36 +164,40 @@
       "notes": []
     },
     "11": {
-      "state": "coder",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T11.coder.1",
+      "seq": 2,
+      "open": "T11.review.2",
       "after": [10],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T11-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | generateMetadata sync vs async | synchronous (createLocaleTranslator is sync); Next accepts a sync return."
+      ]
     },
     "12": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T12.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [10],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T12-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | klucz tłumaczenia obszaru powiadomień | layout.notifications w i18n/{pl,en}/common/layout.json"
+      ]
     },
     "13": {
       "state": "done",
@@ -204,7 +208,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "53b9d4bc598a5ce286e4036955d7a905b91d69f1",
       "fix": "fix/T13-check.md",
       "previous": null,
       "report": "review/T13-3.md",

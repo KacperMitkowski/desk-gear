@@ -1,0 +1,14 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| components/ui/sonner.test.tsx (2 tests) 244ms
+   ✓ Toaster (2)
+     ✓ pod providerem pl nazywa obszar powiadomień „Powiadomienia” (komunikat PL) 205ms
+     ✓ pod providerem en nazywa obszar powiadomień „Notifications” (komunikat EN) 33ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  12:39:29
+   Duration  6.16s (transform 440ms, setup 1.06s, import 781ms, tests 244ms, environment 3.59s)
+
+exit=0
