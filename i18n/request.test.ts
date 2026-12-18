@@ -104,7 +104,7 @@ describe("konfiguracja żądania next-intl", () => {
     expect(cookieSet).not.toHaveBeenCalled()
   })
 
-  it("język z requestLocale ma pierwszeństwo przed ciasteczkiem (panel admina zostaje po polsku)", async () => {
+  it("język z requestLocale ma pierwszeństwo przed ciasteczkiem", async () => {
     cookieGet.mockReturnValue({ value: "en" })
     const config = await loadConfig(
       { cart: { title: "Koszyk" } },

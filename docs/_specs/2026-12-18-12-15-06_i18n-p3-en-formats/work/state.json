@@ -126,7 +126,7 @@
       "open": null,
       "after": [1, 2, 3, 4, 5, 6, 7],
       "extra": [],
-      "sha": null,
+      "sha": "9f515b9b33cfbe4e3e58988d220e433eb4a6de42",
       "fix": null,
       "previous": null,
       "report": "review/T8-2.md",
@@ -220,11 +220,11 @@
       "notes": []
     },
     "14": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 1,
       "open": null,
       "after": [8],
       "extra": [],
@@ -233,7 +233,9 @@
       "previous": null,
       "report": null,
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | wording of the ARCHITECTURE tree comment for translator.ts and of the identityT comment in resolve-error-message.ts (task left it open) | tree line reads \"tłumacz z jawnym językiem (createLocaleTranslator)\"; the comment names the real source of `t` in forms: `useErrorTranslator()` on next-intl"
+      ]
     }
   },
   "close": {

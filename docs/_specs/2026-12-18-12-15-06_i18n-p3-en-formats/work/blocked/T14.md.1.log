@@ -1,0 +1,18 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| i18n/request.test.ts (6 tests) 77ms
+   ✓ konfiguracja żądania next-intl (6)
+     ✓ w en dla klucza nieobecnego w EN zwraca jego tekst PL i ostrzega w konsoli z nazwą klucza 33ms
+     ✓ klucz nieobecny w PL i EN zwraca sam klucz bez błędu w konsoli 11ms
+     ✓ w pl nie ostrzega i zwraca komunikaty PL 7ms
+     ✓ bez ciasteczka bierze język z Accept-Language i niczego nie zapisuje w ciasteczkach 8ms
+     ✓ język z requestLocale ma pierwszeństwo przed ciasteczkiem 8ms
+     ✓ requestLocale spoza obsługiwanych języków jest pomijany i język bierze się z ciasteczka 8ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  12:49:46
+   Duration  2.88s (transform 85ms, setup 626ms, import 63ms, tests 77ms, environment 1.85s)
+
+exit=0

@@ -11,13 +11,13 @@ Issue: #77
 - T5 - Lista zamówień i daty zamówienia w języku żądania: done 8f0c85d
 - T6 - Jawny polski format kwot i dat w panelu admina: done 6f5c303
 - T7 - Jawny polski format w mailu i fakturze PDF: done 8f742cb
-- T8 - Wymagany język w funkcjach formatujących: done
+- T8 - Wymagany język w funkcjach formatujących: done 9f515b9
 - T9 - Nazwy przycisków Google i Facebook w języku żądania: done f03aa98
 - T10 - Opis strony w języku żądania: done 7172c07
 - T11 - Polski opis stron panelu admina: done 2f1d267
 - T12 - Nazwa obszaru powiadomień w języku żądania: done df4c5db
 - T13 - Atrybut lang w oknie potwierdzenia i liście rozwijanej: done 53b9d4b
-- T14 - Opisy i18n w repozytorium zgodne ze stanem: todo
+- T14 - Opisy i18n w repozytorium zgodne ze stanem: done
 
 ## Notes
 
@@ -40,6 +40,10 @@ Issue: #77
 ### T12
 
 - decision | klucz tłumaczenia obszaru powiadomień | layout.notifications w i18n/{pl,en}/common/layout.json
+
+### T14
+
+- decision | wording of the ARCHITECTURE tree comment for translator.ts and of the identityT comment in resolve-error-message.ts (task left it open) | tree line reads "tłumacz z jawnym językiem (createLocaleTranslator)"; the comment names the real source of `t` in forms: `useErrorTranslator()` on next-intl
 
 ## Phases
 
