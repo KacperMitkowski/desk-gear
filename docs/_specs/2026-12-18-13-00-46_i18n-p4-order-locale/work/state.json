@@ -158,7 +158,7 @@
       "open": null,
       "after": [8],
       "extra": [],
-      "sha": null,
+      "sha": "41ba46408c8fb91ba6ff6dd1e7577e7cb23599c1",
       "fix": null,
       "previous": null,
       "report": "review/T9-2.md",
@@ -166,11 +166,11 @@
       "notes": []
     },
     "10": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 1,
       "open": null,
       "after": [2, 8],
       "extra": [],
@@ -179,7 +179,11 @@
       "previous": null,
       "report": null,
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | how the test gets past the Stripe page without paying | it stops after the English submit button of the Stripe payment frame is visible; it never fills the card form, so no payment and no webhook wait",
+        "- decision | why the test does not call `placeGuestOrder` from `tests/e2e/helpers/guest-checkout.ts` | that helper uses Polish labels and pays on Stripe, and the task's Files list only the new spec; the product pick, cart and checkout steps are written again in English inside the spec, and the Stripe frame lookup is a local copy of the helper's",
+        "- decision | which English Stripe text the test asserts | `Pay` as a whole word in the payment frame's `payment-form-submit-button`; the Polish Stripe page was not opened, so the absence of `Pay` there is not measured"
+      ]
     },
     "11": {
       "state": "done",

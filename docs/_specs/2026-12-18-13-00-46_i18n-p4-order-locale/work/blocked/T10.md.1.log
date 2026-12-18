@@ -1,0 +1,14 @@
+[1A[2K[2m[WebServer] [22m[@sentry/nextjs] Importing `withSentryConfig` from `@sentry/nextjs` is deprecated and will stop working in v11. Import it from `@sentry/nextjs/config` instead:
+[2m[WebServer] [22m  import { withSentryConfig } from '@sentry/nextjs/config';
+
+
+Running 1 test using 1 worker
+
+[1A[2K[1/1] [chromium] › tests\e2e\checkout-locale.spec.ts:52:5 › guest checkout in English reaches an English Stripe page without paying
+[1A[2K[2m[WebServer] [22m[36m[browser][39m [33mImage with src "/products/t-shirts-8.jpg" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/components/image#loading[39m
+
+[1A[2K[2m[WebServer] [22m<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+
+[1A[2K  1 passed (33.5s)
+exit=0

@@ -12,8 +12,8 @@ Issue: #77
 - T6 - Faktura PDF w języku zamówienia: done 822db56
 - T7 - Mail z resetem hasła w języku żądania: done 5fed29a
 - T8 - Płatność Stripe w języku zamówienia: done 97b7656
-- T9 - Helper e2e płaci kartą w każdym języku strony Stripe: done
-- T10 - Test e2e checkoutu gościa po angielsku: todo
+- T9 - Helper e2e płaci kartą w każdym języku strony Stripe: done 41ba464
+- T10 - Test e2e checkoutu gościa po angielsku: done
 - T11 - ADR o językach sklepu i języku zamówienia: done 6adf895
 - T12 - Dokumentacja języka zamówienia zgodna ze stanem: done 52e9ec5
 
@@ -50,6 +50,12 @@ Issue: #77
 ### T8
 
 - Minor | - | No red run: the log work/blocked/T8.md.red.log does not exist; the tests of the diff are integration tests, judged by reading
+
+### T10
+
+- decision | how the test gets past the Stripe page without paying | it stops after the English submit button of the Stripe payment frame is visible; it never fills the card form, so no payment and no webhook wait
+- decision | why the test does not call `placeGuestOrder` from `tests/e2e/helpers/guest-checkout.ts` | that helper uses Polish labels and pays on Stripe, and the task's Files list only the new spec; the product pick, cart and checkout steps are written again in English inside the spec, and the Stripe frame lookup is a local copy of the helper's
+- decision | which English Stripe text the test asserts | `Pay` as a whole word in the payment frame's `payment-form-submit-button`; the Polish Stripe page was not opened, so the absence of `Pay` there is not measured
 
 ### T11
 
