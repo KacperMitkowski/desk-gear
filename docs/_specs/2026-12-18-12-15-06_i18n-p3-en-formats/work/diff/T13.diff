@@ -1,0 +1,150 @@
+diff --git a/components/ui/alert-dialog.test.tsx b/components/ui/alert-dialog.test.tsx
+new file mode 100644
+index 0000000..ce2fb58
+--- /dev/null
++++ b/components/ui/alert-dialog.test.tsx
+@@ -0,0 +1,45 @@
++import { render, screen } from "@testing-library/react"
++import { NextIntlClientProvider } from "next-intl"
++import { describe, expect, it } from "vitest"
++
++import {
++  AlertDialog,
++  AlertDialogContent,
++  AlertDialogDescription,
++  AlertDialogTitle,
++} from "@/components/ui/alert-dialog"
++
++function OpenDialog() {
++  return (
++    <AlertDialog open>
++      <AlertDialogContent>
++        <AlertDialogTitle>Tytuł</AlertDialogTitle>
++        <AlertDialogDescription>Opis</AlertDialogDescription>
++      </AlertDialogContent>
++    </AlertDialog>
++  )
++}
++
++describe("AlertDialogContent", () => {
++  it("ma lang języka providera, gdy provider ma język en", () => {
++    render(
++      <NextIntlClientProvider locale="en" messages={{}}>
++        <OpenDialog />
++      </NextIntlClientProvider>,
++    )
++
++    expect(screen.getByRole("alertdialog")).toHaveAttribute("lang", "en")
++  })
++
++  it("ma lang najbliższego providera, gdy pl jest zagnieżdżony w en", () => {
++    render(
++      <NextIntlClientProvider locale="en" messages={{}}>
++        <NextIntlClientProvider locale="pl" messages={{}}>
++          <OpenDialog />
++        </NextIntlClientProvider>
++      </NextIntlClientProvider>,
++    )
++
++    expect(screen.getByRole("alertdialog")).toHaveAttribute("lang", "pl")
++  })
++})
+diff --git a/components/ui/alert-dialog.tsx b/components/ui/alert-dialog.tsx
+index 56c47f6..12dafee 100644
+--- a/components/ui/alert-dialog.tsx
++++ b/components/ui/alert-dialog.tsx
+@@ -2,6 +2,7 @@
+ 
+ import * as React from "react"
+ import { cn } from "@/lib/utils"
++import { useLocale } from "next-intl"
+ import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
+ 
+ import { Button } from "@/components/ui/button"
+@@ -43,10 +44,13 @@ function AlertDialogContent({
+ }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
+   size?: "default" | "sm"
+ }) {
++  // Portal renderuje w <body>, poza kontenerem z lang, więc język bierzemy z najbliższego providera (R12.1).
++  const locale = useLocale()
+   return (
+     <AlertDialogPortal>
+       <AlertDialogOverlay />
+       <AlertDialogPrimitive.Content
++        lang={locale}
+         data-slot="alert-dialog-content"
+         data-size={size}
+         className={cn(
+diff --git a/components/ui/select.test.tsx b/components/ui/select.test.tsx
+new file mode 100644
+index 0000000..d1c0a3c
+--- /dev/null
++++ b/components/ui/select.test.tsx
+@@ -0,0 +1,42 @@
++import { render, screen } from "@testing-library/react"
++import { NextIntlClientProvider } from "next-intl"
++import { describe, expect, it } from "vitest"
++
++import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
++
++function OpenSelect() {
++  return (
++    <Select open value="a">
++      <SelectTrigger>
++        <SelectValue />
++      </SelectTrigger>
++      <SelectContent>
++        <SelectItem value="a">Opcja</SelectItem>
++      </SelectContent>
++    </Select>
++  )
++}
++
++describe("SelectContent", () => {
++  it("ma lang języka providera, gdy provider ma język en", () => {
++    render(
++      <NextIntlClientProvider locale="en" messages={{}}>
++        <OpenSelect />
++      </NextIntlClientProvider>,
++    )
++
++    expect(screen.getByRole("listbox")).toHaveAttribute("lang", "en")
++  })
++
++  it("ma lang najbliższego providera, gdy pl jest zagnieżdżony w en", () => {
++    render(
++      <NextIntlClientProvider locale="en" messages={{}}>
++        <NextIntlClientProvider locale="pl" messages={{}}>
++          <OpenSelect />
++        </NextIntlClientProvider>
++      </NextIntlClientProvider>,
++    )
++
++    expect(screen.getByRole("listbox")).toHaveAttribute("lang", "pl")
++  })
++})
+diff --git a/components/ui/select.tsx b/components/ui/select.tsx
+index cc67148..1bf7c93 100644
+--- a/components/ui/select.tsx
++++ b/components/ui/select.tsx
+@@ -5,6 +5,7 @@ import { Select as SelectPrimitive } from "radix-ui"
+ 
+ import { cn } from "@/lib/utils"
+ import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
++import { useLocale } from "next-intl"
+ 
+ function Select({ ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
+   return <SelectPrimitive.Root data-slot="select" {...props} />
+@@ -57,9 +58,12 @@ function SelectContent({
+   align = "center",
+   ...props
+ }: React.ComponentProps<typeof SelectPrimitive.Content>) {
++  // Portal renderuje w <body>, poza kontenerem z lang, więc język bierzemy z najbliższego providera (R12.2).
++  const locale = useLocale()
+   return (
+     <SelectPrimitive.Portal>
+       <SelectPrimitive.Content
++        lang={locale}
+         data-slot="select-content"
+         data-align-trigger={position === "item-aligned"}
+         className={cn(
