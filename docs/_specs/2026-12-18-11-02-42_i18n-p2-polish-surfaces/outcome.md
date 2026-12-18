@@ -18,7 +18,7 @@ Issue: #77
 - T12 - Etykiety atrybutów w pozycjach Stripe z nowego tłumacza: done e5ed3d2
 - T13 - Faktura PDF na nowym tłumaczu: done 8d8dc89
 - T14 - Testy importujące stare t() na nowym tłumaczu: done b4f190d
-- T15 - Test Playwright polskiego panelu przy języku en: done
+- T15 - Test Playwright polskiego panelu przy języku en: done 76eb142
 - T16 - Usunięcie starego t() i opis nowego tłumacza: done b4124be
 
 ## Notes
