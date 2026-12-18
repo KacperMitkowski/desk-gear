@@ -57,20 +57,22 @@
       "notes": []
     },
     "4": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T4.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [1],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T4-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | module-level tłumacz w plikach pulpitu | each of the 5 files holds `const t = createLocaleTranslator(\"pl\")` (memoised in T1), so page metadata and components need no request context or provider; `formatVariantAttributes` in dashboard.data.ts gets it explicitly."
+      ]
     },
     "5": {
       "state": "todo",
@@ -121,18 +123,18 @@
       "notes": []
     },
     "8": {
-      "state": "coder",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T8.coder.1",
+      "seq": 2,
+      "open": "T8.review.2",
       "after": [1],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T8-2.md",
       "why": "",
       "notes": []
     },
@@ -177,7 +179,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "273401c54f973d1da1829bdcbb807b36450c6d03",
       "fix": null,
       "previous": null,
       "report": "review/T11-2.md",

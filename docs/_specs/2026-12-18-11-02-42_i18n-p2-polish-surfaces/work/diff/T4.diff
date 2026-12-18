@@ -1,0 +1,84 @@
+diff --git a/app/admin/(dashboard)/page.tsx b/app/admin/(dashboard)/page.tsx
+index 7adf4b3..d20fbd8 100644
+--- a/app/admin/(dashboard)/page.tsx
++++ b/app/admin/(dashboard)/page.tsx
+@@ -4,7 +4,10 @@ import { DashboardLowStock } from "@/features/admin/components/dashboard-low-sto
+ import { DashboardOrderTiles } from "@/features/admin/components/dashboard-order-tiles"
+ import { DashboardStatusTiles } from "@/features/admin/components/dashboard-status-tiles"
+ import { getDashboardData } from "@/features/admin/dashboard.data"
+-import { t } from "@/i18n/translate"
++import { createLocaleTranslator } from "@/i18n/translator"
++
++// Panel zawsze po polsku (D2): tłumacz z jawnym językiem, nie język żądania.
++const t = createLocaleTranslator("pl")
+ 
+ // Tytuł karty to sam nagłówek strony (R10), bez dopisku „| DeskGear”.
+ export const metadata: Metadata = {
+diff --git a/features/admin/components/dashboard-low-stock.tsx b/features/admin/components/dashboard-low-stock.tsx
+index 3fbe4e6..ddf461b 100644
+--- a/features/admin/components/dashboard-low-stock.tsx
++++ b/features/admin/components/dashboard-low-stock.tsx
+@@ -1,5 +1,7 @@
+ import { Card, CardContent } from "@/components/ui/card"
+-import { t } from "@/i18n/translate"
++import { createLocaleTranslator } from "@/i18n/translator"
++
++const t = createLocaleTranslator("pl")
+ 
+ export type LowStockEntry = {
+   id: string
+diff --git a/features/admin/components/dashboard-order-tiles.tsx b/features/admin/components/dashboard-order-tiles.tsx
+index 72b97a4..897316e 100644
+--- a/features/admin/components/dashboard-order-tiles.tsx
++++ b/features/admin/components/dashboard-order-tiles.tsx
+@@ -1,5 +1,7 @@
+ import { Card, CardContent, CardDescription } from "@/components/ui/card"
+-import { t } from "@/i18n/translate"
++import { createLocaleTranslator } from "@/i18n/translator"
++
++const t = createLocaleTranslator("pl")
+ 
+ type DashboardOrderTilesProps = {
+   ordersToday: number
+diff --git a/features/admin/components/dashboard-status-tiles.tsx b/features/admin/components/dashboard-status-tiles.tsx
+index 29231d7..86eac92 100644
+--- a/features/admin/components/dashboard-status-tiles.tsx
++++ b/features/admin/components/dashboard-status-tiles.tsx
+@@ -1,5 +1,7 @@
+ import { Card, CardContent, CardDescription } from "@/components/ui/card"
+-import { t } from "@/i18n/translate"
++import { createLocaleTranslator } from "@/i18n/translator"
++
++const t = createLocaleTranslator("pl")
+ 
+ import type { StatusCount } from "../status-counts"
+ 
+diff --git a/features/admin/dashboard.data.ts b/features/admin/dashboard.data.ts
+index e6a9904..6d967b0 100644
+--- a/features/admin/dashboard.data.ts
++++ b/features/admin/dashboard.data.ts
+@@ -1,4 +1,5 @@
+ import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
++import { createLocaleTranslator } from "@/i18n/translator"
+ import { startOfWarsawDay, startOfWarsawWeek } from "@/lib/date/warsaw-day-week-start"
+ 
+ import type { LowStockEntry } from "./components/dashboard-low-stock"
+@@ -10,6 +11,9 @@ import {
+ } from "./dashboard.queries"
+ import { toStatusCounts, type StatusCount } from "./status-counts"
+ 
++// Etykiety atrybutów w panelu zawsze po polsku (D2), bez względu na język żądania.
++const t = createLocaleTranslator("pl")
++
+ export type DashboardData = {
+   ordersToday: number
+   ordersThisWeek: number
+@@ -39,7 +43,7 @@ export async function getDashboardData(now: Date = new Date()): Promise<Dashboar
+     lowStockVariants: lowStockRows.map((row) => ({
+       id: row.id,
+       productName: row.productName,
+-      attributes: formatVariantAttributes(row.attributes),
++      attributes: formatVariantAttributes(row.attributes, t),
+       stock: row.stock,
+     })),
+   }

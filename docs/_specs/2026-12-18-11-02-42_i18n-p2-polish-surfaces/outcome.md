@@ -7,14 +7,14 @@ Issue: #77
 - T1 - Synchroniczny tłumacz z jawnie podanym językiem: done d348055
 - T2 - Etykiety atrybutów w pozycjach zamówienia w języku żądania: done 299363c
 - T3 - Nawigacja panelu na next-intl i kontener z lang="pl": done f1b147b
-- T4 - Pulpit panelu na nowym tłumaczu: coder
+- T4 - Pulpit panelu na nowym tłumaczu: done
 - T5 - Lista zamówień w panelu na next-intl: todo
 - T6 - Szczegóły zamówienia w panelu na next-intl: todo
 - T7 - Lista produktów w panelu na next-intl: todo
-- T8 - Formularz produktu w panelu na next-intl: coder
+- T8 - Formularz produktu w panelu na next-intl: review
 - T9 - Mail z potwierdzeniem zamówienia na nowym tłumaczu: todo
 - T10 - Mail o zmianie statusu na nowym tłumaczu: todo
-- T11 - Mail z resetem hasła na nowym tłumaczu: done
+- T11 - Mail z resetem hasła na nowym tłumaczu: done 273401c
 - T12 - Etykiety atrybutów w pozycjach Stripe z nowego tłumacza: todo
 - T13 - Faktura PDF na nowym tłumaczu: todo
 - T14 - Testy importujące stare t() na nowym tłumaczu: todo
@@ -33,6 +33,10 @@ Issue: #77
 
 - decision | OrderItems cannot call useErrorTranslator (file "use client"), and formatVariantAttributes still defaults to the PL `t` (D7 not in this task's Files) | OrderItems builds a local Translate from useTranslations() (t.has + string check, else the key) and passes it explicitly
 - decision | D8 second comment (requestLocale example in i18n/request.ts) | not edited: i18n/request.ts is outside T2 Files and DoD.4 names only order-status-history.tsx; left for the task that owns request.ts
+
+### T4
+
+- decision | module-level tłumacz w plikach pulpitu | each of the 5 files holds `const t = createLocaleTranslator("pl")` (memoised in T1), so page metadata and components need no request context or provider; `formatVariantAttributes` in dashboard.data.ts gets it explicitly.
 
 ## Phases
 

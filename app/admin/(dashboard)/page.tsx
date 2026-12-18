@@ -4,7 +4,10 @@ import { DashboardLowStock } from "@/features/admin/components/dashboard-low-sto
 import { DashboardOrderTiles } from "@/features/admin/components/dashboard-order-tiles"
 import { DashboardStatusTiles } from "@/features/admin/components/dashboard-status-tiles"
 import { getDashboardData } from "@/features/admin/dashboard.data"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
+
+// Panel zawsze po polsku (D2): tłumacz z jawnym językiem, nie język żądania.
+const t = createLocaleTranslator("pl")
 
 // Tytuł karty to sam nagłówek strony (R10), bez dopisku „| DeskGear”.
 export const metadata: Metadata = {
