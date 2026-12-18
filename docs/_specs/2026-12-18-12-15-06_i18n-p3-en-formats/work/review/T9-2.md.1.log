@@ -1,0 +1,14 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/auth/components/oauth-buttons.test.tsx (2 tests) 180ms
+   ✓ OAuthButtons (2)
+     ✓ w „pl” przyciski mają nazwy dostępności „Zaloguj się przez Google” i „Zaloguj się przez Facebook” z plików tłumaczeń 160ms
+     ✓ w „en” przyciski mają nazwy dostępności „Sign in with Google” i „Sign in with Facebook” z plików tłumaczeń 17ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  12:36:38
+   Duration  4.08s (transform 312ms, setup 678ms, import 793ms, tests 180ms, environment 2.17s)
+
+exit=0

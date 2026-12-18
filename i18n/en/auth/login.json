@@ -21,7 +21,9 @@
     "forgotPassword": "Forgot your password?",
     "noAccount": "Don't have an account?",
     "createAccount": "Register",
-    "orContinueWith": "or continue with"
+    "orContinueWith": "or continue with",
+    "signInWithGoogle": "Sign in with Google",
+    "signInWithFacebook": "Sign in with Facebook"
   },
   "errors": {
     "email": "Invalid email address",

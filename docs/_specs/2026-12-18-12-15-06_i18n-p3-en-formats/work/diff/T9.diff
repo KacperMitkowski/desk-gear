@@ -1,0 +1,84 @@
+diff --git a/features/auth/components/oauth-buttons.test.tsx b/features/auth/components/oauth-buttons.test.tsx
+new file mode 100644
+index 0000000..9814e6a
+--- /dev/null
++++ b/features/auth/components/oauth-buttons.test.tsx
+@@ -0,0 +1,28 @@
++import { screen } from "@testing-library/react"
++import type { AbstractIntlMessages } from "next-intl"
++import { describe, expect, it } from "vitest"
++
++import { messagesEn } from "@/i18n/messages"
++import { renderWithIntl } from "@/tests/intl"
++
++import { OAuthButtons } from "./oauth-buttons"
++
++const messagesForEn = messagesEn as unknown as AbstractIntlMessages
++
++describe("OAuthButtons", () => {
++  it.each([
++    ["pl", "Zaloguj się przez Google", "Zaloguj się przez Facebook", undefined],
++    ["en", "Sign in with Google", "Sign in with Facebook", messagesForEn],
++  ] as const)(
++    "w „%s” przyciski mają nazwy dostępności „%s” i „%s” z plików tłumaczeń",
++    (locale, google, facebook, messages) => {
++      renderWithIntl(<OAuthButtons />, { locale, messages })
++
++      expect(screen.getByRole("link", { name: google })).toHaveAttribute("href", "/auth/google")
++      expect(screen.getByRole("link", { name: facebook })).toHaveAttribute(
++        "href",
++        "/auth/facebook",
++      )
++    },
++  )
++})
+diff --git a/features/auth/components/oauth-buttons.tsx b/features/auth/components/oauth-buttons.tsx
+index cf8bdd7..0c0648c 100644
+--- a/features/auth/components/oauth-buttons.tsx
++++ b/features/auth/components/oauth-buttons.tsx
+@@ -22,13 +22,13 @@ export function OAuthButtons() {
+ 
+       <div className="grid grid-cols-2 gap-3">
+         <Button asChild variant="outline" size="lg">
+-          <Link href="/auth/google" aria-label="Zaloguj się przez Google">
++          <Link href="/auth/google" aria-label={t("auth.login.signInWithGoogle")}>
+             <GoogleIcon className="size-4" />
+             <span>Google</span>
+           </Link>
+         </Button>
+         <Button asChild variant="outline" size="lg">
+-          <Link href="/auth/facebook" aria-label="Zaloguj się przez Facebook">
++          <Link href="/auth/facebook" aria-label={t("auth.login.signInWithFacebook")}>
+             <FacebookIcon className="size-4" />
+             <span>Facebook</span>
+           </Link>
+diff --git a/i18n/en/auth/login.json b/i18n/en/auth/login.json
+index f272d31..015fa86 100644
+--- a/i18n/en/auth/login.json
++++ b/i18n/en/auth/login.json
+@@ -21,7 +21,9 @@
+     "forgotPassword": "Forgot your password?",
+     "noAccount": "Don't have an account?",
+     "createAccount": "Register",
+-    "orContinueWith": "or continue with"
++    "orContinueWith": "or continue with",
++    "signInWithGoogle": "Sign in with Google",
++    "signInWithFacebook": "Sign in with Facebook"
+   },
+   "errors": {
+     "email": "Invalid email address",
+diff --git a/i18n/pl/auth/login.json b/i18n/pl/auth/login.json
+index 32ccaa1..cc98d71 100644
+--- a/i18n/pl/auth/login.json
++++ b/i18n/pl/auth/login.json
+@@ -21,7 +21,9 @@
+     "forgotPassword": "Przypomnij hasło",
+     "noAccount": "Nie masz konta?",
+     "createAccount": "Zarejestruj się",
+-    "orContinueWith": "lub kontynuuj z"
++    "orContinueWith": "lub kontynuuj z",
++    "signInWithGoogle": "Zaloguj się przez Google",
++    "signInWithFacebook": "Zaloguj się przez Facebook"
+   },
+   "errors": {
+     "email": "Nieprawidłowy adres email",

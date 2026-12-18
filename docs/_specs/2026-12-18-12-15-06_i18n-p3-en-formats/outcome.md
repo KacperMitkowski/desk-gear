@@ -4,7 +4,7 @@ Issue: #77
 
 ## Tasks
 
-- T1 - Format kwot i dat w języku „en”: todo
+- T1 - Format kwot i dat w języku „en”: review
 - T2 - Ceny produktów i listy życzeń w języku żądania: todo
 - T3 - Kwoty koszyka i checkoutu w języku żądania: todo
 - T4 - Pozycje i podsumowanie zamówienia w języku providera: todo
@@ -12,12 +12,18 @@ Issue: #77
 - T6 - Jawny polski format kwot i dat w panelu admina: todo
 - T7 - Jawny polski format w mailu i fakturze PDF: todo
 - T8 - Wymagany język w funkcjach formatujących: todo
-- T9 - Nazwy przycisków Google i Facebook w języku żądania: todo
-- T10 - Opis strony w języku żądania: todo
+- T9 - Nazwy przycisków Google i Facebook w języku żądania: done
+- T10 - Opis strony w języku żądania: review
 - T11 - Polski opis stron panelu admina: todo
 - T12 - Nazwa obszaru powiadomień w języku żądania: todo
-- T13 - Atrybut lang w oknie potwierdzenia i liście rozwijanej: todo
+- T13 - Atrybut lang w oknie potwierdzenia i liście rozwijanej: coder
 - T14 - Opisy i18n w repozytorium zgodne ze stanem: todo
+
+## Notes
+
+### T1
+
+- decision | D1 (wymagany parametr języka, bez domyślnej) kontra DoD.5 (pominięty język znaczy „pl” do T8) | parametr `locale: Locale = "pl"` w trzech funkcjach; T8 ma usunąć wartość domyślną, żeby `tsc` wykrywał pominięcie (D1).
 
 ## Phases
 
