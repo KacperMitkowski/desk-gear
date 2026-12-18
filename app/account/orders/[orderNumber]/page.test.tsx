@@ -47,6 +47,7 @@ const ORDER: OrderView = {
   userId: "user-1",
   email: "jan@example.com",
   status: "PAID",
+  locale: "pl",
   // 12:05 w Warszawie (lato, UTC+2).
   createdAt: new Date("2026-07-01T10:05:00Z"),
   statusHistory: [{ status: "PAID", changedAt: new Date("2026-07-02T08:30:00Z") }],

@@ -4,7 +4,7 @@ Issue: #77
 
 ## Tasks
 
-- T1 - Kolumna języka zamówienia i jej odczyt: coder
+- T1 - Kolumna języka zamówienia i jej odczyt: done
 - T2 - Złożenie zamówienia zapisuje język żądania: todo
 - T3 - Kraj zamówienia w języku żądania na stronach sklepu: coder
 - T4 - Potwierdzenie zamówienia w języku zamówienia: todo
@@ -14,10 +14,19 @@ Issue: #77
 - T8 - Płatność Stripe w języku zamówienia: todo
 - T9 - Helper e2e płaci kartą w każdym języku strony Stripe: todo
 - T10 - Test e2e checkoutu gościa po angielsku: todo
-- T11 - ADR o językach sklepu i języku zamówienia: done
+- T11 - ADR o językach sklepu i języku zamówienia: done 6adf895
 - T12 - Dokumentacja języka zamówienia zgodna ze stanem: todo
 
 ## Notes
+
+### T1
+
+- decision | schemat ma dwa komentarze o CHECK-ach (przy użytkowniku i przy katalogu), zadanie nie mówi, do którego dopisać | pierwszy, „DB-level CHECK constraints”, bo jest ogólny, a drugi należy do sekcji katalogu
+
+### T3
+
+- decision | signature of `formatCountry` and the key | `formatCountry(country, t)` takes a translate function (the provider's `useTranslations()` in the components, `createLocaleTranslator(locale)` for emails/invoice in other tasks) and reads the new key `orders.details.address.countryPoland` (pl "Polska", en "Poland"); only the stored value "Polska" is translated.
+- review | Critical by kind | Test 2
 
 ### T11
 

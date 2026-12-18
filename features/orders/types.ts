@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/locale"
 import type { OrderStatus, Prisma } from "@/lib/generated/prisma"
 import type { Money } from "@/lib/money/types"
 
@@ -72,6 +73,8 @@ export type OrderView = {
   userId: string | null
   email: string
   status: OrderStatus
+  // Język, w którym złożono zamówienie (maile, faktura, płatność); strony sklepu używają języka żądania.
+  locale: Locale
   createdAt: Date
   statusHistory: OrderStatusEntry[]
   shippingMethod: string

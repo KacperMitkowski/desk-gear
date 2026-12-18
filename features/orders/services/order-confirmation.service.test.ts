@@ -52,6 +52,7 @@ describe("sendOrderConfirmation", () => {
       orderNumber: "DG-1",
       email: "a@b.pl",
       userId: null,
+      locale: "pl",
     } as unknown as Awaited<ReturnType<typeof findOrderByNumber>>)
     mockSend.mockRejectedValue(boom)
 
@@ -68,6 +69,7 @@ describe("sendOrderConfirmation", () => {
       orderNumber: "DG-7",
       email: "a@b.pl",
       userId: null,
+      locale: "pl",
       invoice: { number: "FV/2026/0001" },
     } as unknown as Awaited<ReturnType<typeof findOrderByNumber>>)
     vi.mocked(buildInvoicePdf).mockRejectedValue(pdfError)

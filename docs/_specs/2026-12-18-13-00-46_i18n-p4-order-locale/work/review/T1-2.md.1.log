@@ -1,0 +1,27 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/order-place.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ enable debugging { debug: true }
+
+ ✓ |integration| tests/integration/order-place.integration.test.ts (11 tests) 9618ms
+   ✓ placeOrder (10)
+     ✓ z koszyka zalogowanego tworzy zamówienie PENDING z numerem, snapshotami i sumami, zmniejsza stan i usuwa koszyk  1765ms
+     ✓ z koszyka gościa tworzy zamówienie bez użytkownika, nadaje kolejny numer i nie rusza numeru ORD-  1329ms
+     ✓ brak koszyka zalogowanego: rzuca CART_EMPTY i nic nie zapisuje 278ms
+     ✓ gość bez tokena: rzuca CART_EMPTY i nic nie zapisuje 271ms
+     ✓ pusty koszyk: rzuca CART_EMPTY i nic nie zapisuje  392ms
+     ✓ za mało na stanie: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian  550ms
+     ✓ nieaktywny produkt za pozycją, która by przeszła: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian  527ms
+     ✓ dwie niedostępne pozycje: nazwana ta o niższym id wariantu: rzuca ORDER_ITEM_UNAVAILABLE i zostawia stan, koszyk i zamówienia bez zmian  547ms
+     ✓ dwa równoległe zamówienia z różnych koszyków o ostatnią sztukę: jedno przechodzi, drugie dostaje ORDER_ITEM_UNAVAILABLE  880ms
+     ✓ dwa równoległe zamówienia z tego samego koszyka: jedno przechodzi, drugie czeka i dostaje CART_EMPTY  1125ms
+   ✓ język zamówienia (1)
+     ✓ zapis bez języka dostaje z bazy „pl”, zapisany „en” wraca z każdego odczytu, a inną wartość baza odrzuca  723ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  13:29:16
+   Duration  10.98s (transform 229ms, setup 514ms, import 586ms, tests 9.62s, environment 0ms)
+
+exit=0

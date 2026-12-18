@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
+import {
+  findOrderById,
+  findOrderByNumber,
+  findOrderForAdmin,
+} from "@/features/orders/repositories/order.repository"
 import { placeOrder } from "@/features/orders/services/order.service"
 import type { PlaceOrderInput } from "@/features/orders/types"
 import { prisma } from "@/lib/db/prisma"
@@ -13,6 +18,7 @@ const GUEST_EMAIL = "order-place-guest@desk-gear.test"
 const EMPTY_EMAIL = "order-place-empty@desk-gear.test"
 const UNAVAILABLE_EMAIL = "order-place-unavailable@desk-gear.test"
 const DOUBLE_EMAIL = "order-place-double@desk-gear.test"
+const LOCALE_EMAIL = "order-place-locale@desk-gear.test"
 const PRODUCT_SLUG = "order-place-product"
 // Produkty do odmów: stałe id wariantów, żeby kolejność rosnąca po id była znana z góry (PAD < MOUSE).
 const PAD_SLUG = "order-place-pad"
@@ -60,7 +66,16 @@ async function purgeTestData() {
     where: {
       OR: [
         {
-          email: { in: [USER_EMAIL, GUEST_EMAIL, EMPTY_EMAIL, UNAVAILABLE_EMAIL, DOUBLE_EMAIL] },
+          email: {
+            in: [
+              USER_EMAIL,
+              GUEST_EMAIL,
+              EMPTY_EMAIL,
+              UNAVAILABLE_EMAIL,
+              DOUBLE_EMAIL,
+              LOCALE_EMAIL,
+            ],
+          },
         },
         { orderNumber: SEED_ORDER_NUMBER },
       ],
@@ -380,5 +395,41 @@ describe("placeOrder", () => {
     expect(orders[0]!.items).toEqual([{ variantId: variantIds.b, quantity: 2 }])
     expect((await stock()).b).toBe(stockBefore - 2)
     expect(await prisma.cart.findUnique({ where: { id: cartId } })).toBeNull()
+  })
+})
+
+describe("język zamówienia", () => {
+  function orderRow(orderNumber: string) {
+    return {
+      orderNumber,
+      email: LOCALE_EMAIL,
+      subtotal: "10.00",
+      shipping: "0.00",
+      total: "10.00",
+      shippingMethod: "courier",
+      shippingAddress: ADDRESS,
+    }
+  }
+
+  it("zapis bez języka dostaje z bazy „pl”, zapisany „en” wraca z każdego odczytu, a inną wartość baza odrzuca", async () => {
+    const withoutLocale = await prisma.order.create({ data: orderRow("ORD-T1-LOCALE-1") })
+    const english = await prisma.order.create({
+      data: { ...orderRow("ORD-T1-LOCALE-2"), locale: "en" },
+    })
+
+    // Surowy INSERT bez kolumny, jak ze starej wersji aplikacji: wartość domyślną nadaje baza, nie klient Prisma.
+    await prisma.$executeRaw`
+      INSERT INTO "order" (id, order_number, email, subtotal, shipping, total, shipping_method, shipping_address, updated_at)
+      VALUES (${randomUUID()}::uuid, 'ORD-T1-LOCALE-3', ${LOCALE_EMAIL}, 10, 0, 10, 'courier', '{}'::jsonb, now())`
+
+    expect((await findOrderByNumber(withoutLocale.orderNumber))?.locale).toBe("pl")
+    expect((await findOrderByNumber("ORD-T1-LOCALE-3"))?.locale).toBe("pl")
+    expect((await findOrderByNumber(english.orderNumber))?.locale).toBe("en")
+    expect((await findOrderById(english.id))?.locale).toBe("en")
+    expect((await findOrderForAdmin(english.orderNumber))?.locale).toBe("en")
+
+    await expect(
+      prisma.order.create({ data: { ...orderRow("ORD-T1-LOCALE-4"), locale: "de" } }),
+    ).rejects.toThrow(/order_locale_check/)
   })
 })

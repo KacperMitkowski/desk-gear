@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/locale"
 import { prisma } from "@/lib/db/prisma"
 import { Prisma, type OrderStatus } from "@/lib/generated/prisma"
 import { toMoney } from "@/lib/money/types"
@@ -300,6 +301,7 @@ async function findOrderView(where: Prisma.OrderWhereUniqueInput): Promise<Order
       userId: true,
       email: true,
       status: true,
+      locale: true,
       createdAt: true,
       shippingMethod: true,
       shippingAddress: true,
@@ -334,6 +336,8 @@ async function findOrderView(where: Prisma.OrderWhereUniqueInput): Promise<Order
     userId: order.userId,
     email: order.email,
     status: order.status,
+    // Inne wartości odrzuca CHECK `order_locale_check`.
+    locale: order.locale as Locale,
     createdAt: order.createdAt,
     statusHistory: order.statusChanges.map((change) => ({
       status: change.toStatus,
@@ -372,6 +376,7 @@ export async function findOrderForAdmin(orderNumber: string): Promise<AdminOrder
       userId: true,
       email: true,
       status: true,
+      locale: true,
       createdAt: true,
       shippingMethod: true,
       shippingAddress: true,
@@ -405,6 +410,8 @@ export async function findOrderForAdmin(orderNumber: string): Promise<AdminOrder
     hasAccount: order.userId !== null,
     email: order.email,
     status: order.status,
+    // Inne wartości odrzuca CHECK `order_locale_check`.
+    locale: order.locale as Locale,
     createdAt: order.createdAt,
     statusHistory: order.statusChanges.map((change) => ({
       status: change.toStatus,

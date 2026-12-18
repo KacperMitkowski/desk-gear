@@ -29,7 +29,12 @@ const mockSend = vi.mocked(sendEmail)
 const mockTemplate = vi.mocked(OrderStatusEmail)
 
 function order(userId: string | null): FoundOrder {
-  return { orderNumber: "DG-2026-0007", email: "klient@desk-gear.test", userId } as FoundOrder
+  return {
+    orderNumber: "DG-2026-0007",
+    email: "klient@desk-gear.test",
+    userId,
+    locale: "pl",
+  } as FoundOrder
 }
 
 describe("sendOrderStatusEmail", () => {
