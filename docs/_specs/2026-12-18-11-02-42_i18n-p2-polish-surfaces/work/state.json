@@ -2,28 +2,31 @@
   "base": "537cb34971511c1ddc0b3fe20ae739316dd50a2d",
   "tasks": {
     "1": {
-      "state": "todo",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 2,
+      "open": "T1.review.2",
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T1-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | name and shape of the D4 function | `createLocaleTranslator(locale: \"pl\" | \"en\"): (key, params?) => string` exported from i18n/translator.ts (type `LocaleTranslator`, same shape as `Translate`); memoised per locale.",
+        "- decision | EN fallback in the new translator | EN is overlaid on PL silently (no console.warn, unlike i18n/request.ts), so admin keys and any key missing in EN return the PL text; both MISSING_MESSAGE and INSUFFICIENT_PATH are silenced."
+      ]
     },
     "2": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T2.coder.1",
       "after": [],
       "extra": [],
       "sha": null,
@@ -34,18 +37,18 @@
       "notes": []
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T3-2.md",
       "why": "",
       "notes": []
     },

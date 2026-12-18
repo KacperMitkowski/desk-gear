@@ -2,8 +2,8 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useTranslations } from "next-intl"
 
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 import { cn } from "@/lib/utils"
 
@@ -23,6 +23,7 @@ function isActive(pathname: string | null, href: string, exact: boolean): boolea
 // Nawigacja panelu (R6-R8): od md boczna kolumna, poniżej pozioma belka nad treścią (D10).
 export function AdminNav() {
   const pathname = usePathname()
+  const t = useTranslations()
 
   return (
     <nav aria-label={t("admin.nav.label")} className="md:w-52 md:shrink-0">

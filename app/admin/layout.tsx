@@ -32,9 +32,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   // Panel zostaje tylko po polsku (D2): własny provider z językiem „pl” przesłania język sklepu z ciasteczka,
   // więc komponenty klienckie panelu i jego strony błędów czytają komunikaty PL także przy ciasteczku „en”.
+  // Kontener ma lang="pl" (R5): czytnik ekranu czyta polski panel po polsku, a <html lang> zostaje w języku żądania.
   return (
     <NextIntlClientProvider locale="pl" messages={messages}>
-      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:gap-8 md:py-12">
+      <div
+        lang="pl"
+        className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:gap-8 md:py-12"
+      >
         <AdminNav />
         <div className="min-w-0 flex-1">{children}</div>
       </div>

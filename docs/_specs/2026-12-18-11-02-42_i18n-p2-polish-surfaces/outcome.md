@@ -4,9 +4,9 @@ Issue: #77
 
 ## Tasks
 
-- T1 - Synchroniczny tłumacz z jawnie podanym językiem: todo
-- T2 - Etykiety atrybutów w pozycjach zamówienia w języku żądania: todo
-- T3 - Nawigacja panelu na next-intl i kontener z lang="pl": todo
+- T1 - Synchroniczny tłumacz z jawnie podanym językiem: review
+- T2 - Etykiety atrybutów w pozycjach zamówienia w języku żądania: coder
+- T3 - Nawigacja panelu na next-intl i kontener z lang="pl": done
 - T4 - Pulpit panelu na nowym tłumaczu: todo
 - T5 - Lista zamówień w panelu na next-intl: todo
 - T6 - Szczegóły zamówienia w panelu na next-intl: todo
@@ -20,6 +20,13 @@ Issue: #77
 - T14 - Testy importujące stare t() na nowym tłumaczu: todo
 - T15 - Test Playwright polskiego panelu przy języku en: todo
 - T16 - Usunięcie starego t() i opis nowego tłumacza: todo
+
+## Notes
+
+### T1
+
+- decision | name and shape of the D4 function | `createLocaleTranslator(locale: "pl" | "en"): (key, params?) => string` exported from i18n/translator.ts (type `LocaleTranslator`, same shape as `Translate`); memoised per locale.
+- decision | EN fallback in the new translator | EN is overlaid on PL silently (no console.warn, unlike i18n/request.ts), so admin keys and any key missing in EN return the PL text; both MISSING_MESSAGE and INSUFFICIENT_PATH are silenced.
 
 ## Phases
 
