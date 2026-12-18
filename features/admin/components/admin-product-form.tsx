@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useRef, useState, type FormEvent } from "react"
 import {
   FormProvider,
@@ -23,6 +24,7 @@ import { FormSelect } from "@/components/form/form-select"
 import { FormSubmitButton } from "@/components/form/form-submit-button"
 import { FormTextInput } from "@/components/form/form-text-input"
 import { FormTextarea } from "@/components/form/form-textarea"
+import { useErrorTranslator } from "@/components/form/use-error-translator"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -49,7 +51,6 @@ import {
   type ProductFormInput,
 } from "@/features/products/schemas"
 import { slugify } from "@/features/products/slugify"
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 import { resolveErrorMessage } from "@/lib/validation/resolve-error-message"
 
@@ -103,6 +104,8 @@ function groupByParent(categories: LeafCategory[]) {
 // Pole kategorii (R9): jak FormSelect, ale z liśćmi pogrupowanymi pod kategorią nadrzędną. Zmiana kategorii na inny typ
 // zmienia zestaw atrybutów, więc atrybuty wszystkich wariantów zaczynają od nowa (R20, R22).
 function CategoryField({ categories }: { categories: LeafCategory[] }) {
+  const t = useTranslations()
+  const translate = useErrorTranslator()
   const { control, getValues, setValue } = useFormContext<ProductFormInput>()
   const { field, fieldState } = useController({ control, name: "categoryId" })
   const { value, onChange, onBlur, ...fieldProps } = field
@@ -112,7 +115,7 @@ function CategoryField({ categories }: { categories: LeafCategory[] }) {
         fieldState.error?.message ?? "",
         "string",
         { invalid_format: t("admin.products.form.errors.category") },
-        t,
+        translate,
       )
     : undefined
 
@@ -178,6 +181,8 @@ function CategoryField({ categories }: { categories: LeafCategory[] }) {
 
 // Pola jednego wariantu (R17, R19, R20): SKU, cena z przyrostkiem „zł”, stan i atrybuty wybranej kategorii.
 function VariantFields({ index, fields }: { index: number; fields: AttributeField[] }) {
+  const t = useTranslations()
+  const translate = useErrorTranslator()
   const base = `variants.${index}` as const
   return (
     <fieldset className="space-y-4 rounded-lg border border-foreground/10 p-4">
@@ -228,7 +233,7 @@ function VariantFields({ index, fields }: { index: number; fields: AttributeFiel
         )}
         {fields.map(({ key, options }) => {
           const name = `${base}.attributes.${key}` as Path<ProductFormInput>
-          const label = t(`cart.attributes.labels.${key}`)
+          const label = translate(`cart.attributes.labels.${key}`)
           return options ? (
             <FormSelect<ProductFormInput>
               key={key}
@@ -298,6 +303,8 @@ export function AdminProductForm({
   listHref = ROUTES.ADMIN_PRODUCTS,
 }: AdminProductFormProps) {
   const router = useRouter()
+  const t = useTranslations()
+  const translate = useErrorTranslator()
   // Po sukcesie przycisk zostaje zablokowany do końca nawigacji.
   const [redirecting, setRedirecting] = useState(false)
   // Trwa wgrywanie zdjęć (R5, D8): „Zapisz” czeka do jego końca, żeby nie zgubić niewgranych.
@@ -358,20 +365,20 @@ export function AdminProductForm({
           form.setError(fieldError.path.join(".") as Path<ProductFormInput>, {
             message:
               error.type === "business"
-                ? t(`errors.${fieldError.code}`, fieldError.params)
+                ? translate(`errors.${fieldError.code}`, fieldError.params)
                 : fieldError.message,
           })
         }
         return
       }
       if (error.type === "server") {
-        toast.error(t(error.message), {
+        toast.error(translate(error.message), {
           description: error.traceId
             ? t("admin.products.form.traceId", { traceId: error.traceId })
             : undefined,
         })
       } else {
-        toast.error(t(error.message, error.params))
+        toast.error(translate(error.message, error.params))
       }
     } catch {
       toast.error(t("errors.unexpected"))

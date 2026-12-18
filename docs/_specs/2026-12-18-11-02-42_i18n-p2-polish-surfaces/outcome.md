@@ -7,11 +7,11 @@ Issue: #77
 - T1 - Synchroniczny tłumacz z jawnie podanym językiem: done d348055
 - T2 - Etykiety atrybutów w pozycjach zamówienia w języku żądania: done 299363c
 - T3 - Nawigacja panelu na next-intl i kontener z lang="pl": done f1b147b
-- T4 - Pulpit panelu na nowym tłumaczu: done
-- T5 - Lista zamówień w panelu na next-intl: todo
+- T4 - Pulpit panelu na nowym tłumaczu: done 0e80476
+- T5 - Lista zamówień w panelu na next-intl: coder
 - T6 - Szczegóły zamówienia w panelu na next-intl: todo
 - T7 - Lista produktów w panelu na next-intl: todo
-- T8 - Formularz produktu w panelu na next-intl: review
+- T8 - Formularz produktu w panelu na next-intl: done
 - T9 - Mail z potwierdzeniem zamówienia na nowym tłumaczu: todo
 - T10 - Mail o zmianie statusu na nowym tłumaczu: todo
 - T11 - Mail z resetem hasła na nowym tłumaczu: done 273401c
