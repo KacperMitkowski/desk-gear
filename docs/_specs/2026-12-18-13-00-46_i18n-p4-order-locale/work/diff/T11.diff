@@ -1,0 +1,43 @@
+diff --git a/docs/adr/20261218110932-synchronous-explicit-locale-translator.md b/docs/adr/20261218110932-synchronous-explicit-locale-translator.md
+index 1c72326..d136ba5 100644
+--- a/docs/adr/20261218110932-synchronous-explicit-locale-translator.md
++++ b/docs/adr/20261218110932-synchronous-explicit-locale-translator.md
+@@ -2,6 +2,8 @@
+ 
+ Status: accepted (2026-12-18)
+ 
++Partly superseded by [shop languages and the order locale](20261218140000-shop-languages-and-order-locale.md): emails, the invoice PDF and Stripe line items no longer always use Polish.
++
+ Emails, the invoice PDF, Stripe line items and the server side of the admin panel need texts in a language that does not follow the visitor's request, and some of them are rendered with no visitor request at all. They take texts from one synchronous function in `i18n/`, built on next-intl's `createTranslator`, which receives the locale from its caller. Email and PDF templates are called as plain functions and their nested components render later inside Resend and react-pdf, so they cannot await a translator.
+ 
+ Rejected: next-intl's standard `getTranslations({ locale })` - it is asynchronous, so every email and PDF template would have to receive the translator as a parameter, and service and page tests would need a mock of `next-intl/server`.
+diff --git a/docs/adr/20261218122320-own-money-date-formatters.md b/docs/adr/20261218122320-own-money-date-formatters.md
+index d91b183..41e745a 100644
+--- a/docs/adr/20261218122320-own-money-date-formatters.md
++++ b/docs/adr/20261218122320-own-money-date-formatters.md
+@@ -2,6 +2,8 @@
+ 
+ Status: accepted (2026-12-18)
+ 
++Partly superseded by [shop languages and the order locale](20261218140000-shop-languages-and-order-locale.md): money and dates in emails and the invoice PDF no longer always use Polish.
++
+ Money and dates follow the visitor's language in the shop but stay Polish in the admin panel, emails and the invoice PDF. All of these places format through the project's own functions in `lib/money` and `lib/date`, which are told the language by their caller. One implementation then serves every place, including those where the request language is the wrong one.
+ 
+ Rejected: next-intl's standard `useFormatter` / `getFormatter` - emails, the invoice PDF and the server side of the admin panel would need a separate solution anyway, leaving two formatting mechanisms.
+diff --git a/docs/adr/20261218140000-shop-languages-and-order-locale.md b/docs/adr/20261218140000-shop-languages-and-order-locale.md
+new file mode 100644
+index 0000000..b5415c8
+--- /dev/null
++++ b/docs/adr/20261218140000-shop-languages-and-order-locale.md
+@@ -0,0 +1,11 @@
++# Shop languages and the order locale
++
++Status: accepted (2026-12-18)
++
++The shop language is kept in the `__dg_locale` cookie and not in the URL, so every page keeps one address whatever the language. A visitor without the cookie gets the language from `Accept-Language`, and that detection writes no cookie. An order stores the language of the request that placed it in `Order.locale` ("pl" or "en"), for signed-in and guest customers alike, and a later change of the shop language does not change it. The confirmation email sent from the Stripe webhook, which has no customer cookie, the status email sent whatever the language of the admin who changes the status, the invoice PDF and the Stripe checkout session all use the order's locale; the password-reset email uses the language of the request that asked for the reset. The admin panel stays Polish whatever the language, and its server code uses the Polish translator and formatters explicitly. Where an English text is missing, the Polish text is shown in its place and a warning goes to the console.
++
++Changes from the older ADRs: the two older ADRs, 20261218122320-own-money-date-formatters and 20261218110932-synchronous-explicit-locale-translator, keep their decisions, since their callers still pass the locale. What changes is the value passed. Money and dates in emails and in the invoice PDF are no longer always Polish, and they follow the order's locale, where both older ADRs had them fixed in Polish. The password-reset email follows the request language instead of being fixed in Polish.
++
++Rejected: a `locale` column on `User`, updated when the customer changes the language, since an order would then follow later changes; and the invoice in the language of the current cookie, since the same invoice would come out differently for each visitor.
++
++Consequences: a customer who switches the shop language after ordering still gets that order's emails and invoice in the language of the order. The column is required and has the database default "pl", and existing orders get "pl" in the migration, so an order written by the previous app version during a deploy, before the new version starts, is Polish.

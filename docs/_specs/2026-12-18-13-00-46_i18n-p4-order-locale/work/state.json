@@ -2,12 +2,12 @@
   "base": "6386b673afa832e4b8e6f4c6b88e9ab9313da075",
   "tasks": {
     "1": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T1.coder.1",
       "after": [],
       "extra": [],
       "sha": null,
@@ -34,12 +34,12 @@
       "notes": []
     },
     "3": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T3.coder.1",
       "after": [],
       "extra": [],
       "sha": null,
@@ -162,11 +162,11 @@
       "notes": []
     },
     "11": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 1,
       "open": null,
       "after": [],
       "extra": [],
@@ -175,7 +175,12 @@
       "previous": null,
       "report": null,
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | language of the new ADR text | English, as the existing ADRs in docs/adr are all in English; the spec and this task file are in Polish",
+        "- decision | placement and size of the R24 row in the two older ADRs | one row placed directly under the Status line, with a blank line before it and one after it; git diff therefore shows two added lines per file (the blank separator and the row), and the body text is unchanged",
+        "- decision | the link in the R24 rows | relative markdown link to 20261218140000-shop-languages-and-order-locale.md, as the ADRs sit in one directory",
+        "- decision | \"what changed\" wording for R23.6 and R23.7 | stated in the new ADR's Changes paragraph: the two older ADRs keep their decisions (the caller still passes the locale), and only the value passed changes"
+      ]
     },
     "12": {
       "state": "todo",

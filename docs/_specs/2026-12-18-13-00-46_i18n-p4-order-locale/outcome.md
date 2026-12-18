@@ -4,9 +4,9 @@ Issue: #77
 
 ## Tasks
 
-- T1 - Kolumna języka zamówienia i jej odczyt: todo
+- T1 - Kolumna języka zamówienia i jej odczyt: coder
 - T2 - Złożenie zamówienia zapisuje język żądania: todo
-- T3 - Kraj zamówienia w języku żądania na stronach sklepu: todo
+- T3 - Kraj zamówienia w języku żądania na stronach sklepu: coder
 - T4 - Potwierdzenie zamówienia w języku zamówienia: todo
 - T5 - Maile o wysyłce i doręczeniu w języku zamówienia: todo
 - T6 - Faktura PDF w języku zamówienia: todo
@@ -14,8 +14,17 @@ Issue: #77
 - T8 - Płatność Stripe w języku zamówienia: todo
 - T9 - Helper e2e płaci kartą w każdym języku strony Stripe: todo
 - T10 - Test e2e checkoutu gościa po angielsku: todo
-- T11 - ADR o językach sklepu i języku zamówienia: todo
+- T11 - ADR o językach sklepu i języku zamówienia: done
 - T12 - Dokumentacja języka zamówienia zgodna ze stanem: todo
+
+## Notes
+
+### T11
+
+- decision | language of the new ADR text | English, as the existing ADRs in docs/adr are all in English; the spec and this task file are in Polish
+- decision | placement and size of the R24 row in the two older ADRs | one row placed directly under the Status line, with a blank line before it and one after it; git diff therefore shows two added lines per file (the blank separator and the row), and the body text is unchanged
+- decision | the link in the R24 rows | relative markdown link to 20261218140000-shop-languages-and-order-locale.md, as the ADRs sit in one directory
+- decision | "what changed" wording for R23.6 and R23.7 | stated in the new ADR's Changes paragraph: the two older ADRs keep their decisions (the caller still passes the locale), and only the value passed changes
 
 ## Phases
 
