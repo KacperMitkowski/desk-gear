@@ -7,7 +7,8 @@
   },
   "header": {
     "cartWithCount": "Basket, number of products: {count}",
-    "toggleTheme": "Toggle theme"
+    "toggleTheme": "Toggle theme",
+    "localeSwitcher": "Change language (current: {language})"
   },
   "footer": {
     "tagline": "Desk accessories for professionals. Designed to make work better.",

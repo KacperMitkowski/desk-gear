@@ -7,10 +7,10 @@ Issue: #77
 - T1 - Wspólne komponenty sklepu i placeholder zdjęcia na next-intl: done cdce3c9
 - T2 - Komponenty formularzy i tłumacz błędów na next-intl: done 71a0bee
 - T3 - Komponenty logowania i rejestracji na next-intl: done 4cfb786
-- T4 - Koszyk i checkout na next-intl: done
+- T4 - Koszyk i checkout na next-intl: done 8c1303b
 - T5 - Komponenty zamówień na next-intl: done efd8de8
 - T6 - Lista życzeń i komponenty listy produktów na next-intl: review
-- T7 - Opisowy aria-label przycisku przełącznika języka: review
+- T7 - Opisowy aria-label przycisku przełącznika języka: done
 - T8 - Testy nagłówka z koszykiem znowu zielone: done 3c1c01e
 - T9 - Tytuł listy życzeń sprawdzany przez generateMetadata: coder
 - T10 - Testy integracyjne stron renderowane z next-intl: todo

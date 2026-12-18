@@ -1,7 +1,7 @@
 "use client"
 
 import { Check } from "lucide-react"
-import { useLocale } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { usePathname, useRouter } from "next/navigation"
 import { useTransition } from "react"
 
@@ -26,12 +26,16 @@ function isAdminPath(pathname: string): boolean {
 // Przełącznik języka sklepu (R4, R5): zapis ciasteczka akcją serwera, potem odświeżenie bieżącej
 // strony pod tym samym adresem. Panel admina jest tylko po polsku, więc tam go nie ma (R6).
 export function LocaleSwitcher() {
+  const t = useTranslations("layout.header")
   const current = useLocale()
   const pathname = usePathname()
   const router = useRouter()
   const [pending, startTransition] = useTransition()
 
   if (isAdminPath(pathname)) return null
+
+  // Nazwa obecnego języka w języku strony, żeby zdanie z aria-label czytało się naturalnie ("polski", "English").
+  const currentName = new Intl.DisplayNames(current, { type: "language" }).of(current) ?? current
 
   function choose(next: Locale) {
     startTransition(async () => {
@@ -43,7 +47,12 @@ export function LocaleSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" disabled={pending} className="cursor-pointer font-mono text-xs">
+        <Button
+          variant="outline"
+          disabled={pending}
+          aria-label={t("localeSwitcher", { language: currentName })}
+          className="cursor-pointer font-mono text-xs"
+        >
           {current.toUpperCase()}
         </Button>
       </DropdownMenuTrigger>

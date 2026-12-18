@@ -1,5 +1,6 @@
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import type { AbstractIntlMessages } from "next-intl"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const nav = vi.hoisted(() => ({ pathname: "/", refresh: vi.fn() }))
@@ -11,6 +12,7 @@ vi.mock("next/navigation", () => ({
 // Akcja zapisuje ciasteczko przez next/headers: to granica serwera, więc podmieniona.
 vi.mock("@/i18n/set-locale.action", () => ({ setLocale: vi.fn() }))
 
+import { messagesEn } from "@/i18n/messages"
 import { setLocale } from "@/i18n/set-locale.action"
 import { renderWithIntl } from "@/tests/intl"
 
@@ -24,25 +26,33 @@ describe("LocaleSwitcher", () => {
     vi.mocked(setLocale).mockResolvedValue(undefined)
   })
 
-  it.each([
-    ["pl", "PL"],
-    ["en", "EN"],
-  ])(
-    "w języku %s przycisk pokazuje kod %s i otwiera menu z Polski i English",
-    async (locale, code) => {
-      renderWithIntl(<LocaleSwitcher />, { locale })
+  it("w języku pl przycisk nazywa się „Zmień język (obecnie: polski)” i otwiera menu z Polski i English", async () => {
+    renderWithIntl(<LocaleSwitcher />)
 
-      await userEvent.click(screen.getByRole("button", { name: code }))
+    await userEvent.click(screen.getByRole("button", { name: "Zmień język (obecnie: polski)" }))
 
-      expect(screen.getByRole("menuitem", { name: "Polski" })).toBeTruthy()
-      expect(screen.getByRole("menuitem", { name: "English" })).toBeTruthy()
-    },
-  )
+    expect(screen.getByRole("menuitem", { name: "Polski" })).toBeTruthy()
+    expect(screen.getByRole("menuitem", { name: "English" })).toBeTruthy()
+  })
+
+  it("w języku en z komunikatami EN przycisk nazywa się „Change language (current: English)”", async () => {
+    renderWithIntl(<LocaleSwitcher />, {
+      locale: "en",
+      messages: messagesEn as unknown as AbstractIntlMessages,
+    })
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Change language (current: English)" }),
+    )
+
+    expect(screen.getByRole("menuitem", { name: "Polski" })).toBeTruthy()
+    expect(screen.getByRole("menuitem", { name: "English" })).toBeTruthy()
+  })
 
   it("wybór English zapisuje język en przez akcję i odświeża bieżącą stronę", async () => {
     renderWithIntl(<LocaleSwitcher />)
 
-    await userEvent.click(screen.getByRole("button", { name: "PL" }))
+    await userEvent.click(screen.getByRole("button", { name: "Zmień język (obecnie: polski)" }))
     await userEvent.click(screen.getByRole("menuitem", { name: "English" }))
 
     await waitFor(() => expect(nav.refresh).toHaveBeenCalledTimes(1))
@@ -54,7 +64,7 @@ describe("LocaleSwitcher", () => {
     vi.mocked(setLocale).mockReturnValue(new Promise<void>((resolve) => (finish = resolve)))
     renderWithIntl(<LocaleSwitcher />)
 
-    await userEvent.click(screen.getByRole("button", { name: "PL" }))
+    await userEvent.click(screen.getByRole("button", { name: "Zmień język (obecnie: polski)" }))
     await userEvent.click(screen.getByRole("menuitem", { name: "English" }))
     await waitFor(() => expect(setLocale).toHaveBeenCalledWith("en"))
     expect(nav.refresh).not.toHaveBeenCalled()
@@ -80,6 +90,6 @@ describe("LocaleSwitcher", () => {
 
     renderWithIntl(<LocaleSwitcher />)
 
-    expect(screen.getByRole("button", { name: "PL" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Zmień język (obecnie: polski)" })).toBeTruthy()
   })
 })

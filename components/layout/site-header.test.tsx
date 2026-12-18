@@ -67,7 +67,11 @@ describe("SiteHeader", () => {
             display: "Displays",
             workspace: "Workspace",
           },
-          header: { cartWithCount: "Cart, items: {count}", toggleTheme: "Toggle theme" },
+          header: {
+            cartWithCount: "Cart, items: {count}",
+            toggleTheme: "Toggle theme",
+            localeSwitcher: "Change language (current: {language})",
+          },
         },
         nav: { login: "Log in" },
       },
@@ -76,6 +80,7 @@ describe("SiteHeader", () => {
     expect(screen.getByRole("link", { name: "Keyboards" })).toBeTruthy()
     expect(screen.getByRole("link", { name: "Cart, items: 2" })).toBeTruthy()
     expect(screen.getByRole("button", { name: "Toggle theme" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Change language (current: English)" })).toBeTruthy()
     expect(screen.getByRole("link", { name: "Log in" })).toBeTruthy()
   })
 
@@ -86,7 +91,7 @@ describe("SiteHeader", () => {
     const { container } = renderWithIntl(await SiteHeader())
 
     const group = container.querySelector("div.ml-auto")!
-    const language = screen.getByRole("button", { name: "PL" })
+    const language = screen.getByRole("button", { name: "Zmień język (obecnie: polski)" })
     const theme = screen.getByRole("button", { name: "Przełącz motyw" })
     expect(group.firstElementChild).toBe(language)
     expect(language.nextElementSibling).toBe(theme)

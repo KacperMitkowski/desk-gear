@@ -1,0 +1,49 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| i18n/keys.test.ts (18 tests) 60ms
+   ✓ parity of Polish and English translation files (18)
+     ✓ każdy polski plik poza panelem admina ma angielski odpowiednik i odwrotnie 4ms
+     ✓ auth/login.json ma w EN te same klucze co w PL 3ms
+     ✓ auth/password-reset.json ma w EN te same klucze co w PL 2ms
+     ✓ auth/register.json ma w EN te same klucze co w PL 1ms
+     ✓ cart/cart.json ma w EN te same klucze co w PL 4ms
+     ✓ checkout/checkout.json ma w EN te same klucze co w PL 4ms
+     ✓ common/errors.json ma w EN te same klucze co w PL 2ms
+     ✓ common/forms.json ma w EN te same klucze co w PL 3ms
+     ✓ common/layout.json ma w EN te same klucze co w PL 2ms
+     ✓ common/nav.json ma w EN te same klucze co w PL 4ms
+     ✓ common/pages.json ma w EN te same klucze co w PL 5ms
+     ✓ common/pagination.json ma w EN te same klucze co w PL 4ms
+     ✓ common/privacy.json ma w EN te same klucze co w PL 3ms
+     ✓ common/terms.json ma w EN te same klucze co w PL 4ms
+     ✓ orders/orders.json ma w EN te same klucze co w PL 4ms
+     ✓ products/detail.json ma w EN te same klucze co w PL 4ms
+     ✓ products/list.json ma w EN te same klucze co w PL 1ms
+     ✓ wishlist/wishlist.json ma w EN te same klucze co w PL 1ms
+ ✓ |unit| components/layout/site-header.test.tsx (4 tests) 432ms
+   ✓ SiteHeader (3)
+     ✓ błąd odczytu koszyka jest raportowany, nadal logowany, a header pokazuje 0 287ms
+     ✓ w języku en z komunikatem EN pokazuje nawigację, koszyk, przełącznik motywu i logowanie po angielsku 50ms
+     ✓ przycisk języka stoi w prawej grupie nagłówka bezpośrednio przed przełącznikiem motywu 27ms
+   ✓ SiteFooter (1)
+     ✓ w języku en z komunikatem EN pokazuje stopkę po angielsku 63ms
+ ✓ |unit| components/layout/locale-switcher.test.tsx (10 tests) 903ms
+   ✓ LocaleSwitcher (10)
+     ✓ w języku pl przycisk nazywa się „Zmień język (obecnie: polski)” i otwiera menu z Polski i English  408ms
+     ✓ w języku en z komunikatami EN przycisk nazywa się „Change language (current: English)” 97ms
+     ✓ wybór English zapisuje język en przez akcję i odświeża bieżącą stronę 167ms
+     ✓ nie odświeża strony, dopóki akcja nie zapisała języka 185ms
+     ✓ pod /admin nie ma przycisku 4ms
+     ✓ pod /admin/products nie ma przycisku 2ms
+     ✓ pod /admin/orders/DG-1 nie ma przycisku 2ms
+     ✓ pod / przycisk jest 9ms
+     ✓ pod /products przycisk jest 13ms
+     ✓ pod /administracja przycisk jest 11ms
+
+ Test Files  3 passed (3)
+      Tests  32 passed (32)
+   Start at  09:56:25
+   Duration  8.02s (transform 1.39s, setup 3.74s, import 3.30s, tests 1.40s, environment 11.04s)
+
+exit=0
