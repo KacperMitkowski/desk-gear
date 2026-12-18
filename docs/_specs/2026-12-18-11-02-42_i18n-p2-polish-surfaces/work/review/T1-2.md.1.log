@@ -1,0 +1,16 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| i18n/translator.test.ts (4 tests) 27ms
+   ✓ createLocaleTranslator (4)
+     ✓ dla pl zwraca synchronicznie polski tekst z podstawionymi parametrami 21ms
+     ✓ dla en zwraca angielski tekst tego samego klucza 1ms
+     ✓ dla brakującego klucza zwraca sam klucz bez błędu w konsoli 1ms
+     ✓ dla klucza wskazującego na obiekt zwraca sam klucz bez błędu w konsoli 0ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  11:23:20
+   Duration  3.30s (transform 277ms, setup 612ms, import 361ms, tests 27ms, environment 2.03s)
+
+exit=0

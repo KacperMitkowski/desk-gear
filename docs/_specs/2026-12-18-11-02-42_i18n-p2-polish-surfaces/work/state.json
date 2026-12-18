@@ -2,12 +2,12 @@
   "base": "537cb34971511c1ddc0b3fe20ae739316dd50a2d",
   "tasks": {
     "1": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T1.review.2",
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
@@ -17,24 +17,28 @@
       "why": "",
       "notes": [
         "- decision | name and shape of the D4 function | `createLocaleTranslator(locale: \"pl\" | \"en\"): (key, params?) => string` exported from i18n/translator.ts (type `LocaleTranslator`, same shape as `Translate`); memoised per locale.",
-        "- decision | EN fallback in the new translator | EN is overlaid on PL silently (no console.warn, unlike i18n/request.ts), so admin keys and any key missing in EN return the PL text; both MISSING_MESSAGE and INSUFFICIENT_PATH are silenced."
+        "- decision | EN fallback in the new translator | EN is overlaid on PL silently (no console.warn, unlike i18n/request.ts), so admin keys and any key missing in EN return the PL text; both MISSING_MESSAGE and INSUFFICIENT_PATH are silenced.",
+        "- Minor | i18n/translator.ts:15 | `overlay()` (EN nałożone na PL) is needed by no DoD clause and has no test: `messagesEn` is typed `Omit<Messages, \"admin\">`, so `tsc` already guarantees every other key and only `admin.*` with \"en\" reaches the PL fallback; it also repeats `overlayEnglish` of i18n/request.ts:17. No call of this phase passes \"en\" (D4)."
       ]
     },
     "2": {
-      "state": "coder",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T2.coder.1",
+      "seq": 2,
+      "open": "T2.review.2",
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T2-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | OrderItems cannot call useErrorTranslator (file \"use client\"), and formatVariantAttributes still defaults to the PL `t` (D7 not in this task's Files) | OrderItems builds a local Translate from useTranslations() (t.has + string check, else the key) and passes it explicitly",
+        "- decision | D8 second comment (requestLocale example in i18n/request.ts) | not edited: i18n/request.ts is outside T2 Files and DoD.4 names only order-status-history.tsx; left for the task that owns request.ts"
+      ]
     },
     "3": {
       "state": "done",
@@ -45,7 +49,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "f1b147bb86bfd01989799c834d7c55aaac9dc956",
       "fix": null,
       "previous": null,
       "report": "review/T3-2.md",

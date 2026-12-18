@@ -1,0 +1,106 @@
+diff --git a/i18n/translator.test.ts b/i18n/translator.test.ts
+new file mode 100644
+index 0000000..a3b4fc5
+--- /dev/null
++++ b/i18n/translator.test.ts
+@@ -0,0 +1,42 @@
++import { afterEach, describe, expect, it, vi } from "vitest"
++
++import { createLocaleTranslator } from "./translator"
++
++// Tłumacz działa poza żądaniem: test nie mockuje `next-intl/server` ani `next/headers` (D4).
++describe("createLocaleTranslator", () => {
++  afterEach(() => {
++    vi.restoreAllMocks()
++  })
++
++  it("dla pl zwraca synchronicznie polski tekst z podstawionymi parametrami", () => {
++    const t = createLocaleTranslator("pl")
++
++    expect(t("errors.too_small.string", { minimum: 8 })).toBe("Wymagane co najmniej 8 znaków")
++    expect(t("errors.invalid_email")).toBe("Nieprawidłowy adres email")
++  })
++
++  it("dla en zwraca angielski tekst tego samego klucza", () => {
++    const t = createLocaleTranslator("en")
++
++    expect(t("errors.too_small.string", { minimum: 8 })).toBe("At least 8 characters required")
++    expect(t("errors.invalid_email")).toBe("Invalid email address")
++  })
++
++  it("dla brakującego klucza zwraca sam klucz bez błędu w konsoli", () => {
++    const error = vi.spyOn(console, "error").mockImplementation(() => {})
++    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
++
++    expect(createLocaleTranslator("pl")("nonexistent.key")).toBe("nonexistent.key")
++    expect(createLocaleTranslator("en")("nonexistent.key")).toBe("nonexistent.key")
++    expect(error).not.toHaveBeenCalled()
++    expect(warn).not.toHaveBeenCalled()
++  })
++
++  it("dla klucza wskazującego na obiekt zwraca sam klucz bez błędu w konsoli", () => {
++    const error = vi.spyOn(console, "error").mockImplementation(() => {})
++
++    expect(createLocaleTranslator("pl")("errors.too_small")).toBe("errors.too_small")
++    expect(createLocaleTranslator("en")("errors.too_small")).toBe("errors.too_small")
++    expect(error).not.toHaveBeenCalled()
++  })
++})
+diff --git a/i18n/translator.ts b/i18n/translator.ts
+new file mode 100644
+index 0000000..0eaef98
+--- /dev/null
++++ b/i18n/translator.ts
+@@ -0,0 +1,52 @@
++import { createTranslator } from "next-intl"
++
++import type { Locale } from "./locale"
++import { messages, messagesEn } from "./messages"
++
++// Zgodne z typem `Translate` z lib/validation/resolve-error-message.ts.
++export type LocaleTranslator = (key: string, params?: Record<string, unknown>) => string
++
++type MessageTree = { [key: string]: string | MessageTree }
++
++// Kody błędów next-intl, po których tłumacz zwraca sam klucz (R7): brak klucza albo klucz wskazujący na obiekt.
++const SILENT_ERROR_CODES = new Set(["MISSING_MESSAGE", "INSUFFICIENT_PATH"])
++
++// EN nałożone na PL: klucz nieobecny w EN (np. panel admina, D2) zostaje tekstem PL.
++function overlay(pl: MessageTree, en: MessageTree | undefined): MessageTree {
++  const result: MessageTree = {}
++  for (const [key, plValue] of Object.entries(pl)) {
++    const enValue = en?.[key]
++    if (typeof plValue === "string") {
++      result[key] = typeof enValue === "string" ? enValue : plValue
++    } else {
++      result[key] = overlay(plValue, typeof enValue === "object" ? enValue : undefined)
++    }
++  }
++  return result
++}
++
++const cache = new Map<Locale, LocaleTranslator>()
++
++/**
++ * Synchroniczny tłumacz z jawnie podanym językiem (D4): działa poza żądaniem
++ * (maile, faktura PDF, pozycje Stripe, strony serwerowe panelu admina), bez `next-intl/server`.
++ * Brakujący klucz i klucz wskazujący na obiekt zwracają sam klucz, bez błędu w konsoli (R7).
++ */
++export function createLocaleTranslator(locale: Locale): LocaleTranslator {
++  const cached = cache.get(locale)
++  if (cached) return cached
++
++  const translator = createTranslator({
++    locale,
++    messages:
++      locale === "en"
++        ? overlay(messages as MessageTree, messagesEn as MessageTree)
++        : (messages as MessageTree),
++    onError: (error) => {
++      if (!SILENT_ERROR_CODES.has(error.code)) console.error(error)
++    },
++  }) as unknown as LocaleTranslator
++
++  cache.set(locale, translator)
++  return translator
++}

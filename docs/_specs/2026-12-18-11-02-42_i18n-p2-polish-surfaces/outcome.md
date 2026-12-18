@@ -4,9 +4,9 @@ Issue: #77
 
 ## Tasks
 
-- T1 - Synchroniczny tłumacz z jawnie podanym językiem: review
-- T2 - Etykiety atrybutów w pozycjach zamówienia w języku żądania: coder
-- T3 - Nawigacja panelu na next-intl i kontener z lang="pl": done
+- T1 - Synchroniczny tłumacz z jawnie podanym językiem: done
+- T2 - Etykiety atrybutów w pozycjach zamówienia w języku żądania: review
+- T3 - Nawigacja panelu na next-intl i kontener z lang="pl": done f1b147b
 - T4 - Pulpit panelu na nowym tłumaczu: todo
 - T5 - Lista zamówień w panelu na next-intl: todo
 - T6 - Szczegóły zamówienia w panelu na next-intl: todo
@@ -27,6 +27,12 @@ Issue: #77
 
 - decision | name and shape of the D4 function | `createLocaleTranslator(locale: "pl" | "en"): (key, params?) => string` exported from i18n/translator.ts (type `LocaleTranslator`, same shape as `Translate`); memoised per locale.
 - decision | EN fallback in the new translator | EN is overlaid on PL silently (no console.warn, unlike i18n/request.ts), so admin keys and any key missing in EN return the PL text; both MISSING_MESSAGE and INSUFFICIENT_PATH are silenced.
+- Minor | i18n/translator.ts:15 | `overlay()` (EN nałożone na PL) is needed by no DoD clause and has no test: `messagesEn` is typed `Omit<Messages, "admin">`, so `tsc` already guarantees every other key and only `admin.*` with "en" reaches the PL fallback; it also repeats `overlayEnglish` of i18n/request.ts:17. No call of this phase passes "en" (D4).
+
+### T2
+
+- decision | OrderItems cannot call useErrorTranslator (file "use client"), and formatVariantAttributes still defaults to the PL `t` (D7 not in this task's Files) | OrderItems builds a local Translate from useTranslations() (t.has + string check, else the key) and passes it explicitly
+- decision | D8 second comment (requestLocale example in i18n/request.ts) | not edited: i18n/request.ts is outside T2 Files and DoD.4 names only order-status-history.tsx; left for the task that owns request.ts
 
 ## Phases
 
