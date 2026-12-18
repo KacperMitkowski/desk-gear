@@ -15,8 +15,11 @@ import {
   parseAdminProductFilters,
 } from "@/features/products/admin-product-filters"
 import { listProductsForAdmin } from "@/features/products/services/product.service"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import type { SearchParams } from "@/lib/url/search-params"
+
+// Panel jest po polsku bez względu na język żądania (D2): tłumacz z jawnym językiem.
+const t = createLocaleTranslator("pl")
 
 // Tytuł karty to sam nagłówek strony, bez dopisku „| DeskGear”, jak na liście zamówień.
 export const metadata: Metadata = {

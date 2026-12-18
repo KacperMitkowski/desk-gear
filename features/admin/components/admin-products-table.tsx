@@ -8,9 +8,12 @@ import {
   type AdminProductSort,
 } from "@/features/products/admin-product-filters"
 import type { AdminProductListItem } from "@/features/products/repositories/product.repository"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { formatDate } from "@/lib/date/format"
 import { formatMoney } from "@/lib/money/format"
+
+// Panel jest po polsku bez względu na język żądania (D2): tłumacz z jawnym językiem.
+const t = createLocaleTranslator("pl")
 
 const HEADER = "px-3 py-3 text-sm font-medium leading-5 text-muted-foreground"
 // Tekst (nazwa, kategoria, marka) może się łamać, liczby i daty nie: tabela mieści się w kolumnie treści panelu.

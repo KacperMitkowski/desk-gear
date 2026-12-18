@@ -1,9 +1,11 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }))
 vi.mock("next/navigation", () => ({ useRouter: () => router }))
+
+import { renderWithIntl } from "@/tests/intl"
 
 import { AdminProductsEmptyState } from "./admin-products-empty-state"
 import { AdminProductsFilters } from "./admin-products-filters"
@@ -14,7 +16,7 @@ describe("AdminProductsEmptyState", () => {
   afterEach(() => vi.useRealTimers())
 
   it("bez filtra pokazuje „Brak produktów” i żadnego przycisku", () => {
-    render(
+    renderWithIntl(
       <AdminProductsFiltersProvider filters={{ status: "all", sort: "created-desc" }}>
         <AdminProductsEmptyState filtered={false} />
       </AdminProductsFiltersProvider>,
@@ -26,7 +28,7 @@ describe("AdminProductsEmptyState", () => {
 
   it("z filtrem pokazuje „Brak produktów pasujących do filtrów” i „Wyczyść filtry”, które czyści szukanie, kategorię i status, a zostawia sortowanie", async () => {
     const user = userEvent.setup()
-    render(
+    renderWithIntl(
       <AdminProductsFiltersProvider
         filters={{
           q: "mysz",
@@ -51,7 +53,7 @@ describe("AdminProductsEmptyState", () => {
 
   it("„Wyczyść filtry” odwołuje oczekujące szukanie i czyści pole", () => {
     vi.useFakeTimers()
-    render(
+    renderWithIntl(
       <AdminProductsFiltersProvider filters={{ status: "all", sort: "created-desc" }}>
         <AdminProductsFilters categories={[]} />
         <AdminProductsEmptyState filtered />
