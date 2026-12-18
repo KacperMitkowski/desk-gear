@@ -156,7 +156,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "bc9c4c31bf6759b1678216853dc29a3bdeaba39c",
       "fix": null,
       "previous": null,
       "report": "review/T9-2.md",
@@ -166,20 +166,24 @@
       ]
     },
     "10": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 0,
+      "seq": 4,
       "open": null,
       "after": [1, 4, 5],
       "extra": [],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T10-1.md",
+      "previous": "fix/T10-1.md",
+      "report": "review/T10-4.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | typowanie mocka `next-intl/server` bez TS2322 | `namespace: namespace as never` w `createTranslator` (messages są `as never`, więc typ namespace wychodził jako `undefined`)",
+        "- decision | provider next-intl w testach .ts | `createElement(NextIntlClientProvider, { locale, timeZone, messages, children })` z `children` w propsach, bo trzeci argument createElement daje TS2769; helper `withIntl` w każdym pliku",
+        "- decision | `children` w propsach `createElement` łamie `react/no-children-prop` (hook pre-commit), a trzeci argument bez `children` w propsach daje TS2769 | propsy typowane jako `Omit<ProviderProps, \"children\">`, rzutowane na `ProviderProps`, element jako trzeci argument; zastępuje wcześniejszą decyzję o `children` w propsach"
+      ]
     },
     "11": {
       "state": "todo",

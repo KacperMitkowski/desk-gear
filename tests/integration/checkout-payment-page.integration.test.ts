@@ -1,4 +1,6 @@
 import { http, HttpResponse } from "msw"
+import { NextIntlClientProvider } from "next-intl"
+import { createElement, type ComponentProps, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -39,10 +41,25 @@ vi.mock("next/headers", () => ({
   })),
 }))
 
+// Strona bierze teksty z getTranslations, które wymaga konfiguracji żądania (cookies, headers); test podaje tłumacza PL z tych samych komunikatów.
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl")
+  const { messages } = await import("@/i18n/messages")
+  return {
+    getTranslations: async (namespace?: string) =>
+      createTranslator({
+        locale: "pl",
+        messages: messages as never,
+        namespace: namespace as never,
+      }),
+  }
+})
+
 import { notFound } from "next/navigation"
 
 import PaymentPage from "@/app/checkout/[orderNumber]/payment/page"
 import { retryPaymentAction } from "@/features/orders/actions/retry-payment.action"
+import { messages } from "@/i18n/messages"
 import { prisma } from "@/lib/db/prisma"
 import { signOrderCookie } from "@/lib/orders/order-cookie-signature"
 import { server } from "../mocks/server"
@@ -73,6 +90,17 @@ const ADDRESS = {
   city: "Warszawa",
   postalCode: "00-001",
   country: "Polska",
+}
+
+// Komponenty klienckie strony używają useTranslations: w aplikacji kontekst daje provider z layoutu, tu go podajemy.
+function withIntl(element: ReactNode) {
+  type ProviderProps = ComponentProps<typeof NextIntlClientProvider>
+  const props: Omit<ProviderProps, "children"> = {
+    locale: "pl",
+    timeZone: "Europe/Warsaw",
+    messages: messages as never,
+  }
+  return createElement(NextIntlClientProvider, props as ProviderProps, element)
 }
 
 const userIds = { owner: "" }
@@ -169,7 +197,7 @@ async function renderPage(orderNumber: string, searchParams: Record<string, stri
     params: Promise.resolve({ orderNumber }),
     searchParams: Promise.resolve(searchParams),
   })
-  return renderToStaticMarkup(element)
+  return renderToStaticMarkup(withIntl(element))
 }
 
 // Tekst widoczny na stronie: bez znaczników, spacje twarde jako zwykłe, białe znaki zwinięte.

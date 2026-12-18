@@ -1,3 +1,5 @@
+import { NextIntlClientProvider } from "next-intl"
+import { createElement, type ComponentProps, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
@@ -15,6 +17,7 @@ import {
   type AdminProductSort,
 } from "@/features/products/admin-product-filters"
 import { listProductsForAdmin } from "@/features/products/services/product.service"
+import { messages } from "@/i18n/messages"
 import { prisma } from "@/lib/db/prisma"
 
 // Realna baza (Prisma → DATABASE_URL) ze wspólnymi produktami seeda, więc test sprawdza tylko własne produkty:
@@ -71,11 +74,24 @@ async function createProduct(
   })
 }
 
+// Komponenty klienckie strony używają useTranslations: w aplikacji kontekst daje provider z layoutu, tu go podajemy.
+function withIntl(element: ReactNode) {
+  type ProviderProps = ComponentProps<typeof NextIntlClientProvider>
+  const props: Omit<ProviderProps, "children"> = {
+    locale: "pl",
+    timeZone: "Europe/Warsaw",
+    messages: messages as never,
+  }
+  return createElement(NextIntlClientProvider, props as ProviderProps, element)
+}
+
 const render = async (page?: string, extra: Record<string, string> = {}) =>
   renderToStaticMarkup(
-    await AdminProductsPage({
-      searchParams: Promise.resolve({ ...(page ? { page } : {}), ...extra }),
-    }),
+    withIntl(
+      await AdminProductsPage({
+        searchParams: Promise.resolve({ ...(page ? { page } : {}), ...extra }),
+      }),
+    ),
   )
 const rowOf = (markup: string, n: number) => markup.split("<tr").find((r) => r.includes(name(n)))!
 
