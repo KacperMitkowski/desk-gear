@@ -20,20 +20,22 @@
       ]
     },
     "2": {
-      "state": "coder",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T2.coder.1",
+      "seq": 2,
+      "open": "T2.review.2",
       "after": [1],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T2-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | `useLocale()`/`getLocale()` zwracają `string` | rzutowanie `as Locale` w trzech miejscach (provider i `getLocale` dają tylko „pl”/„en”)."
+      ]
     },
     "3": {
       "state": "coder",
@@ -68,12 +70,12 @@
       "notes": []
     },
     "5": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T5.coder.1",
       "after": [1],
       "extra": [],
       "sha": null,
@@ -164,12 +166,12 @@
       "notes": []
     },
     "11": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T11.review.2",
+      "open": null,
       "after": [10],
       "extra": [],
       "sha": null,
@@ -190,7 +192,7 @@
       "open": null,
       "after": [10],
       "extra": [],
-      "sha": null,
+      "sha": "df4c5dbed3a3d43e6a2bc28d5d90465ab51298ff",
       "fix": null,
       "previous": null,
       "report": "review/T12-2.md",

@@ -1,0 +1,14 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/admin/layout.test.tsx (2 tests) 8ms
+   ✓ generateMetadata layoutu panelu admina (2)
+     ✓ w języku żądania pl zwraca polski opis 3ms
+     ✓ w języku żądania en zwraca polski opis 1ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  12:40:01
+   Duration  4.39s (transform 390ms, setup 908ms, import 535ms, tests 8ms, environment 2.64s)
+
+exit=0

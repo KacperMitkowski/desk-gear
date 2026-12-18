@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import { NextIntlClientProvider } from "next-intl"
@@ -5,6 +6,7 @@ import { NextIntlClientProvider } from "next-intl"
 import { AdminNav } from "@/features/admin/components/admin-nav"
 import { isSafeRedirectPath } from "@/features/auth/utils"
 import { messages } from "@/i18n/messages"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { auth } from "@/lib/auth/auth"
 import { ROUTES } from "@/lib/routes"
 
@@ -17,6 +19,12 @@ function adminCallbackPath(requested: string | null): string {
     requested.startsWith(`${ROUTES.ADMIN}/`) ||
     requested.startsWith(`${ROUTES.ADMIN}?`)
   return isAdminPath && isSafeRedirectPath(requested) ? requested : ROUTES.ADMIN
+}
+
+// Opis panelu zawsze po polsku (R10, D3), także przy języku żądania „en”: nadpisuje opis głównego layoutu.
+// Tytułu nie ustawia, więc tytuły stron panelu zostają jak dziś.
+export function generateMetadata(): Metadata {
+  return { description: createLocaleTranslator("pl")("layout.metaDescription") }
 }
 
 // Drugie sprawdzenie dostępu na serwerze (R4, D1), niezależne od proxy: sesja bez id użytkownika idzie na
