@@ -79,7 +79,9 @@ export function OrderConfirmationEmail({
             {t("orders.confirmationEmail.orderNumber", { orderNumber: order.orderNumber })}
           </Text>
           <Text style={TEXT}>
-            {t("orders.confirmationEmail.placedAt", { date: formatDateTime(order.createdAt) })}
+            {t("orders.confirmationEmail.placedAt", {
+              date: formatDateTime(order.createdAt, "pl"),
+            })}
           </Text>
 
           <Heading as="h2" style={SECTION_TITLE}>
@@ -96,10 +98,12 @@ export function OrderConfirmationEmail({
                   {t("orders.confirmationEmail.quantity", { quantity: item.quantity })}
                 </Text>
                 <Text style={MUTED}>
-                  {t("orders.confirmationEmail.unitPrice", { price: formatMoney(item.unitPrice) })}
+                  {t("orders.confirmationEmail.unitPrice", {
+                    price: formatMoney(item.unitPrice, "pl"),
+                  })}
                 </Text>
                 <Text style={TEXT}>
-                  {t("orders.confirmationEmail.lineTotal", { price: formatMoney(lineTotal) })}
+                  {t("orders.confirmationEmail.lineTotal", { price: formatMoney(lineTotal, "pl") })}
                 </Text>
               </Section>
             )
@@ -107,7 +111,7 @@ export function OrderConfirmationEmail({
 
           <Hr style={{ borderColor: "#e4e4e7", margin: "16px 0" }} />
           <Text style={TEXT}>
-            {t("orders.confirmationEmail.subtotal", { price: formatMoney(order.subtotal) })}
+            {t("orders.confirmationEmail.subtotal", { price: formatMoney(order.subtotal, "pl") })}
           </Text>
           <Text style={TEXT}>
             {t("orders.confirmationEmail.shipping", {
@@ -115,11 +119,11 @@ export function OrderConfirmationEmail({
                 shippingMethodLabel === shippingMethodKey
                   ? order.shippingMethod
                   : shippingMethodLabel,
-              price: formatMoney(order.shipping),
+              price: formatMoney(order.shipping, "pl"),
             })}
           </Text>
           <Text style={{ ...TEXT, fontSize: 17, fontWeight: 700 }}>
-            {t("orders.confirmationEmail.total", { price: formatMoney(order.total) })}
+            {t("orders.confirmationEmail.total", { price: formatMoney(order.total, "pl") })}
           </Text>
 
           <Heading as="h2" style={SECTION_TITLE}>

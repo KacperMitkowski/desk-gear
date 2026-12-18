@@ -9,8 +9,8 @@ Issue: #77
 - T3 - Kwoty koszyka i checkoutu w języku żądania: done 16e5591
 - T4 - Pozycje i podsumowanie zamówienia w języku providera: done ba7082c
 - T5 - Lista zamówień i daty zamówienia w języku żądania: done 8f0c85d
-- T6 - Jawny polski format kwot i dat w panelu admina: done
-- T7 - Jawny polski format w mailu i fakturze PDF: todo
+- T6 - Jawny polski format kwot i dat w panelu admina: done 6f5c303
+- T7 - Jawny polski format w mailu i fakturze PDF: done
 - T8 - Wymagany język w funkcjach formatujących: todo
 - T9 - Nazwy przycisków Google i Facebook w języku żądania: done f03aa98
 - T10 - Opis strony w języku żądania: done 7172c07

@@ -145,11 +145,11 @@ export function InvoicePdfDocument({
         <View style={styles.meta}>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>{t("orders.invoicePdf.issuedAt")}</Text>
-            <Text>{formatDate(invoice.issuedAt)}</Text>
+            <Text>{formatDate(invoice.issuedAt, "pl")}</Text>
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>{t("orders.invoicePdf.saleDate")}</Text>
-            <Text>{formatDate(invoice.saleDate)}</Text>
+            <Text>{formatDate(invoice.saleDate, "pl")}</Text>
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>{t("orders.invoicePdf.orderNumber")}</Text>
@@ -231,17 +231,17 @@ export function InvoicePdfDocument({
                   {t("orders.invoicePdf.table.unitValue")}
                 </Text>
                 <Text style={[styles.cell, styles.colUnitNet, styles.cellRight]}>
-                  {formatMoney(line.unitNet)}
+                  {formatMoney(line.unitNet, "pl")}
                 </Text>
                 <Text style={[styles.cell, styles.colNet, styles.cellRight]}>
-                  {formatMoney(line.net)}
+                  {formatMoney(line.net, "pl")}
                 </Text>
                 <Text style={[styles.cell, styles.colRate, styles.cellRight]}>{vatRate}</Text>
                 <Text style={[styles.cell, styles.colVat, styles.cellRight]}>
-                  {formatMoney(line.vat)}
+                  {formatMoney(line.vat, "pl")}
                 </Text>
                 <Text style={[styles.cell, styles.colGross, styles.cellRight]}>
-                  {formatMoney(line.gross)}
+                  {formatMoney(line.gross, "pl")}
                 </Text>
               </View>
             )
@@ -251,24 +251,28 @@ export function InvoicePdfDocument({
         <View style={styles.summary} wrap={false}>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>{t("orders.invoicePdf.summary.totalNet")}</Text>
-            <Text style={styles.summaryValue}>{formatMoney(calculation.totalNet)}</Text>
+            <Text style={styles.summaryValue}>{formatMoney(calculation.totalNet, "pl")}</Text>
           </View>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>
               {t("orders.invoicePdf.summary.vat", { rate: VAT_RATE_PERCENT })}
             </Text>
-            <Text style={styles.summaryValue}>{formatMoney(calculation.totalVat)}</Text>
+            <Text style={styles.summaryValue}>{formatMoney(calculation.totalVat, "pl")}</Text>
           </View>
           <View style={[styles.summaryRow, styles.summaryTotal]}>
             <Text style={styles.summaryTotalLabel}>
               {t("orders.invoicePdf.summary.totalGross")}
             </Text>
-            <Text style={styles.summaryTotalValue}>{formatMoney(calculation.totalGross)}</Text>
+            <Text style={styles.summaryTotalValue}>
+              {formatMoney(calculation.totalGross, "pl")}
+            </Text>
           </View>
           <View style={styles.payment}>
             <Text style={styles.paymentText}>{t("orders.invoicePdf.summary.paymentMethod")}</Text>
             <Text style={styles.paidText}>
-              {t("orders.invoicePdf.summary.paid", { amount: formatMoney(calculation.totalGross) })}
+              {t("orders.invoicePdf.summary.paid", {
+                amount: formatMoney(calculation.totalGross, "pl"),
+              })}
             </Text>
           </View>
         </View>

@@ -1,0 +1,126 @@
+diff --git a/features/orders/components/invoice-pdf-document.tsx b/features/orders/components/invoice-pdf-document.tsx
+index 6d10156..ad23d99 100644
+--- a/features/orders/components/invoice-pdf-document.tsx
++++ b/features/orders/components/invoice-pdf-document.tsx
+@@ -145,11 +145,11 @@ export function InvoicePdfDocument({
+         <View style={styles.meta}>
+           <View style={styles.metaRow}>
+             <Text style={styles.metaLabel}>{t("orders.invoicePdf.issuedAt")}</Text>
+-            <Text>{formatDate(invoice.issuedAt)}</Text>
++            <Text>{formatDate(invoice.issuedAt, "pl")}</Text>
+           </View>
+           <View style={styles.metaRow}>
+             <Text style={styles.metaLabel}>{t("orders.invoicePdf.saleDate")}</Text>
+-            <Text>{formatDate(invoice.saleDate)}</Text>
++            <Text>{formatDate(invoice.saleDate, "pl")}</Text>
+           </View>
+           <View style={styles.metaRow}>
+             <Text style={styles.metaLabel}>{t("orders.invoicePdf.orderNumber")}</Text>
+@@ -231,17 +231,17 @@ export function InvoicePdfDocument({
+                   {t("orders.invoicePdf.table.unitValue")}
+                 </Text>
+                 <Text style={[styles.cell, styles.colUnitNet, styles.cellRight]}>
+-                  {formatMoney(line.unitNet)}
++                  {formatMoney(line.unitNet, "pl")}
+                 </Text>
+                 <Text style={[styles.cell, styles.colNet, styles.cellRight]}>
+-                  {formatMoney(line.net)}
++                  {formatMoney(line.net, "pl")}
+                 </Text>
+                 <Text style={[styles.cell, styles.colRate, styles.cellRight]}>{vatRate}</Text>
+                 <Text style={[styles.cell, styles.colVat, styles.cellRight]}>
+-                  {formatMoney(line.vat)}
++                  {formatMoney(line.vat, "pl")}
+                 </Text>
+                 <Text style={[styles.cell, styles.colGross, styles.cellRight]}>
+-                  {formatMoney(line.gross)}
++                  {formatMoney(line.gross, "pl")}
+                 </Text>
+               </View>
+             )
+@@ -251,24 +251,28 @@ export function InvoicePdfDocument({
+         <View style={styles.summary} wrap={false}>
+           <View style={styles.summaryRow}>
+             <Text style={styles.summaryLabel}>{t("orders.invoicePdf.summary.totalNet")}</Text>
+-            <Text style={styles.summaryValue}>{formatMoney(calculation.totalNet)}</Text>
++            <Text style={styles.summaryValue}>{formatMoney(calculation.totalNet, "pl")}</Text>
+           </View>
+           <View style={styles.summaryRow}>
+             <Text style={styles.summaryLabel}>
+               {t("orders.invoicePdf.summary.vat", { rate: VAT_RATE_PERCENT })}
+             </Text>
+-            <Text style={styles.summaryValue}>{formatMoney(calculation.totalVat)}</Text>
++            <Text style={styles.summaryValue}>{formatMoney(calculation.totalVat, "pl")}</Text>
+           </View>
+           <View style={[styles.summaryRow, styles.summaryTotal]}>
+             <Text style={styles.summaryTotalLabel}>
+               {t("orders.invoicePdf.summary.totalGross")}
+             </Text>
+-            <Text style={styles.summaryTotalValue}>{formatMoney(calculation.totalGross)}</Text>
++            <Text style={styles.summaryTotalValue}>
++              {formatMoney(calculation.totalGross, "pl")}
++            </Text>
+           </View>
+           <View style={styles.payment}>
+             <Text style={styles.paymentText}>{t("orders.invoicePdf.summary.paymentMethod")}</Text>
+             <Text style={styles.paidText}>
+-              {t("orders.invoicePdf.summary.paid", { amount: formatMoney(calculation.totalGross) })}
++              {t("orders.invoicePdf.summary.paid", {
++                amount: formatMoney(calculation.totalGross, "pl"),
++              })}
+             </Text>
+           </View>
+         </View>
+diff --git a/lib/email/templates/order-confirmation.tsx b/lib/email/templates/order-confirmation.tsx
+index ab82c6e..6e7ca9f 100644
+--- a/lib/email/templates/order-confirmation.tsx
++++ b/lib/email/templates/order-confirmation.tsx
+@@ -79,7 +79,9 @@ export function OrderConfirmationEmail({
+             {t("orders.confirmationEmail.orderNumber", { orderNumber: order.orderNumber })}
+           </Text>
+           <Text style={TEXT}>
+-            {t("orders.confirmationEmail.placedAt", { date: formatDateTime(order.createdAt) })}
++            {t("orders.confirmationEmail.placedAt", {
++              date: formatDateTime(order.createdAt, "pl"),
++            })}
+           </Text>
+ 
+           <Heading as="h2" style={SECTION_TITLE}>
+@@ -96,10 +98,12 @@ export function OrderConfirmationEmail({
+                   {t("orders.confirmationEmail.quantity", { quantity: item.quantity })}
+                 </Text>
+                 <Text style={MUTED}>
+-                  {t("orders.confirmationEmail.unitPrice", { price: formatMoney(item.unitPrice) })}
++                  {t("orders.confirmationEmail.unitPrice", {
++                    price: formatMoney(item.unitPrice, "pl"),
++                  })}
+                 </Text>
+                 <Text style={TEXT}>
+-                  {t("orders.confirmationEmail.lineTotal", { price: formatMoney(lineTotal) })}
++                  {t("orders.confirmationEmail.lineTotal", { price: formatMoney(lineTotal, "pl") })}
+                 </Text>
+               </Section>
+             )
+@@ -107,7 +111,7 @@ export function OrderConfirmationEmail({
+ 
+           <Hr style={{ borderColor: "#e4e4e7", margin: "16px 0" }} />
+           <Text style={TEXT}>
+-            {t("orders.confirmationEmail.subtotal", { price: formatMoney(order.subtotal) })}
++            {t("orders.confirmationEmail.subtotal", { price: formatMoney(order.subtotal, "pl") })}
+           </Text>
+           <Text style={TEXT}>
+             {t("orders.confirmationEmail.shipping", {
+@@ -115,11 +119,11 @@ export function OrderConfirmationEmail({
+                 shippingMethodLabel === shippingMethodKey
+                   ? order.shippingMethod
+                   : shippingMethodLabel,
+-              price: formatMoney(order.shipping),
++              price: formatMoney(order.shipping, "pl"),
+             })}
+           </Text>
+           <Text style={{ ...TEXT, fontSize: 17, fontWeight: 700 }}>
+-            {t("orders.confirmationEmail.total", { price: formatMoney(order.total) })}
++            {t("orders.confirmationEmail.total", { price: formatMoney(order.total, "pl") })}
+           </Text>
+ 
+           <Heading as="h2" style={SECTION_TITLE}>
