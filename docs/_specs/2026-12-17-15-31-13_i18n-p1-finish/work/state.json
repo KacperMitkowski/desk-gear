@@ -194,7 +194,7 @@
       "open": null,
       "after": [7, 9, 10],
       "extra": ["tests/integration/account-wishlist.integration.test.ts"],
-      "sha": null,
+      "sha": "09d80342ef62196b035a2f4ab474dce4106cbb12",
       "fix": null,
       "previous": null,
       "report": null,

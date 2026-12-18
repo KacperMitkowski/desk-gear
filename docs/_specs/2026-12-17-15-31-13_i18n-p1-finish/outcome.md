@@ -14,7 +14,7 @@ Issue: #77
 - T8 - Testy nagłówka z koszykiem znowu zielone: done 3c1c01e
 - T9 - Tytuł listy życzeń sprawdzany przez generateMetadata: done bc9c4c3
 - T10 - Testy integracyjne stron renderowane z next-intl: done 7fba134
-- T11 - Typy mocków next-intl/server w testach stron poprawione: done
+- T11 - Typy mocków next-intl/server w testach stron poprawione: done 09d8034
 
 ## Notes
 
