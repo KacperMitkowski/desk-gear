@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }))
 vi.mock("next/navigation", () => ({ useRouter: () => router }))
 
 import type { AdminOrderFilters } from "@/features/orders/admin-order-filters"
+import { messages } from "@/i18n/messages"
 
 import { AdminOrdersEmptyState } from "./admin-orders-empty-state"
 import { AdminOrdersFilters } from "./admin-orders-filters"
@@ -16,10 +18,12 @@ type Filters = Omit<AdminOrderFilters, "page">
 // Filtry z adresu przychodzą z serwera przez provider; rerender z nowymi filtrami to odpowiedź po nawigacji.
 function page(filters: Filters) {
   return (
-    <AdminOrdersFiltersProvider filters={filters}>
-      <AdminOrdersFilters />
-      <AdminOrdersEmptyState filtered />
-    </AdminOrdersFiltersProvider>
+    <NextIntlClientProvider locale="pl" messages={messages as unknown as AbstractIntlMessages}>
+      <AdminOrdersFiltersProvider filters={filters}>
+        <AdminOrdersFilters />
+        <AdminOrdersEmptyState filtered />
+      </AdminOrdersFiltersProvider>
+    </NextIntlClientProvider>
   )
 }
 function renderFilters(filters: Filters) {

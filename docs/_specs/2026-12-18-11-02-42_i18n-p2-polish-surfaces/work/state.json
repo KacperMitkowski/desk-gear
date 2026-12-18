@@ -75,20 +75,22 @@
       ]
     },
     "5": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T5.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [1],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T5-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | filters test rerender | AdminOrdersFilters test wraps page() in NextIntlClientProvider (pl) itself, because RTL rerender drops the wrapper of renderWithIntl; empty-state test uses renderWithIntl."
+      ]
     },
     "6": {
       "state": "todo",
@@ -131,7 +133,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "78dfa04a127db15d69ad963649ef0cb27c956f38",
       "fix": null,
       "previous": null,
       "report": "review/T8-2.md",

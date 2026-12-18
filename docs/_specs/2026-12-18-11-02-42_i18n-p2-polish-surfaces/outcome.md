@@ -8,10 +8,10 @@ Issue: #77
 - T2 - Etykiety atrybutów w pozycjach zamówienia w języku żądania: done 299363c
 - T3 - Nawigacja panelu na next-intl i kontener z lang="pl": done f1b147b
 - T4 - Pulpit panelu na nowym tłumaczu: done 0e80476
-- T5 - Lista zamówień w panelu na next-intl: coder
+- T5 - Lista zamówień w panelu na next-intl: done
 - T6 - Szczegóły zamówienia w panelu na next-intl: todo
 - T7 - Lista produktów w panelu na next-intl: todo
-- T8 - Formularz produktu w panelu na next-intl: done
+- T8 - Formularz produktu w panelu na next-intl: done 78dfa04
 - T9 - Mail z potwierdzeniem zamówienia na nowym tłumaczu: todo
 - T10 - Mail o zmianie statusu na nowym tłumaczu: todo
 - T11 - Mail z resetem hasła na nowym tłumaczu: done 273401c
@@ -37,6 +37,10 @@ Issue: #77
 ### T4
 
 - decision | module-level tłumacz w plikach pulpitu | each of the 5 files holds `const t = createLocaleTranslator("pl")` (memoised in T1), so page metadata and components need no request context or provider; `formatVariantAttributes` in dashboard.data.ts gets it explicitly.
+
+### T5
+
+- decision | filters test rerender | AdminOrdersFilters test wraps page() in NextIntlClientProvider (pl) itself, because RTL rerender drops the wrapper of renderWithIntl; empty-state test uses renderWithIntl.
 
 ## Phases
 

@@ -1,9 +1,11 @@
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }))
 vi.mock("next/navigation", () => ({ useRouter: () => router }))
+
+import { renderWithIntl } from "@/tests/intl"
 
 import { AdminOrdersEmptyState } from "./admin-orders-empty-state"
 import { AdminOrdersFiltersProvider } from "./admin-orders-filters-state"
@@ -12,7 +14,7 @@ describe("AdminOrdersEmptyState", () => {
   beforeEach(() => router.replace.mockReset())
 
   it("bez filtra pokazuje „Brak zamówień” i żadnego przycisku", () => {
-    render(
+    renderWithIntl(
       <AdminOrdersFiltersProvider filters={{}}>
         <AdminOrdersEmptyState filtered={false} />
       </AdminOrdersFiltersProvider>,
@@ -24,7 +26,7 @@ describe("AdminOrdersEmptyState", () => {
 
   it("z filtrem pokazuje „Brak zamówień pasujących do filtrów” i „Wyczyść filtry”, które czyści adres", async () => {
     const user = userEvent.setup()
-    render(
+    renderWithIntl(
       <AdminOrdersFiltersProvider filters={{ status: "PAID" }}>
         <AdminOrdersEmptyState filtered />
       </AdminOrdersFiltersProvider>,
