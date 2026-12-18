@@ -16,3 +16,14 @@ const formatters: Record<Locale, Intl.NumberFormat> = {
 export function formatMoney(value: Money, locale: Locale): string {
   return formatters[locale].format(Number(value))
 }
+
+const AMOUNT_OPTIONS = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+const amountFormatters: Record<Locale, Intl.NumberFormat> = {
+  pl: new Intl.NumberFormat(INTL_LOCALES.pl, AMOUNT_OPTIONS),
+  en: new Intl.NumberFormat(INTL_LOCALES.en, AMOUNT_OPTIONS),
+}
+
+// Sama kwota, bez waluty, gdy walutę podaje nagłówek kolumny: formatAmount("1234.56", "en") → "1,234.56".
+export function formatAmount(value: Money, locale: Locale): string {
+  return amountFormatters[locale].format(Number(value))
+}

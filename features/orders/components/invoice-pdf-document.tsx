@@ -6,7 +6,7 @@ import { createLocaleTranslator, type LocaleTranslator } from "@/i18n/translator
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
 import type { Locale } from "@/i18n/locale"
 import { formatDate } from "@/lib/date/format"
-import { formatMoney } from "@/lib/money/format"
+import { formatAmount, formatMoney } from "@/lib/money/format"
 import type { Money } from "@/lib/money/types"
 
 import { formatCountry } from "../format-country"
@@ -140,6 +140,8 @@ export function InvoicePdfDocument({
 }: InvoiceDocumentData) {
   const t = createLocaleTranslator(locale)
   const money = (value: Money) => formatMoney(value, locale)
+  // W „en” waluta stoi w nagłówkach kolumn: „PLN 1,234.56” nie mieści się w kolumnach tabeli.
+  const cellMoney = locale === "en" ? (value: Money) => formatAmount(value, locale) : money
   const title = t("orders.invoicePdf.title", { number: invoice.number })
   const address = buyer.billingAddress
   const vatRate = t("orders.invoicePdf.table.rate", { rate: VAT_RATE_PERCENT })
@@ -238,17 +240,17 @@ export function InvoicePdfDocument({
                   {t("orders.invoicePdf.table.unitValue")}
                 </Text>
                 <Text style={[styles.cell, styles.colUnitNet, styles.cellRight]}>
-                  {money(line.unitNet)}
+                  {cellMoney(line.unitNet)}
                 </Text>
                 <Text style={[styles.cell, styles.colNet, styles.cellRight]}>
-                  {money(line.net)}
+                  {cellMoney(line.net)}
                 </Text>
                 <Text style={[styles.cell, styles.colRate, styles.cellRight]}>{vatRate}</Text>
                 <Text style={[styles.cell, styles.colVat, styles.cellRight]}>
-                  {money(line.vat)}
+                  {cellMoney(line.vat)}
                 </Text>
                 <Text style={[styles.cell, styles.colGross, styles.cellRight]}>
-                  {money(line.gross)}
+                  {cellMoney(line.gross)}
                 </Text>
               </View>
             )

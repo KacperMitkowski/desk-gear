@@ -9,8 +9,12 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: nav.refresh }),
 }))
 
+vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
+
 // Akcja zapisuje ciasteczko przez next/headers: to granica serwera, więc podmieniona.
 vi.mock("@/i18n/set-locale.action", () => ({ setLocale: vi.fn() }))
+
+import { toast } from "sonner"
 
 import { messagesEn } from "@/i18n/messages"
 import { setLocale } from "@/i18n/set-locale.action"
@@ -22,6 +26,7 @@ describe("LocaleSwitcher", () => {
   beforeEach(() => {
     nav.pathname = "/"
     nav.refresh.mockReset()
+    vi.mocked(toast.error).mockReset()
     vi.mocked(setLocale).mockReset()
     vi.mocked(setLocale).mockResolvedValue(undefined)
   })
@@ -71,6 +76,21 @@ describe("LocaleSwitcher", () => {
 
     finish()
     await waitFor(() => expect(nav.refresh).toHaveBeenCalledTimes(1))
+  })
+
+  it("po nieudanym zapisie języka pokazuje toast, nie odświeża strony i odblokowuje przycisk", async () => {
+    vi.mocked(setLocale).mockRejectedValue(new TypeError("Failed to fetch"))
+    renderWithIntl(<LocaleSwitcher />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Zmień język (obecnie: polski)" }))
+    await userEvent.click(screen.getByRole("menuitem", { name: "English" }))
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Coś poszło nie tak. Spróbuj ponownie."),
+    )
+    expect(nav.refresh).not.toHaveBeenCalled()
+    const button = await screen.findByRole("button", { name: "Zmień język (obecnie: polski)" })
+    await waitFor(() => expect(button).toHaveProperty("disabled", false))
   })
 
   it.each(["/admin", "/admin/products", "/admin/orders/DG-1"])(

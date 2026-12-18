@@ -55,11 +55,13 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b bg-muted/80 backdrop-blur dark:bg-card/80">
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-8 px-6">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-2 px-4 sm:gap-8 sm:px-6">
         <Link href="/" className="flex items-baseline gap-2 text-lg font-extrabold tracking-tight">
           <span className="text-primary">▮</span>
           <span>DESKGEAR</span>
-          <span className="font-mono text-[0.6875rem] font-normal text-muted-foreground">/ v1</span>
+          <span className="hidden font-mono text-[0.6875rem] font-normal text-muted-foreground sm:inline">
+            / v1
+          </span>
         </Link>
 
         <SiteNav />

@@ -4,6 +4,7 @@ import { Check } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import { usePathname, useRouter } from "next/navigation"
 import { useTransition } from "react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -26,7 +27,7 @@ function isAdminPath(pathname: string): boolean {
 // Przełącznik języka sklepu (R4, R5): zapis ciasteczka akcją serwera, potem odświeżenie bieżącej
 // strony pod tym samym adresem. Panel admina jest tylko po polsku, więc tam go nie ma (R6).
 export function LocaleSwitcher() {
-  const t = useTranslations("layout.header")
+  const t = useTranslations()
   const current = useLocale()
   const pathname = usePathname()
   const router = useRouter()
@@ -39,7 +40,14 @@ export function LocaleSwitcher() {
 
   function choose(next: Locale) {
     startTransition(async () => {
-      await setLocale(next)
+      // Nieudane żądanie (zerwane połączenie, akcja nieznana po wdrożeniu) odrzuca obietnicę; niezłapane
+      // w przejściu zastąpiłoby cały sklep ekranem global-error.
+      try {
+        await setLocale(next)
+      } catch {
+        toast.error(t("errors.unexpected"))
+        return
+      }
       router.refresh()
     })
   }
@@ -50,7 +58,7 @@ export function LocaleSwitcher() {
         <Button
           variant="outline"
           disabled={pending}
-          aria-label={t("localeSwitcher", { language: currentName })}
+          aria-label={t("layout.header.localeSwitcher", { language: currentName })}
           className="cursor-pointer font-mono text-xs"
         >
           {current.toUpperCase()}

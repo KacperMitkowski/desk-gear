@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { formatMoney } from "./format"
+import { formatAmount, formatMoney } from "./format"
 import { toMoney } from "./types"
 
 // Intl dla pl-PL używa U+00A0 (non-breaking space) jako separatora tysięcy i przed "zł".
@@ -28,5 +28,15 @@ describe("formatMoney", () => {
     ["zero", "0.00", "PLN\u00a00.00"],
   ])("w „en” formatuje kwotę jako PLN z twardą spacją: %s", (_name, value, expected) => {
     expect(formatMoney(toMoney(value), "en")).toBe(expected)
+  })
+})
+
+describe("formatAmount", () => {
+  it.each([
+    ["en", "1234567.80", "1,234,567.80"],
+    ["en", "0.00", "0.00"],
+    ["pl", "12345.60", "12 345,60"],
+  ] as const)("w „%s” formatuje %s bez waluty", (locale, value, expected) => {
+    expect(norm(formatAmount(toMoney(value), locale))).toBe(expected)
   })
 })
