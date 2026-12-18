@@ -1,7 +1,7 @@
 "use client"
 
 import { AlertTriangle, Loader2 } from "lucide-react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
@@ -18,6 +18,7 @@ import {
 } from "@/features/cart/components/cart-item-quantity"
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
 import type { CartItemView } from "@/features/cart/types"
+import type { Locale } from "@/i18n/locale"
 import { formatMoney } from "@/lib/money/format"
 import { ROUTES } from "@/lib/routes"
 import { cn } from "@/lib/utils"
@@ -27,6 +28,7 @@ import { cn } from "@/lib/utils"
 // Ilość ponad stan (stan > 0) ostrzega (R12); pozycja niedostępna ma oznaczenie i wyszarzoną wartość (R5, R11).
 export function CartItemRow({ item }: { item: CartItemView }) {
   const t = useTranslations()
+  const locale = useLocale() as Locale
   const translate = useErrorTranslator()
   const attributes = formatVariantAttributes(item.attributes, translate)
   const overStock = item.available && item.quantity > item.stock
@@ -92,7 +94,7 @@ export function CartItemRow({ item }: { item: CartItemView }) {
           </Link>
           {attributes && <p className="text-sm leading-5 text-muted-foreground">{attributes}</p>}
           <p className="text-sm leading-5 text-muted-foreground">
-            {t("cart.item.unitPriceValue", { price: formatMoney(item.unitPrice) })}
+            {t("cart.item.unitPriceValue", { price: formatMoney(item.unitPrice, locale) })}
           </p>
           {!item.available && (
             <p className="flex items-center gap-1 text-sm font-medium leading-5 text-destructive">
@@ -124,7 +126,7 @@ export function CartItemRow({ item }: { item: CartItemView }) {
               item.available ? "text-foreground" : "text-muted-foreground",
             )}
           >
-            {formatMoney(item.lineTotal)}
+            {formatMoney(item.lineTotal, locale)}
           </p>
           <Button
             type="button"

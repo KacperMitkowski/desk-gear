@@ -15,6 +15,7 @@ vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl")
   const { messages } = await import("@/i18n/messages")
   return {
+    getLocale: async () => intl.locale,
     getTranslations: async (namespace?: string) =>
       createTranslator({
         locale: intl.locale,
@@ -68,6 +69,9 @@ async function renderWith(items: CartItemView[]) {
   mockGetCart.mockResolvedValue(cart)
   renderWithIntl(await CartPage())
 }
+
+// Domyślny normalizator zamienia twardą spację na zwykłą; R1 wymaga U+00A0, więc tekst czytamy bez normalizacji.
+const exact = (text: string) => text
 
 const UNAVAILABLE_TEXT = "Usuń z koszyka niedostępne produkty, aby przejść do kasy."
 
@@ -134,5 +138,35 @@ describe("CartPage: język żądania", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Basket" })).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Browse products" })).toBeInTheDocument()
     expect(screen.queryByText("Koszyk")).not.toBeInTheDocument()
+  })
+
+  it("w „en” pokazuje sumę koszyka w formacie en-GB z walutą PLN", async () => {
+    intl.locale = "en"
+    intl.messages = {
+      cart: { page: { title: "Basket", total: "Total: {total}", checkout: "Checkout" } },
+    }
+    mockGetCart.mockResolvedValue({
+      id: "cart-1",
+      items: [makeItem("a", true)],
+      itemCount: 1,
+      total: toMoney("1234.00"),
+    })
+
+    renderWithIntl(await CartPage(), { locale: "en", messages: intl.messages as never })
+
+    expect(screen.getByText("Total: PLN\u00a01,234.00", { normalizer: exact })).toBeInTheDocument()
+  })
+
+  it("w „pl” zostawia polski format sumy koszyka", async () => {
+    mockGetCart.mockResolvedValue({
+      id: "cart-1",
+      items: [makeItem("a", true)],
+      itemCount: 1,
+      total: toMoney("1234.00"),
+    })
+
+    renderWithIntl(await CartPage())
+
+    expect(screen.getByText("Razem: 1234,00 zł")).toBeInTheDocument()
   })
 })

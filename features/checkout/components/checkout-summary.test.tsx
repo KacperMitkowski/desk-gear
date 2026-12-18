@@ -9,6 +9,9 @@ import { renderWithIntl } from "@/tests/intl"
 
 import { CheckoutSummary, type CheckoutInvoice } from "./checkout-summary"
 
+// Domyślny normalizator zamienia twardą spację na zwykłą; R1 wymaga U+00A0, więc tekst czytamy bez normalizacji.
+const exact = (text: string) => text
+
 function makeItem(overrides: Partial<CartItemView>): CartItemView {
   return {
     id: "item-1",
@@ -92,7 +95,10 @@ describe("CheckoutSummary: język", () => {
     expect(screen.getByText("Products")).toBeInTheDocument()
     expect(screen.getByText("Layout: TKL · Switch: Brown · Colour: czarny")).toBeInTheDocument()
     expect(screen.getByText("Products subtotal")).toBeInTheDocument()
-    expect(screen.getByText("Courier: 0,00 zł")).toBeInTheDocument()
+    expect(screen.getByText("2 × PLN\u00a0149.00", { normalizer: exact })).toBeInTheDocument()
+    expect(screen.getByText("PLN\u00a0298.00", { normalizer: exact })).toBeInTheDocument()
+    expect(screen.getByText("Courier: PLN\u00a00.00", { normalizer: exact })).toBeInTheDocument()
+    expect(screen.getAllByText("PLN\u00a0397.50", { normalizer: exact })).toHaveLength(2)
     expect(screen.getByRole("region", { name: "Delivery address" })).toBeInTheDocument()
     expect(screen.getByRole("region", { name: "Invoice" })).toBeInTheDocument()
     expect(screen.getByText("VAT ID (NIP): 1234563218")).toBeInTheDocument()

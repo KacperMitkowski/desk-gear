@@ -38,12 +38,12 @@
       ]
     },
     "3": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T3.review.2",
+      "open": null,
       "after": [1],
       "extra": [],
       "sha": null,
@@ -62,7 +62,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "ba7082c2d41ec7f6110faa596a5c180934e4a5d3",
       "fix": null,
       "previous": null,
       "report": "review/T4-2.md",

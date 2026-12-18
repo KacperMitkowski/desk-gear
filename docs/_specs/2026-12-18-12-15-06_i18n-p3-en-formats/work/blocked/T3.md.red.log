@@ -1,0 +1,373 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| app/cart/page.test.tsx (7 tests | 1 failed) 463ms
+   ✓ CartPage: „Do kasy” (4)
+     ✓ przy pustym koszyku nie pokazuje „Do kasy” 73ms
+     ✓ przy wszystkich pozycjach dostępnych pokazuje link „Do kasy” na /checkout 250ms
+     ✓ przy mieszance pozycji dostępnych i niedostępnych pokazuje nieaktywny przycisk z wyjaśnieniem 44ms
+     ✓ przy samych niedostępnych pozycjach pokazuje nieaktywny przycisk z wyjaśnieniem 28ms
+   ❯ CartPage: język żądania (3)
+     ✓ w „en” z komunikatem EN pokazuje teksty EN zamiast polskich 36ms
+     × w „en” pokazuje sumę koszyka w formacie en-GB z walutą PLN 18ms
+     ✓ w „pl” zostawia polski format sumy koszyka 8ms
+ ❯ |unit| features/checkout/components/checkout-summary.test.tsx (9 tests | 1 failed) 883ms
+   ❯ CheckoutSummary: język (1)
+     × w języku en z komunikatem EN pokazuje etykiety, atrybuty i bloki po angielsku 151ms
+   ✓ CheckoutSummary: pozycje koszyka (1)
+     ✓ pokazuje nazwę, atrybuty, ilość z ceną jednostkową i wartość pozycji 247ms
+   ✓ CheckoutSummary: kwoty (1)
+     ✓ pokazuje wartość produktów, „Kurier: 0,00 zł” i razem 27ms
+   ✓ CheckoutSummary: wpisane dane (2)
+     ✓ pokazuje e-mail i adres z krajem „Polska”, każdy blok z przyciskiem „Zmień” 172ms
+     ✓ pomija drugą linię adresu, gdy jest pusta 30ms
+   ✓ CheckoutSummary: blok „Faktura” (4)
+     ✓ pokazuje pod adresem dostawy blok „Faktura” z linijkami w kolejności i krajem „Polska” na końcu 68ms
+     ✓ pomija drugą linię adresu faktury, gdy jej nie ma 46ms
+     ✓ wywołuje obsługę „Zmień” bloku „Faktura” bez ruszania pozostałych 106ms
+     ✓ nie pokazuje bloku „Faktura” bez danych faktury 30ms
+ ✓ |unit| features/cart/components/cart-item-row.test.tsx (26 tests) 2662ms
+   ✓ w języku en z komunikatem EN pokazuje etykiety, atrybuty i przycisk usuwania po angielsku  392ms
+   ✓ CartItemRow (25)
+     ✓ pokazuje miniaturę, nazwę jako link do PDP, atrybuty, cenę, ilość, wartość pozycji i przycisk Usuń 121ms
+     ✓ bez zdjęcia produktu pokazuje placeholder zdjęcia 44ms
+     ✓ pozycja niedostępna ma oznaczenie Niedostępny i wyszarzoną wartość pozycji 22ms
+     ✓ pozycja z ilością ponad stan (stan > 0) pokazuje, ile sztuk jest dostępnych 19ms
+     ✓ zmiana ilości (15)
+       ✓ „−” i „+” od razu wywołują akcję z ilością o 1 mniejszą/większą 138ms
+       ✓ wartość wpisana w pole jest wysyłana na blur 172ms
+       ✓ wartość wpisana w pole jest wysyłana na Enter 141ms
+       ✓ przy ilości 1 blokuje „−” 30ms
+       ✓ przy ilości równej stanowi blokuje „+” 27ms
+       ✓ przy ilości ponad stan blokuje „+”, „−” schodzi do stanu, a wpisanie wartości do stanu działa 178ms
+       ✓ pozycja niedostępna ma zablokowane „−”, pole i „+”, a „Usuń” działa 37ms
+       ✓ puste pole po blur wraca do poprzedniej ilości bez wywołania akcji 53ms
+       ✓ puste pole po Enter wraca do poprzedniej ilości bez wywołania akcji 81ms
+       ✓ w trakcie akcji blokuje „−”, pole, „+” i „Usuń”, a po sukcesie nie pokazuje toastu 117ms
+       ✓ po błędzie business z parametrami przywraca poprzednią ilość i pokazuje toast z komunikatem 136ms
+       ✓ po błędzie server przywraca poprzednią ilość i pokazuje toast z komunikatem 141ms
+       ✓ po błędzie walidacji z serwera pokazuje toast z komunikatem pola ilości 48ms
+       ✓ po odrzuconym żądaniu przywraca poprzednią ilość, pokazuje toast i odblokowuje kontrolki 95ms
+       ✓ po zmianie ilości z serwera fokus zostaje na klikniętym przycisku 54ms
+     ✓ usuwanie (6)
+       ✓ „Usuń” od razu wywołuje removeFromCartAction bez potwierdzenia i po sukcesie pokazuje toast 85ms
+       ✓ w trakcie usuwania pokazuje stan ładowania i blokuje „−”, pole, „+” i „Usuń” 138ms
+       ✓ po błędzie pokazuje toast z przetłumaczonym komunikatem i odblokowuje kontrolki 97ms
+       ✓ po odrzuconym żądaniu pokazuje toast i odblokowuje kontrolki 93ms
+       ✓ „Usuń” działa także przy pozycji niedostępnej 53ms
+       ✓ w trakcie zmiany ilości „Usuń” jest zablokowany i nie wywołuje akcji 144ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| app/cart/page.test.tsx > CartPage: język żądania > w „en” pokazuje sumę koszyka w formacie en-GB z walutą PLN
+TestingLibraryElementError: Unable to find an element with the text: Total: PLN 1,234.00. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 md:py-12"[39m
+    [36m>[39m
+      [36m<h1[39m
+        [33mclass[39m=[32m"text-2xl font-bold leading-8 tracking-tight"[39m
+      [36m>[39m
+        [0mBasket[0m
+      [36m</h1>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"mt-6 divide-y border-y"[39m
+      [36m>[39m
+        [36m<li>[39m
+          [0mProdukt a[0m
+        [36m</li>[39m
+      [36m</ul>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"mt-6 text-right text-xl font-semibold leading-7"[39m
+      [36m>[39m
+        [0mTotal: 1234,00 zł[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mt-6 flex flex-col items-end gap-2"[39m
+      [36m>[39m
+        [36m<a[39m
+          [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-primary text-primary-foreground hover:bg-primary/80 gap-1.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 h-11 px-8"[39m
+          [33mdata-size[39m=[32m"lg"[39m
+          [33mdata-slot[39m=[32m"button"[39m
+          [33mdata-variant[39m=[32m"default"[39m
+          [33mhref[39m=[32m"/checkout"[39m
+        [36m>[39m
+          [0mCheckout[0m
+        [36m</a>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/cart/page.test.tsx:157:19
+    155|     renderWithIntl(await CartPage(), { locale: "en", messages: intl.me…
+    156|
+    157|     expect(screen.getByText("Total: PLN\u00a01,234.00", { normalizer: …
+       |                   ^
+    158|   })
+    159|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| features/checkout/components/checkout-summary.test.tsx > CheckoutSummary: język > w języku en z komunikatem EN pokazuje etykiety, atrybuty i bloki po angielsku
+TestingLibraryElementError: Unable to find an element with the text: 2 × PLN 149.00. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"flex flex-col gap-8"[39m
+    [36m>[39m
+      [36m<section[39m
+        [33mclass[39m=[32m"flex flex-col gap-2"[39m
+      [36m>[39m
+        [36m<h3[39m
+          [33mclass[39m=[32m"text-base font-medium leading-6"[39m
+        [36m>[39m
+          [0mProducts[0m
+        [36m</h3>[39m
+        [36m<ul[39m
+          [33mclass[39m=[32m"divide-y border-y"[39m
+        [36m>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex items-start justify-between gap-4 py-4"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"flex min-w-0 flex-col gap-1"[39m
+            [36m>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-base font-medium leading-6"[39m
+              [36m>[39m
+                [0mKlawiatura Alfa[0m
+              [36m</p>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+              [36m>[39m
+                [0mLayout: TKL · Switch: Brown · Colour: czarny[0m
+              [36m</p>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+              [36m>[39m
+                [0m2 × 149,00 zł[0m
+              [36m</p>[39m
+            [36m</div>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"shrink-0 text-base font-semibold leading-6 tabular-nums"[39m
+            [36m>[39m
+              [0m298,00 zł[0m
+            [36m</p>[39m
+          [36m</li>[39m
+          [36m<li[39m
+            [33mclass[39m=[32m"flex items-start justify-between gap-4 py-4"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"flex min-w-0 flex-col gap-1"[39m
+            [36m>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-base font-medium leading-6"[39m
+              [36m>[39m
+                [0mMysz Beta[0m
+              [36m</p>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+              [36m>[39m
+                [0mConnectivity: wired · DPI: 800 · Colour: czarny[0m
+              [36m</p>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+              [36m>[39m
+                [0m1 × 99,50 zł[0m
+              [36m</p>[39m
+            [36m</div>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"shrink-0 text-base font-semibold leading-6 tabular-nums"[39m
+            [36m>[39m
+              [0m99,50 zł[0m
+            [36m</p>[39m
+          [36m</li>[39m
+        [36m</ul>[39m
+      [36m</section>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex flex-col gap-2"[39m
+      [36m>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"flex justify-between gap-4 text-base leading-6"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0mProducts subtotal[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"tabular-nums"[39m
+          [36m>[39m
+            [0m397,50 zł[0m
+          [36m</span>[39m
+        [36m</p>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"text-right text-base leading-6 tabular-nums"[39m
+        [36m>[39m
+          [0mCourier: 0,00 zł[0m
+        [36m</p>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"flex justify-between gap-4 pt-2 text-xl font-semibold leading-7"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0mTotal[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"tabular-nums"[39m
+          [36m>[39m
+            [0m397,50 zł[0m
+          [36m</span>[39m
+        [36m</p>[39m
+      [36m</div>[39m
+      [36m<section[39m
+        [33maria-labelledby[39m=[32m"_r_0_"[39m
+        [33mclass[39m=[32m"flex items-start justify-between gap-4"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex min-w-0 flex-col gap-1"[39m
+        [36m>[39m
+          [36m<h3[39m
+            [33mclass[39m=[32m"text-sm font-medium leading-5 text-muted-foreground"[39m
+            [33mid[39m=[32m"_r_0_"[39m
+          [36m>[39m
+            [0mEmail[0m
+          [36m</h3>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"break-all text-base leading-6"[39m
+          [36m>[39m
+            [0mjan@example.com[0m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-describedby[39m=[32m"_r_0_"[39m
+          [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"[39m
+          [33mdata-size[39m=[32m"sm"[39m
+          [33mdata-slot[39m=[32m"button"[39m
+          [33mdata-variant[39m=[32m"outline"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mChange[0m
+        [36m</button>[39m
+      [36m</section>[39m
+      [36m<section[39m
+        [33maria-labelledby[39m=[32m"_r_1_"[39m
+        [33mclass[39m=[32m"flex items-start justify-between gap-4"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex min-w-0 flex-col gap-1"[39m
+        [36m>[39m
+          [36m<h3[39m
+            [33mclass[39m=[32m"text-sm font-medium leading-5 text-muted-foreground"[39m
+            [33mid[39m=[32m"_r_1_"[39m
+          [36m>[39m
+            [0mDelivery address[0m
+          [36m</h3>[39m
+          [36m<address[39m
+            [33mclass[39m=[32m"flex flex-col text-base leading-6 not-italic"[39m
+          [36m>[39m
+            [36m<p>[39m
+              [0mJan Kowalski[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0mProsta 1[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0mm. 4[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0m00-950 Warszawa[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0mPoland[0m
+            [36m</p>[39m
+          [36m</address>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-describedby[39m=[32m"_r_1_"[39m
+          [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"[39m
+          [33mdata-size[39m=[32m"sm"[39m
+          [33mdata-slot[39m=[32m"button"[39m
+          [33mdata-variant[39m=[32m"outline"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mChange[0m
+        [36m</button>[39m
+      [36m</section>[39m
+      [36m<section[39m
+        [33maria-labelledby[39m=[32m"_r_2_"[39m
+        [33mclass[39m=[32m"flex items-start justify-between gap-4"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex min-w-0 flex-col gap-1"[39m
+        [36m>[39m
+          [36m<h3[39m
+            [33mclass[39m=[32m"text-sm font-medium leading-5 text-muted-foreground"[39m
+            [33mid[39m=[32m"_r_2_"[39m
+          [36m>[39m
+            [0mInvoice[0m
+          [36m</h3>[39m
+          [36m<address[39m
+            [33mclass[39m=[32m"flex flex-col text-base leading-6 not-italic"[39m
+          [36m>[39m
+            [36m<p>[39m
+              [0mAcme Sp. z o.o.[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0mVAT ID (NIP): 1234563218[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0mFirmowa 5[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0mlok. 7[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0m30-001 Kraków[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0mPoland[0m
+            [36m</p>[39m
+          [36m</address>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-describedby[39m=[32m"_r_2_"[39m
+          [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"[39m
+          [33mdata-size[39m=[32m"sm"[39m
+          [33mdata-slot[39m=[32m"button"[39m
+          [33mdata-variant[39m=[32m"outline"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mChange[0m
+        [36m</button>[39m
+      [36m</section>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/checkout/components/checkout-summary.test.tsx:98:19
+     96|     expect(screen.getByText("Layout: TKL · Switch: Brown · Colour: cza…
+     97|     expect(screen.getByText("Products subtotal")).toBeInTheDocument()
+     98|     expect(screen.getByText("2 × PLN\u00a0149.00", { normalizer: exact…
+       |                   ^
+     99|     expect(screen.getByText("PLN\u00a0298.00", { normalizer: exact }))…
+    100|     expect(screen.getByText("Courier: PLN\u00a00.00", { normalizer: ex…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed | 1 passed (3)
+      Tests  2 failed | 40 passed (42)
+   Start at  12:39:07
+   Duration  9.37s (transform 1.16s, setup 2.87s, import 4.58s, tests 4.01s, environment 10.02s)
+
+exit=1
