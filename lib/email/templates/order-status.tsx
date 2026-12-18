@@ -12,7 +12,7 @@ import {
 
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
 import type { OrderView } from "@/features/orders/types"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 
 import { Address, MUTED, SECTION_TITLE, TEXT } from "./order-confirmation"
 
@@ -32,6 +32,7 @@ export function orderStatusEmailKey(status: OrderStatusEmailStatus): string {
 
 // Mail o wysyłce albo doręczeniu zamówienia: układ jak w potwierdzeniu, ale bez cen, sum i faktury.
 export function OrderStatusEmail({ order, status, orderUrl }: OrderStatusEmailProps) {
+  const t = createLocaleTranslator("pl")
   const key = orderStatusEmailKey(status)
 
   return (
@@ -54,7 +55,7 @@ export function OrderStatusEmail({ order, status, orderUrl }: OrderStatusEmailPr
             {t("orders.confirmationEmail.itemsTitle")}
           </Heading>
           {order.items.map((item) => {
-            const attributes = formatVariantAttributes(item.attributes)
+            const attributes = formatVariantAttributes(item.attributes, t)
             return (
               <Section key={item.id} style={{ margin: "0 0 12px" }}>
                 <Text style={{ ...TEXT, fontWeight: 700 }}>{item.productName}</Text>

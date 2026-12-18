@@ -1,0 +1,52 @@
+diff --git a/features/orders/services/order-status-email.service.ts b/features/orders/services/order-status-email.service.ts
+index eee81f2..3699bfc 100644
+--- a/features/orders/services/order-status-email.service.ts
++++ b/features/orders/services/order-status-email.service.ts
+@@ -1,5 +1,5 @@
+ import { env } from "@/env"
+-import { t } from "@/i18n/translate"
++import { createLocaleTranslator } from "@/i18n/translator"
+ import { isEmailEnabled, sendEmail } from "@/lib/email/resend"
+ import {
+   OrderStatusEmail,
+@@ -41,7 +41,9 @@ export async function sendOrderStatusEmail(
+       order.userId === null ? null : `${env.AUTH_URL}${ROUTES.ACCOUNT_ORDER(order.orderNumber)}`
+     await sendEmail({
+       to: order.email,
+-      subject: t(`${orderStatusEmailKey(status)}.subject`, { orderNumber: order.orderNumber }),
++      subject: createLocaleTranslator("pl")(`${orderStatusEmailKey(status)}.subject`, {
++        orderNumber: order.orderNumber,
++      }),
+       react: OrderStatusEmail({ order, status, orderUrl }),
+     })
+   } catch (error) {
+diff --git a/lib/email/templates/order-status.tsx b/lib/email/templates/order-status.tsx
+index 4d97697..2dce4a4 100644
+--- a/lib/email/templates/order-status.tsx
++++ b/lib/email/templates/order-status.tsx
+@@ -12,7 +12,7 @@ import {
+ 
+ import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
+ import type { OrderView } from "@/features/orders/types"
+-import { t } from "@/i18n/translate"
++import { createLocaleTranslator } from "@/i18n/translator"
+ 
+ import { Address, MUTED, SECTION_TITLE, TEXT } from "./order-confirmation"
+ 
+@@ -32,6 +32,7 @@ export function orderStatusEmailKey(status: OrderStatusEmailStatus): string {
+ 
+ // Mail o wysyłce albo doręczeniu zamówienia: układ jak w potwierdzeniu, ale bez cen, sum i faktury.
+ export function OrderStatusEmail({ order, status, orderUrl }: OrderStatusEmailProps) {
++  const t = createLocaleTranslator("pl")
+   const key = orderStatusEmailKey(status)
+ 
+   return (
+@@ -54,7 +55,7 @@ export function OrderStatusEmail({ order, status, orderUrl }: OrderStatusEmailPr
+             {t("orders.confirmationEmail.itemsTitle")}
+           </Heading>
+           {order.items.map((item) => {
+-            const attributes = formatVariantAttributes(item.attributes)
++            const attributes = formatVariantAttributes(item.attributes, t)
+             return (
+               <Section key={item.id} style={{ margin: "0 0 12px" }}>
+                 <Text style={{ ...TEXT, fontWeight: 700 }}>{item.productName}</Text>

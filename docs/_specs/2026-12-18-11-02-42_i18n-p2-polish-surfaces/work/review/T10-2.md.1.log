@@ -1,0 +1,24 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/services/order-status-email.service.test.ts (6 tests) 16ms
+   ✓ sendOrderStatusEmail (6)
+     ✓ mail zamówienia z kontem dostaje przycisk do strony zamówienia (R9) 9ms
+     ✓ mail zamówienia gościa nie dostaje przycisku (R9) 1ms
+     ✓ dla nieznanego id nie wysyła maila, loguje i raportuje błąd z tagiem źródła, bez wyjątku (R5.2) 2ms
+     ✓ bez konfiguracji Resend nie wysyła maila i poza produkcją loguje numer i adresata (R6) 0ms
+     ✓ bez konfiguracji Resend nie wysyła maila i na produkcji nic nie loguje (R6) 0ms
+     ✓ gdy wysyłka przez Resend zawodzi, kończy się bez wyjątku, loguje i raportuje błąd z tagiem źródła (R5.1) 1ms
+stdout | tests/integration/order-status-email.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+ ✓ |integration| tests/integration/order-status-email.integration.test.ts (1 test) 2606ms
+   ✓ sendOrderStatusEmail (1)
+     ✓ dla zamówienia z kontem wysyła mail o wysyłce na adres z zamówienia, bez cen i faktury, z przyciskiem  977ms
+
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+   Start at  11:38:26
+   Duration  8.34s (transform 784ms, setup 1.05s, import 2.24s, tests 2.62s, environment 1.91s)
+
+exit=0

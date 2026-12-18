@@ -1,5 +1,5 @@
 import { env } from "@/env"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { isEmailEnabled, sendEmail } from "@/lib/email/resend"
 import {
   OrderStatusEmail,
@@ -41,7 +41,9 @@ export async function sendOrderStatusEmail(
       order.userId === null ? null : `${env.AUTH_URL}${ROUTES.ACCOUNT_ORDER(order.orderNumber)}`
     await sendEmail({
       to: order.email,
-      subject: t(`${orderStatusEmailKey(status)}.subject`, { orderNumber: order.orderNumber }),
+      subject: createLocaleTranslator("pl")(`${orderStatusEmailKey(status)}.subject`, {
+        orderNumber: order.orderNumber,
+      }),
       react: OrderStatusEmail({ order, status, orderUrl }),
     })
   } catch (error) {
