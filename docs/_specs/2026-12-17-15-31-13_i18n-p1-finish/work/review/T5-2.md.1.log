@@ -1,0 +1,78 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/components/order-summary.test.tsx (3 tests) 520ms
+   ✓ OrderSummary (3)
+     ✓ w „pl” pokazuje nagłówek, etykiety kwot i polską nazwę sposobu dostawy  452ms
+     ✓ dla sposobu dostawy bez tłumaczenia pokazuje zapisaną wartość 19ms
+     ✓ w „en” z komunikatem EN pokazuje nagłówek, etykiety i nazwę dostawy po angielsku 41ms
+ ✓ |unit| features/orders/components/order-shipping-address.test.tsx (3 tests) 550ms
+   ✓ OrderShippingAddress (3)
+     ✓ w „pl” pokazuje etykietę „Adres dostawy” i adres z kodem pocztowym przed miastem  475ms
+     ✓ pomija wiersz mieszkania bez pustej linii na jego miejscu 46ms
+     ✓ w „en” z komunikatem EN pokazuje etykietę po angielsku 21ms
+ ✓ |unit| features/orders/components/order-status-history.test.tsx (3 tests) 512ms
+   ✓ OrderStatusHistory (3)
+     ✓ lists each change in the given order with the Polish status label and the Warsaw time, nothing else  432ms
+     ✓ shows the empty text and no list when the order has no status changes 32ms
+     ✓ w „en” z komunikatem EN pokazuje nagłówek, status i pusty stan po angielsku 41ms
+ ✓ |unit| features/orders/components/order-items.test.tsx (2 tests) 546ms
+   ✓ OrderItems (2)
+     ✓ w „pl” pokazuje nagłówek, nazwę, atrybuty wariantu, ilość i cenę jednostkową po polsku  504ms
+     ✓ w „en” z komunikatem EN tłumaczy nagłówek, ilość i cenę, a atrybuty wariantu zostają po polsku 34ms
+ ✓ |unit| features/orders/components/order-payment-pending.test.tsx (5 tests) 496ms
+   ✓ OrderPaymentPending (5)
+     ✓ pokazuje komunikat o potwierdzaniu płatności ze wskaźnikiem ładowania, bez komunikatu o e-mailu  397ms
+     ✓ odświeża stronę co 2 sekundy 17ms
+     ✓ po 30 sekundach zastępuje komunikat informacją o e-mailu i przestaje odświeżać 44ms
+     ✓ po zniknięciu z widoku przestaje odświeżać 10ms
+     ✓ w „en” z komunikatem EN pokazuje komunikat o potwierdzaniu płatności po angielsku 20ms
+stderr | features/orders/components/orders-list.test.tsx > OrdersList > w „en” z komunikatem EN pokazuje nagłówki kolumn i status po angielsku
+IntlError: MISSING_MESSAGE: Could not resolve `orders.list.tableLabel` in messages for locale `en`.
+    at getFallbackFromErrorAndNotify (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:64:17)
+    at translateBaseFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:91:17)
+    at translateFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:117:18)
+    at OrdersList (C:/Users/Dell/Desktop/Projekty/desk-gear/features/orders/components/orders-list.tsx:19:39)
+    at Object.react_stack_bottom_frame (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+    at renderWithHooks (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+    at updateFunctionComponent (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+    at beginWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+    at runWithFiberInDEV (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:874:13)
+    at performUnitOfWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22) {
+  code: 'MISSING_MESSAGE',
+  originalMessage: 'Could not resolve `orders.list.tableLabel` in messages for locale `en`.'
+}
+
+ ✓ |unit| features/orders/components/orders-list.test.tsx (3 tests) 625ms
+   ✓ OrdersList (3)
+     ✓ renders a semantic table with the column headers Numer, Data, Status, Kwota inside a horizontally scrolling wrapper  488ms
+     ✓ shows each order as a row with the number linking to its detail URL, the Warsaw date, the Polish status and the money total 88ms
+     ✓ w „en” z komunikatem EN pokazuje nagłówki kolumn i status po angielsku 42ms
+ ✓ |unit| features/orders/components/order-invoice-entry.test.tsx (8 tests) 482ms
+   ✓ OrderInvoiceEntry (8)
+     ✓ shows the Faktura term with company, NIP, street, flat, postal code with city and country in order 291ms
+     ✓ leaves out the flat line without an empty line in its place 33ms
+     ✓ renders nothing without an invoice 7ms
+     ✓ shows the invoice number above the buyer data and a download link to the order's invoice route 57ms
+     ✓ keeps the number and the download link for a cancelled order 31ms
+     ✓ tells a PENDING order that the invoice comes after payment, with no number and no link 23ms
+     ✓ shows only the buyer data for a paid order that has invoice data but no invoice record 21ms
+     ✓ w „en” z komunikatem EN pokazuje etykietę faktury, numer, link i NIP po angielsku 14ms
+ ✓ |unit| features/orders/components/orders-empty-state.test.tsx (2 tests) 319ms
+   ✓ OrdersEmptyState (2)
+     ✓ shows the title, the description and a button leading to the product list 292ms
+     ✓ w „en” z komunikatem EN pokazuje teksty po angielsku 23ms
+ ✓ |unit| features/orders/components/retry-payment-button.test.tsx (5 tests) 609ms
+   ✓ RetryPaymentButton (5)
+     ✓ woła akcję z numerem zamówienia, przechodzi pełną nawigacją na URL ze Stripe i zostaje zablokowany  331ms
+     ✓ jest zablokowany, gdy akcja jeszcze nie odpowiedziała, i nie wywołuje jej drugi raz 107ms
+     ✓ przy błędzie pokazuje toast z ID błędu, nie nawiguje i odblokowuje przycisk 94ms
+     ✓ gdy akcja odrzuca obietnicę (np. zerwane połączenie), pokazuje toast błędu i odblokowuje przycisk 63ms
+     ✓ w „en” z komunikatem EN pokazuje przycisk po angielsku 9ms
+
+ Test Files  9 passed (9)
+      Tests  34 passed (34)
+   Start at  09:53:36
+   Duration  8.44s (transform 3.20s, setup 13.88s, import 9.76s, tests 4.66s, environment 36.84s)
+
+exit=0

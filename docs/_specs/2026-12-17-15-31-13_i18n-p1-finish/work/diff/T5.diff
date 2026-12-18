@@ -1,0 +1,214 @@
+diff --git a/features/orders/components/order-items.test.tsx b/features/orders/components/order-items.test.tsx
+new file mode 100644
+index 0000000..ea6ee83
+--- /dev/null
++++ b/features/orders/components/order-items.test.tsx
+@@ -0,0 +1,72 @@
++import { screen, within } from "@testing-library/react"
++import { describe, expect, it } from "vitest"
++
++import { renderWithIntl } from "@/tests/intl"
++
++import { toMoney } from "@/lib/money/types"
++
++import type { OrderItemView } from "../types"
++import { OrderItems } from "./order-items"
++
++const ITEMS: OrderItemView[] = [
++  {
++    id: "item-1",
++    productName: "Klawiatura Pro",
++    attributes: { categoryType: "keyboard", layout: "ANSI", wireless: true },
++    quantity: 2,
++    unitPrice: toMoney("249.00"),
++  },
++  {
++    id: "item-2",
++    productName: "Podkładka",
++    attributes: {},
++    quantity: 1,
++    unitPrice: toMoney("59.90"),
++  },
++]
++
++describe("OrderItems", () => {
++  it("w „pl” pokazuje nagłówek, nazwę, atrybuty wariantu, ilość i cenę jednostkową po polsku", () => {
++    renderWithIntl(<OrderItems items={ITEMS} />)
++
++    expect(screen.getByRole("heading", { name: "Zamówione produkty" })).toBeInTheDocument()
++    const rows = screen.getAllByRole("listitem")
++    expect(rows).toHaveLength(2)
++
++    const first = within(rows[0]!)
++    expect(first.getByText("Klawiatura Pro")).toBeInTheDocument()
++    expect(first.getByText("Układ: ANSI · wireless: Tak")).toBeInTheDocument()
++    expect(first.getByText("Ilość: 2")).toBeInTheDocument()
++    expect(first.getByText(/^249,00\szł \/ szt\.$/)).toBeInTheDocument()
++
++    // Pozycja bez atrybutów nie ma wiersza atrybutów.
++    expect(
++      within(rows[1]!)
++        .getAllByText(/./)
++        .map((node) => node.textContent),
++    ).toEqual(["Podkładka", "Ilość: 1", expect.stringMatching(/^59,90\szł \/ szt\.$/)])
++  })
++
++  it("w „en” z komunikatem EN tłumaczy nagłówek, ilość i cenę, a atrybuty wariantu zostają po polsku", () => {
++    renderWithIntl(<OrderItems items={ITEMS.slice(0, 1)} />, {
++      locale: "en",
++      messages: {
++        orders: {
++          details: {
++            items: {
++              title: "Ordered products",
++              quantity: "Quantity: {quantity}",
++              unitPrice: "{price} each",
++            },
++          },
++        },
++      },
++    })
++
++    expect(screen.getByRole("heading", { name: "Ordered products" })).toBeInTheDocument()
++    expect(screen.getByText("Quantity: 2")).toBeInTheDocument()
++    expect(screen.getByText(/^249,00\szł each$/)).toBeInTheDocument()
++    // Bez funkcji tłumaczącej `formatVariantAttributes` używa polskiego `t` (R3): atrybuty wariantu zostają po polsku.
++    expect(screen.getByText("Układ: ANSI · wireless: Tak")).toBeInTheDocument()
++  })
++})
+diff --git a/features/orders/components/order-shipping-address.test.tsx b/features/orders/components/order-shipping-address.test.tsx
+new file mode 100644
+index 0000000..cc13a93
+--- /dev/null
++++ b/features/orders/components/order-shipping-address.test.tsx
+@@ -0,0 +1,66 @@
++import { screen } from "@testing-library/react"
++import { describe, expect, it } from "vitest"
++
++import { renderWithIntl } from "@/tests/intl"
++
++import type { OrderAddress } from "../types"
++import { OrderShippingAddress } from "./order-shipping-address"
++
++const ADDRESS: OrderAddress = {
++  fullName: "Jan Kowalski",
++  line1: "Długa 1",
++  line2: "m. 4",
++  city: "Gdańsk",
++  postalCode: "80-001",
++  country: "Polska",
++}
++
++function lines() {
++  return screen.getAllByRole("paragraph").map((p) => p.textContent)
++}
++
++describe("OrderShippingAddress", () => {
++  it("w „pl” pokazuje etykietę „Adres dostawy” i adres z kodem pocztowym przed miastem", () => {
++    renderWithIntl(
++      <dl>
++        <OrderShippingAddress address={ADDRESS} />
++      </dl>,
++    )
++
++    expect(screen.getByText("Adres dostawy").tagName).toBe("DT")
++    expect(lines()).toEqual(["Jan Kowalski", "Długa 1", "m. 4", "80-001 Gdańsk", "Polska"])
++  })
++
++  it("pomija wiersz mieszkania bez pustej linii na jego miejscu", () => {
++    const { fullName, line1, city, postalCode, country } = ADDRESS
++    renderWithIntl(
++      <dl>
++        <OrderShippingAddress address={{ fullName, line1, city, postalCode, country }} />
++      </dl>,
++    )
++
++    expect(lines()).toEqual(["Jan Kowalski", "Długa 1", "80-001 Gdańsk", "Polska"])
++  })
++
++  it("w „en” z komunikatem EN pokazuje etykietę po angielsku", () => {
++    renderWithIntl(
++      <dl>
++        <OrderShippingAddress address={ADDRESS} />
++      </dl>,
++      {
++        locale: "en",
++        messages: {
++          orders: {
++            details: {
++              shippingAddress: "Delivery address",
++              address: { postalCity: "{postalCode} {city}" },
++            },
++          },
++        },
++      },
++    )
++
++    expect(screen.getByText("Delivery address").tagName).toBe("DT")
++    expect(screen.getByText("80-001 Gdańsk")).toBeInTheDocument()
++  })
++})
+diff --git a/features/orders/components/order-summary.test.tsx b/features/orders/components/order-summary.test.tsx
+new file mode 100644
+index 0000000..5b3df14
+--- /dev/null
++++ b/features/orders/components/order-summary.test.tsx
+@@ -0,0 +1,58 @@
++import { screen } from "@testing-library/react"
++import { describe, expect, it } from "vitest"
++
++import { renderWithIntl } from "@/tests/intl"
++
++import { toMoney } from "@/lib/money/types"
++
++import { OrderSummary } from "./order-summary"
++
++const AMOUNTS = {
++  subtotal: toMoney("500.00"),
++  shipping: toMoney("15.00"),
++  total: toMoney("515.00"),
++}
++
++describe("OrderSummary", () => {
++  it("w „pl” pokazuje nagłówek, etykiety kwot i polską nazwę sposobu dostawy", () => {
++    renderWithIntl(<OrderSummary {...AMOUNTS} shippingMethod="COURIER" />)
++
++    expect(screen.getByRole("heading", { name: "Podsumowanie" })).toBeInTheDocument()
++    expect(screen.getByText("Wartość produktów")).toBeInTheDocument()
++    expect(screen.getByText("Dostawa: Kurier")).toBeInTheDocument()
++    expect(screen.getByText("Razem")).toBeInTheDocument()
++    expect(screen.getByText(/^500,00\szł$/)).toBeInTheDocument()
++    expect(screen.getByText(/^15,00\szł$/)).toBeInTheDocument()
++    expect(screen.getByText(/^515,00\szł$/)).toBeInTheDocument()
++  })
++
++  it("dla sposobu dostawy bez tłumaczenia pokazuje zapisaną wartość", () => {
++    renderWithIntl(<OrderSummary {...AMOUNTS} shippingMethod="DRONE" />)
++
++    expect(screen.getByText("Dostawa: DRONE")).toBeInTheDocument()
++  })
++
++  it("w „en” z komunikatem EN pokazuje nagłówek, etykiety i nazwę dostawy po angielsku", () => {
++    renderWithIntl(<OrderSummary {...AMOUNTS} shippingMethod="COURIER" />, {
++      locale: "en",
++      messages: {
++        orders: {
++          details: {
++            summary: {
++              title: "Summary",
++              subtotal: "Products subtotal",
++              shipping: "Delivery: {method}",
++              total: "Total",
++            },
++            shippingMethods: { COURIER: "Courier" },
++          },
++        },
++      },
++    })
++
++    expect(screen.getByRole("heading", { name: "Summary" })).toBeInTheDocument()
++    expect(screen.getByText("Products subtotal")).toBeInTheDocument()
++    expect(screen.getByText("Delivery: Courier")).toBeInTheDocument()
++    expect(screen.getByText("Total")).toBeInTheDocument()
++  })
++})

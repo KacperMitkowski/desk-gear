@@ -5,12 +5,12 @@ Issue: #77
 ## Tasks
 
 - T1 - Wspólne komponenty sklepu i placeholder zdjęcia na next-intl: done cdce3c9
-- T2 - Komponenty formularzy i tłumacz błędów na next-intl: done
+- T2 - Komponenty formularzy i tłumacz błędów na next-intl: done 71a0bee
 - T3 - Komponenty logowania i rejestracji na next-intl: coder
 - T4 - Koszyk i checkout na next-intl: coder
-- T5 - Komponenty zamówień na next-intl: review
+- T5 - Komponenty zamówień na next-intl: done
 - T6 - Lista życzeń i komponenty listy produktów na next-intl: coder
-- T7 - Opisowy aria-label przycisku przełącznika języka: todo
+- T7 - Opisowy aria-label przycisku przełącznika języka: coder
 - T8 - Testy nagłówka z koszykiem znowu zielone: todo
 - T9 - Tytuł listy życzeń sprawdzany przez generateMetadata: todo
 - T10 - Testy integracyjne stron renderowane z next-intl: todo
@@ -27,6 +27,7 @@ Issue: #77
 ### T5
 
 - decision | red run for a TDD task whose code already stood in HEAD | no red run: the T8 component code was already committed, so the 3 new test files (order-items, order-shipping-address, order-summary) were written against existing code and passed at once; they pin PL parity, EN text and the PL-only variant attributes (R3)
+- Minor | - | No red run: the log named by `red:` (work/blocked/T5.md.red.log) does not exist; tests judged by reading them against the code
 
 ## Phases
 
