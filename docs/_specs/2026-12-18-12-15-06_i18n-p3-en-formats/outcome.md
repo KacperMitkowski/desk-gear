@@ -17,7 +17,7 @@ Issue: #77
 - T11 - Polski opis stron panelu admina: done 2f1d267
 - T12 - Nazwa obszaru powiadomień w języku żądania: done df4c5db
 - T13 - Atrybut lang w oknie potwierdzenia i liście rozwijanej: done 53b9d4b
-- T14 - Opisy i18n w repozytorium zgodne ze stanem: done
+- T14 - Opisy i18n w repozytorium zgodne ze stanem: done 9035490
 
 ## Notes
 
