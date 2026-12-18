@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 
 import { AppError, AppErrors } from "./app-error"
+
+const t = createLocaleTranslator("pl")
 
 describe("AppError", () => {
   it("ustawia code, domyślne params i brak field", () => {

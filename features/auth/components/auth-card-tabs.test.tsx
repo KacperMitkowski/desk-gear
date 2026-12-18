@@ -1,13 +1,15 @@
 import { screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { renderWithIntl } from "@/tests/intl"
 
 const mockUsePathname = vi.hoisted(() => vi.fn<() => string | null>())
 vi.mock("next/navigation", () => ({ usePathname: mockUsePathname }))
 
 import { AuthCardTabs } from "./auth-card-tabs"
+
+const t = createLocaleTranslator("pl")
 
 describe("AuthCardTabs", () => {
   beforeEach(() => mockUsePathname.mockReset())

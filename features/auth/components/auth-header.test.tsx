@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { renderWithIntl } from "@/tests/intl"
 
 // Mock next/navigation per test — usePathname jest jedynym hookiem którego komponent używa,
@@ -10,6 +10,8 @@ const mockUsePathname = vi.hoisted(() => vi.fn<() => string | null>())
 vi.mock("next/navigation", () => ({ usePathname: mockUsePathname }))
 
 import { AuthHeader } from "./auth-header"
+
+const t = createLocaleTranslator("pl")
 
 describe("AuthHeader", () => {
   beforeEach(() => mockUsePathname.mockReset())

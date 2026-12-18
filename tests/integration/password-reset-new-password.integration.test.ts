@@ -14,8 +14,10 @@ vi.mock("next-auth", () => {
 
 import { resetPasswordAction } from "@/features/auth/actions"
 import { isResetTokenValid } from "@/features/auth/services/reset-password.service"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { prisma } from "@/lib/db/prisma"
+
+const t = createLocaleTranslator("pl")
 
 const TEST_EMAIL = "password-reset-new-password@desk-gear.test"
 const OLD_PASSWORD = "StareHaslo123"

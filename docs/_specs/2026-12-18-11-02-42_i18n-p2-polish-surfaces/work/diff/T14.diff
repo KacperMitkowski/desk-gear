@@ -1,0 +1,117 @@
+diff --git a/features/auth/components/auth-card-tabs.test.tsx b/features/auth/components/auth-card-tabs.test.tsx
+index 93f4ffe..7779373 100644
+--- a/features/auth/components/auth-card-tabs.test.tsx
++++ b/features/auth/components/auth-card-tabs.test.tsx
+@@ -1,7 +1,7 @@
+ import { screen } from "@testing-library/react"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
+-import { t } from "@/i18n/translate"
++import { createLocaleTranslator } from "@/i18n/translator"
+ import { renderWithIntl } from "@/tests/intl"
+ 
+ const mockUsePathname = vi.hoisted(() => vi.fn<() => string | null>())
+@@ -9,6 +9,8 @@ vi.mock("next/navigation", () => ({ usePathname: mockUsePathname }))
+ 
+ import { AuthCardTabs } from "./auth-card-tabs"
+ 
++const t = createLocaleTranslator("pl")
++
+ describe("AuthCardTabs", () => {
+   beforeEach(() => mockUsePathname.mockReset())
+ 
+diff --git a/features/auth/components/auth-header.test.tsx b/features/auth/components/auth-header.test.tsx
+index aab735d..b61039b 100644
+--- a/features/auth/components/auth-header.test.tsx
++++ b/features/auth/components/auth-header.test.tsx
+@@ -1,7 +1,7 @@
+ import { screen } from "@testing-library/react"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
+-import { t } from "@/i18n/translate"
++import { createLocaleTranslator } from "@/i18n/translator"
+ import { renderWithIntl } from "@/tests/intl"
+ 
+ // Mock next/navigation per test — usePathname jest jedynym hookiem którego komponent używa,
+@@ -11,6 +11,8 @@ vi.mock("next/navigation", () => ({ usePathname: mockUsePathname }))
+ 
+ import { AuthHeader } from "./auth-header"
+ 
++const t = createLocaleTranslator("pl")
++
+ describe("AuthHeader", () => {
+   beforeEach(() => mockUsePathname.mockReset())
+ 
+diff --git a/features/auth/components/auth-switch-link.test.tsx b/features/auth/components/auth-switch-link.test.tsx
+index 68d34ac..783cd27 100644
+--- a/features/auth/components/auth-switch-link.test.tsx
++++ b/features/auth/components/auth-switch-link.test.tsx
+@@ -1,7 +1,7 @@
+ import { screen } from "@testing-library/react"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
+-import { t } from "@/i18n/translate"
++import { createLocaleTranslator } from "@/i18n/translator"
+ import { renderWithIntl } from "@/tests/intl"
+ 
+ const mockUsePathname = vi.hoisted(() => vi.fn<() => string | null>())
+@@ -9,6 +9,8 @@ vi.mock("next/navigation", () => ({ usePathname: mockUsePathname }))
+ 
+ import { AuthSwitchLink } from "./auth-switch-link"
+ 
++const t = createLocaleTranslator("pl")
++
+ describe("AuthSwitchLink", () => {
+   beforeEach(() => mockUsePathname.mockReset())
+ 
+diff --git a/lib/errors/app-error.test.ts b/lib/errors/app-error.test.ts
+index 1a02c16..92a5b99 100644
+--- a/lib/errors/app-error.test.ts
++++ b/lib/errors/app-error.test.ts
+@@ -1,9 +1,11 @@
+ import { describe, expect, it } from "vitest"
+ 
+-import { t } from "@/i18n/translate"
++import { createLocaleTranslator } from "@/i18n/translator"
+ 
+ import { AppError, AppErrors } from "./app-error"
+ 
++const t = createLocaleTranslator("pl")
++
+ describe("AppError", () => {
+   it("ustawia code, domyślne params i brak field", () => {
+     const err = new AppError("UNAUTHORIZED")
+diff --git a/lib/validation/resolve-error-message.test.ts b/lib/validation/resolve-error-message.test.ts
+index 348baca..18d9648 100644
+--- a/lib/validation/resolve-error-message.test.ts
++++ b/lib/validation/resolve-error-message.test.ts
+@@ -1,9 +1,11 @@
+ import { describe, expect, it } from "vitest"
+ 
+-import { t } from "@/i18n/translate"
++import { createLocaleTranslator } from "@/i18n/translator"
+ 
+ import { resolveErrorMessage, type Translate } from "./resolve-error-message"
+ 
++const t = createLocaleTranslator("pl")
++
+ const json = (obj: Record<string, unknown>) => JSON.stringify(obj)
+ 
+ describe("resolveErrorMessage", () => {
+diff --git a/tests/integration/password-reset-new-password.integration.test.ts b/tests/integration/password-reset-new-password.integration.test.ts
+index 20aab12..7d7f34d 100644
+--- a/tests/integration/password-reset-new-password.integration.test.ts
++++ b/tests/integration/password-reset-new-password.integration.test.ts
+@@ -14,9 +14,11 @@ vi.mock("next-auth", () => {
+ 
+ import { resetPasswordAction } from "@/features/auth/actions"
+ import { isResetTokenValid } from "@/features/auth/services/reset-password.service"
+-import { t } from "@/i18n/translate"
++import { createLocaleTranslator } from "@/i18n/translator"
+ import { prisma } from "@/lib/db/prisma"
+ 
++const t = createLocaleTranslator("pl")
++
+ const TEST_EMAIL = "password-reset-new-password@desk-gear.test"
+ const OLD_PASSWORD = "StareHaslo123"
+ const NEW_PASSWORD = "NoweHaslo4567"
