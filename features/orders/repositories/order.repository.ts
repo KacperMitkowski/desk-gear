@@ -186,6 +186,8 @@ export type NewOrder = {
   billingAddress?: Prisma.InputJsonValue
   invoiceRequired: boolean
   vatId?: string
+  // Język zamówienia (R1, R6): wymagany, żeby pominięcie zgłosił `tsc`.
+  locale: Locale
   createdAt: Date
   items: Array<{
     variantId: string

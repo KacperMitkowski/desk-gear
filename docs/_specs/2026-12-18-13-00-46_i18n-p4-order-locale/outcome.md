@@ -5,8 +5,8 @@ Issue: #77
 ## Tasks
 
 - T1 - Kolumna języka zamówienia i jej odczyt: done 3c401cd
-- T2 - Złożenie zamówienia zapisuje język żądania: coder
-- T3 - Kraj zamówienia w języku żądania na stronach sklepu: done
+- T2 - Złożenie zamówienia zapisuje język żądania: done
+- T3 - Kraj zamówienia w języku żądania na stronach sklepu: done 0d3a0ac
 - T4 - Potwierdzenie zamówienia w języku zamówienia: todo
 - T5 - Maile o wysyłce i doręczeniu w języku zamówienia: todo
 - T6 - Faktura PDF w języku zamówienia: todo

@@ -34,6 +34,8 @@ export type PlaceOrderInput = {
   billingAddress?: OrderAddress
   invoiceRequired: boolean
   vatId?: string
+  // Język żądania, w którym złożono zamówienie (R1, R6): wymagany, żeby pominięcie zgłosił `tsc`.
+  locale: Locale
 }
 
 // Wynik `placeOrder` (D2): tylko to, czego potrzebuje przekierowanie na podziękowanie.

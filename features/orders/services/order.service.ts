@@ -155,6 +155,7 @@ export async function placeOrder(
       billingAddress: input.billingAddress,
       invoiceRequired: input.invoiceRequired,
       vatId: input.vatId,
+      locale: input.locale,
       createdAt,
       items,
     })

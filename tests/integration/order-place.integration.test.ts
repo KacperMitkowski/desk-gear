@@ -55,6 +55,7 @@ function input(email: string): PlaceOrderInput {
     billingAddress: BILLING,
     invoiceRequired: true,
     vatId: "1234567890",
+    locale: "pl",
   }
 }
 
@@ -410,6 +411,17 @@ describe("język zamówienia", () => {
       shippingAddress: ADDRESS,
     }
   }
+
+  it("placeOrder zapisuje w zamówieniu język z wejścia, w „en” i w „pl”", async () => {
+    const english = await createGuestCart([{ variantId: variantIds.a, quantity: 1 }])
+    const polish = await createGuestCart([{ variantId: variantIds.a, quantity: 1 }])
+
+    const enResult = await placeOrder(english.ctx, { ...input(LOCALE_EMAIL), locale: "en" })
+    const plResult = await placeOrder(polish.ctx, { ...input(LOCALE_EMAIL), locale: "pl" })
+
+    expect((await findOrderById(enResult.orderId))?.locale).toBe("en")
+    expect((await findOrderById(plResult.orderId))?.locale).toBe("pl")
+  })
 
   it("zapis bez języka dostaje z bazy „pl”, zapisany „en” wraca z każdego odczytu, a inną wartość baza odrzuca", async () => {
     const withoutLocale = await prisma.order.create({ data: orderRow("ORD-T1-LOCALE-1") })
