@@ -174,7 +174,7 @@
       "open": null,
       "after": [1, 4, 5],
       "extra": [],
-      "sha": null,
+      "sha": "7fba1340e4f4aa54a738ff7767af7563c51f0f2a",
       "fix": "fix/T10-1.md",
       "previous": "fix/T10-1.md",
       "report": "review/T10-4.md",
@@ -186,20 +186,24 @@
       ]
     },
     "11": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 1,
       "open": null,
       "after": [7, 9, 10],
-      "extra": [],
+      "extra": ["tests/integration/account-wishlist.integration.test.ts"],
       "sha": null,
       "fix": null,
       "previous": null,
       "report": null,
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Test integracyjny listy życzeń (tests/integration/account-wishlist.integration.test.ts) poza Files T11 zgłasza te same TS2322 w mocku next-intl/server (linia 21) i TS2769 w render() (linia 90), a DoD.2 wymaga czystego tsc | Mały edit: `namespace: namespace as never` w mocku oraz wzorzec z account-orders (props typowane jako Omit<ProviderProps, \"children\">, rzutowane na ProviderProps, element jako trzeci argument). Zgłoszone w FILES.",
+        "- decision | Verify to tylko `npx tsc --noEmit`, a DoD.3 wymaga `npx playwright test tests/e2e/locale.spec.ts` | Zgodnie z regułą Verify nie uruchomiono Playwright w buildzie; zmiany są typowe (cast `as never` na namespace nie zmienia runtime), a e2e zostaje dla końcowej weryfikacji.",
+        "- decision | DoD.1 wymaga, by cztery testy stron przechodziły | Zmiana w mockach jest czysto typowa (`namespace: namespace as never` daje w runtime tę samą wartość), asercje nietknięte; testów Vitest nie uruchomiono (poza Verify)."
+      ]
     }
   },
   "close": {

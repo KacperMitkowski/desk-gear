@@ -8,7 +8,11 @@ vi.mock("next-intl/server", async () => {
   const { messages } = await import("@/i18n/messages")
   return {
     getTranslations: async (namespace?: string) =>
-      createTranslator({ locale: "pl", messages: messages as never, namespace }),
+      createTranslator({
+        locale: "pl",
+        messages: messages as never,
+        namespace: namespace as never,
+      }),
   }
 })
 // next/image sprowadzamy do prostego <img> (jsdom nie optymalizuje obrazów); `fill`/`priority` nie są atrybutami <img>.

@@ -19,7 +19,7 @@ vi.mock("next-intl/server", async () => {
       createTranslator({
         locale: intl.locale,
         messages: (intl.messages ?? messages) as never,
-        namespace,
+        namespace: namespace as never,
       }),
   }
 })

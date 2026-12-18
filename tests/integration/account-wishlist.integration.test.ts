@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl"
-import { createElement } from "react"
+import { createElement, type ComponentProps } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -18,7 +18,11 @@ vi.mock("next-intl/server", async () => {
   const { messages } = await import("@/i18n/messages")
   return {
     getTranslations: async (namespace?: string) =>
-      createTranslator({ locale: "pl", messages: messages as never, namespace }),
+      createTranslator({
+        locale: "pl",
+        messages: messages as never,
+        namespace: namespace as never,
+      }),
   }
 })
 
@@ -84,12 +88,14 @@ async function createProduct(
 
 // Lista to komponent kliencki z useTranslations: w aplikacji kontekst daje provider z layoutu, tu go podajemy.
 async function render() {
+  type ProviderProps = ComponentProps<typeof NextIntlClientProvider>
+  const props: Omit<ProviderProps, "children"> = {
+    locale: "pl",
+    timeZone: "Europe/Warsaw",
+    messages: messages as never,
+  }
   return renderToStaticMarkup(
-    createElement(
-      NextIntlClientProvider,
-      { locale: "pl", timeZone: "Europe/Warsaw", messages: messages as never },
-      await AccountWishlistPage(),
-    ),
+    createElement(NextIntlClientProvider, props as ProviderProps, await AccountWishlistPage()),
   )
 }
 

@@ -13,8 +13,8 @@ Issue: #77
 - T7 - Opisowy aria-label przycisku przełącznika języka: done 2842c66
 - T8 - Testy nagłówka z koszykiem znowu zielone: done 3c1c01e
 - T9 - Tytuł listy życzeń sprawdzany przez generateMetadata: done bc9c4c3
-- T10 - Testy integracyjne stron renderowane z next-intl: done
-- T11 - Typy mocków next-intl/server w testach stron poprawione: todo
+- T10 - Testy integracyjne stron renderowane z next-intl: done 7fba134
+- T11 - Typy mocków next-intl/server w testach stron poprawione: done
 
 ## Notes
 
@@ -57,6 +57,12 @@ Issue: #77
 - decision | typowanie mocka `next-intl/server` bez TS2322 | `namespace: namespace as never` w `createTranslator` (messages są `as never`, więc typ namespace wychodził jako `undefined`)
 - decision | provider next-intl w testach .ts | `createElement(NextIntlClientProvider, { locale, timeZone, messages, children })` z `children` w propsach, bo trzeci argument createElement daje TS2769; helper `withIntl` w każdym pliku
 - decision | `children` w propsach `createElement` łamie `react/no-children-prop` (hook pre-commit), a trzeci argument bez `children` w propsach daje TS2769 | propsy typowane jako `Omit<ProviderProps, "children">`, rzutowane na `ProviderProps`, element jako trzeci argument; zastępuje wcześniejszą decyzję o `children` w propsach
+
+### T11
+
+- decision | Test integracyjny listy życzeń (tests/integration/account-wishlist.integration.test.ts) poza Files T11 zgłasza te same TS2322 w mocku next-intl/server (linia 21) i TS2769 w render() (linia 90), a DoD.2 wymaga czystego tsc | Mały edit: `namespace: namespace as never` w mocku oraz wzorzec z account-orders (props typowane jako Omit<ProviderProps, "children">, rzutowane na ProviderProps, element jako trzeci argument). Zgłoszone w FILES.
+- decision | Verify to tylko `npx tsc --noEmit`, a DoD.3 wymaga `npx playwright test tests/e2e/locale.spec.ts` | Zgodnie z regułą Verify nie uruchomiono Playwright w buildzie; zmiany są typowe (cast `as never` na namespace nie zmienia runtime), a e2e zostaje dla końcowej weryfikacji.
+- decision | DoD.1 wymaga, by cztery testy stron przechodziły | Zmiana w mockach jest czysto typowa (`namespace: namespace as never` daje w runtime tę samą wartość), asercje nietknięte; testów Vitest nie uruchomiono (poza Verify).
 
 ## Phases
 

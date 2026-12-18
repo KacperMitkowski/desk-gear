@@ -8,7 +8,11 @@ vi.mock("next-intl/server", async () => {
   const { messages } = await import("@/i18n/messages")
   return {
     getTranslations: async (namespace?: string) =>
-      createTranslator({ locale: "pl", messages: messages as never, namespace }),
+      createTranslator({
+        locale: "pl",
+        messages: messages as never,
+        namespace: namespace as never,
+      }),
   }
 })
 // Kontekst i serwis koszyka oraz sesja to granica z cookies i bazą; formularz działa naprawdę.
