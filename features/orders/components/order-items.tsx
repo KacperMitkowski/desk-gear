@@ -1,6 +1,7 @@
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
+import type { Locale } from "@/i18n/locale"
 import { formatMoney } from "@/lib/money/format"
 import type { Translate } from "@/lib/validation/resolve-error-message"
 
@@ -12,6 +13,7 @@ import type { OrderItemView } from "../types"
 // własny tłumacz zwraca sam klucz, gdy tekstu pod nim brak, bez błędu w konsoli (`t.has`).
 export function OrderItems({ items }: { items: OrderItemView[] }) {
   const t = useTranslations()
+  const locale = useLocale() as Locale
   const translate: Translate = (key, params) =>
     t.has(key) && typeof t.raw(key) === "string"
       ? t(key, params as Record<string, string | number | Date>)
@@ -32,7 +34,9 @@ export function OrderItems({ items }: { items: OrderItemView[] }) {
                 {t("orders.details.items.quantity", { quantity: item.quantity })}
               </p>
               <p className="text-sm leading-5 text-muted-foreground">
-                {t("orders.details.items.unitPrice", { price: formatMoney(item.unitPrice) })}
+                {t("orders.details.items.unitPrice", {
+                  price: formatMoney(item.unitPrice, locale),
+                })}
               </p>
             </li>
           )

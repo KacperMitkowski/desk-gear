@@ -1,0 +1,21 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/components/order-summary.test.tsx (3 tests) 223ms
+   ✓ OrderSummary (3)
+     ✓ w „pl” pokazuje nagłówek, etykiety kwot i polską nazwę sposobu dostawy 197ms
+     ✓ dla sposobu dostawy bez tłumaczenia pokazuje zapisaną wartość 6ms
+     ✓ w „en” z komunikatem EN pokazuje nagłówek, etykiety i nazwę dostawy po angielsku 15ms
+ ✓ |unit| features/orders/components/order-items.test.tsx (4 tests) 228ms
+   ✓ OrderItems (4)
+     ✓ w „pl” pokazuje nagłówek, nazwę, atrybuty wariantu, ilość i cenę jednostkową po polsku 200ms
+     ✓ w „en” z komunikatem EN tłumaczy nagłówek, ilość, cenę i atrybuty wariantu, a wartości z bazy zostają bez zmian 13ms
+     ✓ w „pl”, jak w panelu admina, pokazuje polskie etykiety atrybutów i „Tak”/„Nie” 6ms
+     ✓ atrybut bez etykiety w tłumaczeniach pokazuje się pod własną nazwą klucza, bez błędu w konsoli 5ms
+
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+   Start at  12:39:45
+   Duration  5.30s (transform 660ms, setup 1.85s, import 1.00s, tests 451ms, environment 6.34s)
+
+exit=0

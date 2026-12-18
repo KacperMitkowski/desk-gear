@@ -6,15 +6,15 @@ Issue: #77
 
 - T1 - Format kwot i dat w języku „en”: done b7ae182
 - T2 - Ceny produktów i listy życzeń w języku żądania: review
-- T3 - Kwoty koszyka i checkoutu w języku żądania: coder
-- T4 - Pozycje i podsumowanie zamówienia w języku providera: coder
+- T3 - Kwoty koszyka i checkoutu w języku żądania: review
+- T4 - Pozycje i podsumowanie zamówienia w języku providera: done
 - T5 - Lista zamówień i daty zamówienia w języku żądania: coder
 - T6 - Jawny polski format kwot i dat w panelu admina: todo
 - T7 - Jawny polski format w mailu i fakturze PDF: todo
 - T8 - Wymagany język w funkcjach formatujących: todo
 - T9 - Nazwy przycisków Google i Facebook w języku żądania: done f03aa98
 - T10 - Opis strony w języku żądania: done 7172c07
-- T11 - Polski opis stron panelu admina: done
+- T11 - Polski opis stron panelu admina: done 2f1d267
 - T12 - Nazwa obszaru powiadomień w języku żądania: done df4c5db
 - T13 - Atrybut lang w oknie potwierdzenia i liście rozwijanej: done 53b9d4b
 - T14 - Opisy i18n w repozytorium zgodne ze stanem: todo

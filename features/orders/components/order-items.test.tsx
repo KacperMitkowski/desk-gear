@@ -66,7 +66,7 @@ describe("OrderItems", () => {
 
     expect(screen.getByRole("heading", { name: "Ordered products" })).toBeInTheDocument()
     expect(screen.getByText("Quantity: 2")).toBeInTheDocument()
-    expect(screen.getByText(/^249,00\szł each$/)).toBeInTheDocument()
+    expect(screen.getByText(/^PLN\s249\.00 each$/)).toBeInTheDocument()
     // Etykieta i wartość logiczna idą w języku żądania; „ANSI” pochodzi z bazy i zostaje bez zmian.
     expect(screen.getByText("Layout: ANSI · wireless: Yes")).toBeInTheDocument()
   })
