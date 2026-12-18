@@ -1,5 +1,5 @@
 import { render } from "@react-email/render"
-import type { ReactElement } from "react"
+import { createElement, Fragment, type ReactElement } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 // Zewnętrzny świat (baza, Resend, Sentry) mockowany factory-em; env mutowalny, bez walidacji procesu.
@@ -74,7 +74,7 @@ describe("sendOrderStatusEmail", () => {
     envMock.NODE_ENV = "test"
     mockFind.mockReset()
     mockSend.mockReset().mockResolvedValue(undefined)
-    mockTemplate.mockReset().mockImplementation(() => null)
+    mockTemplate.mockReset().mockImplementation(() => createElement(Fragment))
     vi.mocked(isEmailEnabled).mockReset().mockReturnValue(true)
     vi.mocked(reportError).mockReset().mockResolvedValue(undefined)
     consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
