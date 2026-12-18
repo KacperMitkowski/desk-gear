@@ -1,0 +1,129 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/orders/components/order-items.test.tsx (4 tests | 2 failed) 204ms
+   ❯ OrderItems (4)
+     ✓ w „pl” pokazuje nagłówek, nazwę, atrybuty wariantu, ilość i cenę jednostkową po polsku 176ms
+     × w „en” z komunikatem EN tłumaczy nagłówek, ilość, cenę i atrybuty wariantu, a wartości z bazy zostają bez zmian 15ms
+     ✓ w „pl”, jak w panelu admina, pokazuje polskie etykiety atrybutów i „Tak”/„Nie” 4ms
+     × atrybut bez etykiety w tłumaczeniach pokazuje się pod własną nazwą klucza, bez błędu w konsoli 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/orders/components/order-items.test.tsx > OrderItems > w „en” z komunikatem EN tłumaczy nagłówek, ilość, cenę i atrybuty wariantu, a wartości z bazy zostają bez zmian
+TestingLibraryElementError: Unable to find an element with the text: Layout: ANSI · wireless: Yes. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<h2[39m
+      [33mclass[39m=[32m"mt-12 text-xl font-semibold leading-7"[39m
+    [36m>[39m
+      [0mOrdered products[0m
+    [36m</h2>[39m
+    [36m<ul[39m
+      [33mclass[39m=[32m"mt-4 divide-y border-y"[39m
+    [36m>[39m
+      [36m<li[39m
+        [33mclass[39m=[32m"flex flex-col gap-1 py-6"[39m
+      [36m>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"text-base font-medium leading-6"[39m
+        [36m>[39m
+          [0mKlawiatura Pro[0m
+        [36m</p>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+        [36m>[39m
+          [0mUkład: ANSI · wireless: Tak[0m
+        [36m</p>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+        [36m>[39m
+          [0mQuantity: 2[0m
+        [36m</p>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+        [36m>[39m
+          [0m249,00 zł each[0m
+        [36m</p>[39m
+      [36m</li>[39m
+    [36m</ul>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/orders/components/order-items.test.tsx:71:19
+     69|     expect(screen.getByText(/^249,00\szł each$/)).toBeInTheDocument()
+     70|     // Etykieta i wartość logiczna idą w języku żądania; „ANSI” pochod…
+     71|     expect(screen.getByText("Layout: ANSI · wireless: Yes")).toBeInThe…
+       |                   ^
+     72|   })
+     73|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| features/orders/components/order-items.test.tsx > OrderItems > atrybut bez etykiety w tłumaczeniach pokazuje się pod własną nazwą klucza, bez błędu w konsoli
+TestingLibraryElementError: Unable to find an element with the text: layout: ANSI · wireless: Yes. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<h2[39m
+      [33mclass[39m=[32m"mt-12 text-xl font-semibold leading-7"[39m
+    [36m>[39m
+      [0mOrdered products[0m
+    [36m</h2>[39m
+    [36m<ul[39m
+      [33mclass[39m=[32m"mt-4 divide-y border-y"[39m
+    [36m>[39m
+      [36m<li[39m
+        [33mclass[39m=[32m"flex flex-col gap-1 py-6"[39m
+      [36m>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"text-base font-medium leading-6"[39m
+        [36m>[39m
+          [0mKlawiatura Pro[0m
+        [36m</p>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+        [36m>[39m
+          [0mUkład: ANSI · wireless: Tak[0m
+        [36m</p>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+        [36m>[39m
+          [0morders.details.items.quantity[0m
+        [36m</p>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+        [36m>[39m
+          [0morders.details.items.unitPrice[0m
+        [36m</p>[39m
+      [36m</li>[39m
+    [36m</ul>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/orders/components/order-items.test.tsx:103:21
+    101|       })
+    102|
+    103|       expect(screen.getByText("layout: ANSI · wireless: Yes")).toBeInT…
+       |                     ^
+    104|       expect(consoleError).not.toHaveBeenCalled()
+    105|     } finally {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Start at  11:22:10
+   Duration  4.10s (transform 362ms, setup 717ms, import 479ms, tests 204ms, environment 2.40s)
+
+exit=1

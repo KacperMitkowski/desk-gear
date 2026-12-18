@@ -5,7 +5,7 @@ import { formatDateTime } from "@/lib/date/format"
 import type { OrderStatusEntry } from "../types"
 
 // Historia statusów zamówienia (R9, R10): lista uporządkowana w kolejności z odczytu (od najstarszej zmiany),
-// każdy wpis to polska nazwa nowego statusu i czas zmiany; bez powodu i autora. Bez zmian: sam tekst.
+// każdy wpis to nazwa nowego statusu w języku żądania i czas zmiany; bez powodu i autora. Bez zmian: sam tekst.
 export function OrderStatusHistory({ history }: { history: OrderStatusEntry[] }) {
   const t = useTranslations()
   return (

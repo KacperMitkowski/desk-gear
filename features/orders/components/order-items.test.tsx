@@ -1,5 +1,5 @@
 import { screen, within } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { renderWithIntl } from "@/tests/intl"
 
@@ -47,7 +47,7 @@ describe("OrderItems", () => {
     ).toEqual(["Podkładka", "Ilość: 1", expect.stringMatching(/^59,90\szł \/ szt\.$/)])
   })
 
-  it("w „en” z komunikatem EN tłumaczy nagłówek, ilość i cenę, a atrybuty wariantu zostają po polsku", () => {
+  it("w „en” z komunikatem EN tłumaczy nagłówek, ilość, cenę i atrybuty wariantu, a wartości z bazy zostają bez zmian", () => {
     renderWithIntl(<OrderItems items={ITEMS.slice(0, 1)} />, {
       locale: "en",
       messages: {
@@ -60,13 +60,58 @@ describe("OrderItems", () => {
             },
           },
         },
+        cart: { attributes: { yes: "Yes", no: "No", labels: { layout: "Layout" } } },
       },
     })
 
     expect(screen.getByRole("heading", { name: "Ordered products" })).toBeInTheDocument()
     expect(screen.getByText("Quantity: 2")).toBeInTheDocument()
     expect(screen.getByText(/^249,00\szł each$/)).toBeInTheDocument()
-    // Bez funkcji tłumaczącej `formatVariantAttributes` używa polskiego `t` (R3): atrybuty wariantu zostają po polsku.
-    expect(screen.getByText("Układ: ANSI · wireless: Tak")).toBeInTheDocument()
+    // Etykieta i wartość logiczna idą w języku żądania; „ANSI” pochodzi z bazy i zostaje bez zmian.
+    expect(screen.getByText("Layout: ANSI · wireless: Yes")).toBeInTheDocument()
+  })
+
+  it("w „pl”, jak w panelu admina, pokazuje polskie etykiety atrybutów i „Tak”/„Nie”", () => {
+    renderWithIntl(
+      <OrderItems
+        items={[
+          {
+            id: "item-3",
+            productName: "Mysz",
+            attributes: { categoryType: "mouse", color: "czarny", wireless: false },
+            quantity: 1,
+            unitPrice: toMoney("99.00"),
+          },
+        ]}
+      />,
+    )
+
+    expect(screen.getByText("Kolor: czarny · wireless: Nie")).toBeInTheDocument()
+  })
+
+  it("atrybut bez etykiety w tłumaczeniach pokazuje się pod własną nazwą klucza, bez błędu w konsoli", () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      renderWithIntl(<OrderItems items={ITEMS.slice(0, 1)} />, {
+        locale: "en",
+        messages: {
+          orders: {
+            details: {
+              items: {
+                title: "Ordered products",
+                quantity: "Quantity: {quantity}",
+                unitPrice: "{price} each",
+              },
+            },
+          },
+          cart: { attributes: { yes: "Yes", no: "No", labels: {} } },
+        },
+      })
+
+      expect(screen.getByText("layout: ANSI · wireless: Yes")).toBeInTheDocument()
+      expect(consoleError).not.toHaveBeenCalled()
+    } finally {
+      consoleError.mockRestore()
+    }
   })
 })
