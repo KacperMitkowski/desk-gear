@@ -57,12 +57,12 @@
       ]
     },
     "4": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T4.review.2",
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
@@ -71,7 +71,8 @@
       "report": "review/T4-2.md",
       "why": "",
       "notes": [
-        "- decision | red run: code already in the tree and no red log exists, so the new test passes on arrival | no red run made (the earlier attempt's code is in the tree); the test pins DoD.2 as it stands."
+        "- decision | red run: code already in the tree and no red log exists, so the new test passes on arrival | no red run made (the earlier attempt's code is in the tree); the test pins DoD.2 as it stands.",
+        "- Minor | - | No red run: work/blocked/T4.md.red.log does not exist (the production code was already in HEAD, c0a8439, D1); the new test was judged by reading it against the code"
       ]
     },
     "5": {
@@ -94,36 +95,40 @@
       ]
     },
     "6": {
-      "state": "coder",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T6.coder.1",
+      "seq": 2,
+      "open": "T6.review.2",
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T6-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | red run for a TDD task whose code already stood in HEAD | no red run: the T9 component code (wishlist, filter-sidebar, product-gallery, products-sort, products-empty-state) and its EN tests were already committed, so the tests passed at once; they pin PL parity and EN text (R2.6)"
+      ]
     },
     "7": {
-      "state": "coder",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T7.coder.1",
+      "seq": 2,
+      "open": "T7.review.2",
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T7-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | skąd nazwa obecnego języka w komunikacie `layout.header.localeSwitcher` (param `{language}`) | `Intl.DisplayNames(current, { type: \"language\" })` w języku strony (\"polski\", \"English\"), bo komunikaty PL/EN mają jeden klucz, a nazwy w menu (Polski/English) zostają własne; test nagłówka w EN dostał klucz w ręcznie podanych komunikatach."
+      ]
     },
     "8": {
       "state": "done",
@@ -134,7 +139,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "3c1c01e394980a95a6537b3386348cad60c330d0",
       "fix": null,
       "previous": null,
       "report": "review/T8-2.md",

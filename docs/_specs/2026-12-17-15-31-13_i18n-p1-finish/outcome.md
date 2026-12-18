@@ -7,11 +7,11 @@ Issue: #77
 - T1 - Wspólne komponenty sklepu i placeholder zdjęcia na next-intl: done cdce3c9
 - T2 - Komponenty formularzy i tłumacz błędów na next-intl: done 71a0bee
 - T3 - Komponenty logowania i rejestracji na next-intl: done 4cfb786
-- T4 - Koszyk i checkout na next-intl: review
+- T4 - Koszyk i checkout na next-intl: done
 - T5 - Komponenty zamówień na next-intl: done efd8de8
-- T6 - Lista życzeń i komponenty listy produktów na next-intl: coder
-- T7 - Opisowy aria-label przycisku przełącznika języka: coder
-- T8 - Testy nagłówka z koszykiem znowu zielone: done
+- T6 - Lista życzeń i komponenty listy produktów na next-intl: review
+- T7 - Opisowy aria-label przycisku przełącznika języka: review
+- T8 - Testy nagłówka z koszykiem znowu zielone: done 3c1c01e
 - T9 - Tytuł listy życzeń sprawdzany przez generateMetadata: coder
 - T10 - Testy integracyjne stron renderowane z next-intl: todo
 - T11 - Typy mocków next-intl/server w testach stron poprawione: todo
@@ -32,11 +32,20 @@ Issue: #77
 ### T4
 
 - decision | red run: code already in the tree and no red log exists, so the new test passes on arrival | no red run made (the earlier attempt's code is in the tree); the test pins DoD.2 as it stands.
+- Minor | - | No red run: work/blocked/T4.md.red.log does not exist (the production code was already in HEAD, c0a8439, D1); the new test was judged by reading it against the code
 
 ### T5
 
 - decision | red run for a TDD task whose code already stood in HEAD | no red run: the T8 component code was already committed, so the 3 new test files (order-items, order-shipping-address, order-summary) were written against existing code and passed at once; they pin PL parity, EN text and the PL-only variant attributes (R3)
 - Minor | - | No red run: the log named by `red:` (work/blocked/T5.md.red.log) does not exist; tests judged by reading them against the code
+
+### T6
+
+- decision | red run for a TDD task whose code already stood in HEAD | no red run: the T9 component code (wishlist, filter-sidebar, product-gallery, products-sort, products-empty-state) and its EN tests were already committed, so the tests passed at once; they pin PL parity and EN text (R2.6)
+
+### T7
+
+- decision | skąd nazwa obecnego języka w komunikacie `layout.header.localeSwitcher` (param `{language}`) | `Intl.DisplayNames(current, { type: "language" })` w języku strony ("polski", "English"), bo komunikaty PL/EN mają jeden klucz, a nazwy w menu (Polski/English) zostają własne; test nagłówka w EN dostał klucz w ręcznie podanych komunikatach.
 
 ## Phases
 

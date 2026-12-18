@@ -34,4 +34,20 @@ describe("formatVariantAttributes", () => {
       "Podłokietniki: Nie",
     )
   })
+
+  it("z podaną funkcją tłumaczącą bierze z niej etykiety i Tak/Nie, a klucz bez tekstu zostaje pod własną nazwą", () => {
+    const texts: Record<string, string> = {
+      "cart.attributes.labels.layout": "Layout",
+      "cart.attributes.labels.armrests": "Armrests",
+      "cart.attributes.yes": "Yes",
+    }
+    const translate = (key: string) => texts[key] ?? key
+
+    expect(
+      formatVariantAttributes(
+        { categoryType: "chair", layout: "TKL", armrests: true, unknownKey: "x" },
+        translate,
+      ),
+    ).toBe("Layout: TKL · Armrests: Yes · unknownKey: x")
+  })
 })
