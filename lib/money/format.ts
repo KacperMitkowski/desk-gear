@@ -12,7 +12,7 @@ const formatters: Record<Locale, Intl.NumberFormat> = {
 
 // Formatuje wartość pieniężną do prezentacji: formatMoney("249.00", "pl") → "249,00 zł", "en" → "PLN 249.00".
 // Konwersja na number TYLKO tutaj (warstwa prezentacji) — arytmetyka pieniężna idzie na Decimal w services.
-// Pominięty język znaczy „pl” do czasu T8 (DoD.5), potem parametr staje się wymagany (D1).
-export function formatMoney(value: Money, locale: Locale = "pl"): string {
+// Język jest wymagany (D1): pominięcie wykrywa tsc.
+export function formatMoney(value: Money, locale: Locale): string {
   return formatters[locale].format(Number(value))
 }

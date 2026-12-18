@@ -10,8 +10,8 @@ Issue: #77
 - T4 - Pozycje i podsumowanie zamówienia w języku providera: done ba7082c
 - T5 - Lista zamówień i daty zamówienia w języku żądania: done 8f0c85d
 - T6 - Jawny polski format kwot i dat w panelu admina: done 6f5c303
-- T7 - Jawny polski format w mailu i fakturze PDF: done
-- T8 - Wymagany język w funkcjach formatujących: todo
+- T7 - Jawny polski format w mailu i fakturze PDF: done 8f742cb
+- T8 - Wymagany język w funkcjach formatujących: done
 - T9 - Nazwy przycisków Google i Facebook w języku żądania: done f03aa98
 - T10 - Opis strony w języku żądania: done 7172c07
 - T11 - Polski opis stron panelu admina: done 2f1d267
@@ -28,6 +28,10 @@ Issue: #77
 ### T2
 
 - decision | `useLocale()`/`getLocale()` zwracają `string` | rzutowanie `as Locale` w trzech miejscach (provider i `getLocale` dają tylko „pl”/„en”).
+
+### T8
+
+- decision | ARCHITECTURE.md, blok kodu formatera (okolice linii 1014-1020) | sygnatura `formatMoney(value, locale: Locale)` i ciało jak w kodzie (`formatters[locale]`), z dwoma przykładami wyniku: „pl” → „249,00 zł”, „en” → „PLN 249.00” z U+00A0.
 
 ### T11
 

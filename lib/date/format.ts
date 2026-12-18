@@ -28,15 +28,15 @@ function partsOf(value: Date, locale: Locale): Record<string, string> {
   return parts
 }
 
-// Pominięty język znaczy „pl” do czasu T8 (DoD.5), potem parametr staje się wymagany (D1).
+// Język jest wymagany (D1): pominięcie wykrywa tsc.
 // formatDate(new Date("2026-03-05T23:30:00Z"), "pl") → "06.03.2026", "en" → "06/03/2026" (czas Europe/Warsaw).
-export function formatDate(value: Date, locale: Locale = "pl"): string {
+export function formatDate(value: Date, locale: Locale): string {
   const p = partsOf(value, locale)
   return locale === "en" ? `${p.day}/${p.month}/${p.year}` : `${p.day}.${p.month}.${p.year}`
 }
 
 // formatDateTime(new Date("2026-07-01T10:05:00Z"), "pl") → "01.07.2026, 12:05", "en" → "01/07/2026, 12:05".
-export function formatDateTime(value: Date, locale: Locale = "pl"): string {
+export function formatDateTime(value: Date, locale: Locale): string {
   const p = partsOf(value, locale)
   return `${formatDate(value, locale)}, ${p.hour}:${p.minute}`
 }

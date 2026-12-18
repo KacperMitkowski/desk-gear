@@ -110,7 +110,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "8f742cb48e4e03d573af85732d844ce852af3f7d",
       "fix": null,
       "previous": null,
       "report": "review/T7-2.md",
@@ -118,20 +118,22 @@
       "notes": []
     },
     "8": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1, 2, 3, 4, 5, 6, 7],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T8-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | ARCHITECTURE.md, blok kodu formatera (okolice linii 1014-1020) | sygnatura `formatMoney(value, locale: Locale)` i ciało jak w kodzie (`formatters[locale]`), z dwoma przykładami wyniku: „pl” → „249,00 zł”, „en” → „PLN 249.00” z U+00A0."
+      ]
     },
     "9": {
       "state": "done",

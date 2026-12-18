@@ -1013,10 +1013,12 @@ function toProductVariantDto(variant: PrismaProductVariant): ProductVariantDto {
 
 ```typescript
 // lib/money/format.ts
-export function formatMoney(value: Money, locale = "pl-PL", currency = "PLN"): string {
-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(Number(value))
+// Język jest wymagany ("pl" | "en", typ Locale): pominięcie wykrywa tsc.
+export function formatMoney(value: Money, locale: Locale): string {
+  return formatters[locale].format(Number(value))
 }
-// formatMoney("249.00") → "249,00 zł"
+// formatMoney("249.00", "pl") → "249,00 zł"
+// formatMoney("249.00", "en") → "PLN 249.00" (en-GB, twarda spacja U+00A0 po „PLN")
 ```
 
 **Reguła**: arytmetyka tylko w services na `Prisma.Decimal`. Frontend dostaje gotowe wartości.
@@ -2133,7 +2135,7 @@ Unit (Vitest, pure functions)  ◄── 20% — helpery, formattery, error map
 
 **Unit (20%)** — `*.test.ts` obok pliku
 
-- `formatMoney("249.00") → "249,00 zł"`
+- `formatMoney("249.00", "pl") → "249,00 zł"`, `formatMoney("249.00", "en") → "PLN 249.00"`
 - `extractParams(zodIssue)` z error map
 - `resolveErrorMessage` z trzech poziomów kaskady
 - `canTransitionStatus(from, to)`
@@ -2923,7 +2925,7 @@ Stan na 2026-12-03: zakres MVP dostarczony, Faza 1 zamknięta ([Gate Fazy 1](#ga
 
 - [ ] `lib/money/types.ts`, `schema.ts`, `format.ts` (patrz 5.6)
 - [ ] Unit testy `formatMoney` dla edge cases (zero, duże liczby)
-- **DoD**: `formatMoney("249.00")` → `"249,00 zł"`
+- **DoD**: `formatMoney("249.00", "pl")` → `"249,00 zł"`, `formatMoney("249.00", "en")` → `"PLN 249.00"`
 
 **E4.5: i18n collector + t()**
 
