@@ -174,7 +174,7 @@ describe("ProductCard w języku EN", () => {
     )
 
     expect(screen.getByText("Top seller")).toBeInTheDocument()
-    expect(screen.getByText(/^from .*249,00/)).toBeInTheDocument()
+    expect(screen.getByText("from PLN 249.00")).toBeInTheDocument()
   })
 
   it("pokazuje placeholder z angielskim aria-label, gdy brak zdjęcia i komunikat EN jest w providerze", () => {

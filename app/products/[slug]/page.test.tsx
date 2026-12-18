@@ -2,11 +2,13 @@ import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-// Strony biorą teksty z getTranslations, które wymaga konfiguracji żądania (cookies, headers); test podaje tłumacza PL z tych samych komunikatów.
+// Strony biorą język i teksty z getLocale i getTranslations, które wymagają konfiguracji żądania (cookies, headers); test podaje język żądania (domyślnie PL) i tłumacza z tych samych komunikatów.
+const request = vi.hoisted(() => ({ locale: "pl" }))
 vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl")
   const { messages } = await import("@/i18n/messages")
   return {
+    getLocale: async () => request.locale,
     getTranslations: async (namespace?: string) =>
       createTranslator({
         locale: "pl",
@@ -72,7 +74,36 @@ async function renderPage(slug: string) {
 }
 
 describe("ProductPage", () => {
-  beforeEach(() => mockGetBySlug.mockReset())
+  beforeEach(() => {
+    mockGetBySlug.mockReset()
+    request.locale = "pl"
+  })
+
+  it.each([
+    ["en", "PLN 1,234.00"],
+    ["pl", "1234,00 zł"],
+  ])(
+    "przy języku żądania „%s” pokazuje cenę wariantu startowego w jego formacie",
+    async (locale, price) => {
+      request.locale = locale
+      mockGetBySlug.mockResolvedValue({
+        id: "p-1",
+        slug: "desk",
+        name: "Biurko",
+        brand: null,
+        description: "Opis.",
+        isActive: true,
+        variants: [
+          { id: "v1", sku: "DESK", stock: 1, price: toMoney("1234.00"), attributes: ATTRS },
+        ],
+        images: [],
+      })
+
+      await renderPage("desk")
+
+      expect(screen.getByText(price)).toBeInTheDocument()
+    },
+  )
 
   it("pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu", async () => {
     mockGetBySlug.mockResolvedValue({
