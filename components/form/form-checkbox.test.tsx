@@ -15,7 +15,11 @@ import { FormCheckbox } from "./form-checkbox"
 
 type FieldValues = { value: boolean }
 
-function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> = {}) {
+function renderInForm(
+  field: ReactNode,
+  formOptions: UseFormProps<FieldValues> = {},
+  intl?: Parameters<typeof renderWithIntl>[1],
+) {
   function Wrapper() {
     const methods = useForm<FieldValues>({
       mode: "onTouched",
@@ -24,7 +28,7 @@ function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> =
     })
     return <FormProvider {...methods}>{field}</FormProvider>
   }
-  return renderWithIntl(<Wrapper />)
+  return renderWithIntl(<Wrapper />, intl)
 }
 
 describe("FormCheckbox", () => {
@@ -91,5 +95,20 @@ describe("FormCheckbox", () => {
     await user.click(checkbox)
 
     expect(checkbox).toBeChecked()
+  })
+
+  it("w „en” pokazuje komunikat błędu EN wybrany tym samym kluczem co w „pl”", async () => {
+    const user = userEvent.setup()
+    const schema = z.object({ value: z.literal(true) })
+    renderInForm(
+      <FormCheckbox<FieldValues> name="value" label="Accept the terms" />,
+      { resolver: zodResolver(schema) as Resolver<FieldValues> },
+      { locale: "en", messages: { errors: { invalid_value: "Value not allowed" } } },
+    )
+
+    await user.tab()
+    await user.tab()
+
+    expect(await screen.findByText("Value not allowed")).toBeInTheDocument()
   })
 })

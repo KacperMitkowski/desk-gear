@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "cdce3c933c206dbeaa1c0ed0733ebfbcf6527608",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -18,12 +18,12 @@
       "notes": []
     },
     "2": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T2.review.2",
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
@@ -33,7 +33,8 @@
       "why": "",
       "notes": [
         "- decision | TDD red run: the T5 code was already in the tree (D1), so the new EN tests passed at once; no red log written | tests added for DoD.1/DoD.2 prove behaviour that stays as it is",
-        "- decision | Review of T5 code (DoD.3): useErrorTranslator (t.has + t.raw string check), all form components and FormPasswordInput reviewed against R2.2; no bug found, no production file changed | only tests added (EN error per component using the translator, EN fallback to PL text for a missing EN key)"
+        "- decision | Review of T5 code (DoD.3): useErrorTranslator (t.has + t.raw string check), all form components and FormPasswordInput reviewed against R2.2; no bug found, no production file changed | only tests added (EN error per component using the translator, EN fallback to PL text for a missing EN key)",
+        "- Minor | - | No red run: work/blocked/T2.md.red.log does not exist (the production code was already in HEAD, D1); each new test was judged by reading it against the code"
       ]
     },
     "3": {
@@ -87,12 +88,12 @@
       ]
     },
     "6": {
-      "state": "todo",
+      "state": "coder",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 1,
+      "open": "T6.coder.1",
       "after": [],
       "extra": [],
       "sha": null,

@@ -4,12 +4,12 @@ Issue: #77
 
 ## Tasks
 
-- T1 - Wspólne komponenty sklepu i placeholder zdjęcia na next-intl: done
-- T2 - Komponenty formularzy i tłumacz błędów na next-intl: review
+- T1 - Wspólne komponenty sklepu i placeholder zdjęcia na next-intl: done cdce3c9
+- T2 - Komponenty formularzy i tłumacz błędów na next-intl: done
 - T3 - Komponenty logowania i rejestracji na next-intl: coder
 - T4 - Koszyk i checkout na next-intl: coder
 - T5 - Komponenty zamówień na next-intl: review
-- T6 - Lista życzeń i komponenty listy produktów na next-intl: todo
+- T6 - Lista życzeń i komponenty listy produktów na next-intl: coder
 - T7 - Opisowy aria-label przycisku przełącznika języka: todo
 - T8 - Testy nagłówka z koszykiem znowu zielone: todo
 - T9 - Tytuł listy życzeń sprawdzany przez generateMetadata: todo
@@ -22,6 +22,7 @@ Issue: #77
 
 - decision | TDD red run: the T5 code was already in the tree (D1), so the new EN tests passed at once; no red log written | tests added for DoD.1/DoD.2 prove behaviour that stays as it is
 - decision | Review of T5 code (DoD.3): useErrorTranslator (t.has + t.raw string check), all form components and FormPasswordInput reviewed against R2.2; no bug found, no production file changed | only tests added (EN error per component using the translator, EN fallback to PL text for a missing EN key)
+- Minor | - | No red run: work/blocked/T2.md.red.log does not exist (the production code was already in HEAD, D1); each new test was judged by reading it against the code
 
 ### T5
 

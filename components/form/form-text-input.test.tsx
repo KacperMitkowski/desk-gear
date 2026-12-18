@@ -127,4 +127,23 @@ describe("FormTextInput", () => {
 
     expect(await screen.findByText("At least 8 characters required")).toBeInTheDocument()
   })
+
+  it("w „en” z brakującym kluczem EN pokazuje tekst PL spod tego samego klucza", async () => {
+    const user = userEvent.setup()
+    const schema = z.object({ value: z.string().min(8) })
+    // Nakładka w i18n/request.ts zostawia pod brakującym kluczem EN tekst PL.
+    renderInForm(
+      <FormTextInput<FieldValues> name="value" label="Password" />,
+      { resolver: zodResolver(schema) },
+      {
+        locale: "en",
+        messages: { errors: { too_small: { string: "Wymagane co najmniej {minimum} znaków" } } },
+      },
+    )
+
+    await user.click(screen.getByLabelText("Password"))
+    await user.tab()
+
+    expect(await screen.findByText("Wymagane co najmniej 8 znaków")).toBeInTheDocument()
+  })
 })

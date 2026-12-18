@@ -1,0 +1,78 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| components/form/form-password-input.test.tsx (3 tests) 1083ms
+   ✓ FormPasswordInput (3)
+     ✓ przełącza widoczność hasła po kliknięciu w ikonę oka  800ms
+     ✓ po blur wyświetla polski komunikat błędu (dziedziczy logikę FormTextInput) 236ms
+     ✓ w „en” podpisuje przycisk oka tekstem EN 38ms
+ ✓ |unit| components/form/form-checkbox.test.tsx (6 tests) 1271ms
+   ✓ FormCheckbox (6)
+     ✓ renderuje label powiązany z polem wyboru 249ms
+     ✓ po blur pokazuje polski komunikat błędu z resolveErrorMessage + i18n  544ms
+     ✓ override per pole zastępuje komunikat z i18n 112ms
+     ✓ ustawia aria-invalid="true" gdy pole ma błąd 118ms
+     ✓ klik aktualizuje wartość pola (zaznacza checkbox) 141ms
+     ✓ w „en” pokazuje komunikat błędu EN wybrany tym samym kluczem co w „pl” 98ms
+ ✓ |unit| components/form/form-text-input.test.tsx (7 tests) 1420ms
+   ✓ FormTextInput (7)
+     ✓ renderuje label powiązany z inputem 174ms
+     ✓ po blur pokazuje polski komunikat błędu z resolveErrorMessage + i18n  618ms
+     ✓ override per pole zastępuje komunikat z i18n 135ms
+     ✓ ustawia aria-invalid="true" gdy pole ma błąd 121ms
+     ✓ renderuje description z aria-describedby i chowa ją gdy pojawi się błąd 131ms
+     ✓ w „en” pokazuje komunikat błędu EN wybrany tym samym kluczem co w „pl” 120ms
+     ✓ w „en” z brakującym kluczem EN pokazuje tekst PL spod tego samego klucza 110ms
+ ✓ |unit| components/form/form-radio-group.test.tsx (6 tests) 1568ms
+   ✓ FormRadioGroup (6)
+     ✓ renderuje label grupy i etykiety wariantów  331ms
+     ✓ po submit pokazuje polski komunikat błędu z resolveErrorMessage + i18n  633ms
+     ✓ override per pole zastępuje komunikat z i18n 132ms
+     ✓ ustawia aria-invalid="true" gdy pole ma błąd 135ms
+     ✓ wybór wariantu aktualizuje wartość pola 171ms
+     ✓ w „en” pokazuje komunikat błędu EN wybrany tym samym kluczem co w „pl” 156ms
+ ✓ |unit| components/form/form-field-array.test.tsx (5 tests) 1544ms
+   ✓ FormFieldArray (5)
+     ✓ przycisk dodawania dopisuje wiersz zbudowany z pustej wartości  814ms
+     ✓ przycisk usuwania wycina dokładnie ten wiersz z wartości formularza 196ms
+     ✓ wiersz oznaczony jako nieusuwalny nie ma przycisku usuwania 72ms
+     ✓ błąd całej listy pojawia się pod listą z komunikatem z nadpisania 224ms
+     ✓ w „en” błąd całej listy dostaje komunikat EN wybrany tym samym kluczem co w „pl” 229ms
+ ✓ |unit| components/form/form-number-input.test.tsx (7 tests) 1601ms
+   ✓ FormNumberInput (7)
+     ✓ renderuje label powiązany z inputem 162ms
+     ✓ po blur pokazuje liczbowy komunikat błędu z resolveErrorMessage + i18n  654ms
+     ✓ override per pole zastępuje komunikat z i18n 140ms
+     ✓ ustawia aria-invalid="true" gdy pole ma błąd 121ms
+     ✓ wpisanie liczby aktualizuje wartość pola 95ms
+     ✓ przy wartości domyślnej wyczyszczone pole zostaje puste, a wpisanie 5 daje „5” 299ms
+     ✓ w „en” pokazuje liczbowy komunikat błędu EN (wariant „number”) 121ms
+ ✓ |unit| components/form/form-textarea.test.tsx (6 tests) 1758ms
+   ✓ FormTextarea (6)
+     ✓ renderuje label powiązany z polem 160ms
+     ✓ po blur pokazuje polski komunikat błędu z resolveErrorMessage + i18n  744ms
+     ✓ override per pole zastępuje komunikat z i18n 222ms
+     ✓ ustawia aria-invalid="true" gdy pole ma błąd 211ms
+     ✓ wpisanie tekstu aktualizuje wartość pola 240ms
+     ✓ w „en” pokazuje komunikat błędu EN wybrany tym samym kluczem co w „pl” 172ms
+ ✓ |unit| components/form/form-multi-select.test.tsx (4 tests) 1808ms
+   ✓ FormMultiSelect (4)
+     ✓ bez wyboru pokazuje placeholder  605ms
+     ✓ pozwala zaznaczyć kilka opcji bez zamykania listy  664ms
+     ✓ ponowny wybór odznacza opcję 275ms
+     ✓ wartość spoza opcji da się odznaczyć 256ms
+ ✓ |unit| components/form/form-select.test.tsx (6 tests) 1811ms
+   ✓ FormSelect (6)
+     ✓ renderuje label powiązany z kontrolką i placeholder  404ms
+     ✓ po submit pokazuje polski komunikat błędu z resolveErrorMessage + i18n  574ms
+     ✓ override per pole zastępuje komunikat z i18n 173ms
+     ✓ ustawia aria-invalid="true" gdy pole ma błąd 170ms
+     ✓ wybór opcji aktualizuje wartość pola  375ms
+     ✓ w „en” pokazuje komunikat błędu EN wybrany tym samym kluczem co w „pl” 108ms
+
+ Test Files  9 passed (9)
+      Tests  50 passed (50)
+   Start at  09:53:09
+   Duration  12.16s (transform 3.92s, setup 15.94s, import 25.39s, tests 13.86s, environment 44.42s)
+
+exit=0

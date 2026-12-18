@@ -1,0 +1,319 @@
+diff --git a/components/form/form-checkbox.test.tsx b/components/form/form-checkbox.test.tsx
+index ddba367..7d02a5c 100644
+--- a/components/form/form-checkbox.test.tsx
++++ b/components/form/form-checkbox.test.tsx
+@@ -15,7 +15,11 @@ import { FormCheckbox } from "./form-checkbox"
+ 
+ type FieldValues = { value: boolean }
+ 
+-function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> = {}) {
++function renderInForm(
++  field: ReactNode,
++  formOptions: UseFormProps<FieldValues> = {},
++  intl?: Parameters<typeof renderWithIntl>[1],
++) {
+   function Wrapper() {
+     const methods = useForm<FieldValues>({
+       mode: "onTouched",
+@@ -24,7 +28,7 @@ function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> =
+     })
+     return <FormProvider {...methods}>{field}</FormProvider>
+   }
+-  return renderWithIntl(<Wrapper />)
++  return renderWithIntl(<Wrapper />, intl)
+ }
+ 
+ describe("FormCheckbox", () => {
+@@ -92,4 +96,19 @@ describe("FormCheckbox", () => {
+ 
+     expect(checkbox).toBeChecked()
+   })
++
++  it("w „en” pokazuje komunikat błędu EN wybrany tym samym kluczem co w „pl”", async () => {
++    const user = userEvent.setup()
++    const schema = z.object({ value: z.literal(true) })
++    renderInForm(
++      <FormCheckbox<FieldValues> name="value" label="Accept the terms" />,
++      { resolver: zodResolver(schema) as Resolver<FieldValues> },
++      { locale: "en", messages: { errors: { invalid_value: "Value not allowed" } } },
++    )
++
++    await user.tab()
++    await user.tab()
++
++    expect(await screen.findByText("Value not allowed")).toBeInTheDocument()
++  })
+ })
+diff --git a/components/form/form-field-array.test.tsx b/components/form/form-field-array.test.tsx
+index f5027f2..5e89854 100644
+--- a/components/form/form-field-array.test.tsx
++++ b/components/form/form-field-array.test.tsx
+@@ -24,7 +24,11 @@ function Preview() {
+   return <output data-testid="values">{JSON.stringify(variants)}</output>
+ }
+ 
+-function renderArray(defaultRows: Row[]) {
++function renderArray(
++  defaultRows: Row[],
++  intl?: Parameters<typeof renderWithIntl>[1],
++  errorMessages: Record<string, string> = { too_small: "Dodaj co najmniej jeden wariant" },
++) {
+   function Wrapper() {
+     const methods = useForm<Values>({
+       defaultValues: { variants: defaultRows },
+@@ -39,7 +43,7 @@ function renderArray(defaultRows: Row[]) {
+             addLabel="Dodaj wariant"
+             removeLabel={(index) => `Usuń wariant ${index + 1}`}
+             isRemovable={(_index, row) => !(row as unknown as Row).saved}
+-            errorMessages={{ too_small: "Dodaj co najmniej jeden wariant" }}
++            errorMessages={errorMessages}
+           >
+             {(index) => (
+               <FormTextInput<Values> name={`variants.${index}.sku`} label={`SKU ${index + 1}`} />
+@@ -51,7 +55,7 @@ function renderArray(defaultRows: Row[]) {
+       </FormProvider>
+     )
+   }
+-  renderWithIntl(<Wrapper />)
++  renderWithIntl(<Wrapper />, intl)
+ }
+ 
+ function values(): Row[] {
+@@ -107,4 +111,21 @@ describe("FormFieldArray", () => {
+     const addButton = screen.getByRole("button", { name: "Dodaj wariant" })
+     expect(addButton.compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+   })
++
++  it("w „en” błąd całej listy dostaje komunikat EN wybrany tym samym kluczem co w „pl”", async () => {
++    const user = userEvent.setup()
++    renderArray(
++      [{ sku: "X-1", saved: false }],
++      {
++        locale: "en",
++        messages: { errors: { too_small: { string: "At least {minimum} characters required" } } },
++      },
++      {},
++    )
++
++    await user.click(screen.getByRole("button", { name: "Usuń wariant 1" }))
++    await user.click(screen.getByRole("button", { name: "Zapisz" }))
++
++    expect(await screen.findByText("At least 1 characters required")).toBeInTheDocument()
++  })
+ })
+diff --git a/components/form/form-number-input.test.tsx b/components/form/form-number-input.test.tsx
+index 9d34cc8..9c5753f 100644
+--- a/components/form/form-number-input.test.tsx
++++ b/components/form/form-number-input.test.tsx
+@@ -14,7 +14,11 @@ import { FormNumberInput } from "./form-number-input"
+ 
+ type FieldValues = { value: number | undefined }
+ 
+-function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> = {}) {
++function renderInForm(
++  field: ReactNode,
++  formOptions: UseFormProps<FieldValues> = {},
++  intl?: Parameters<typeof renderWithIntl>[1],
++) {
+   function Wrapper() {
+     const methods = useForm<FieldValues>({
+       mode: "onTouched",
+@@ -23,7 +27,7 @@ function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> =
+     })
+     return <FormProvider {...methods}>{field}</FormProvider>
+   }
+-  return renderWithIntl(<Wrapper />)
++  return renderWithIntl(<Wrapper />, intl)
+ }
+ 
+ describe("FormNumberInput", () => {
+@@ -125,4 +129,22 @@ describe("FormNumberInput", () => {
+     await user.click(screen.getByRole("button", { name: "Zapisz" }))
+     expect(submitted).toEqual({ value: 5 })
+   })
++
++  it("w „en” pokazuje liczbowy komunikat błędu EN (wariant „number”)", async () => {
++    const user = userEvent.setup()
++    const schema = z.object({ value: z.number().min(1) })
++    renderInForm(
++      <FormNumberInput<FieldValues> name="value" label="Quantity" />,
++      { resolver: zodResolver(schema) as Resolver<FieldValues> },
++      {
++        locale: "en",
++        messages: { errors: { too_small: { number: "The value must be at least {minimum}" } } },
++      },
++    )
++
++    await user.type(screen.getByLabelText("Quantity"), "0")
++    await user.tab()
++
++    expect(await screen.findByText("The value must be at least 1")).toBeInTheDocument()
++  })
+ })
+diff --git a/components/form/form-radio-group.test.tsx b/components/form/form-radio-group.test.tsx
+index aecf888..5e0c1ed 100644
+--- a/components/form/form-radio-group.test.tsx
++++ b/components/form/form-radio-group.test.tsx
+@@ -19,7 +19,11 @@ const OPTIONS: RadioOption[] = [
+   { value: "pickup", label: "Odbiór osobisty" },
+ ]
+ 
+-function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> = {}) {
++function renderInForm(
++  field: ReactNode,
++  formOptions: UseFormProps<FieldValues> = {},
++  intl?: Parameters<typeof renderWithIntl>[1],
++) {
+   function Wrapper() {
+     const methods = useForm<FieldValues>({
+       mode: "onTouched",
+@@ -35,7 +39,7 @@ function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> =
+       </FormProvider>
+     )
+   }
+-  return renderWithIntl(<Wrapper />)
++  return renderWithIntl(<Wrapper />, intl)
+ }
+ 
+ describe("FormRadioGroup", () => {
+@@ -103,4 +107,18 @@ describe("FormRadioGroup", () => {
+ 
+     expect(courier).toBeChecked()
+   })
++
++  it("w „en” pokazuje komunikat błędu EN wybrany tym samym kluczem co w „pl”", async () => {
++    const user = userEvent.setup()
++    const schema = z.object({ value: z.enum(["courier", "pickup"]) })
++    renderInForm(
++      <FormRadioGroup<FieldValues> name="value" label="Delivery" options={OPTIONS} />,
++      { resolver: zodResolver(schema) as Resolver<FieldValues> },
++      { locale: "en", messages: { errors: { invalid_value: "Value not allowed" } } },
++    )
++
++    await user.click(screen.getByRole("button", { name: "Wyślij" }))
++
++    expect(await screen.findByText("Value not allowed")).toBeInTheDocument()
++  })
+ })
+diff --git a/components/form/form-select.test.tsx b/components/form/form-select.test.tsx
+index 6dc247d..abb286f 100644
+--- a/components/form/form-select.test.tsx
++++ b/components/form/form-select.test.tsx
+@@ -19,7 +19,11 @@ const OPTIONS: SelectOption[] = [
+   { value: "desc", label: "Cena malejąco" },
+ ]
+ 
+-function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> = {}) {
++function renderInForm(
++  field: ReactNode,
++  formOptions: UseFormProps<FieldValues> = {},
++  intl?: Parameters<typeof renderWithIntl>[1],
++) {
+   function Wrapper() {
+     const methods = useForm<FieldValues>({
+       mode: "onTouched",
+@@ -35,7 +39,7 @@ function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> =
+       </FormProvider>
+     )
+   }
+-  return renderWithIntl(<Wrapper />)
++  return renderWithIntl(<Wrapper />, intl)
+ }
+ 
+ describe("FormSelect", () => {
+@@ -119,4 +123,18 @@ describe("FormSelect", () => {
+     expect(trigger).toHaveTextContent("Cena malejąco")
+     expect(trigger).not.toHaveTextContent("Wybierz")
+   })
++
++  it("w „en” pokazuje komunikat błędu EN wybrany tym samym kluczem co w „pl”", async () => {
++    const user = userEvent.setup()
++    const schema = z.object({ value: z.enum(["asc", "desc"]) })
++    renderInForm(
++      <FormSelect<FieldValues> name="value" label="Sort" options={OPTIONS} />,
++      { resolver: zodResolver(schema) as Resolver<FieldValues> },
++      { locale: "en", messages: { errors: { invalid_value: "Value not allowed" } } },
++    )
++
++    await user.click(screen.getByRole("button", { name: "Wyślij" }))
++
++    expect(await screen.findByText("Value not allowed")).toBeInTheDocument()
++  })
+ })
+diff --git a/components/form/form-text-input.test.tsx b/components/form/form-text-input.test.tsx
+index da2b625..3a77c30 100644
+--- a/components/form/form-text-input.test.tsx
++++ b/components/form/form-text-input.test.tsx
+@@ -127,4 +127,23 @@ describe("FormTextInput", () => {
+ 
+     expect(await screen.findByText("At least 8 characters required")).toBeInTheDocument()
+   })
++
++  it("w „en” z brakującym kluczem EN pokazuje tekst PL spod tego samego klucza", async () => {
++    const user = userEvent.setup()
++    const schema = z.object({ value: z.string().min(8) })
++    // Nakładka w i18n/request.ts zostawia pod brakującym kluczem EN tekst PL.
++    renderInForm(
++      <FormTextInput<FieldValues> name="value" label="Password" />,
++      { resolver: zodResolver(schema) },
++      {
++        locale: "en",
++        messages: { errors: { too_small: { string: "Wymagane co najmniej {minimum} znaków" } } },
++      },
++    )
++
++    await user.click(screen.getByLabelText("Password"))
++    await user.tab()
++
++    expect(await screen.findByText("Wymagane co najmniej 8 znaków")).toBeInTheDocument()
++  })
+ })
+diff --git a/components/form/form-textarea.test.tsx b/components/form/form-textarea.test.tsx
+index eb62d3c..4aa5c2b 100644
+--- a/components/form/form-textarea.test.tsx
++++ b/components/form/form-textarea.test.tsx
+@@ -14,7 +14,11 @@ import { FormTextarea } from "./form-textarea"
+ 
+ type FieldValues = { value: string }
+ 
+-function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> = {}) {
++function renderInForm(
++  field: ReactNode,
++  formOptions: UseFormProps<FieldValues> = {},
++  intl?: Parameters<typeof renderWithIntl>[1],
++) {
+   function Wrapper() {
+     const methods = useForm<FieldValues>({
+       mode: "onTouched",
+@@ -23,7 +27,7 @@ function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> =
+     })
+     return <FormProvider {...methods}>{field}</FormProvider>
+   }
+-  return renderWithIntl(<Wrapper />)
++  return renderWithIntl(<Wrapper />, intl)
+ }
+ 
+ describe("FormTextarea", () => {
+@@ -91,4 +95,22 @@ describe("FormTextarea", () => {
+ 
+     expect(textarea.value).toBe("Treść uwagi")
+   })
++
++  it("w „en” pokazuje komunikat błędu EN wybrany tym samym kluczem co w „pl”", async () => {
++    const user = userEvent.setup()
++    const schema = z.object({ value: z.string().min(10) })
++    renderInForm(
++      <FormTextarea<FieldValues> name="value" label="Notes" />,
++      { resolver: zodResolver(schema) },
++      {
++        locale: "en",
++        messages: { errors: { too_small: { string: "At least {minimum} characters required" } } },
++      },
++    )
++
++    await user.type(screen.getByLabelText("Notes"), "short")
++    await user.tab()
++
++    expect(await screen.findByText("At least 10 characters required")).toBeInTheDocument()
++  })
+ })

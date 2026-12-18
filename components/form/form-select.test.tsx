@@ -19,7 +19,11 @@ const OPTIONS: SelectOption[] = [
   { value: "desc", label: "Cena malejąco" },
 ]
 
-function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> = {}) {
+function renderInForm(
+  field: ReactNode,
+  formOptions: UseFormProps<FieldValues> = {},
+  intl?: Parameters<typeof renderWithIntl>[1],
+) {
   function Wrapper() {
     const methods = useForm<FieldValues>({
       mode: "onTouched",
@@ -35,7 +39,7 @@ function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> =
       </FormProvider>
     )
   }
-  return renderWithIntl(<Wrapper />)
+  return renderWithIntl(<Wrapper />, intl)
 }
 
 describe("FormSelect", () => {
@@ -118,5 +122,19 @@ describe("FormSelect", () => {
     // Wybrana wartość renderuje się w triggerze (combobox), placeholder znika.
     expect(trigger).toHaveTextContent("Cena malejąco")
     expect(trigger).not.toHaveTextContent("Wybierz")
+  })
+
+  it("w „en” pokazuje komunikat błędu EN wybrany tym samym kluczem co w „pl”", async () => {
+    const user = userEvent.setup()
+    const schema = z.object({ value: z.enum(["asc", "desc"]) })
+    renderInForm(
+      <FormSelect<FieldValues> name="value" label="Sort" options={OPTIONS} />,
+      { resolver: zodResolver(schema) as Resolver<FieldValues> },
+      { locale: "en", messages: { errors: { invalid_value: "Value not allowed" } } },
+    )
+
+    await user.click(screen.getByRole("button", { name: "Wyślij" }))
+
+    expect(await screen.findByText("Value not allowed")).toBeInTheDocument()
   })
 })

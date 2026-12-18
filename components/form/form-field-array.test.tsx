@@ -24,7 +24,11 @@ function Preview() {
   return <output data-testid="values">{JSON.stringify(variants)}</output>
 }
 
-function renderArray(defaultRows: Row[]) {
+function renderArray(
+  defaultRows: Row[],
+  intl?: Parameters<typeof renderWithIntl>[1],
+  errorMessages: Record<string, string> = { too_small: "Dodaj co najmniej jeden wariant" },
+) {
   function Wrapper() {
     const methods = useForm<Values>({
       defaultValues: { variants: defaultRows },
@@ -39,7 +43,7 @@ function renderArray(defaultRows: Row[]) {
             addLabel="Dodaj wariant"
             removeLabel={(index) => `Usuń wariant ${index + 1}`}
             isRemovable={(_index, row) => !(row as unknown as Row).saved}
-            errorMessages={{ too_small: "Dodaj co najmniej jeden wariant" }}
+            errorMessages={errorMessages}
           >
             {(index) => (
               <FormTextInput<Values> name={`variants.${index}.sku`} label={`SKU ${index + 1}`} />
@@ -51,7 +55,7 @@ function renderArray(defaultRows: Row[]) {
       </FormProvider>
     )
   }
-  renderWithIntl(<Wrapper />)
+  renderWithIntl(<Wrapper />, intl)
 }
 
 function values(): Row[] {
@@ -106,5 +110,22 @@ describe("FormFieldArray", () => {
     const error = await screen.findByText("Dodaj co najmniej jeden wariant")
     const addButton = screen.getByRole("button", { name: "Dodaj wariant" })
     expect(addButton.compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it("w „en” błąd całej listy dostaje komunikat EN wybrany tym samym kluczem co w „pl”", async () => {
+    const user = userEvent.setup()
+    renderArray(
+      [{ sku: "X-1", saved: false }],
+      {
+        locale: "en",
+        messages: { errors: { too_small: { string: "At least {minimum} characters required" } } },
+      },
+      {},
+    )
+
+    await user.click(screen.getByRole("button", { name: "Usuń wariant 1" }))
+    await user.click(screen.getByRole("button", { name: "Zapisz" }))
+
+    expect(await screen.findByText("At least 1 characters required")).toBeInTheDocument()
   })
 })

@@ -14,7 +14,11 @@ import { FormTextarea } from "./form-textarea"
 
 type FieldValues = { value: string }
 
-function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> = {}) {
+function renderInForm(
+  field: ReactNode,
+  formOptions: UseFormProps<FieldValues> = {},
+  intl?: Parameters<typeof renderWithIntl>[1],
+) {
   function Wrapper() {
     const methods = useForm<FieldValues>({
       mode: "onTouched",
@@ -23,7 +27,7 @@ function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> =
     })
     return <FormProvider {...methods}>{field}</FormProvider>
   }
-  return renderWithIntl(<Wrapper />)
+  return renderWithIntl(<Wrapper />, intl)
 }
 
 describe("FormTextarea", () => {
@@ -90,5 +94,23 @@ describe("FormTextarea", () => {
     await user.type(textarea, "Treść uwagi")
 
     expect(textarea.value).toBe("Treść uwagi")
+  })
+
+  it("w „en” pokazuje komunikat błędu EN wybrany tym samym kluczem co w „pl”", async () => {
+    const user = userEvent.setup()
+    const schema = z.object({ value: z.string().min(10) })
+    renderInForm(
+      <FormTextarea<FieldValues> name="value" label="Notes" />,
+      { resolver: zodResolver(schema) },
+      {
+        locale: "en",
+        messages: { errors: { too_small: { string: "At least {minimum} characters required" } } },
+      },
+    )
+
+    await user.type(screen.getByLabelText("Notes"), "short")
+    await user.tab()
+
+    expect(await screen.findByText("At least 10 characters required")).toBeInTheDocument()
   })
 })

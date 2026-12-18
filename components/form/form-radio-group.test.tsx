@@ -19,7 +19,11 @@ const OPTIONS: RadioOption[] = [
   { value: "pickup", label: "Odbiór osobisty" },
 ]
 
-function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> = {}) {
+function renderInForm(
+  field: ReactNode,
+  formOptions: UseFormProps<FieldValues> = {},
+  intl?: Parameters<typeof renderWithIntl>[1],
+) {
   function Wrapper() {
     const methods = useForm<FieldValues>({
       mode: "onTouched",
@@ -35,7 +39,7 @@ function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> =
       </FormProvider>
     )
   }
-  return renderWithIntl(<Wrapper />)
+  return renderWithIntl(<Wrapper />, intl)
 }
 
 describe("FormRadioGroup", () => {
@@ -102,5 +106,19 @@ describe("FormRadioGroup", () => {
     await user.click(courier)
 
     expect(courier).toBeChecked()
+  })
+
+  it("w „en” pokazuje komunikat błędu EN wybrany tym samym kluczem co w „pl”", async () => {
+    const user = userEvent.setup()
+    const schema = z.object({ value: z.enum(["courier", "pickup"]) })
+    renderInForm(
+      <FormRadioGroup<FieldValues> name="value" label="Delivery" options={OPTIONS} />,
+      { resolver: zodResolver(schema) as Resolver<FieldValues> },
+      { locale: "en", messages: { errors: { invalid_value: "Value not allowed" } } },
+    )
+
+    await user.click(screen.getByRole("button", { name: "Wyślij" }))
+
+    expect(await screen.findByText("Value not allowed")).toBeInTheDocument()
   })
 })
