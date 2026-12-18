@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
@@ -6,11 +6,12 @@ import { describe, expect, it, vi } from "vitest"
 vi.mock("@/features/auth/actions", () => ({ logoutAction: vi.fn() }))
 
 import type { UserRole } from "@/lib/generated/prisma"
+import { renderWithIntl } from "@/tests/intl"
 
 import { UserMenu } from "./user-menu"
 
 async function openMenu(role?: UserRole | null) {
-  render(<UserMenu email="anna@example.com" role={role} />)
+  renderWithIntl(<UserMenu email="anna@example.com" role={role} />)
   await userEvent.click(screen.getByRole("button", { name: "Menu użytkownika" }))
 }
 
@@ -56,4 +57,25 @@ describe("UserMenu", () => {
       expect(screen.getByRole("menuitem", { name: "Zamówienia" })).toBeTruthy()
     },
   )
+
+  it("w języku en z komunikatem EN pozycje menu są po angielsku", async () => {
+    renderWithIntl(<UserMenu email="anna@example.com" role="ADMIN" />, {
+      locale: "en",
+      messages: {
+        nav: {
+          menuLabel: "User menu",
+          profile: "Profile",
+          orders: "Orders",
+          wishlist: "Wishlist",
+          dashboard: "Dashboard",
+        },
+        auth: { account: { signOut: "Sign out" } },
+      },
+    })
+    await userEvent.click(screen.getByRole("button", { name: "User menu" }))
+
+    expect(screen.getByRole("menuitem", { name: "Orders" })).toBeTruthy()
+    expect(screen.getByRole("menuitem", { name: "Dashboard" })).toBeTruthy()
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeTruthy()
+  })
 })

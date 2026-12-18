@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { FormProvider, useForm, type Resolver, type UseFormProps } from "react-hook-form"
@@ -8,11 +8,17 @@ import * as z from "zod"
 
 import "@/lib/validation/zod-error-map"
 
+import { renderWithIntl } from "@/tests/intl"
+
 import { FormNumberInput } from "./form-number-input"
 
 type FieldValues = { value: number | undefined }
 
-function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> = {}) {
+function renderInForm(
+  field: ReactNode,
+  formOptions: UseFormProps<FieldValues> = {},
+  intl?: Parameters<typeof renderWithIntl>[1],
+) {
   function Wrapper() {
     const methods = useForm<FieldValues>({
       mode: "onTouched",
@@ -21,7 +27,7 @@ function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> =
     })
     return <FormProvider {...methods}>{field}</FormProvider>
   }
-  return render(<Wrapper />)
+  return renderWithIntl(<Wrapper />, intl)
 }
 
 describe("FormNumberInput", () => {
@@ -109,7 +115,7 @@ describe("FormNumberInput", () => {
         </FormProvider>
       )
     }
-    render(<Wrapper />)
+    renderWithIntl(<Wrapper />)
 
     const input = screen.getByLabelText("Ilość") as HTMLInputElement
     expect(input.value).toBe("1")
@@ -122,5 +128,23 @@ describe("FormNumberInput", () => {
 
     await user.click(screen.getByRole("button", { name: "Zapisz" }))
     expect(submitted).toEqual({ value: 5 })
+  })
+
+  it("w „en” pokazuje liczbowy komunikat błędu EN (wariant „number”)", async () => {
+    const user = userEvent.setup()
+    const schema = z.object({ value: z.number().min(1) })
+    renderInForm(
+      <FormNumberInput<FieldValues> name="value" label="Quantity" />,
+      { resolver: zodResolver(schema) as Resolver<FieldValues> },
+      {
+        locale: "en",
+        messages: { errors: { too_small: { number: "The value must be at least {minimum}" } } },
+      },
+    )
+
+    await user.type(screen.getByLabelText("Quantity"), "0")
+    await user.tab()
+
+    expect(await screen.findByText("The value must be at least 1")).toBeInTheDocument()
   })
 })

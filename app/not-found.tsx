@@ -1,10 +1,12 @@
 import Link from "next/link"
+import { getTranslations } from "next-intl/server"
 
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 
-export default function NotFound() {
+export default async function NotFound() {
+  const t = await getTranslations()
+
   return (
     <section className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col items-center justify-center gap-5 px-6 py-24 text-center">
       <p className="text-7xl font-extrabold leading-none tracking-tight text-primary">404</p>

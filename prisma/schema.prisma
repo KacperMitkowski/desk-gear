@@ -15,6 +15,7 @@ datasource db {
 // DB-level CHECK constraints (zarządzane przez migration.sql, nie schema.prisma):
 //   - user_email_format_check: email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'  (loose regex)
 //   - user_email_length_check: char_length(email) <= 254  (RFC 5321 limit)
+//   - order_locale_check: locale IN ('pl', 'en')  (języki sklepu, i18n/locale.ts)
 // Strict walidacja jest w Zod (warstwa aplikacji); CHECK to defense-in-depth.
 
 enum UserRole {
@@ -229,6 +230,8 @@ model Order {
   invoiceRequired Boolean     @default(false) @map("invoice_required")
   vatId           String?     @map("vat_id")
   stripeCheckoutSessionId String? @map("stripe_checkout_session_id")
+  // Język zamówienia: „pl” albo „en” (order_locale_check). Domyślna wartość jest dla zapisów bez tej kolumny.
+  locale          String      @default("pl")
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
 

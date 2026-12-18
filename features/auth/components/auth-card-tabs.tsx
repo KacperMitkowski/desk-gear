@@ -1,12 +1,13 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
-import { t } from "@/i18n/translate"
 
 export function AuthCardTabs() {
+  const t = useTranslations()
   const pathname = usePathname()
   const isRegister = pathname?.startsWith("/register") ?? false
 

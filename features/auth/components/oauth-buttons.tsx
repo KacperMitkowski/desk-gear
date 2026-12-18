@@ -1,11 +1,12 @@
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 
 // Dummy linki do "/auth/google" i "/auth/facebook" — prawdziwa integracja providerów
 // dochodzi w kolejnych taskach. Na razie chodzi tylko o UI.
 export function OAuthButtons() {
+  const t = useTranslations()
   return (
     <div className="flex flex-col gap-4">
       <div className="relative">
@@ -21,13 +22,13 @@ export function OAuthButtons() {
 
       <div className="grid grid-cols-2 gap-3">
         <Button asChild variant="outline" size="lg">
-          <Link href="/auth/google" aria-label="Zaloguj się przez Google">
+          <Link href="/auth/google" aria-label={t("auth.login.signInWithGoogle")}>
             <GoogleIcon className="size-4" />
             <span>Google</span>
           </Link>
         </Button>
         <Button asChild variant="outline" size="lg">
-          <Link href="/auth/facebook" aria-label="Zaloguj się przez Facebook">
+          <Link href="/auth/facebook" aria-label={t("auth.login.signInWithFacebook")}>
             <FacebookIcon className="size-4" />
             <span>Facebook</span>
           </Link>

@@ -1,19 +1,22 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
-import { Pagination } from "@/components/shared/pagination"
 import { AdminOrdersFilters } from "@/features/admin/components/admin-orders-filters"
 import { AdminOrdersEmptyState } from "@/features/admin/components/admin-orders-empty-state"
 import { AdminOrdersFiltersProvider } from "@/features/admin/components/admin-orders-filters-state"
 import { AdminOrdersTable } from "@/features/admin/components/admin-orders-table"
+import { AdminPagination } from "@/features/admin/components/admin-pagination"
 import {
   buildAdminOrdersQuery,
   hasAdminOrderFilters,
   parseAdminOrderFilters,
 } from "@/features/orders/admin-order-filters"
 import { listOrdersForAdmin } from "@/features/orders/services/order.service"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import type { SearchParams } from "@/lib/url/search-params"
+
+// Panel jest po polsku bez względu na język żądania (D2): tłumacz z jawnym językiem.
+const t = createLocaleTranslator("pl")
 
 // Tytuł karty to sam nagłówek strony (R1), bez dopisku „| DeskGear”, jak na dashboardzie.
 export const metadata: Metadata = {
@@ -55,7 +58,12 @@ export default async function AdminOrdersPage({
           ) : (
             <AdminOrdersTable orders={items} listHref={pageHref(page)} />
           )}
-          <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />
+          <AdminPagination
+            page={page}
+            pageCount={pageCount}
+            prevHref={pageHref(page - 1)}
+            nextHref={pageHref(page + 1)}
+          />
         </div>
       </AdminOrdersFiltersProvider>
     </div>

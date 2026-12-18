@@ -1,22 +1,24 @@
 "use client"
 
 import { Minus, Plus } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
 import { FormProvider, useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import { FormNumberInput } from "@/components/form/form-number-input"
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 import type { ApiErrorResponse } from "@/lib/actions/action-result"
-import { resolveErrorMessage } from "@/lib/validation/resolve-error-message"
+import { resolveErrorMessage, type Translate } from "@/lib/validation/resolve-error-message"
 
 /**
  * Obsługa błędu akcji koszyka według typu błędu, wspólna dla formularza dodawania na PDP i pozycji na /cart (R15).
  * Błąd walidacji pola `quantity` trafia do `onQuantityError` (PDP: komunikat przy polu); bez niego idzie w toast.
+ * `t` tłumaczy klucze błędów z backendu na język żądania (zwraca sam klucz, gdy tekstu brak).
  */
 export function showCartActionError(
   error: ApiErrorResponse,
+  t: Translate,
   onQuantityError?: (message: string) => void,
 ) {
   switch (error.type) {
@@ -33,7 +35,7 @@ export function showCartActionError(
     }
     case "server":
       toast.error(t(error.message), {
-        description: error.traceId ? `ID błędu: ${error.traceId}` : undefined,
+        description: error.traceId ? t("errors.errorId", { id: error.traceId }) : undefined,
       })
       break
     default:
@@ -68,6 +70,7 @@ export function CartItemQuantity({
   pending,
   onChange,
 }: CartItemQuantityProps) {
+  const t = useTranslations()
   const fieldName = `quantity-${itemId}`
   const form = useForm<QuantityValues>({ defaultValues: { [fieldName]: quantity } })
   // FormNumberInput pamięta „wyczyszczone” lokalnie, więc po programowym powrocie do ilości montujemy go od nowa.

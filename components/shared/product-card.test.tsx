@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -36,6 +36,8 @@ vi.mock("next/navigation", () => ({
 import type { ProductListItem } from "@/features/products/repositories/product.repository"
 import { toMoney } from "@/lib/money/types"
 
+import { renderWithIntl } from "@/tests/intl"
+
 import { ProductCard } from "./product-card"
 
 function makeProduct(overrides: Partial<ProductListItem> = {}): ProductListItem {
@@ -54,7 +56,7 @@ function makeProduct(overrides: Partial<ProductListItem> = {}): ProductListItem 
 
 // Domyślnie gość i produkt poza listą życzeń; test podaje tylko to, co go interesuje.
 function renderCard(props: Partial<React.ComponentProps<typeof ProductCard>> = {}) {
-  return render(
+  return renderWithIntl(
     <ProductCard product={makeProduct()} inWishlist={false} isAuthenticated={false} {...props} />,
   )
 }
@@ -154,5 +156,40 @@ describe("ProductCard", () => {
     expect(navigation.push).toHaveBeenCalledWith(
       `/login?callbackUrl=${encodeURIComponent("/products?category=keyboards&page=2")}`,
     )
+  })
+})
+
+describe("ProductCard w języku EN", () => {
+  it("pokazuje cenę 'from' i badge z komunikatu EN", () => {
+    renderWithIntl(
+      <ProductCard
+        product={makeProduct({ isFeatured: true })}
+        inWishlist={false}
+        isAuthenticated={false}
+      />,
+      {
+        locale: "en",
+        messages: { products: { list: { bestseller: "Top seller", priceFrom: "from {price}" } } },
+      },
+    )
+
+    expect(screen.getByText("Top seller")).toBeInTheDocument()
+    expect(screen.getByText("from PLN 249.00")).toBeInTheDocument()
+  })
+
+  it("pokazuje placeholder z angielskim aria-label, gdy brak zdjęcia i komunikat EN jest w providerze", () => {
+    renderWithIntl(
+      <ProductCard
+        product={makeProduct({ primaryImage: null })}
+        inWishlist={false}
+        isAuthenticated={false}
+      />,
+      {
+        locale: "en",
+        messages: { products: { list: { imagePlaceholder: "No image" } } },
+      },
+    )
+
+    expect(screen.getByRole("img", { name: "No image" })).toBeInTheDocument()
   })
 })

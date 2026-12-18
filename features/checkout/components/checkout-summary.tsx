@@ -1,10 +1,12 @@
+import { useLocale, useTranslations } from "next-intl"
 import { useId } from "react"
 
+import { useErrorTranslator } from "@/components/form/use-error-translator"
 import { Button } from "@/components/ui/button"
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
 import type { Cart } from "@/features/cart/types"
 import type { PlaceOrderInput } from "@/features/orders/schemas"
-import { t } from "@/i18n/translate"
+import type { Locale } from "@/i18n/locale"
 import { formatMoney } from "@/lib/money/format"
 import { toMoney } from "@/lib/money/types"
 
@@ -21,6 +23,7 @@ function SummaryBlock({
   onEdit: () => void
   children: React.ReactNode
 }) {
+  const t = useTranslations()
   const titleId = useId()
   return (
     <section aria-labelledby={titleId} className="flex items-start justify-between gap-4">
@@ -66,13 +69,16 @@ export function CheckoutSummary({
   onEditAddress: () => void
   onEditInvoice: () => void
 }) {
+  const t = useTranslations()
+  const locale = useLocale() as Locale
+  const translate = useErrorTranslator()
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-2">
         <h3 className="text-base font-medium leading-6">{t("checkout.summary.items")}</h3>
         <ul className="divide-y border-y">
           {cart.items.map((item) => {
-            const attributes = formatVariantAttributes(item.attributes)
+            const attributes = formatVariantAttributes(item.attributes, translate)
             return (
               <li key={item.id} className="flex items-start justify-between gap-4 py-4">
                 <div className="flex min-w-0 flex-col gap-1">
@@ -83,12 +89,12 @@ export function CheckoutSummary({
                   <p className="text-sm leading-5 text-muted-foreground">
                     {t("checkout.summary.quantityPrice", {
                       quantity: item.quantity,
-                      price: formatMoney(item.unitPrice),
+                      price: formatMoney(item.unitPrice, locale),
                     })}
                   </p>
                 </div>
                 <p className="shrink-0 text-base font-semibold leading-6 tabular-nums">
-                  {formatMoney(item.lineTotal)}
+                  {formatMoney(item.lineTotal, locale)}
                 </p>
               </li>
             )
@@ -99,14 +105,14 @@ export function CheckoutSummary({
       <div className="flex flex-col gap-2">
         <p className="flex justify-between gap-4 text-base leading-6">
           <span>{t("checkout.summary.subtotal")}</span>
-          <span className="tabular-nums">{formatMoney(cart.total)}</span>
+          <span className="tabular-nums">{formatMoney(cart.total, locale)}</span>
         </p>
         <p className="text-right text-base leading-6 tabular-nums">
-          {t("checkout.summary.shipping", { price: formatMoney(SHIPPING_COST) })}
+          {t("checkout.summary.shipping", { price: formatMoney(SHIPPING_COST, locale) })}
         </p>
         <p className="flex justify-between gap-4 pt-2 text-xl font-semibold leading-7">
           <span>{t("checkout.summary.total")}</span>
-          <span className="tabular-nums">{formatMoney(cart.total)}</span>
+          <span className="tabular-nums">{formatMoney(cart.total, locale)}</span>
         </p>
       </div>
 

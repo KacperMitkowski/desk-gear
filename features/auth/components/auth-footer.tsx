@@ -1,9 +1,10 @@
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 
 export function AuthFooter() {
+  const t = useTranslations()
   return (
     <p className="mt-8 text-center text-xs text-muted-foreground">
       {t("auth.footer.prefix")}{" "}

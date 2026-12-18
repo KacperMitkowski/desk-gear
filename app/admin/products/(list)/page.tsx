@@ -2,8 +2,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { Pagination } from "@/components/shared/pagination"
 import { Button } from "@/components/ui/button"
+import { AdminPagination } from "@/features/admin/components/admin-pagination"
 import { AdminProductsEmptyState } from "@/features/admin/components/admin-products-empty-state"
 import { AdminProductsFilters } from "@/features/admin/components/admin-products-filters"
 import { AdminProductsFiltersProvider } from "@/features/admin/components/admin-products-filters-state"
@@ -15,8 +15,11 @@ import {
   parseAdminProductFilters,
 } from "@/features/products/admin-product-filters"
 import { listProductsForAdmin } from "@/features/products/services/product.service"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import type { SearchParams } from "@/lib/url/search-params"
+
+// Panel jest po polsku bez względu na język żądania (D2): tłumacz z jawnym językiem.
+const t = createLocaleTranslator("pl")
 
 // Tytuł karty to sam nagłówek strony, bez dopisku „| DeskGear”, jak na liście zamówień.
 export const metadata: Metadata = {
@@ -73,7 +76,12 @@ export default async function AdminProductsPage({
               listHref={listHref}
             />
           )}
-          <Pagination page={page} pageCount={pageCount} buildHref={pageHref} />
+          <AdminPagination
+            page={page}
+            pageCount={pageCount}
+            prevHref={pageHref(page - 1)}
+            nextHref={pageHref(page + 1)}
+          />
         </div>
       </AdminProductsFiltersProvider>
     </div>

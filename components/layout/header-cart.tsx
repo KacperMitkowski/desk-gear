@@ -1,17 +1,18 @@
 "use client"
 
 import { ShoppingCart } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 
 const MAX_BADGE_COUNT = 99
 
 // itemCount liczy serwerowy SiteHeader (R7, R22); tu tylko prezentacja.
 export function HeaderCart({ itemCount }: { itemCount: number }) {
+  const t = useTranslations()
   const pathname = usePathname()
 
   const onAuthPage = pathname === ROUTES.LOGIN || pathname === ROUTES.REGISTER

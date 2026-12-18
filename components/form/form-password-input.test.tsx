@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { FormProvider, useForm, type UseFormProps } from "react-hook-form"
@@ -8,11 +8,17 @@ import * as z from "zod"
 
 import "@/lib/validation/zod-error-map"
 
+import { renderWithIntl } from "@/tests/intl"
+
 import { FormPasswordInput } from "./form-password-input"
 
 type FieldValues = { password: string }
 
-function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> = {}) {
+function renderInForm(
+  field: ReactNode,
+  formOptions: UseFormProps<FieldValues> = {},
+  intl?: Parameters<typeof renderWithIntl>[1],
+) {
   function Wrapper() {
     const methods = useForm<FieldValues>({
       mode: "onTouched",
@@ -21,7 +27,7 @@ function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> =
     })
     return <FormProvider {...methods}>{field}</FormProvider>
   }
-  return render(<Wrapper />)
+  return renderWithIntl(<Wrapper />, intl)
 }
 
 describe("FormPasswordInput", () => {
@@ -55,5 +61,18 @@ describe("FormPasswordInput", () => {
 
     expect(await screen.findByText("Wymagane co najmniej 8 znaków")).toBeInTheDocument()
     expect(input).toHaveAttribute("aria-invalid", "true")
+  })
+
+  it("w „en” podpisuje przycisk oka tekstem EN", () => {
+    renderInForm(
+      <FormPasswordInput<FieldValues> name="password" label="Password" />,
+      {},
+      {
+        locale: "en",
+        messages: { forms: { passwordToggle: { show: "Show password", hide: "Hide password" } } },
+      },
+    )
+
+    expect(screen.getByRole("button", { name: "Show password" })).toBeInTheDocument()
   })
 })

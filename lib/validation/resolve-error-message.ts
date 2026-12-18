@@ -5,8 +5,9 @@ export type Translate = (key: string, params?: Record<string, unknown>) => strin
 
 type ResolvedError = { code: string; params?: Record<string, unknown>; fallback?: string }
 
-// Domyślny stub — i18n (sekcja 11) jeszcze nie istnieje. Zwraca klucz, więc lookupy POZIOMU 2/3
-// "nie trafiają" i kaskada spada do fallbacku/code. Prawdziwe `t` wstrzykniemy w warstwie UI.
+// Domyślny tłumacz, gdy wywołujący nie poda `t`. Zwraca klucz, więc lookupy POZIOMU 2/3
+// "nie trafiają" i kaskada spada do fallbacku/code. Komponenty formularza podają `t` z i18n
+// (`useErrorTranslator()`, oparty o next-intl).
 const identityT: Translate = (key) => key
 
 // Trójwarstwowa kaskada nadpisywania komunikatów Zoda:

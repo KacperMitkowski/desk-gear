@@ -1,0 +1,39 @@
+{
+  "metaTitle": "Terms and Conditions | DeskGear",
+  "title": "DeskGear Shop Terms and Conditions",
+  "effectiveDate": "Effective from 1 December 2026",
+  "sections": {
+    "general": {
+      "title": "1. General provisions",
+      "body": "These terms and conditions set out the rules for using the DeskGear online shop, including creating an account, placing orders, payment, delivery, withdrawal from a contract and complaints. Using the shop means accepting these terms and conditions."
+    },
+    "account": {
+      "title": "2. User account",
+      "body": "Creating an account is free of charge and requires an email address, a password and acceptance of these terms and conditions. The user is responsible for keeping the password confidential. An account can be deleted at any time by contacting the shop's customer support team."
+    },
+    "orders": {
+      "title": "3. Orders",
+      "body": "Orders can be placed at any time of day. Placing an order is an offer to conclude a contract of sale, and the contract is concluded once the shop confirms receipt of the order by email."
+    },
+    "payments": {
+      "title": "4. Prices and payment",
+      "body": "Prices shown in the shop are gross prices in Polish złoty and include VAT. The delivery cost is shown before the order is placed. An order is fulfilled once the payment has been received."
+    },
+    "delivery": {
+      "title": "5. Delivery",
+      "body": "The shop ships products within Poland. The fulfilment time is given on the product page and is counted in working days from the moment the payment is received."
+    },
+    "withdrawal": {
+      "title": "6. Withdrawal from the contract",
+      "body": "A consumer may withdraw from the contract without giving a reason within 14 days of receiving the product, by making a statement by electronic means. The shop refunds the payment, including the cost of the cheapest delivery option offered, within 14 days of receiving the statement."
+    },
+    "complaints": {
+      "title": "7. Complaints",
+      "body": "The shop is liable for the product's conformity with the contract. A complaint can be submitted by electronic means, describing the defect and the desired way of remedying it. The shop responds to a complaint within 14 days."
+    },
+    "final": {
+      "title": "8. Final provisions",
+      "body": "The shop may change these terms and conditions for important reasons, informing users in advance. Orders placed before a change are governed by the terms and conditions in force when they were placed. Matters not regulated herein are governed by Polish law."
+    }
+  }
+}

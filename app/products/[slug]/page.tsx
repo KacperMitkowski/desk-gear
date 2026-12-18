@@ -1,12 +1,13 @@
 import type { Metadata } from "next"
+import { getLocale, getTranslations } from "next-intl/server"
 import { AddToCartForm } from "@/features/cart/components/add-to-cart-form"
 import { ProductGallery } from "@/features/products/components/product-gallery"
 import { getStartingVariant } from "@/features/products/starting-variant"
 import { getBySlug } from "@/features/products/services/product.service"
 import { WishlistHeart } from "@/features/wishlist/components/wishlist-heart"
 import { getWishlistedProductIds } from "@/features/wishlist/services/wishlist.service"
-import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
+import type { Locale } from "@/i18n/locale"
 import { formatMoney } from "@/lib/money/format"
 
 const DESCRIPTION_MAX_LENGTH = 160
@@ -27,6 +28,8 @@ export async function generateMetadata({
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+  const t = await getTranslations()
+  const locale = (await getLocale()) as Locale
   const { slug } = await params
   const product = await getBySlug(slug)
   // Cena i dostępność wariantu startowego (R6); liczby sztuk nie pokazujemy (R7).
@@ -54,7 +57,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         </p>
         <div className="mt-6 flex flex-col gap-2">
           <p className="text-2xl font-semibold leading-8 text-foreground">
-            {formatMoney(startingVariant.price)}
+            {formatMoney(startingVariant.price, locale)}
           </p>
           <p className="flex items-center gap-2 text-sm leading-5 text-muted-foreground">
             <span

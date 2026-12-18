@@ -1,17 +1,18 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 
 import { Pagination } from "@/components/shared/pagination"
 import { OrdersEmptyState } from "@/features/orders/components/orders-empty-state"
 import { OrdersList } from "@/features/orders/components/orders-list"
 import { listOrdersForUser } from "@/features/orders/services/order.service"
-import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
 import { ROUTES } from "@/lib/routes"
 import { firstValue, type SearchParams } from "@/lib/url/search-params"
 
-export const metadata: Metadata = {
-  title: `${t("orders.list.title")} | DeskGear`,
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return { title: `${t("orders.list.title")} | DeskGear` }
 }
 
 const pageHref = (page: number) => `${ROUTES.ACCOUNT_ORDERS}?page=${page}`
@@ -24,6 +25,7 @@ export default async function AccountOrdersPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
+  const t = await getTranslations()
   const userId = (await auth())?.user?.id
   const raw = await searchParams
   if (!userId) {

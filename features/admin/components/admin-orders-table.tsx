@@ -2,9 +2,12 @@ import Link from "next/link"
 
 import { buildAdminOrderHref } from "@/features/orders/admin-order-back"
 import type { AdminOrderListItem } from "@/features/orders/types"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { formatDateTime } from "@/lib/date/format"
 import { formatMoney } from "@/lib/money/format"
+
+// Panel jest po polsku bez względu na język żądania (D2): tłumacz z jawnym językiem.
+const t = createLocaleTranslator("pl")
 
 const HEADER = "px-4 py-3 text-sm font-medium leading-5 text-muted-foreground"
 const CELL = "whitespace-nowrap px-4 py-4 text-base leading-6"
@@ -52,10 +55,12 @@ export function AdminOrdersTable({
                   {order.orderNumber}
                 </Link>
               </th>
-              <td className={`${CELL} tabular-nums`}>{formatDateTime(order.createdAt)}</td>
+              <td className={`${CELL} tabular-nums`}>{formatDateTime(order.createdAt, "pl")}</td>
               <td className={CELL}>{order.email}</td>
               <td className={CELL}>{t(`orders.statuses.${order.status}`)}</td>
-              <td className={`${CELL} text-right tabular-nums`}>{formatMoney(order.total)}</td>
+              <td className={`${CELL} text-right tabular-nums`}>
+                {formatMoney(order.total, "pl")}
+              </td>
             </tr>
           ))}
         </tbody>

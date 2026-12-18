@@ -1,3 +1,5 @@
+import { NextIntlClientProvider } from "next-intl"
+import { createElement, type ComponentProps, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -10,7 +12,22 @@ vi.mock("@/lib/auth/auth", () => ({
   signOut: vi.fn(),
 }))
 
+// Strona bierze teksty z getTranslations, które wymaga konfiguracji żądania (cookies, headers); test podaje tłumacza PL z tych samych komunikatów.
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl")
+  const { messages } = await import("@/i18n/messages")
+  return {
+    getTranslations: async (namespace?: string) =>
+      createTranslator({
+        locale: "pl",
+        messages: messages as never,
+        namespace: namespace as never,
+      }),
+  }
+})
+
 import AccountOrdersPage from "@/app/account/orders/page"
+import { messages } from "@/i18n/messages"
 import { prisma } from "@/lib/db/prisma"
 
 const OWNER_EMAIL = "account-orders-owner@desk-gear.test"
@@ -33,6 +50,17 @@ const ADDRESS = {
   city: "Warszawa",
   postalCode: "00-001",
   country: "Polska",
+}
+
+// Komponenty klienckie strony używają useTranslations: w aplikacji kontekst daje provider z layoutu, tu go podajemy.
+function withIntl(element: ReactNode) {
+  type ProviderProps = ComponentProps<typeof NextIntlClientProvider>
+  const props: Omit<ProviderProps, "children"> = {
+    locale: "pl",
+    timeZone: "Europe/Warsaw",
+    messages: messages as never,
+  }
+  return createElement(NextIntlClientProvider, props as ProviderProps, element)
 }
 
 const userIds = { owner: "", other: "", paged: "", empty: "" }
@@ -116,7 +144,7 @@ describe("strona /account/orders", () => {
     session.userId = userIds.owner
 
     const markup = renderToStaticMarkup(
-      await AccountOrdersPage({ searchParams: Promise.resolve({}) }),
+      withIntl(await AccountOrdersPage({ searchParams: Promise.resolve({}) })),
     )
 
     expect(markup).toContain("Moje zamówienia")
@@ -141,7 +169,7 @@ describe("strona /account/orders", () => {
     session.userId = userIds.paged
     const render = async (page?: string) =>
       renderToStaticMarkup(
-        await AccountOrdersPage({ searchParams: Promise.resolve(page ? { page } : {}) }),
+        withIntl(await AccountOrdersPage({ searchParams: Promise.resolve(page ? { page } : {}) })),
       )
     const numbers = (markup: string) =>
       [...markup.matchAll(/href="\/account\/orders\/([^"]+)"/g)].map((m) => m[1])
@@ -164,7 +192,7 @@ describe("strona /account/orders", () => {
     session.userId = userIds.empty
 
     const markup = renderToStaticMarkup(
-      await AccountOrdersPage({ searchParams: Promise.resolve({}) }),
+      withIntl(await AccountOrdersPage({ searchParams: Promise.resolve({}) })),
     )
 
     expect(markup).toContain("Moje zamówienia")

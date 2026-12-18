@@ -11,12 +11,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { t } from "@/i18n/translate"
 import { cn } from "@/lib/utils"
 import {
   resolveErrorMessage,
   type ErrorMessageOverride,
 } from "@/lib/validation/resolve-error-message"
+
+import { useErrorTranslator } from "./use-error-translator"
 
 export type SelectOption = {
   value: string
@@ -45,12 +46,13 @@ export function FormSelect<T extends FieldValues>({
   className,
   ...triggerProps
 }: FormSelectProps<T>) {
+  const translateError = useErrorTranslator()
   const { control } = useFormContext<T>()
   const { field, fieldState } = useController({ control, name })
   const { value, onChange, onBlur, ...fieldProps } = field
   const hasError = !!fieldState.error
   const errorMsg = hasError
-    ? resolveErrorMessage(fieldState.error?.message ?? "", "string", errorMessages, t)
+    ? resolveErrorMessage(fieldState.error?.message ?? "", "string", errorMessages, translateError)
     : undefined
 
   const describedBy = hasError ? `${name}-error` : description ? `${name}-description` : undefined

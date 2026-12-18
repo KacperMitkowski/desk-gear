@@ -1,7 +1,9 @@
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { FormProvider, useForm } from "react-hook-form"
 import { describe, expect, it } from "vitest"
+
+import { renderWithIntl } from "@/tests/intl"
 
 import { FormMultiSelect } from "./form-multi-select"
 
@@ -26,7 +28,7 @@ function renderField(defaultValue: string[] = []) {
       </FormProvider>
     )
   }
-  render(<Wrapper />)
+  renderWithIntl(<Wrapper />)
   return screen.getByRole("button", { name: /^Marka/ })
 }
 

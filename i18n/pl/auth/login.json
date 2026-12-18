@@ -21,7 +21,9 @@
     "forgotPassword": "Przypomnij hasło",
     "noAccount": "Nie masz konta?",
     "createAccount": "Zarejestruj się",
-    "orContinueWith": "lub kontynuuj z"
+    "orContinueWith": "lub kontynuuj z",
+    "signInWithGoogle": "Zaloguj się przez Google",
+    "signInWithFacebook": "Zaloguj się przez Facebook"
   },
   "errors": {
     "email": "Nieprawidłowy adres email",

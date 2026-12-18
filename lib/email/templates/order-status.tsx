@@ -12,7 +12,7 @@ import {
 
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
 import type { OrderView } from "@/features/orders/types"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 
 import { Address, MUTED, SECTION_TITLE, TEXT } from "./order-confirmation"
 
@@ -32,10 +32,13 @@ export function orderStatusEmailKey(status: OrderStatusEmailStatus): string {
 
 // Mail o wysyłce albo doręczeniu zamówienia: układ jak w potwierdzeniu, ale bez cen, sum i faktury.
 export function OrderStatusEmail({ order, status, orderUrl }: OrderStatusEmailProps) {
+  // Język zamówienia, nie język żądania admina, który zmienia status (R8).
+  const locale = order.locale
+  const t = createLocaleTranslator(locale)
   const key = orderStatusEmailKey(status)
 
   return (
-    <Html lang="pl">
+    <Html lang={locale}>
       <Head />
       <Preview>{t(`${key}.preview`, { orderNumber: order.orderNumber })}</Preview>
       <Body style={{ backgroundColor: "#f4f4f5", fontFamily: "Arial, sans-serif", margin: 0 }}>
@@ -54,7 +57,7 @@ export function OrderStatusEmail({ order, status, orderUrl }: OrderStatusEmailPr
             {t("orders.confirmationEmail.itemsTitle")}
           </Heading>
           {order.items.map((item) => {
-            const attributes = formatVariantAttributes(item.attributes)
+            const attributes = formatVariantAttributes(item.attributes, t)
             return (
               <Section key={item.id} style={{ margin: "0 0 12px" }}>
                 <Text style={{ ...TEXT, fontWeight: 700 }}>{item.productName}</Text>
@@ -69,7 +72,7 @@ export function OrderStatusEmail({ order, status, orderUrl }: OrderStatusEmailPr
           <Heading as="h2" style={SECTION_TITLE}>
             {t("orders.confirmationEmail.shippingAddress")}
           </Heading>
-          <Address address={order.shippingAddress} />
+          <Address address={order.shippingAddress} locale={locale} />
 
           {orderUrl && (
             <Section style={{ margin: "24px 0 0" }}>

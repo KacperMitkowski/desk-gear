@@ -1,12 +1,13 @@
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 
 import { HeaderAuth } from "@/components/layout/header-auth"
 import { HeaderCart } from "@/components/layout/header-cart"
+import { LocaleSwitcher } from "@/components/layout/locale-switcher"
 import { ThemeToggle } from "@/components/theme/theme-toggle"
 import { getCartContext } from "@/features/cart/context"
 import { getCart } from "@/features/cart/services/cart.service"
 import { buildProductsQuery } from "@/features/products/filters-url"
-import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
 import { reportError } from "@/lib/observability/report-error"
 
@@ -22,39 +23,51 @@ async function readItemCount(): Promise<number> {
   }
 }
 
+// Osobny, synchroniczny komponent: `useTranslations` działa w nim i na serwerze, i w teście z providerem.
+function SiteNav() {
+  const t = useTranslations("layout.nav")
+
+  const nav = [
+    { label: t("keyboards"), category: "keyboards" },
+    { label: t("audio"), category: "headphones" },
+    { label: t("display"), category: "monitors" },
+    { label: t("workspace"), category: "desk-accessories" },
+  ]
+
+  return (
+    <nav className="hidden items-center gap-1 md:flex">
+      {nav.map((item) => (
+        <Link
+          key={item.label}
+          href={buildProductsQuery({ category: [item.category] })}
+          className="rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+        >
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
 export async function SiteHeader() {
   const session = await auth()
   const itemCount = await readItemCount()
 
-  const nav = [
-    { label: t("layout.nav.keyboards"), category: "keyboards" },
-    { label: t("layout.nav.audio"), category: "headphones" },
-    { label: t("layout.nav.display"), category: "monitors" },
-    { label: t("layout.nav.workspace"), category: "desk-accessories" },
-  ]
-
   return (
     <header className="sticky top-0 z-40 border-b bg-muted/80 backdrop-blur dark:bg-card/80">
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-8 px-6">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-2 px-4 sm:gap-8 sm:px-6">
         <Link href="/" className="flex items-baseline gap-2 text-lg font-extrabold tracking-tight">
           <span className="text-primary">▮</span>
           <span>DESKGEAR</span>
-          <span className="font-mono text-[0.6875rem] font-normal text-muted-foreground">/ v1</span>
+          <span className="hidden font-mono text-[0.6875rem] font-normal text-muted-foreground sm:inline">
+            / v1
+          </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
-          {nav.map((item) => (
-            <Link
-              key={item.label}
-              href={buildProductsQuery({ category: [item.category] })}
-              className="rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <SiteNav />
 
         <div className="ml-auto flex items-center gap-2">
+          <LocaleSwitcher />
           <ThemeToggle />
           <HeaderCart itemCount={itemCount} />
           <HeaderAuth email={session?.user?.email ?? null} role={session?.user?.role} />

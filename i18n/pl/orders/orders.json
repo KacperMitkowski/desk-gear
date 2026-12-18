@@ -40,7 +40,8 @@
     "invoicePending": "Faktura zostanie wystawiona po opłaceniu zamówienia.",
     "vatId": "NIP: {vatId}",
     "address": {
-      "postalCity": "{postalCode} {city}"
+      "postalCity": "{postalCode} {city}",
+      "countryPoland": "Polska"
     },
     "items": {
       "title": "Zamówione produkty",

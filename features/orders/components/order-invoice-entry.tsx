@@ -1,9 +1,10 @@
-import type { OrderStatus } from "@/lib/generated/prisma"
+import { useTranslations } from "next-intl"
 
+import type { OrderStatus } from "@/lib/generated/prisma"
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 
+import { formatCountry } from "../format-country"
 import type { OrderInvoice } from "../types"
 
 // Wpis „Faktura” na liście danych zamówienia (R9, R10, R19-R21): z wystawioną fakturą numer i link pobrania PDF,
@@ -20,6 +21,7 @@ export function OrderInvoiceEntry({
   orderNumber: string
   status: OrderStatus
 }) {
+  const t = useTranslations()
   if (!invoice) return null
   const address = invoice.billingAddress
 
@@ -50,7 +52,7 @@ export function OrderInvoiceEntry({
               city: address.city,
             })}
           </p>
-          <p>{address.country}</p>
+          <p>{formatCountry(address.country, t)}</p>
         </address>
       </dd>
     </>

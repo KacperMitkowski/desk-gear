@@ -16,6 +16,23 @@ import orders from "./pl/orders/orders.json"
 import productsDetail from "./pl/products/detail.json"
 import productsList from "./pl/products/list.json"
 import wishlist from "./pl/wishlist/wishlist.json"
+import authLoginEn from "./en/auth/login.json"
+import authPasswordResetEn from "./en/auth/password-reset.json"
+import authRegisterEn from "./en/auth/register.json"
+import cartEn from "./en/cart/cart.json"
+import checkoutEn from "./en/checkout/checkout.json"
+import errorsEn from "./en/common/errors.json"
+import formsEn from "./en/common/forms.json"
+import layoutEn from "./en/common/layout.json"
+import navEn from "./en/common/nav.json"
+import pagesEn from "./en/common/pages.json"
+import paginationEn from "./en/common/pagination.json"
+import privacyEn from "./en/common/privacy.json"
+import termsEn from "./en/common/terms.json"
+import ordersEn from "./en/orders/orders.json"
+import productsDetailEn from "./en/products/detail.json"
+import productsListEn from "./en/products/list.json"
+import wishlistEn from "./en/wishlist/wishlist.json"
 
 // Namespace `auth` zbiera klucze logowania, rejestracji i resetu hasła (rozłączne podobiekty: login.*, register.*, forgotPassword.*, resetPassword.*, resetEmail.*;
 // wspólne komunikaty hasła z rejestracji i resetu leżą w errors.* z login.json).
@@ -44,3 +61,22 @@ export const messages = {
 } as const
 
 export type Messages = typeof messages
+
+// Kolektor EN: nakładany przez i18n/request.ts na komunikaty PL (brakujący klucz pokazuje tekst PL, R9).
+// Typ wynika z polskiego kolektora, więc klucz brakujący w pliku EN wywraca `tsc` (R13); panel admina nie ma odpowiednika EN (D2).
+export const messagesEn: Omit<Messages, "admin"> = {
+  errors: errorsEn,
+  forms: formsEn,
+  nav: navEn,
+  layout: layoutEn,
+  pages: pagesEn,
+  pagination: paginationEn,
+  terms: termsEn,
+  privacy: privacyEn,
+  auth: { ...authLoginEn, ...authRegisterEn, ...authPasswordResetEn },
+  products: { ...productsListEn, ...productsDetailEn },
+  cart: cartEn,
+  checkout: checkoutEn,
+  orders: ordersEn,
+  wishlist: wishlistEn,
+}

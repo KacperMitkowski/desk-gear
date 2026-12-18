@@ -32,6 +32,10 @@ vi.mock("next/headers", () => ({
 const revalidatePath = vi.hoisted(() => vi.fn())
 vi.mock("next/cache", () => ({ revalidatePath }))
 
+// Język żądania (D8): akcja czyta go z `getLocale()`, które wymaga konfiguracji żądania; test ustawia go sam.
+const requestLocale = vi.hoisted(() => ({ value: "pl" as "pl" | "en" }))
+vi.mock("next-intl/server", () => ({ getLocale: async () => requestLocale.value }))
+
 import { placeOrderAction } from "@/features/orders/actions/place-order.action"
 import { prisma } from "@/lib/db/prisma"
 import { verifyOrderCookie } from "@/lib/orders/order-cookie-signature"
@@ -111,6 +115,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   session.userId = null
+  requestLocale.value = "pl"
   cookieJar.guestToken = undefined
   cookieSet.mockClear()
   cookieDelete.mockClear()
@@ -219,6 +224,33 @@ describe("placeOrderAction", () => {
       expect(await prisma.cart.count({ where: { userId } })).toBe(0)
     }
     expect(cookieSet).not.toHaveBeenCalled()
+  })
+
+  it("zapisuje w zamówieniu klienta i gościa język żądania; późniejsza zmiana języka nie zmienia złożonego zamówienia", async () => {
+    // Klient w „en”: zamówienie ma „en”, a drugie, złożone po zmianie języka na „pl”, ma „pl”.
+    session.userId = userIds.customer
+    requestLocale.value = "en"
+    await createCart({ userId: userIds.customer }, [{ variantId: variantIds.a, quantity: 1 }])
+    await placeOrderAction({ ...VALID_INPUT, email: CUSTOMER_EMAIL })
+
+    requestLocale.value = "pl"
+    await createCart({ userId: userIds.customer }, [{ variantId: variantIds.a, quantity: 1 }])
+    await placeOrderAction({ ...VALID_INPUT, email: CUSTOMER_EMAIL })
+
+    const customerOrders = await ordersOf(CUSTOMER_EMAIL)
+    expect(customerOrders.map((o) => o.locale)).toEqual(["en", "pl"])
+
+    // Gość w „en”.
+    session.userId = null
+    requestLocale.value = "en"
+    await createCart({ guestToken: GUEST_TOKEN }, [{ variantId: variantIds.a, quantity: 1 }])
+    cookieJar.guestToken = GUEST_TOKEN
+    await placeOrderAction(VALID_INPUT)
+
+    const [guestOrder] = await ordersOf(ORDER_EMAIL)
+    expect(guestOrder).toMatchObject({ userId: null, locale: "en" })
+    // Kraj w bazie zostaje „Polska” także w „en”.
+    expect(guestOrder!.shippingAddress).toMatchObject({ country: "Polska" })
   })
 
   it("kod pocztowy w złym formacie daje validation z fieldErrors po zagnieżdżonej ścieżce; brak zamówienia, koszyk bez zmian", async () => {

@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2 } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useMemo } from "react"
 import { FormProvider, useForm, type Resolver } from "react-hook-form"
@@ -9,10 +10,10 @@ import { toast } from "sonner"
 import { z } from "zod"
 
 import { FormNumberInput } from "@/components/form/form-number-input"
+import { useErrorTranslator } from "@/components/form/use-error-translator"
 import { Button } from "@/components/ui/button"
 import { addToCartAction } from "@/features/cart/actions/add-to-cart.action"
 import { showCartActionError } from "@/features/cart/components/cart-item-quantity"
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 
 type AddToCartFormValues = { quantity: number | undefined }
@@ -26,6 +27,8 @@ type AddToCartFormProps = {
 
 // Pole ilości i przycisk „Dodaj do koszyka” (R16-R20): wynik akcji wraca jako toast, strona się nie zmienia (D11).
 export function AddToCartForm({ variantId, stock }: AddToCartFormProps) {
+  const t = useTranslations()
+  const translate = useErrorTranslator()
   const schema = useMemo(() => z.object({ quantity: z.number().int().min(1).max(stock) }), [stock])
   const form = useForm<AddToCartFormValues>({
     resolver: zodResolver(schema) as Resolver<AddToCartFormValues>,
@@ -56,7 +59,9 @@ export function AddToCartForm({ variantId, stock }: AddToCartFormProps) {
       return
     }
 
-    showCartActionError(result.error, (message) => form.setError("quantity", { message }))
+    showCartActionError(result.error, translate, (message) =>
+      form.setError("quantity", { message }),
+    )
   }
 
   return (

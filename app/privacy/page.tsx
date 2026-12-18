@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { t } from "@/i18n/translate"
+import { getTranslations } from "next-intl/server"
 
 // Kolejność sekcji polityki prywatności; treść każdej żyje w i18n/pl/common/privacy.json (`t()` zwraca tylko stringi).
 const SECTIONS = [
@@ -14,11 +14,14 @@ const SECTIONS = [
   "changes",
 ] as const
 
-export const metadata: Metadata = {
-  title: t("privacy.metaTitle"),
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return { title: t("privacy.metaTitle") }
 }
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const t = await getTranslations()
+
   return (
     <article className="mx-auto w-full max-w-3xl px-6 py-12">
       <h1 className="text-3xl font-extrabold tracking-tight">{t("privacy.title")}</h1>

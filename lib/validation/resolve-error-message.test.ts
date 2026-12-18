@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 
 import { resolveErrorMessage, type Translate } from "./resolve-error-message"
+
+const t = createLocaleTranslator("pl")
 
 const json = (obj: Record<string, unknown>) => JSON.stringify(obj)
 

@@ -1,9 +1,9 @@
 "use client"
 
 import { Package } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 
 import { useAdminOrdersFilters } from "./admin-orders-filters-state"
 
@@ -11,6 +11,7 @@ import { useAdminOrdersFilters } from "./admin-orders-filters-state"
 // bez pasujących zamówień, z przyciskiem czyszczącym filtry (R13). Bez filtra nie ma przycisku: w panelu
 // nie ma dokąd odesłać.
 export function AdminOrdersEmptyState({ filtered }: { filtered: boolean }) {
+  const t = useTranslations()
   // To samo czyszczenie co w filtrach: odwołuje też oczekujące szukanie.
   const { clear } = useAdminOrdersFilters()
 

@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -10,7 +12,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { ADMIN_PRODUCT_STATUSES } from "@/features/products/admin-product-filters"
-import { t } from "@/i18n/translate"
 
 import { useAdminProductsFilters } from "./admin-products-filters-state"
 
@@ -24,6 +25,7 @@ export function AdminProductsFilters({
 }: {
   categories: { id: string; name: string }[]
 }) {
+  const t = useTranslations()
   const { filters, search, changeSearch, changeFilters } = useAdminProductsFilters()
 
   return (

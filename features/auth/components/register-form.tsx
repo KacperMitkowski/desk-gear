@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { UserPlus } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { FormProvider, useForm } from "react-hook-form"
@@ -15,10 +16,10 @@ import { registerAction } from "@/features/auth/actions"
 import { AuthSwitchLink } from "@/features/auth/components/auth-switch-link"
 import { OAuthButtons } from "@/features/auth/components/oauth-buttons"
 import { registerSchema, type RegisterFormValues } from "@/features/auth/schemas"
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 
 export function RegisterForm() {
+  const t = useTranslations()
   const router = useRouter()
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -48,7 +49,7 @@ export function RegisterForm() {
         break
       case "server":
         toast.error(t(error.message), {
-          description: error.traceId ? `ID błędu: ${error.traceId}` : undefined,
+          description: error.traceId ? t("errors.errorId", { id: error.traceId }) : undefined,
         })
         break
       default:

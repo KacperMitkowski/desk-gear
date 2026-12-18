@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { getTranslations } from "next-intl/server"
 
 import { Button } from "@/components/ui/button"
 import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-entry"
@@ -9,13 +10,13 @@ import { OrderShippingAddress } from "@/features/orders/components/order-shippin
 import { OrderSummary } from "@/features/orders/components/order-summary"
 import { getOrderForViewer } from "@/features/orders/services/order.service"
 import type { OrderViewer } from "@/features/orders/types"
-import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
 import { readOrderCookie } from "@/lib/orders/order-cookie"
 import { ROUTES } from "@/lib/routes"
 
-export const metadata: Metadata = {
-  title: `${t("checkout.thankYou.metaTitle")} | DeskGear`,
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return { title: `${t("checkout.thankYou.metaTitle")} | DeskGear` }
 }
 
 // Kto pyta (R17): zalogowany po userId z sesji, gość po numerze z podpisanego cookie zamówienia (R13).
@@ -33,6 +34,7 @@ export default async function ThankYouPage({
 }: {
   params: Promise<{ orderNumber: string }>
 }) {
+  const t = await getTranslations()
   const { orderNumber } = await params
   const order = await getOrderForViewer(orderNumber, await getViewer())
 

@@ -1,7 +1,7 @@
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 
 type PaginationProps = {
   page: number
@@ -10,6 +10,8 @@ type PaginationProps = {
 }
 
 export function Pagination({ page, pageCount, buildHref }: PaginationProps) {
+  const t = useTranslations()
+
   if (pageCount <= 1) return null
 
   const isFirst = page <= 1

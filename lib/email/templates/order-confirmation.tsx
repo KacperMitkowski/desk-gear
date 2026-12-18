@@ -12,8 +12,10 @@ import {
 } from "@react-email/components"
 
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
+import { formatCountry } from "@/features/orders/format-country"
 import type { OrderAddress, OrderView } from "@/features/orders/types"
-import { t } from "@/i18n/translate"
+import type { Locale } from "@/i18n/locale"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { formatDateTime } from "@/lib/date/format"
 import { formatMoney } from "@/lib/money/format"
 import { toMoney } from "@/lib/money/types"
@@ -31,7 +33,9 @@ export const TEXT = { fontSize: 15, lineHeight: "22px", margin: "0 0 4px" }
 export const MUTED = { ...TEXT, color: "#71717a", fontSize: 14, lineHeight: "20px" }
 export const SECTION_TITLE = { fontSize: 16, margin: "24px 0 8px" }
 
-export function Address({ address }: { address: OrderAddress }) {
+// Język podaje wywołujący: potwierdzenie bierze go z zamówienia, mail o zmianie statusu zostaje po polsku.
+export function Address({ address, locale }: { address: OrderAddress; locale: Locale }) {
+  const t = createLocaleTranslator(locale)
   return (
     <>
       <Text style={TEXT}>{address.fullName}</Text>
@@ -43,7 +47,7 @@ export function Address({ address }: { address: OrderAddress }) {
           city: address.city,
         })}
       </Text>
-      <Text style={TEXT}>{address.country}</Text>
+      <Text style={TEXT}>{formatCountry(address.country, t)}</Text>
     </>
   )
 }
@@ -54,11 +58,13 @@ export function OrderConfirmationEmail({
   orderUrl,
   invoiceNumber,
 }: OrderConfirmationEmailProps) {
+  const locale = order.locale
+  const t = createLocaleTranslator(locale)
   const shippingMethodKey = `orders.details.shippingMethods.${order.shippingMethod}`
   const shippingMethodLabel = t(shippingMethodKey)
 
   return (
-    <Html lang="pl">
+    <Html lang={locale}>
       <Head />
       <Preview>{t("orders.confirmationEmail.preview", { orderNumber: order.orderNumber })}</Preview>
       <Body style={{ backgroundColor: "#f4f4f5", fontFamily: "Arial, sans-serif", margin: 0 }}>
@@ -77,14 +83,16 @@ export function OrderConfirmationEmail({
             {t("orders.confirmationEmail.orderNumber", { orderNumber: order.orderNumber })}
           </Text>
           <Text style={TEXT}>
-            {t("orders.confirmationEmail.placedAt", { date: formatDateTime(order.createdAt) })}
+            {t("orders.confirmationEmail.placedAt", {
+              date: formatDateTime(order.createdAt, locale),
+            })}
           </Text>
 
           <Heading as="h2" style={SECTION_TITLE}>
             {t("orders.confirmationEmail.itemsTitle")}
           </Heading>
           {order.items.map((item) => {
-            const attributes = formatVariantAttributes(item.attributes)
+            const attributes = formatVariantAttributes(item.attributes, t)
             const lineTotal = toMoney(new Prisma.Decimal(item.unitPrice).times(item.quantity))
             return (
               <Section key={item.id} style={{ margin: "0 0 12px" }}>
@@ -94,10 +102,14 @@ export function OrderConfirmationEmail({
                   {t("orders.confirmationEmail.quantity", { quantity: item.quantity })}
                 </Text>
                 <Text style={MUTED}>
-                  {t("orders.confirmationEmail.unitPrice", { price: formatMoney(item.unitPrice) })}
+                  {t("orders.confirmationEmail.unitPrice", {
+                    price: formatMoney(item.unitPrice, locale),
+                  })}
                 </Text>
                 <Text style={TEXT}>
-                  {t("orders.confirmationEmail.lineTotal", { price: formatMoney(lineTotal) })}
+                  {t("orders.confirmationEmail.lineTotal", {
+                    price: formatMoney(lineTotal, locale),
+                  })}
                 </Text>
               </Section>
             )
@@ -105,7 +117,7 @@ export function OrderConfirmationEmail({
 
           <Hr style={{ borderColor: "#e4e4e7", margin: "16px 0" }} />
           <Text style={TEXT}>
-            {t("orders.confirmationEmail.subtotal", { price: formatMoney(order.subtotal) })}
+            {t("orders.confirmationEmail.subtotal", { price: formatMoney(order.subtotal, locale) })}
           </Text>
           <Text style={TEXT}>
             {t("orders.confirmationEmail.shipping", {
@@ -113,17 +125,17 @@ export function OrderConfirmationEmail({
                 shippingMethodLabel === shippingMethodKey
                   ? order.shippingMethod
                   : shippingMethodLabel,
-              price: formatMoney(order.shipping),
+              price: formatMoney(order.shipping, locale),
             })}
           </Text>
           <Text style={{ ...TEXT, fontSize: 17, fontWeight: 700 }}>
-            {t("orders.confirmationEmail.total", { price: formatMoney(order.total) })}
+            {t("orders.confirmationEmail.total", { price: formatMoney(order.total, locale) })}
           </Text>
 
           <Heading as="h2" style={SECTION_TITLE}>
             {t("orders.confirmationEmail.shippingAddress")}
           </Heading>
-          <Address address={order.shippingAddress} />
+          <Address address={order.shippingAddress} locale={locale} />
 
           {order.invoice && (
             <>
@@ -131,7 +143,7 @@ export function OrderConfirmationEmail({
                 {t("orders.confirmationEmail.invoice")}
               </Heading>
               <Text style={TEXT}>{t("orders.details.vatId", { vatId: order.invoice.vatId })}</Text>
-              <Address address={order.invoice.billingAddress} />
+              <Address address={order.invoice.billingAddress} locale={locale} />
             </>
           )}
 

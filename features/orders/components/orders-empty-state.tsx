@@ -1,13 +1,14 @@
 import { Package } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 
 // Stan pusty historii zamówień (R13, D10): wzorowany na pustym stanie listy produktów, z ikoną Package
 // jak pozycja „Zamówienia" w menu użytkownika.
 export function OrdersEmptyState() {
+  const t = useTranslations()
   return (
     <div className="flex min-h-[420px] flex-col items-center justify-center rounded-xl border border-dashed bg-muted/30 px-6 py-16 text-center">
       <div

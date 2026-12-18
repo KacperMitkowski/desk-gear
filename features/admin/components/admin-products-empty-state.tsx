@@ -1,9 +1,9 @@
 "use client"
 
 import { Package } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
-import { t } from "@/i18n/translate"
 
 import { useAdminProductsFilters } from "./admin-products-filters-state"
 
@@ -11,6 +11,7 @@ import { useAdminProductsFilters } from "./admin-products-filters-state"
 // bez pasujących produktów, z przyciskiem czyszczącym szukanie i filtry (R10). Bez filtra nie ma przycisku: do czyszczenia
 // nie ma czego.
 export function AdminProductsEmptyState({ filtered }: { filtered: boolean }) {
+  const t = useTranslations()
   // To samo czyszczenie co w stanie filtrów: odwołuje też oczekujące szukanie.
   const { clear } = useAdminProductsFilters()
 

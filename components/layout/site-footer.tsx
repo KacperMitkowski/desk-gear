@@ -1,38 +1,23 @@
+import { useTranslations } from "next-intl"
 import Link from "next/link"
-
-import { t } from "@/i18n/translate"
 
 // Stopka sklepu z dummy contentem (puste linki) — profesjonalny wygląd e-commerce.
 export function SiteFooter() {
+  const t = useTranslations("layout.footer")
   const year = new Date().getFullYear()
 
   const columns = [
     {
-      title: t("layout.footer.shop"),
-      links: [
-        t("layout.footer.links.keyboards"),
-        t("layout.footer.links.audio"),
-        t("layout.footer.links.displays"),
-        t("layout.footer.links.workspace"),
-      ],
+      title: t("shop"),
+      links: [t("links.keyboards"), t("links.audio"), t("links.displays"), t("links.workspace")],
     },
     {
-      title: t("layout.footer.company"),
-      links: [
-        t("layout.footer.links.about"),
-        t("layout.footer.links.careers"),
-        t("layout.footer.links.blog"),
-        t("layout.footer.links.press"),
-      ],
+      title: t("company"),
+      links: [t("links.about"), t("links.careers"), t("links.blog"), t("links.press")],
     },
     {
-      title: t("layout.footer.support"),
-      links: [
-        t("layout.footer.links.help"),
-        t("layout.footer.links.shipping"),
-        t("layout.footer.links.returns"),
-        t("layout.footer.links.contact"),
-      ],
+      title: t("support"),
+      links: [t("links.help"), t("links.shipping"), t("links.returns"), t("links.contact")],
     },
   ]
 
@@ -48,9 +33,7 @@ export function SiteFooter() {
               <span className="text-primary">▮</span>
               <span>DESKGEAR</span>
             </Link>
-            <p className="mt-3 max-w-xs text-sm text-muted-foreground">
-              {t("layout.footer.tagline")}
-            </p>
+            <p className="mt-3 max-w-xs text-sm text-muted-foreground">{t("tagline")}</p>
           </div>
 
           {columns.map((col) => (
@@ -73,7 +56,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-6 border-t pt-3 text-center text-xs text-muted-foreground">
-          © {year} DeskGear. {t("layout.footer.rights")}
+          © {year} DeskGear. {t("rights")}
         </div>
       </div>
     </footer>

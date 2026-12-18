@@ -1,9 +1,13 @@
 import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { NextIntlClientProvider } from "next-intl"
+import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { messages } from "@/i18n/messages"
 import type { ActionResult } from "@/lib/actions/action-result"
 import { toMoney } from "@/lib/money/types"
+import { renderWithIntl } from "@/tests/intl"
 
 import type { WishlistEntry } from "../repositories/wishlist.repository"
 
@@ -55,12 +59,22 @@ beforeEach(() => {
   })) as unknown as typeof window.matchMedia
 })
 
+// `rerender` z `renderWithIntl` gubi provider, więc `renderList` używa `wrapper`.
+function IntlWrapper({ children }: { children: ReactNode }) {
+  return (
+    <NextIntlClientProvider locale="pl" messages={messages}>
+      {children}
+    </NextIntlClientProvider>
+  )
+}
+
 function renderList(entries: WishlistEntry[]) {
   return render(
     <>
       <WishlistList entries={entries} />
       <Toaster />
     </>,
+    { wrapper: IntlWrapper },
   )
 }
 
@@ -162,5 +176,27 @@ describe("WishlistList", () => {
     view.rerender(<WishlistList entries={[MOUSE, KEYBOARD]} />)
 
     expect(screen.getByText("Mysz Alfa")).toBeInTheDocument()
+  })
+
+  it("w języku en z komunikatem EN pokazuje cenę, etykietę i przycisk usunięcia po angielsku", () => {
+    renderWithIntl(<WishlistList entries={[MOUSE]} />, {
+      locale: "en",
+      messages: {
+        products: { list: { priceFrom: "from {price}", imagePlaceholder: "No image" } },
+        wishlist: {
+          page: {
+            listLabel: "Products on your wishlist",
+            remove: "Remove",
+            removeLabel: "Remove from wishlist: {name}",
+          },
+        },
+      },
+    })
+
+    expect(screen.getByRole("list", { name: "Products on your wishlist" })).toBeInTheDocument()
+    expect(screen.getByText(/^from /)).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Remove from wishlist: Mysz Alfa" }),
+    ).toBeInTheDocument()
   })
 })
