@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl"
 
+import { formatCountry } from "../format-country"
 import type { OrderAddress } from "../types"
 
 // Wpis „Adres dostawy” na liście danych zamówienia (R14): para dt/dd, więc stoi wewnątrz listy `dl` strony zamówienia.
@@ -21,7 +22,7 @@ export function OrderShippingAddress({ address }: { address: OrderAddress }) {
               city: address.city,
             })}
           </p>
-          <p>{address.country}</p>
+          <p>{formatCountry(address.country, t)}</p>
         </address>
       </dd>
     </>

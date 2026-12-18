@@ -40,7 +40,8 @@
     "invoicePending": "The invoice will be issued once the order has been paid for.",
     "vatId": "VAT ID (NIP): {vatId}",
     "address": {
-      "postalCity": "{postalCode} {city}"
+      "postalCity": "{postalCode} {city}",
+      "countryPoland": "Poland"
     },
     "items": {
       "title": "Ordered products",

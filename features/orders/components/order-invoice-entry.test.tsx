@@ -1,6 +1,9 @@
 import { screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
+import type { AbstractIntlMessages } from "next-intl"
+
+import { messagesEn } from "@/i18n/messages"
 import { renderWithIntl } from "@/tests/intl"
 
 import type { OrderStatus } from "@/lib/generated/prisma"
@@ -145,5 +148,16 @@ describe("OrderInvoiceEntry", () => {
     expect(screen.getByText("Invoice number: FV/2026/0007")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Download invoice (PDF)" })).toBeInTheDocument()
     expect(screen.getByText("VAT ID (NIP): 1234563218")).toBeInTheDocument()
+  })
+
+  it("w „en” pokazuje kraj adresu do faktury „Polska” jako „Poland”", () => {
+    renderWithIntl(
+      <dl>
+        <OrderInvoiceEntry invoice={invoice} orderNumber="DG-2026-0042" status="PAID" />
+      </dl>,
+      { locale: "en", messages: messagesEn as unknown as AbstractIntlMessages },
+    )
+
+    expect(lines().at(-1)).toBe("Poland")
   })
 })

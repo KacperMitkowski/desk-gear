@@ -1,6 +1,9 @@
 import { screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
+import type { AbstractIntlMessages } from "next-intl"
+
+import { messagesEn } from "@/i18n/messages"
 import { renderWithIntl } from "@/tests/intl"
 
 import type { OrderAddress } from "../types"
@@ -62,5 +65,16 @@ describe("OrderShippingAddress", () => {
 
     expect(screen.getByText("Delivery address").tagName).toBe("DT")
     expect(screen.getByText("80-001 Gdańsk")).toBeInTheDocument()
+  })
+
+  it("w „en” pokazuje zapisany kraj „Polska” jako „Poland”", () => {
+    renderWithIntl(
+      <dl>
+        <OrderShippingAddress address={ADDRESS} />
+      </dl>,
+      { locale: "en", messages: messagesEn as unknown as AbstractIntlMessages },
+    )
+
+    expect(lines().at(-1)).toBe("Poland")
   })
 })

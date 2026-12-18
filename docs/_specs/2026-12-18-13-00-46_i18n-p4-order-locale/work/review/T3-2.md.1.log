@@ -1,0 +1,65 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/format-country.test.ts (3 tests) 7ms
+   ✓ formatCountry (3)
+     ✓ zamienia zapisany kraj „Polska” na nazwę w języku tłumacza 3ms
+     ✓ w „pl” zwraca każdą inną zapisaną wartość bez zmian 0ms
+     ✓ w „en” zwraca każdą inną zapisaną wartość bez zmian 0ms
+stderr | features/orders/components/order-shipping-address.test.tsx > OrderShippingAddress > w „en” z komunikatem EN pokazuje etykietę po angielsku
+IntlError: MISSING_MESSAGE: Could not resolve `orders.details.address.countryPoland` in messages for locale `en`.
+    at getFallbackFromErrorAndNotify (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:64:17)
+    at translateBaseFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:91:17)
+    at translateFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:117:18)
+    at formatCountry (C:/Users/Dell/Desktop/Projekty/desk-gear/features/orders/format-country.ts:6:38)
+    at OrderShippingAddress (C:/Users/Dell/Desktop/Projekty/desk-gear/features/orders/components/order-shipping-address.tsx:25:15)
+    at Object.react_stack_bottom_frame (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+    at renderWithHooks (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+    at updateFunctionComponent (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+    at beginWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+    at runWithFiberInDEV (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:874:13) {
+  code: 'MISSING_MESSAGE',
+  originalMessage: 'Could not resolve `orders.details.address.countryPoland` in messages for locale `en`.'
+}
+
+ ✓ |unit| features/orders/components/order-shipping-address.test.tsx (5 tests) 254ms
+   ✓ OrderShippingAddress (5)
+     ✓ w „pl” pokazuje etykietę „Adres dostawy” i adres z kodem pocztowym przed miastem 190ms
+     ✓ pomija wiersz mieszkania bez pustej linii na jego miejscu 19ms
+     ✓ w „en” z komunikatem EN pokazuje etykietę po angielsku 12ms
+     ✓ w „en” pokazuje zapisany kraj „Polska” jako „Poland” 15ms
+     ✓ w „en” zostawia inny zapisany kraj bez zmian 15ms
+stderr | features/orders/components/order-invoice-entry.test.tsx > OrderInvoiceEntry > w „en” z komunikatem EN pokazuje etykietę faktury, numer, link i NIP po angielsku
+IntlError: MISSING_MESSAGE: Could not resolve `orders.details.address.countryPoland` in messages for locale `en`.
+    at getFallbackFromErrorAndNotify (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:64:17)
+    at translateBaseFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:91:17)
+    at translateFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:117:18)
+    at formatCountry (C:/Users/Dell/Desktop/Projekty/desk-gear/features/orders/format-country.ts:6:38)
+    at OrderInvoiceEntry (C:/Users/Dell/Desktop/Projekty/desk-gear/features/orders/components/order-invoice-entry.tsx:55:15)
+    at Object.react_stack_bottom_frame (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+    at renderWithHooks (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+    at updateFunctionComponent (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+    at beginWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+    at runWithFiberInDEV (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:874:13) {
+  code: 'MISSING_MESSAGE',
+  originalMessage: 'Could not resolve `orders.details.address.countryPoland` in messages for locale `en`.'
+}
+
+ ✓ |unit| features/orders/components/order-invoice-entry.test.tsx (9 tests) 298ms
+   ✓ OrderInvoiceEntry (9)
+     ✓ shows the Faktura term with company, NIP, street, flat, postal code with city and country in order 176ms
+     ✓ leaves out the flat line without an empty line in its place 15ms
+     ✓ renders nothing without an invoice 4ms
+     ✓ shows the invoice number above the buyer data and a download link to the order's invoice route 32ms
+     ✓ keeps the number and the download link for a cancelled order 12ms
+     ✓ tells a PENDING order that the invoice comes after payment, with no number and no link 12ms
+     ✓ shows only the buyer data for a paid order that has invoice data but no invoice record 11ms
+     ✓ w „en” z komunikatem EN pokazuje etykietę faktury, numer, link i NIP po angielsku 15ms
+     ✓ w „en” pokazuje kraj adresu do faktury „Polska” jako „Poland”, a inny kraj bez zmian 18ms
+
+ Test Files  3 passed (3)
+      Tests  17 passed (17)
+   Start at  13:28:43
+   Duration  4.28s (transform 742ms, setup 2.02s, import 1.47s, tests 560ms, environment 6.86s)
+
+exit=0

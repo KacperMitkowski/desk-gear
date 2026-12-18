@@ -1,0 +1,84 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/orders/format-country.test.ts (3 tests | 1 failed) 16ms
+   ❯ formatCountry (3)
+     × zamienia zapisany kraj „Polska” na nazwę w języku tłumacza 11ms
+     ✓ w „pl” zwraca każdą inną zapisaną wartość bez zmian 1ms
+     ✓ w „en” zwraca każdą inną zapisaną wartość bez zmian 0ms
+ ❯ |unit| features/orders/components/order-shipping-address.test.tsx (5 tests | 1 failed) 310ms
+   ❯ OrderShippingAddress (5)
+     ✓ w „pl” pokazuje etykietę „Adres dostawy” i adres z kodem pocztowym przed miastem 251ms
+     ✓ pomija wiersz mieszkania bez pustej linii na jego miejscu 14ms
+     ✓ w „en” z komunikatem EN pokazuje etykietę po angielsku 6ms
+     × w „en” pokazuje zapisany kraj „Polska” jako „Poland” 21ms
+     ✓ w „en” zostawia inny zapisany kraj bez zmian 14ms
+ ❯ |unit| features/orders/components/order-invoice-entry.test.tsx (9 tests | 1 failed) 309ms
+   ❯ OrderInvoiceEntry (9)
+     ✓ shows the Faktura term with company, NIP, street, flat, postal code with city and country in order 187ms
+     ✓ leaves out the flat line without an empty line in its place 13ms
+     ✓ renders nothing without an invoice 4ms
+     ✓ shows the invoice number above the buyer data and a download link to the order's invoice route 34ms
+     ✓ keeps the number and the download link for a cancelled order 14ms
+     ✓ tells a PENDING order that the invoice comes after payment, with no number and no link 13ms
+     ✓ shows only the buyer data for a paid order that has invoice data but no invoice record 12ms
+     ✓ w „en” z komunikatem EN pokazuje etykietę faktury, numer, link i NIP po angielsku 11ms
+     × w „en” pokazuje kraj adresu do faktury „Polska” jako „Poland”, a inny kraj bez zmian 18ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/orders/format-country.test.ts > formatCountry > zamienia zapisany kraj „Polska” na nazwę w języku tłumacza
+AssertionError: expected 'Polska' to be 'Poland' // Object.is equality
+
+Expected: "Poland"
+Received: "Polska"
+
+ ❯ features/orders/format-country.test.ts:9:67
+      7| describe("formatCountry", () => {
+      8|   it("zamienia zapisany kraj „Polska” na nazwę w języku tłumacza", () …
+      9|     expect(formatCountry("Polska", createLocaleTranslator("en"))).toBe…
+       |                                                                   ^
+     10|     expect(formatCountry("Polska", createLocaleTranslator("pl"))).toBe…
+     11|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |unit| features/orders/components/order-invoice-entry.test.tsx > OrderInvoiceEntry > w „en” pokazuje kraj adresu do faktury „Polska” jako „Poland”, a inny kraj bez zmian
+AssertionError: expected 'Polska' to be 'Poland' // Object.is equality
+
+Expected: "Poland"
+Received: "Polska"
+
+ ❯ features/orders/components/order-invoice-entry.test.tsx:160:28
+    158|       { locale: "en", messages: messagesEn as unknown as AbstractIntlM…
+    159|     )
+    160|     expect(lines().at(-1)).toBe("Poland")
+       |                            ^
+    161|     unmount()
+    162|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |unit| features/orders/components/order-shipping-address.test.tsx > OrderShippingAddress > w „en” pokazuje zapisany kraj „Polska” jako „Poland”
+AssertionError: expected 'Polska' to be 'Poland' // Object.is equality
+
+Expected: "Poland"
+Received: "Polska"
+
+ ❯ features/orders/components/order-shipping-address.test.tsx:78:28
+     76|     )
+     77|
+     78|     expect(lines().at(-1)).toBe("Poland")
+       |                            ^
+     79|   })
+     80|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  3 failed | 14 passed (17)
+   Start at  13:27:17
+   Duration  4.78s (transform 883ms, setup 2.56s, import 1.77s, tests 635ms, environment 7.26s)
+
+exit=1

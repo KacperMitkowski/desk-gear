@@ -4,6 +4,7 @@ import type { OrderStatus } from "@/lib/generated/prisma"
 import { Button } from "@/components/ui/button"
 import { ROUTES } from "@/lib/routes"
 
+import { formatCountry } from "../format-country"
 import type { OrderInvoice } from "../types"
 
 // Wpis „Faktura” na liście danych zamówienia (R9, R10, R19-R21): z wystawioną fakturą numer i link pobrania PDF,
@@ -51,7 +52,7 @@ export function OrderInvoiceEntry({
               city: address.city,
             })}
           </p>
-          <p>{address.country}</p>
+          <p>{formatCountry(address.country, t)}</p>
         </address>
       </dd>
     </>
