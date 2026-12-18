@@ -1,0 +1,33 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/auth/services/request-password-reset.service.test.ts (6 tests) 476ms
+   ✓ requestPasswordReset (6)
+     ✓ wysyła mail z polskim tematem z prawdziwego tłumacza 4ms
+     ✓ wysyła mail z angielskim tematem dla żądania w „en” (R9.1, R22.2) 2ms
+     ✓ buduje treść maila dla żądania w „en” z lang i tekstami w tym języku (R9.2, R9.3)  458ms
+     ✓ buduje treść maila dla żądania w „pl” z lang i tekstami w tym języku (R9.2, R9.3) 8ms
+     ✓ gdy sendEmail rzuca, raportuje błąd do Sentry 1ms
+     ✓ gdy sendEmail rzuca, nie rzuca dalej i zachowuje console.error 1ms
+stdout | tests/integration/password-reset-request.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌁ auth for agents [www.vestauth.com]
+
+ ✓ |integration| tests/integration/password-reset-request.integration.test.ts (9 tests) 2330ms
+   ✓ requestPasswordResetAction (9)
+     ✓ dla emaila bez konta zwraca sukces i nie zapisuje tokenu 79ms
+     ✓ dla istniejącego konta zapisuje hash tokenu ważnego 60 minut, a kolejna prośba zostawia tylko najnowszy  512ms
+     ✓ wysyłka maila przez Resend (7)
+       ✓ z kluczem Resend wysyła jeden mail z linkiem, ważnością 60 minut i zdaniem o zignorowaniu 188ms
+       ✓ dla żądania w „en” wysyła mail po angielsku: temat, treść i lang (R9, R22.2) 168ms
+       ✓ dla emaila bez konta nie woła Resend, nie loguje linku i zwraca sukces 31ms
+       ✓ bez klucza Resend nie woła Resend i zwraca sukces 166ms
+       ✓ poza produkcją loguje link do resetu w konsoli serwera, na produkcji nie  333ms
+       ✓ gdy Resend zwraca błąd, loguje błąd, zwraca sukces i zostawia token w bazie 193ms
+       ✓ gdy wywołanie Resend rzuca, loguje błąd, zwraca sukces i zostawia token w bazie 200ms
+
+ Test Files  2 passed (2)
+      Tests  15 passed (15)
+   Start at  14:29:44
+   Duration  9.24s (transform 793ms, setup 1.03s, import 3.10s, tests 2.81s, environment 1.81s)
+
+exit=0

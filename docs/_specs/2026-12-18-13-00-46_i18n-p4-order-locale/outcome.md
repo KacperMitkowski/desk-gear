@@ -9,8 +9,8 @@ Issue: #77
 - T3 - Kraj zamówienia w języku żądania na stronach sklepu: done 0d3a0ac
 - T4 - Potwierdzenie zamówienia w języku zamówienia: done 3773090
 - T5 - Maile o wysyłce i doręczeniu w języku zamówienia: done 8e527c5
-- T6 - Faktura PDF w języku zamówienia: done
-- T7 - Mail z resetem hasła w języku żądania: todo
+- T6 - Faktura PDF w języku zamówienia: done 822db56
+- T7 - Mail z resetem hasła w języku żądania: done
 - T8 - Płatność Stripe w języku zamówienia: todo
 - T9 - Helper e2e płaci kartą w każdym języku strony Stripe: todo
 - T10 - Test e2e checkoutu gościa po angielsku: todo

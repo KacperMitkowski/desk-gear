@@ -1,0 +1,67 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/auth/services/request-password-reset.service.test.ts (6 tests | 2 failed) 485ms
+   ❯ requestPasswordReset (6)
+     ✓ wysyła mail z polskim tematem z prawdziwego tłumacza 5ms
+     × wysyła mail z angielskim tematem dla żądania w „en” (R9.1, R22.2) 6ms
+     × buduje treść maila dla żądania w „en” z lang i tekstami w tym języku (R9.2, R9.3) 462ms
+     ✓ buduje treść maila dla żądania w „pl” z lang i tekstami w tym języku (R9.2, R9.3) 8ms
+     ✓ gdy sendEmail rzuca, raportuje błąd do Sentry 1ms
+     ✓ gdy sendEmail rzuca, nie rzuca dalej i zachowuje console.error 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/auth/services/request-password-reset.service.test.ts > requestPasswordReset > wysyła mail z angielskim tematem dla żądania w „en” (R9.1, R22.2)
+AssertionError: expected "vi.fn()" to be called with arguments: [ ObjectContaining{…} ]
+
+Received:
+
+  1st vi.fn() call:
+
+  [
+-   ObjectContaining {
+-     "subject": "Password change at DeskGear",
++   {
++     "react": undefined,
++     "subject": "Zmiana hasła w DeskGear",
+      "to": "jan@example.com",
+    },
+  ]
+
+
+Number of calls: 1
+
+ ❯ features/auth/services/request-password-reset.service.test.ts:48:23
+     46|     await requestPasswordReset("jan@example.com", "en")
+     47|
+     48|     expect(sendEmail).toHaveBeenCalledWith(
+       |                       ^
+     49|       expect.objectContaining({ to: "jan@example.com", subject: "Passw…
+     50|     )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| features/auth/services/request-password-reset.service.test.ts > requestPasswordReset > buduje treść maila dla żądania w „en” z lang i tekstami w tym języku (R9.2, R9.3)
+AssertionError: expected '<!DOCTYPE html PUBLIC "-//W3C//DTD XH…' to contain 'lang="en"'
+
+Expected: "lang="en""
+Received: "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="pl"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/></head><body style="background-color:#f4f4f5;margin:0"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Ustaw nowe hasło do konta w DeskGear<div> ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿</div></div><!--body--><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td style="background-color:#f4f4f5;font-family:Arial, sans-serif;margin:0"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:480px;background-color:#ffffff;margin:24px auto;padding:24px"><tbody><tr style="width:100%"><td><h1 style="font-size:22px;margin:0 0 16px">Zmiana hasła</h1><p style="font-size:15px;line-height:22px;margin-top:16px;margin-bottom:16px">Otrzymaliśmy prośbę o zmianę hasła do Twojego konta w DeskGear. Kliknij przycisk poniżej, aby ustawić nowe hasło.</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:24px 0"><tbody><tr><td><a href="https://shop.test/reset-password?token=97Nj7SyH_VxpHI-473XR0wZBvlhyHonbRzuvYR_hY4g" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:#18181b;border-radius:6px;color:#ffffff;font-size:15px;padding:12px 20px;padding-top:12px;padding-right:20px;padding-bottom:12px;padding-left:20px" target="_blank"><span><!--[if mso]><i style="mso-font-width:500%;mso-text-raise:18" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:9px">Zmień hasło</span><span><!--[if mso]><i style="mso-font-width:500%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a></td></tr></tbody></table><p style="font-size:14px;line-height:20px;margin-top:16px;margin-bottom:16px">Link jest ważny 60 minut.</p><p style="font-size:14px;line-height:20px;color:#71717a;margin-top:16px;margin-bottom:16px">Jeśli to nie Ty, zignoruj tę wiadomość.</p></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"
+
+ ❯ features/auth/services/request-password-reset.service.test.ts:82:20
+     80|       const html = await render(vi.mocked(sendEmail).mock.calls[0]![0]…
+     81|       const text = html.replace(/<[^>]+>/g, "\n").replace(/&nbsp;|\u00…
+     82|       expect(html).toContain(`lang="${locale}"`)
+       |                    ^
+     83|       expect(html).toContain('href="https://shop.test/reset-password?t…
+     84|       for (const sentence of sentences) expect(text).toContain(sentenc…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 4 passed (6)
+   Start at  14:28:22
+   Duration  3.63s (transform 317ms, setup 609ms, import 472ms, tests 485ms, environment 1.82s)
+
+exit=1

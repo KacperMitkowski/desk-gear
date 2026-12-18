@@ -2,6 +2,7 @@
 
 import { AuthError } from "next-auth"
 import { cookies } from "next/headers"
+import { getLocale } from "next-intl/server"
 
 import {
   ForgotPasswordFormValues,
@@ -18,6 +19,7 @@ import { registerUser } from "@/features/auth/services/register.service"
 import { requestPasswordReset } from "@/features/auth/services/request-password-reset.service"
 import { resetPassword } from "@/features/auth/services/reset-password.service"
 import { mergeGuestIntoUser } from "@/features/cart/services/cart.service"
+import type { Locale } from "@/i18n/locale"
 import type { ActionResult } from "@/lib/actions/action-result"
 import { toActionResult } from "@/lib/actions/to-action-result"
 import { signIn, signOut } from "@/lib/auth/auth"
@@ -99,7 +101,9 @@ export async function requestPasswordResetAction(
 ): Promise<ActionResult<null>> {
   return toActionResult(async () => {
     const data = forgotPasswordSchema.parse(input)
-    await requestPasswordReset(data.email)
+    // Język żądania z serwera, nie z danych przeglądarki (D8).
+    const locale = (await getLocale()) as Locale
+    await requestPasswordReset(data.email, locale)
     return null
   })
 }
