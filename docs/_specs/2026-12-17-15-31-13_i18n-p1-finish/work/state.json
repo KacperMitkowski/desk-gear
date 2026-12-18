@@ -103,7 +103,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "d936ceb6bdf0c28bf8f74fe3a4071d3375d76e89",
       "fix": null,
       "previous": null,
       "report": "review/T6-2.md",
@@ -148,20 +148,22 @@
       "notes": []
     },
     "9": {
-      "state": "coder",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 1,
-      "open": "T9.coder.1",
+      "seq": 2,
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T9-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Test integracyjny listy renderuje WishlistList (komponent kliencki z useTranslations) | render() owija stronę w NextIntlClientProvider (pl, Europe/Warsaw, messages z @/i18n/messages), bo poza aplikacją brak providera z layoutu; mock next-intl/server jak w testach stron."
+      ]
     },
     "10": {
       "state": "todo",

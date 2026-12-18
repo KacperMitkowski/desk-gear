@@ -1,3 +1,5 @@
+import { NextIntlClientProvider } from "next-intl"
+import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -10,7 +12,18 @@ vi.mock("@/lib/auth/auth", () => ({
   signOut: vi.fn(),
 }))
 
-import AccountWishlistPage, { metadata } from "@/app/account/wishlist/page"
+// Strona bierze teksty z getTranslations, które wymaga konfiguracji żądania (cookies, headers); test podaje tłumacza PL z tych samych komunikatów.
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl")
+  const { messages } = await import("@/i18n/messages")
+  return {
+    getTranslations: async (namespace?: string) =>
+      createTranslator({ locale: "pl", messages: messages as never, namespace }),
+  }
+})
+
+import AccountWishlistPage, { generateMetadata } from "@/app/account/wishlist/page"
+import { messages } from "@/i18n/messages"
 import { prisma } from "@/lib/db/prisma"
 
 const CATEGORY_SLUG = "account-wishlist"
@@ -69,8 +82,15 @@ async function createProduct(
   productIds[key] = product.id
 }
 
+// Lista to komponent kliencki z useTranslations: w aplikacji kontekst daje provider z layoutu, tu go podajemy.
 async function render() {
-  return renderToStaticMarkup(await AccountWishlistPage())
+  return renderToStaticMarkup(
+    createElement(
+      NextIntlClientProvider,
+      { locale: "pl", timeZone: "Europe/Warsaw", messages: messages as never },
+      await AccountWishlistPage(),
+    ),
+  )
 }
 
 // Pozycje listy w kolejności na stronie: każda `<li>` osobno.
@@ -163,7 +183,7 @@ describe("strona /account/wishlist", () => {
 
     const markup = await render()
 
-    expect(metadata.title).toBe("Lista życzeń | DeskGear")
+    expect((await generateMetadata()).title).toBe("Lista życzeń | DeskGear")
     expect(markup).toMatch(/<h1[^>]*>Lista życzeń<\/h1>/)
     const items = itemsOf(markup)
     expect(items.map((item) => /Produkt (\w+)/.exec(item)?.[1])).toEqual([

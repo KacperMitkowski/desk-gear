@@ -9,10 +9,10 @@ Issue: #77
 - T3 - Komponenty logowania i rejestracji na next-intl: done 4cfb786
 - T4 - Koszyk i checkout na next-intl: done 8c1303b
 - T5 - Komponenty zamówień na next-intl: done efd8de8
-- T6 - Lista życzeń i komponenty listy produktów na next-intl: done
+- T6 - Lista życzeń i komponenty listy produktów na next-intl: done d936ceb
 - T7 - Opisowy aria-label przycisku przełącznika języka: done 2842c66
 - T8 - Testy nagłówka z koszykiem znowu zielone: done 3c1c01e
-- T9 - Tytuł listy życzeń sprawdzany przez generateMetadata: coder
+- T9 - Tytuł listy życzeń sprawdzany przez generateMetadata: done
 - T10 - Testy integracyjne stron renderowane z next-intl: todo
 - T11 - Typy mocków next-intl/server w testach stron poprawione: todo
 
@@ -47,6 +47,10 @@ Issue: #77
 ### T7
 
 - decision | skąd nazwa obecnego języka w komunikacie `layout.header.localeSwitcher` (param `{language}`) | `Intl.DisplayNames(current, { type: "language" })` w języku strony ("polski", "English"), bo komunikaty PL/EN mają jeden klucz, a nazwy w menu (Polski/English) zostają własne; test nagłówka w EN dostał klucz w ręcznie podanych komunikatach.
+
+### T9
+
+- decision | Test integracyjny listy renderuje WishlistList (komponent kliencki z useTranslations) | render() owija stronę w NextIntlClientProvider (pl, Europe/Warsaw, messages z @/i18n/messages), bo poza aplikacją brak providera z layoutu; mock next-intl/server jak w testach stron.
 
 ## Phases
 

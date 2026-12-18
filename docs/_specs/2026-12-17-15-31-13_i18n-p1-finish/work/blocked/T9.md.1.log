@@ -1,0 +1,18 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/account-wishlist.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+ ✓ |integration| tests/integration/account-wishlist.integration.test.ts (3 tests) 3830ms
+   ✓ strona /account/wishlist (3)
+     ✓ pokazuje tylko pozycje zalogowanego, od ostatnio dodanej, z dostępnością wyliczoną jak na liście produktów  1089ms
+     ✓ pokazuje użytkownikowi bez pozycji stan pusty z linkiem do produktów 112ms
+     ✓ przekierowuje sesję bez id użytkownika na logowanie z powrotem na listę życzeń 3ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  09:58:46
+   Duration  9.11s (transform 803ms, setup 737ms, import 4.14s, tests 3.83s, environment 0ms)
+
+exit=0
