@@ -13,9 +13,9 @@ Issue: #77
 - T7 - Lista produktów w panelu na next-intl: done b31eb11
 - T8 - Formularz produktu w panelu na next-intl: done 78dfa04
 - T9 - Mail z potwierdzeniem zamówienia na nowym tłumaczu: done be9d7ef
-- T10 - Mail o zmianie statusu na nowym tłumaczu: done
+- T10 - Mail o zmianie statusu na nowym tłumaczu: done 3d4349f
 - T11 - Mail z resetem hasła na nowym tłumaczu: done 273401c
-- T12 - Etykiety atrybutów w pozycjach Stripe z nowego tłumacza: todo
+- T12 - Etykiety atrybutów w pozycjach Stripe z nowego tłumacza: done
 - T13 - Faktura PDF na nowym tłumaczu: todo
 - T14 - Testy importujące stare t() na nowym tłumaczu: todo
 - T15 - Test Playwright polskiego panelu przy języku en: todo

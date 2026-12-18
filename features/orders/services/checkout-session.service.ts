@@ -1,5 +1,6 @@
 import { env } from "@/env"
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { AppErrors } from "@/lib/errors/app-error"
 import { getStripeClient } from "@/lib/stripe/stripe-client"
 import { ROUTES } from "@/lib/routes"
@@ -33,7 +34,7 @@ export async function createCheckoutSession(orderNumber: string): Promise<string
     success_url: `${env.AUTH_URL}${ROUTES.CHECKOUT_THANK_YOU(order.orderNumber)}`,
     cancel_url: `${env.AUTH_URL}${ROUTES.CHECKOUT_PAYMENT(order.orderNumber)}`,
     line_items: order.items.map((item) => {
-      const attributes = formatVariantAttributes(item.attributes)
+      const attributes = formatVariantAttributes(item.attributes, createLocaleTranslator("pl"))
       return {
         quantity: item.quantity,
         price_data: {
