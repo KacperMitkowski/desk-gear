@@ -95,12 +95,12 @@
       ]
     },
     "6": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T6.review.2",
+      "open": null,
       "after": [],
       "extra": [],
       "sha": null,
@@ -109,7 +109,8 @@
       "report": "review/T6-2.md",
       "why": "",
       "notes": [
-        "- decision | red run for a TDD task whose code already stood in HEAD | no red run: the T9 component code (wishlist, filter-sidebar, product-gallery, products-sort, products-empty-state) and its EN tests were already committed, so the tests passed at once; they pin PL parity and EN text (R2.6)"
+        "- decision | red run for a TDD task whose code already stood in HEAD | no red run: the T9 component code (wishlist, filter-sidebar, product-gallery, products-sort, products-empty-state) and its EN tests were already committed, so the tests passed at once; they pin PL parity and EN text (R2.6)",
+        "- Minor | - | No red run: `blocked/T6.md.red.log` does not exist; the component code and its EN tests were already in HEAD (c0a8439), so the tests were judged by reading"
       ]
     },
     "7": {
@@ -121,7 +122,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "2842c66288e1b4e9d8ed96046675b9f11ec0e361",
       "fix": null,
       "previous": null,
       "report": "review/T7-2.md",

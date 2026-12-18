@@ -182,7 +182,7 @@ describe("WishlistList", () => {
     renderWithIntl(<WishlistList entries={[MOUSE]} />, {
       locale: "en",
       messages: {
-        products: { list: { priceFrom: "from {price}" } },
+        products: { list: { priceFrom: "from {price}", imagePlaceholder: "No image" } },
         wishlist: {
           page: {
             listLabel: "Products on your wishlist",

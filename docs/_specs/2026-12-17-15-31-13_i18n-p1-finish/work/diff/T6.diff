@@ -1,0 +1,13 @@
+diff --git a/features/wishlist/components/wishlist-list.test.tsx b/features/wishlist/components/wishlist-list.test.tsx
+index c8cf4db..b98a3b6 100644
+--- a/features/wishlist/components/wishlist-list.test.tsx
++++ b/features/wishlist/components/wishlist-list.test.tsx
+@@ -182,7 +182,7 @@ describe("WishlistList", () => {
+     renderWithIntl(<WishlistList entries={[MOUSE]} />, {
+       locale: "en",
+       messages: {
+-        products: { list: { priceFrom: "from {price}" } },
++        products: { list: { priceFrom: "from {price}", imagePlaceholder: "No image" } },
+         wishlist: {
+           page: {
+             listLabel: "Products on your wishlist",

@@ -1,0 +1,48 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/products/components/product-gallery.test.tsx (6 tests) 985ms
+   ✓ ProductGallery (6)
+     ✓ pokazuje pierwsze zdjęcie jako duże i miniaturę dla każdego zdjęcia w podanej kolejności  536ms
+     ✓ po kliknięciu miniatury zastępuje duże zdjęcie tym zdjęciem 175ms
+     ✓ miniatury są dostępne z klawiatury (Tab, Enter) i mają etykiety z tłumaczeń 171ms
+     ✓ przy jednym zdjęciu nie pokazuje miniatur 11ms
+     ✓ bez zdjęć pokazuje placeholder zdjęcia produktu 42ms
+     ✓ w języku en z komunikatem EN etykiety miniatur są po angielsku 41ms
+ ✓ |unit| features/wishlist/components/wishlist-heart.test.tsx (11 tests) 1347ms
+   ✓ WishlistHeart (11)
+     ✓ puste serce ma etykietę dodania, wypełnione etykietę usunięcia  492ms
+     ✓ klik pustego serca dodaje produkt i zmienia etykietę, zanim akcja się skończy 133ms
+     ✓ klik wypełnionego serca usuwa produkt i zmienia etykietę, zanim akcja się skończy 121ms
+     ✓ przy sukcesie zostawia nowy stan i nie pokazuje toastu 88ms
+     ✓ gdy akcja zwraca błąd, puste serce wraca do poprzedniego stanu i pokazuje toast 133ms
+     ✓ gdy akcja zwraca błąd, wypełnione serce wraca do poprzedniego stanu i pokazuje toast 94ms
+     ✓ gdy żądanie akcji się nie powiedzie, serce wraca do poprzedniego stanu i pokazuje toast 69ms
+     ✓ błąd niedostępnego produktu pokazuje jego komunikat i zostawia puste serce 88ms
+     ✓ niezalogowany klik przenosi na logowanie z bieżącą ścieżką i parametrami, bez akcji 40ms
+     ✓ niezalogowany klik na ścieżce bez parametrów przekazuje samą ścieżkę 62ms
+     ✓ w języku en z komunikatem EN etykieta serca jest po angielsku 18ms
+ ✓ |unit| features/wishlist/components/wishlist-list.test.tsx (8 tests) 980ms
+   ✓ WishlistList (8)
+     ✓ klik „Usuń” zdejmuje pozycję z widoku, zanim akcja się skończy  471ms
+     ✓ przy sukcesie pozycja nie wraca i nie pojawia się toast 86ms
+     ✓ gdy akcja zwróci błąd, pozycja wraca na swoje miejsce i pojawia się toast z komunikatem 121ms
+     ✓ gdy żądanie akcji się nie powiedzie, pozycja wraca i pojawia się toast 81ms
+     ✓ po zdjęciu ostatniej pozycji widok pokazuje pusty stan 34ms
+     ✓ błąd usunięcia ostatniej pozycji przywraca ją zamiast pustego stanu 77ms
+     ✓ produkt usunięty, a potem dodany ponownie wraca po odświeżeniu listy z serwera 80ms
+     ✓ w języku en z komunikatem EN pokazuje cenę, etykietę i przycisk usunięcia po angielsku 23ms
+ ✓ |unit| features/products/components/filter-sidebar.test.tsx (5 tests) 3580ms
+   ✓ FilterSidebar (5)
+     ✓ kilka kategorii trafia do URL-a  1300ms
+     ✓ powrót własnej nawigacji nie kasuje opcji zaznaczonej w międzyczasie  1179ms
+     ✓ zmiana filtra z zewnątrz aktualizuje formularz bez dodatkowej nawigacji  463ms
+     ✓ reset czyści filtry i URL  501ms
+     ✓ w języku en z komunikatem EN pokazuje nagłówek, etykiety i reset po angielsku 130ms
+
+ Test Files  4 passed (4)
+      Tests  30 passed (30)
+   Start at  09:57:17
+   Duration  10.86s (transform 2.56s, setup 4.49s, import 8.66s, tests 6.89s, environment 12.41s)
+
+exit=0
