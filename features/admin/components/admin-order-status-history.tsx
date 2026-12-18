@@ -28,7 +28,7 @@ export function AdminOrderStatusHistory({ history }: { history: AdminOrderStatus
                 {t(`orders.statuses.${entry.status}`)}
               </span>
               <span className="flex flex-col gap-1 text-sm leading-5 text-muted-foreground sm:flex-row sm:gap-4">
-                <span className="tabular-nums">{formatDateTime(entry.changedAt)}</span>
+                <span className="tabular-nums">{formatDateTime(entry.changedAt, "pl")}</span>
                 <span className="break-all">
                   {entry.authorEmail ?? t("admin.orders.details.statusHistory.system")}
                 </span>

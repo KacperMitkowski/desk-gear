@@ -122,7 +122,7 @@ export function AdminProductsTable({
               <td className={`${CELL} text-right tabular-nums`}>{product.variantCount}</td>
               <td className={`${CELL} text-right tabular-nums`}>
                 {product.priceFrom && product.priceTo
-                  ? `${formatMoney(product.priceFrom)} – ${formatMoney(product.priceTo)}`
+                  ? `${formatMoney(product.priceFrom, "pl")} – ${formatMoney(product.priceTo, "pl")}`
                   : t("admin.products.noPrice")}
               </td>
               <td className={`${CELL} text-right tabular-nums`}>{product.stock}</td>
@@ -133,7 +133,7 @@ export function AdminProductsTable({
                     : "admin.products.statuses.deactivated",
                 )}
               </td>
-              <td className={`${CELL} tabular-nums`}>{formatDate(product.createdAt)}</td>
+              <td className={`${CELL} tabular-nums`}>{formatDate(product.createdAt, "pl")}</td>
             </tr>
           ))}
         </tbody>

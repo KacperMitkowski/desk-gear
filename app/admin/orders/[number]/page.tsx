@@ -52,7 +52,9 @@ export default async function AdminOrderDetailsPage({ params, searchParams }: Pa
         </dt>
         <dd className="text-base font-semibold leading-6">{order.orderNumber}</dd>
         <dt className="text-sm leading-5 text-muted-foreground">{t("orders.details.createdAt")}</dt>
-        <dd className="text-base leading-6 tabular-nums">{formatDateTime(order.createdAt)}</dd>
+        <dd className="text-base leading-6 tabular-nums">
+          {formatDateTime(order.createdAt, "pl")}
+        </dd>
         <dt className="text-sm leading-5 text-muted-foreground">{t("orders.details.status")}</dt>
         <dd className="text-base font-semibold leading-6">
           {t(`orders.statuses.${order.status}`)}

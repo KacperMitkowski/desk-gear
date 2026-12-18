@@ -55,10 +55,12 @@ export function AdminOrdersTable({
                   {order.orderNumber}
                 </Link>
               </th>
-              <td className={`${CELL} tabular-nums`}>{formatDateTime(order.createdAt)}</td>
+              <td className={`${CELL} tabular-nums`}>{formatDateTime(order.createdAt, "pl")}</td>
               <td className={CELL}>{order.email}</td>
               <td className={CELL}>{t(`orders.statuses.${order.status}`)}</td>
-              <td className={`${CELL} text-right tabular-nums`}>{formatMoney(order.total)}</td>
+              <td className={`${CELL} text-right tabular-nums`}>
+                {formatMoney(order.total, "pl")}
+              </td>
             </tr>
           ))}
         </tbody>
