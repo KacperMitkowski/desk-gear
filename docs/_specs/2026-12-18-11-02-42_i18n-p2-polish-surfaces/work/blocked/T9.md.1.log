@@ -1,0 +1,25 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/services/order-confirmation.service.test.ts (3 tests) 29ms
+   ✓ sendOrderConfirmation (3)
+     ✓ raportuje brak zamówienia do Sentry, loguje go i kończy się bez błędu 3ms
+     ✓ raportuje porażkę wysyłki maila do Sentry, loguje ją i kończy się bez błędu 20ms
+     ✓ wysyła mail bez załącznika i bez numeru faktury, gdy PDF faktury się nie wygeneruje, a błąd loguje i raportuje 4ms
+stdout | tests/integration/order-confirmation.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+ ✓ |integration| tests/integration/order-confirmation.integration.test.ts (5 tests) 4285ms
+   ✓ sendOrderConfirmation (5)
+     ✓ dla zamówienia z kontem i fakturą wysyła jeden mail z pełną treścią i linkiem do zamówienia  861ms
+     ✓ dla zamówienia gościa bez faktury wysyła mail bez bloku faktury i bez linku do zamówienia 75ms
+     ✓ dla nieznanego numeru nie woła Resend i loguje błąd z numerem zamówienia 34ms
+     ✓ bez konfiguracji Resend nie woła Resend, poza produkcją loguje numer i adresata, na produkcji nie  1223ms
+     ✓ gdy Resend odpowiada 500, kończy się bez wyjątku i loguje błąd wysyłki 81ms
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  11:35:47
+   Duration  10.92s (transform 747ms, setup 1.04s, import 3.20s, tests 4.31s, environment 1.88s)
+
+exit=0

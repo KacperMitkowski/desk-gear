@@ -10,9 +10,9 @@ Issue: #77
 - T4 - Pulpit panelu na nowym tłumaczu: done 0e80476
 - T5 - Lista zamówień w panelu na next-intl: done 54087a7
 - T6 - Szczegóły zamówienia w panelu na next-intl: done 8ab7513
-- T7 - Lista produktów w panelu na next-intl: done
+- T7 - Lista produktów w panelu na next-intl: done b31eb11
 - T8 - Formularz produktu w panelu na next-intl: done 78dfa04
-- T9 - Mail z potwierdzeniem zamówienia na nowym tłumaczu: todo
+- T9 - Mail z potwierdzeniem zamówienia na nowym tłumaczu: done
 - T10 - Mail o zmianie statusu na nowym tłumaczu: todo
 - T11 - Mail z resetem hasła na nowym tłumaczu: done 273401c
 - T12 - Etykiety atrybutów w pozycjach Stripe z nowego tłumacza: todo
