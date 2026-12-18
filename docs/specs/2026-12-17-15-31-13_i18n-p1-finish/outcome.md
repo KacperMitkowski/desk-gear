@@ -2,6 +2,13 @@
 
 Issue: #77
 
+## Summary
+
+Delivered: wszystkie 11 zadań zrobione i zacommitowane. Kod T4-T9 z poprzedniego przebiegu zrecenzowany i zacommitowany, braki uzupełnione testami (R1). Komponenty sklepu biorą teksty z next-intl: wspólne, formularze, logowanie i rejestracja, koszyk i checkout, zamówienia, lista życzeń i lista produktów (R2.1-R2.6). Atrybuty wariantu zostają po polsku w mailach, PDF i serwisach (R3). aria-label placeholdera zdjęcia z next-intl, po angielsku w „en” (R4). Przycisk przełącznika języka ma aria-label z klucza `layout.header.localeSwitcher` w pl i en (R5), a test zgodności kluczy go obejmuje (R6). Testy nagłówka z koszykiem, test tytułu listy życzeń przez `generateMetadata` i typy mocków `next-intl/server` poprawione (R7-R9). Po końcowej recenzji panel admina nadal wyświetla się po polsku przy ciasteczku „en”, bo wspólne komponenty idą przez pliki "use client".
+Not delivered: R7, R10 i R11 nie mają potwierdzenia. Testy nie zostały uruchomione (facts: tests SKIP), a e2e Playwright, w tym `locale.spec.ts`, nie był uruchamiany w buildzie.
+Spec drift: none
+Next: uruchomić `npx tsc --noEmit` (R7), `npm test` (R10) i `npx playwright test` (R11). Poprawka panelu po końcowej recenzji nie była recenzowana ponownie, a testy Vitest jej nie sprawdzą, więc trzeba ją sprawdzić ręcznie. Drobna uwaga: przestarzały komentarz w `features/orders/components/order-status-history.tsx:8`, który mówi o polskiej nazwie statusu, choć nazwa idzie z `useTranslations()` w języku żądania. Komentarz w `i18n/request.ts` podaje panel admina jako przykład użycia `requestLocale`, choć panel z niego nie korzysta. T15 (panel admina na next-intl) idzie do P2.
+
 ## Tasks
 
 - T1 - Wspólne komponenty sklepu i placeholder zdjęcia na next-intl: done cdce3c9
@@ -85,7 +92,7 @@ Ustalenia wspólne dla faz:
 - Kod języka w ciasteczku `__dg_locale`: „pl” albo „en”.
 - „Język żądania” = język z ciasteczka `__dg_locale`, a bez niego wykryty z `Accept-Language` (I25).
 
-### P1 - next-intl w sklepie, teksty sklepu po angielsku, wykrywanie języka i przełącznik
+### P1 - next-intl w sklepie, teksty sklepu po angielsku, wykrywanie języka i przełącznik (built)
 
 - next-intl zastępuje `t()` w komponentach serwerowych i klienckich, mailach i usługach; klucze te same; po polsku sklep działa jak dziś (I2-I9, I29, I31).
 - Każdy `pl.json` poza `admin.json` dostaje `en.json` z pełnym tłumaczeniem, także regulaminu i polityki prywatności (I23).
