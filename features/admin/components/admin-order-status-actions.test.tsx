@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { ActionResult } from "@/lib/actions/action-result"
@@ -15,6 +16,7 @@ const changeOrderStatusAction = vi.hoisted(() =>
 vi.mock("@/features/admin/actions/change-order-status.action", () => ({ changeOrderStatusAction }))
 
 import { Toaster } from "@/components/ui/sonner"
+import { messages } from "@/i18n/messages"
 
 import { AdminOrderStatusActions } from "./admin-order-status-actions"
 
@@ -39,10 +41,10 @@ beforeEach(() => {
 
 function renderActions(status: OrderStatus) {
   return render(
-    <>
+    <NextIntlClientProvider locale="pl" messages={messages as unknown as AbstractIntlMessages}>
       <AdminOrderStatusActions orderId={ORDER_ID} orderNumber={ORDER_NUMBER} status={status} />
       <Toaster />
-    </>,
+    </NextIntlClientProvider>,
   )
 }
 

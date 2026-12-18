@@ -1,0 +1,44 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/admin/components/admin-order-status-history.test.tsx (2 tests) 164ms
+   ✓ AdminOrderStatusHistory (2)
+     ✓ lists each change in the given order with the status label, the Warsaw time and the author's e-mail, or System without an author 153ms
+     ✓ keeps the heading and shows the empty text and no list when the order has no status changes 9ms
+ ✓ |unit| features/admin/components/admin-order-status-actions.test.tsx (18 tests) 1204ms
+   ✓ AdminOrderStatusActions (18)
+     ✓ dla statusu PENDING pokazuje po jednym przycisku na przejście, a „Anuluj zamówienie” ostatni 139ms
+     ✓ dla statusu PAID pokazuje po jednym przycisku na przejście, a „Anuluj zamówienie” ostatni 19ms
+     ✓ dla statusu PROCESSING pokazuje po jednym przycisku na przejście, a „Anuluj zamówienie” ostatni 16ms
+     ✓ dla statusu SHIPPED pokazuje po jednym przycisku na przejście, a „Anuluj zamówienie” ostatni 12ms
+     ✓ oznacza „Anuluj zamówienie” jako destrukcyjny, a pozostałe jako zwykłe 14ms
+     ✓ dla statusu końcowego DELIVERED pokazuje komunikat i żadnego przycisku 6ms
+     ✓ dla statusu końcowego CANCELLED pokazuje komunikat i żadnego przycisku 11ms
+     ✓ po kliknięciu woła akcję z id zamówienia i docelowym statusem 54ms
+     ✓ w trakcie zmiany blokuje wszystkie przyciski, a klikniętemu pokazuje spinner 88ms
+     ✓ po sukcesie pokazuje toast „Status zmieniony” i odświeża stronę 57ms
+     ✓ po błędzie biznesowym pokazuje toast z komunikatem i odświeża stronę 53ms
+     ✓ po błędzie autoryzacji pokazuje toast z komunikatem i odświeża stronę 63ms
+     ✓ po błędzie nieoczekiwanym pokazuje toast z komunikatem i odświeża stronę 50ms
+     ✓ po wyjątku z przeglądarki pokazuje toast bez id błędu i odświeża stronę 61ms
+     ✓ potwierdzenie anulowania (4)
+       ✓ po kliknięciu „Anuluj zamówienie” pyta o potwierdzenie z fokusem na „Wróć” i nie woła akcji 102ms
+       ✓ „Wróć” zamyka potwierdzenie bez wołania akcji i oddaje fokus „Anuluj zamówienie” 154ms
+       ✓ Escape zamyka potwierdzenie bez wołania akcji i oddaje fokus „Anuluj zamówienie” 145ms
+       ✓ dopiero potwierdzające „Anuluj zamówienie” woła akcję ze statusem CANCELLED 154ms
+stdout | tests/integration/admin-order-details.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+ ✓ |integration| tests/integration/admin-order-details.integration.test.ts (4 tests) 4350ms
+   ✓ strona szczegółów zamówienia /admin/orders/[number] (4)
+     ✓ pokazuje od góry: link powrotu do listy, nagłówek, listę danych z „Klient”, pozycje ze snapshotu i podsumowanie  661ms
+     ✓ zamówienie gościa ma „Klient” = „Gość”, a zamówienie bez faktury nie ma wpisu „Faktura” 100ms
+     ✓ zamówienie z rekordem faktury pokazuje w sekcji „Faktura” numer, link pobrania i dane nabywcy 98ms
+     ✓ czyta zamówienie dla panelu z autorem zmiany statusu i odpowiada 404 dla nieznanego numeru  848ms
+
+ Test Files  3 passed (3)
+      Tests  24 passed (24)
+   Start at  11:31:04
+   Duration  13.40s (transform 1.09s, setup 1.72s, import 4.69s, tests 5.72s, environment 4.08s)
+
+exit=0

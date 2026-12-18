@@ -11,9 +11,12 @@ import { AdminOrderStatusActions } from "@/features/admin/components/admin-order
 import { AdminOrderStatusHistory } from "@/features/admin/components/admin-order-status-history"
 import { parseAdminOrderBack } from "@/features/orders/admin-order-back"
 import { getOrderForAdmin } from "@/features/orders/services/order.service"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { formatDateTime } from "@/lib/date/format"
 import type { SearchParams } from "@/lib/url/search-params"
+
+// Panel jest po polsku bez względu na język żądania (D2): tłumacz z jawnym językiem.
+const t = createLocaleTranslator("pl")
 
 type PageProps = { params: Promise<{ number: string }>; searchParams?: Promise<SearchParams> }
 

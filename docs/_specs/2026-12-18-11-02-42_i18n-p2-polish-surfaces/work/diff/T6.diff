@@ -1,0 +1,104 @@
+diff --git a/app/admin/orders/[number]/page.tsx b/app/admin/orders/[number]/page.tsx
+index 4375f05..4cad98c 100644
+--- a/app/admin/orders/[number]/page.tsx
++++ b/app/admin/orders/[number]/page.tsx
+@@ -11,10 +11,13 @@ import { AdminOrderStatusActions } from "@/features/admin/components/admin-order
+ import { AdminOrderStatusHistory } from "@/features/admin/components/admin-order-status-history"
+ import { parseAdminOrderBack } from "@/features/orders/admin-order-back"
+ import { getOrderForAdmin } from "@/features/orders/services/order.service"
+-import { t } from "@/i18n/translate"
++import { createLocaleTranslator } from "@/i18n/translator"
+ import { formatDateTime } from "@/lib/date/format"
+ import type { SearchParams } from "@/lib/url/search-params"
+ 
++// Panel jest po polsku bez względu na język żądania (D2): tłumacz z jawnym językiem.
++const t = createLocaleTranslator("pl")
++
+ type PageProps = { params: Promise<{ number: string }>; searchParams?: Promise<SearchParams> }
+ 
+ // Tytuł karty to sam nagłówek strony (R7), bez dopisku „| DeskGear”, jak na liście panelu.
+diff --git a/features/admin/components/admin-order-status-actions.test.tsx b/features/admin/components/admin-order-status-actions.test.tsx
+index 72b03c8..5dfb79c 100644
+--- a/features/admin/components/admin-order-status-actions.test.tsx
++++ b/features/admin/components/admin-order-status-actions.test.tsx
+@@ -1,5 +1,6 @@
+ import { render, screen, waitFor, within } from "@testing-library/react"
+ import userEvent from "@testing-library/user-event"
++import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
+ import type { ActionResult } from "@/lib/actions/action-result"
+@@ -15,6 +16,7 @@ const changeOrderStatusAction = vi.hoisted(() =>
+ vi.mock("@/features/admin/actions/change-order-status.action", () => ({ changeOrderStatusAction }))
+ 
+ import { Toaster } from "@/components/ui/sonner"
++import { messages } from "@/i18n/messages"
+ 
+ import { AdminOrderStatusActions } from "./admin-order-status-actions"
+ 
+@@ -39,10 +41,10 @@ beforeEach(() => {
+ 
+ function renderActions(status: OrderStatus) {
+   return render(
+-    <>
++    <NextIntlClientProvider locale="pl" messages={messages as unknown as AbstractIntlMessages}>
+       <AdminOrderStatusActions orderId={ORDER_ID} orderNumber={ORDER_NUMBER} status={status} />
+       <Toaster />
+-    </>,
++    </NextIntlClientProvider>,
+   )
+ }
+ 
+diff --git a/features/admin/components/admin-order-status-actions.tsx b/features/admin/components/admin-order-status-actions.tsx
+index 39a1fd2..ebcf4ba 100644
+--- a/features/admin/components/admin-order-status-actions.tsx
++++ b/features/admin/components/admin-order-status-actions.tsx
+@@ -1,6 +1,7 @@
+ "use client"
+ 
+ import { Loader2 } from "lucide-react"
++import { useTranslations, type TranslationValues } from "next-intl"
+ import { useRouter } from "next/navigation"
+ import { useRef, useState } from "react"
+ import { toast } from "sonner"
+@@ -18,7 +19,6 @@ import {
+ import { Button } from "@/components/ui/button"
+ import { changeOrderStatusAction } from "@/features/admin/actions/change-order-status.action"
+ import { allowedTransitions } from "@/features/orders/transitions"
+-import { t } from "@/i18n/translate"
+ import type { OrderStatus } from "@/lib/generated/prisma"
+ 
+ type AdminOrderStatusActionsProps = { orderId: string; orderNumber: string; status: OrderStatus }
+@@ -32,6 +32,7 @@ export function AdminOrderStatusActions({
+   orderNumber,
+   status,
+ }: AdminOrderStatusActionsProps) {
++  const t = useTranslations()
+   const router = useRouter()
+   const [pendingStatus, setPendingStatus] = useState<OrderStatus | null>(null)
+   const [confirmingCancel, setConfirmingCancel] = useState(false)
+@@ -52,7 +53,7 @@ export function AdminOrderStatusActions({
+             : undefined,
+         })
+       } else {
+-        toast.error(t(result.error.message, result.error.params))
++        toast.error(t(result.error.message, result.error.params as TranslationValues))
+       }
+     } catch {
+       toast.error(t("admin.orders.details.statusActions.unexpected"))
+diff --git a/features/admin/components/admin-order-status-history.tsx b/features/admin/components/admin-order-status-history.tsx
+index bbd2941..b0f85bc 100644
+--- a/features/admin/components/admin-order-status-history.tsx
++++ b/features/admin/components/admin-order-status-history.tsx
+@@ -1,7 +1,10 @@
+ import type { AdminOrderStatusEntry } from "@/features/orders/types"
+-import { t } from "@/i18n/translate"
++import { createLocaleTranslator } from "@/i18n/translator"
+ import { formatDateTime } from "@/lib/date/format"
+ 
++// Panel jest po polsku bez względu na język żądania (D2): tłumacz z jawnym językiem.
++const t = createLocaleTranslator("pl")
++
+ // Historia statusów zamówienia w panelu (R9, R10, D2): jak widok klienta, ale każdy wpis niesie jeszcze autora zmiany,
+ // czyli jego e-mail albo „System” dla wpisu bez autora. Bez wpisów sekcja zostaje z nagłówkiem i tekstem widoku klienta (D9).
+ export function AdminOrderStatusHistory({ history }: { history: AdminOrderStatusEntry[] }) {

@@ -1,6 +1,7 @@
 "use client"
 
 import { Loader2 } from "lucide-react"
+import { useTranslations, type TranslationValues } from "next-intl"
 import { useRouter } from "next/navigation"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
@@ -18,7 +19,6 @@ import {
 import { Button } from "@/components/ui/button"
 import { changeOrderStatusAction } from "@/features/admin/actions/change-order-status.action"
 import { allowedTransitions } from "@/features/orders/transitions"
-import { t } from "@/i18n/translate"
 import type { OrderStatus } from "@/lib/generated/prisma"
 
 type AdminOrderStatusActionsProps = { orderId: string; orderNumber: string; status: OrderStatus }
@@ -32,6 +32,7 @@ export function AdminOrderStatusActions({
   orderNumber,
   status,
 }: AdminOrderStatusActionsProps) {
+  const t = useTranslations()
   const router = useRouter()
   const [pendingStatus, setPendingStatus] = useState<OrderStatus | null>(null)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
@@ -52,7 +53,7 @@ export function AdminOrderStatusActions({
             : undefined,
         })
       } else {
-        toast.error(t(result.error.message, result.error.params))
+        toast.error(t(result.error.message, result.error.params as TranslationValues))
       }
     } catch {
       toast.error(t("admin.orders.details.statusActions.unexpected"))

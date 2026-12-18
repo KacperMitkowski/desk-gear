@@ -8,8 +8,8 @@ Issue: #77
 - T2 - Etykiety atrybutów w pozycjach zamówienia w języku żądania: done 299363c
 - T3 - Nawigacja panelu na next-intl i kontener z lang="pl": done f1b147b
 - T4 - Pulpit panelu na nowym tłumaczu: done 0e80476
-- T5 - Lista zamówień w panelu na next-intl: done
-- T6 - Szczegóły zamówienia w panelu na next-intl: todo
+- T5 - Lista zamówień w panelu na next-intl: done 54087a7
+- T6 - Szczegóły zamówienia w panelu na next-intl: done
 - T7 - Lista produktów w panelu na next-intl: todo
 - T8 - Formularz produktu w panelu na next-intl: done 78dfa04
 - T9 - Mail z potwierdzeniem zamówienia na nowym tłumaczu: todo
