@@ -6,7 +6,6 @@ import { reportError } from "@/lib/observability/report-error"
 import { requestPasswordReset } from "./request-password-reset.service"
 
 vi.mock("@/env", () => ({ env: { AUTH_URL: "https://shop.test", NODE_ENV: "production" } }))
-vi.mock("@/i18n/translate", () => ({ t: (key: string) => key }))
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     user: { findUnique: vi.fn().mockResolvedValue({ id: "user-1" }) },
@@ -25,6 +24,16 @@ describe("requestPasswordReset", () => {
     vi.mocked(reportError).mockReset()
     vi.mocked(reportError).mockResolvedValue(undefined)
     vi.spyOn(console, "error").mockImplementation(() => {})
+  })
+
+  it("wysyła mail z polskim tematem z prawdziwego tłumacza", async () => {
+    vi.mocked(sendEmail).mockResolvedValue(undefined as never)
+
+    await requestPasswordReset("jan@example.com")
+
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "jan@example.com", subject: "Zmiana hasła w DeskGear" }),
+    )
   })
 
   it("gdy sendEmail rzuca, raportuje błąd do Sentry", async () => {

@@ -10,7 +10,7 @@ import {
   Text,
 } from "@react-email/components"
 
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 
 type ResetPasswordEmailProps = {
   resetLink: string
@@ -18,6 +18,7 @@ type ResetPasswordEmailProps = {
 
 // Mail z linkiem do zmiany hasła (D5). Style inline — klienci pocztowi nie czytają klas Tailwinda.
 export function ResetPasswordEmail({ resetLink }: ResetPasswordEmailProps) {
+  const t = createLocaleTranslator("pl")
   return (
     <Html lang="pl">
       <Head />

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto"
 
 import { env } from "@/env"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { prisma } from "@/lib/db/prisma"
 import { isEmailEnabled, sendEmail } from "@/lib/email/resend"
 import { ResetPasswordEmail } from "@/lib/email/templates/reset-password"
@@ -36,6 +36,8 @@ export async function requestPasswordReset(email: string) {
     console.info(`[password-reset] Link do resetu hasła: ${resetLink}`)
   if (!isEmailEnabled()) return
 
+  // Mail zawsze po polsku, bez względu na język żądania (R6.3).
+  const t = createLocaleTranslator("pl")
   try {
     await sendEmail({
       to: email,
