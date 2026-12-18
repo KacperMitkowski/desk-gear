@@ -21,6 +21,16 @@ vi.mock("next/headers", () => ({
   })),
 }))
 
+// Prawdziwy renderer, ale z podglądem dokumentu, który dostał: w bajtach PDF teksty są w skompresowanych strumieniach
+// z glifami, więc treść (teksty, kwoty, daty) sprawdzamy w drzewie dokumentu, a język i nagłówki w bajtach i odpowiedzi.
+vi.mock("@react-pdf/renderer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@react-pdf/renderer")>()
+  return { ...actual, renderToBuffer: vi.fn(actual.renderToBuffer) }
+})
+
+import { renderToBuffer } from "@react-pdf/renderer"
+import { isValidElement, type ReactElement, type ReactNode } from "react"
+
 import { GET } from "@/app/orders/[orderNumber]/invoice/route"
 import { prisma } from "@/lib/db/prisma"
 import type { OrderStatus } from "@/lib/generated/prisma"
@@ -36,6 +46,8 @@ const NUMBERS = {
   guest: "DG-9003-0003",
   cancelled: "DG-9003-0004",
   withoutInvoice: "DG-9003-0005",
+  english: "DG-9003-0006",
+  englishGuest: "DG-9003-0007",
   unknown: "DG-9003-9999",
 }
 // Numery faktur testu: rok spoza sekwencji, żeby nie zderzyć się z fakturami wystawionymi przez changeStatus.
@@ -44,7 +56,10 @@ const INVOICE_NUMBERS = {
   foreign: "FV/1999/9302",
   guest: "FV/1999/9303",
   cancelled: "FV/1999/9304",
+  english: "FV/1999/9305",
+  englishGuest: "FV/1999/9306",
 }
+const PRODUCT_SLUG = "order-invoice-download-product"
 const ADDRESS = {
   fullName: "Jan Kowalski",
   line1: "ul. Testowa 1",
@@ -62,10 +77,12 @@ const BILLING_ADDRESS = {
 }
 
 const userIds = { owner: "", other: "" }
+let variantId = ""
 
 async function purgeTestData() {
   // Faktury znikają razem z zamówieniem (onDelete Cascade).
   await prisma.order.deleteMany({ where: { orderNumber: { in: Object.values(NUMBERS) } } })
+  await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
   await prisma.user.deleteMany({ where: { email: { in: [OWNER_EMAIL, OTHER_EMAIL] } } })
 }
 
@@ -74,6 +91,7 @@ async function createOrder(
   userId: string | null,
   status: OrderStatus,
   invoiceNumber?: string,
+  extra: { locale?: "pl" | "en"; withItem?: boolean } = {},
 ) {
   await prisma.order.create({
     data: {
@@ -81,6 +99,26 @@ async function createOrder(
       userId,
       email: ORDER_EMAIL,
       status,
+      ...(extra.locale ? { locale: extra.locale } : {}),
+      ...(extra.withItem
+        ? {
+            items: {
+              create: [
+                {
+                  variantId,
+                  quantity: 1,
+                  unitPrice: "123.00",
+                  productNameSnapshot: "Klawiatura ze snapshotu",
+                  variantAttributesSnapshot: {
+                    categoryType: "keyboard",
+                    layout: "TKL",
+                    switch: "Brown",
+                  },
+                },
+              ],
+            },
+          }
+        : {}),
       subtotal: "123.00",
       shipping: "0.00",
       total: "123.00",
@@ -119,9 +157,39 @@ beforeAll(async () => {
   await createOrder(NUMBERS.guest, null, "PAID", INVOICE_NUMBERS.guest)
   await createOrder(NUMBERS.cancelled, owner.id, "CANCELLED", INVOICE_NUMBERS.cancelled)
   await createOrder(NUMBERS.withoutInvoice, owner.id, "PENDING")
+  const category = await prisma.category.findFirstOrThrow()
+  const product = await prisma.product.create({
+    data: {
+      slug: PRODUCT_SLUG,
+      name: "Produkt do faktury",
+      description: "Opis.",
+      categoryId: category.id,
+      variants: {
+        create: [
+          {
+            sku: "OID-A",
+            attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown" },
+            priceGross: "123.00",
+            stockQuantity: 10,
+          },
+        ],
+      },
+    },
+    include: { variants: true },
+  })
+  variantId = product.variants[0]!.id
+  // Zamówienia złożone w „en”: język z bazy, nie z żądania (to jest tu zawsze domyślny „pl”).
+  await createOrder(NUMBERS.english, owner.id, "PAID", INVOICE_NUMBERS.english, {
+    locale: "en",
+    withItem: true,
+  })
+  await createOrder(NUMBERS.englishGuest, null, "PAID", INVOICE_NUMBERS.englishGuest, {
+    locale: "en",
+  })
 })
 
 beforeEach(() => {
+  vi.mocked(renderToBuffer).mockClear()
   session.user = null
   cookieJar.value = undefined
 })
@@ -167,6 +235,24 @@ async function expectPdf(response: Response, fileName: string): Promise<Buffer> 
   return body
 }
 
+// Kwoty „en” z formatMoney: spacja po „PLN” jest twarda (U+00A0).
+const pln = (amount: string) => `PLN\u00a0${amount}`
+
+// Drzewo ostatnio renderowanego dokumentu: język, tytuł i wszystkie teksty w kolejności.
+function renderedDocument(): { language: string | undefined; texts: string[] } {
+  type Props = { children?: ReactNode; language?: string }
+  const element = vi.mocked(renderToBuffer).mock.calls.at(-1)![0] as unknown as ReactElement<Props>
+  const document = (element.type as (props: Props) => ReactElement<Props>)(element.props)
+  const texts: string[] = []
+  const collect = (node: ReactNode) => {
+    if (typeof node === "string" || typeof node === "number") texts.push(String(node))
+    else if (Array.isArray(node)) node.forEach(collect)
+    else if (isValidElement<Props>(node)) collect(node.props.children)
+  }
+  collect(document.props.children)
+  return { language: document.props.language, texts }
+}
+
 async function expectNotFound(response: Response) {
   expect(response.status).toBe(404)
   expect(await response.text()).toBe("")
@@ -185,6 +271,55 @@ describe("GET /orders/[orderNumber]/invoice", () => {
     session.user = null
     cookieJar.value = issued(NUMBERS.guest)
     await expectPdf(await download(NUMBERS.guest), "faktura-FV-1999-9303.pdf")
+  })
+
+  it("daje fakturę zamówienia w „en” po angielsku, z nazwą pliku i językiem dokumentu „en”, każdemu widzowi", async () => {
+    asOwner()
+    const pdf = await expectPdf(await download(NUMBERS.english), "invoice-FV-1999-9305.pdf")
+    expect(pdf.toString("latin1")).toContain("/Lang (en-GB)")
+    const { language, texts } = renderedDocument()
+    expect(language).toBe("en-GB")
+    expect(texts).toEqual(
+      expect.arrayContaining([
+        "VAT invoice no. FV/1999/9305",
+        "Date of issue",
+        "Date of sale",
+        "16/12/2026",
+        "Seller",
+        "Buyer",
+        "Demo shop, this document is not an invoice within the meaning of the law",
+        "Poland",
+        "Layout: TKL · Switch: Brown",
+        pln("100.00"),
+        pln("23.00"),
+        pln("123.00"),
+        `Paid: ${pln("123.00")}`,
+      ]),
+    )
+    // Dane sprzedawcy poza notką są te same w obu językach.
+    expect(texts).toEqual(
+      expect.arrayContaining(["Desk Gear sp. z o.o.", "ul. Przykładowa 1", "00-001 Warszawa"]),
+    )
+    expect(texts).not.toContain("Polska")
+    expect(texts.join("\n")).not.toContain("Sklep demonstracyjny")
+
+    // Admin i gość dostają tę samą fakturę w języku zamówienia, choć ich żądanie jest w „pl”.
+    asAdmin()
+    await expectPdf(await download(NUMBERS.englishGuest), "invoice-FV-1999-9306.pdf")
+    expect(renderedDocument().language).toBe("en-GB")
+    session.user = null
+    cookieJar.value = issued(NUMBERS.englishGuest)
+    await expectPdf(await download(NUMBERS.englishGuest), "invoice-FV-1999-9306.pdf")
+    expect(renderedDocument().language).toBe("en-GB")
+
+    // Zamówienie w „pl” zostaje po polsku.
+    asOwner()
+    await expectPdf(await download(NUMBERS.owned), "faktura-FV-1999-9301.pdf")
+    const polish = renderedDocument()
+    expect(polish.language).toBe("pl-PL")
+    expect(polish.texts).toContain(
+      "Sklep demonstracyjny, dokument nie jest fakturą w rozumieniu przepisów",
+    )
   })
 
   it("odpowiada tym samym pustym 404 każdemu innemu widzowi, dla nieznanego numeru i zamówienia bez faktury", async () => {
@@ -221,5 +356,16 @@ describe("GET /orders/[orderNumber]/invoice", () => {
     const second = await expectPdf(await download(NUMBERS.owned), "faktura-FV-1999-9301.pdf")
 
     expect(second.equals(first)).toBe(true)
+
+    const firstEnglish = await expectPdf(
+      await download(NUMBERS.english),
+      "invoice-FV-1999-9305.pdf",
+    )
+    vi.setSystemTime(new Date(Date.now() + 2 * 60 * 60 * 1000))
+    const secondEnglish = await expectPdf(
+      await download(NUMBERS.english),
+      "invoice-FV-1999-9305.pdf",
+    )
+    expect(secondEnglish.equals(firstEnglish)).toBe(true)
   })
 })

@@ -8,8 +8,8 @@ Issue: #77
 - T2 - Złożenie zamówienia zapisuje język żądania: done 7b2cd73
 - T3 - Kraj zamówienia w języku żądania na stronach sklepu: done 0d3a0ac
 - T4 - Potwierdzenie zamówienia w języku zamówienia: done 3773090
-- T5 - Maile o wysyłce i doręczeniu w języku zamówienia: done
-- T6 - Faktura PDF w języku zamówienia: todo
+- T5 - Maile o wysyłce i doręczeniu w języku zamówienia: done 8e527c5
+- T6 - Faktura PDF w języku zamówienia: done
 - T7 - Mail z resetem hasła w języku żądania: todo
 - T8 - Płatność Stripe w języku zamówienia: todo
 - T9 - Helper e2e płaci kartą w każdym języku strony Stripe: todo
@@ -39,6 +39,13 @@ Issue: #77
 - decision | how the unit seam proves DoD.2-4 though the service test mocks the template | the "en" test swaps the mocked `OrderStatusEmail` for the real one (`vi.importActual`) and renders the `react` passed to `sendEmail`; `beforeEach` now resets the template mock (`mockReset`) so that swap does not leak.
 - decision | "admin's request language is pl" (DoD.2/3) | no test mocks the request locale: the service and template only ever receive `order.locale` through `createLocaleTranslator(order.locale)`, never `getLocale()`, so the admin's language cannot reach them.
 - Minor | lib/email/templates/order-confirmation.tsx:36 | Comment made false by this task: "mail o zmianie statusu zostaje po polsku", while order-status.tsx now passes `locale={locale}` from the order; the file is outside the task's Files.
+
+### T6
+
+- decision | where the English seller note lives (no `i18n` json in `Files`) | `INVOICE_SELLER_NOTES: Record<Locale, string>` in `invoice-seller.ts`; `INVOICE_SELLER.note` removed. Same for the document language (`DOCUMENT_LANGUAGES`) and the file prefix (`FILE_NAME_PREFIX` in `invoice.service.ts`).
+- decision | how the integration test proves texts/amounts/dates of the PDF | PDF text sits in compressed glyph streams, so the download test wraps the real `renderToBuffer` in a `vi.fn` passthrough and walks the document element tree it received; the language is also checked in the bytes (`/Lang (en-GB)`).
+- Minor | - | No red run: `blocked/T6.md.red.log` does not exist; the diff holds only integration tests, judged by reading
+- Minor | app/orders/[orderNumber]/invoice/route.ts:16 | comment "PDF faktury jako załącznik `faktura-FV-<rok>-<n>.pdf` (R16)" is no longer true for an order in „en”, whose file is `invoice-FV-...pdf`
 
 ### T11
 

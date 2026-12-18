@@ -83,7 +83,7 @@
       "open": null,
       "after": [1, 4],
       "extra": [],
-      "sha": null,
+      "sha": "8e527c51a75dac1d606e6076724e677fead8c0bb",
       "fix": null,
       "previous": null,
       "report": "review/T5-2.md",
@@ -95,20 +95,25 @@
       ]
     },
     "6": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1, 2, 3, 4],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T6-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | where the English seller note lives (no `i18n` json in `Files`) | `INVOICE_SELLER_NOTES: Record<Locale, string>` in `invoice-seller.ts`; `INVOICE_SELLER.note` removed. Same for the document language (`DOCUMENT_LANGUAGES`) and the file prefix (`FILE_NAME_PREFIX` in `invoice.service.ts`).",
+        "- decision | how the integration test proves texts/amounts/dates of the PDF | PDF text sits in compressed glyph streams, so the download test wraps the real `renderToBuffer` in a `vi.fn` passthrough and walks the document element tree it received; the language is also checked in the bytes (`/Lang (en-GB)`).",
+        "- Minor | - | No red run: `blocked/T6.md.red.log` does not exist; the diff holds only integration tests, judged by reading",
+        "- Minor | app/orders/[orderNumber]/invoice/route.ts:16 | comment \"PDF faktury jako załącznik `faktura-FV-<rok>-<n>.pdf` (R16)\" is no longer true for an order in „en”, whose file is `invoice-FV-...pdf`"
+      ]
     },
     "7": {
       "state": "todo",
