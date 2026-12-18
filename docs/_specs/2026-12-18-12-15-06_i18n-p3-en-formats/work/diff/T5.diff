@@ -1,0 +1,217 @@
+diff --git a/app/account/orders/[orderNumber]/page.test.tsx b/app/account/orders/[orderNumber]/page.test.tsx
+new file mode 100644
+index 0000000..0a5c241
+--- /dev/null
++++ b/app/account/orders/[orderNumber]/page.test.tsx
+@@ -0,0 +1,95 @@
++import { screen } from "@testing-library/react"
++import { beforeEach, describe, expect, it, vi } from "vitest"
++
++// Język żądania; strona czyta go z getLocale(), a teksty bierze z tłumacza PL (komunikaty EN tu nie są potrzebne).
++const intl = vi.hoisted(() => ({ locale: "pl" }))
++
++// Sesja i serwis zamówień to granica z bazą i cookies; podrzędne komponenty strony działają naprawdę.
++vi.mock("@/lib/auth/auth", () => ({
++  auth: vi.fn(async () => ({ user: { id: "user-1" } })),
++  signIn: vi.fn(),
++  signOut: vi.fn(),
++}))
++vi.mock("@/features/orders/services/order.service", () => ({ getOrderForViewer: vi.fn() }))
++vi.mock("next-intl/server", async () => {
++  const { createTranslator } = await import("next-intl")
++  const { messages } = await import("@/i18n/messages")
++  return {
++    getLocale: async () => intl.locale,
++    getTranslations: async (namespace?: string) =>
++      createTranslator({
++        locale: "pl",
++        messages: messages as never,
++        namespace: namespace as never,
++      }),
++  }
++})
++vi.mock("next/link", () => ({
++  default: ({ href, children, ...rest }: { href: unknown; children: React.ReactNode }) => (
++    <a href={typeof href === "string" ? href : "#"} {...rest}>
++      {children}
++    </a>
++  ),
++}))
++
++import { getOrderForViewer } from "@/features/orders/services/order.service"
++import type { OrderView } from "@/features/orders/types"
++import { toMoney } from "@/lib/money/types"
++import { renderWithIntl } from "@/tests/intl"
++
++import AccountOrderDetailsPage from "./page"
++
++const mockGetOrderForViewer = vi.mocked(getOrderForViewer)
++
++const ORDER: OrderView = {
++  id: "order-1",
++  orderNumber: "DG-2026-0007",
++  userId: "user-1",
++  email: "jan@example.com",
++  status: "PAID",
++  // 12:05 w Warszawie (lato, UTC+2).
++  createdAt: new Date("2026-07-01T10:05:00Z"),
++  statusHistory: [{ status: "PAID", changedAt: new Date("2026-07-02T08:30:00Z") }],
++  shippingMethod: "COURIER",
++  shippingAddress: {
++    fullName: "Jan Kowalski",
++    line1: "ul. Testowa 1",
++    city: "Warszawa",
++    postalCode: "00-001",
++    country: "Polska",
++  },
++  invoice: null,
++  subtotal: toMoney("39.98"),
++  shipping: toMoney("0.00"),
++  total: toMoney("39.98"),
++  items: [],
++}
++
++async function renderPage(locale: "pl" | "en") {
++  intl.locale = locale
++  mockGetOrderForViewer.mockResolvedValue(ORDER)
++  const element = await AccountOrderDetailsPage({
++    params: Promise.resolve({ orderNumber: ORDER.orderNumber }),
++  })
++  renderWithIntl(element, { locale })
++}
++
++describe("AccountOrderDetailsPage: data złożenia", () => {
++  beforeEach(() => {
++    mockGetOrderForViewer.mockReset()
++    intl.locale = "pl"
++  })
++
++  it("w „en” pokazuje datę złożenia w formacie dd/MM/yyyy, HH:mm", async () => {
++    await renderPage("en")
++
++    expect(screen.getByText("01/07/2026, 12:05")).toBeInTheDocument()
++    expect(screen.queryByText("01.07.2026, 12:05")).not.toBeInTheDocument()
++  })
++
++  it("w „pl” pokazuje datę złożenia w formacie dd.MM.yyyy, HH:mm", async () => {
++    await renderPage("pl")
++
++    expect(screen.getByText("01.07.2026, 12:05")).toBeInTheDocument()
++  })
++})
+diff --git a/app/account/orders/[orderNumber]/page.tsx b/app/account/orders/[orderNumber]/page.tsx
+index 97aaa2a..0682358 100644
+--- a/app/account/orders/[orderNumber]/page.tsx
++++ b/app/account/orders/[orderNumber]/page.tsx
+@@ -1,7 +1,7 @@
+ import type { Metadata } from "next"
+ import Link from "next/link"
+ import { redirect } from "next/navigation"
+-import { getTranslations } from "next-intl/server"
++import { getLocale, getTranslations } from "next-intl/server"
+ 
+ import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-entry"
+ import { OrderItems } from "@/features/orders/components/order-items"
+@@ -9,6 +9,7 @@ import { OrderShippingAddress } from "@/features/orders/components/order-shippin
+ import { OrderStatusHistory } from "@/features/orders/components/order-status-history"
+ import { OrderSummary } from "@/features/orders/components/order-summary"
+ import { getOrderForViewer } from "@/features/orders/services/order.service"
++import type { Locale } from "@/i18n/locale"
+ import { auth } from "@/lib/auth/auth"
+ import { formatDateTime } from "@/lib/date/format"
+ import { ROUTES } from "@/lib/routes"
+@@ -26,6 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
+ // Dostęp zalogowanym pilnuje proxy; brak id użytkownika w sesji tu to przekierowanie na logowanie (R3, D9).
+ export default async function AccountOrderDetailsPage({ params }: PageProps) {
+   const t = await getTranslations()
++  const locale = (await getLocale()) as Locale
+   const { orderNumber } = await params
+   const userId = (await auth())?.user?.id
+   if (!userId)
+@@ -50,7 +52,7 @@ export default async function AccountOrderDetailsPage({ params }: PageProps) {
+         </dt>
+         <dd className="text-base font-semibold leading-6">{order.orderNumber}</dd>
+         <dt className="text-sm leading-5 text-muted-foreground">{t("orders.details.createdAt")}</dt>
+-        <dd className="text-base leading-6 tabular-nums">{formatDateTime(order.createdAt)}</dd>
++        <dd className="text-base leading-6 tabular-nums">{formatDateTime(order.createdAt, locale)}</dd>
+         <dt className="text-sm leading-5 text-muted-foreground">{t("orders.details.status")}</dt>
+         <dd className="text-base font-semibold leading-6">
+           {t(`orders.statuses.${order.status}`)}
+diff --git a/features/orders/components/order-status-history.tsx b/features/orders/components/order-status-history.tsx
+index 1915ad0..bcb88f5 100644
+--- a/features/orders/components/order-status-history.tsx
++++ b/features/orders/components/order-status-history.tsx
+@@ -1,5 +1,6 @@
+-import { useTranslations } from "next-intl"
++import { useLocale, useTranslations } from "next-intl"
+ 
++import type { Locale } from "@/i18n/locale"
+ import { formatDateTime } from "@/lib/date/format"
+ 
+ import type { OrderStatusEntry } from "../types"
+@@ -8,6 +9,7 @@ import type { OrderStatusEntry } from "../types"
+ // każdy wpis to nazwa nowego statusu w języku żądania i czas zmiany; bez powodu i autora. Bez zmian: sam tekst.
+ export function OrderStatusHistory({ history }: { history: OrderStatusEntry[] }) {
+   const t = useTranslations()
++  const locale = useLocale() as Locale
+   return (
+     <>
+       <h2 className="mt-12 text-xl font-semibold leading-7">
+@@ -28,7 +30,7 @@ export function OrderStatusHistory({ history }: { history: OrderStatusEntry[] })
+                 {t(`orders.statuses.${entry.status}`)}
+               </span>
+               <span className="text-sm leading-5 tabular-nums text-muted-foreground">
+-                {formatDateTime(entry.changedAt)}
++                {formatDateTime(entry.changedAt, locale)}
+               </span>
+             </li>
+           ))}
+diff --git a/features/orders/components/orders-list.tsx b/features/orders/components/orders-list.tsx
+index 6e6f831..e5ceb82 100644
+--- a/features/orders/components/orders-list.tsx
++++ b/features/orders/components/orders-list.tsx
+@@ -1,6 +1,7 @@
+-import { useTranslations } from "next-intl"
++import { useLocale, useTranslations } from "next-intl"
+ import Link from "next/link"
+ 
++import type { Locale } from "@/i18n/locale"
+ import { formatDate } from "@/lib/date/format"
+ import { formatMoney } from "@/lib/money/format"
+ import { ROUTES } from "@/lib/routes"
+@@ -13,6 +14,7 @@ const HEADER = "px-4 py-3 text-sm font-medium leading-5 text-muted-foreground"
+ // więc kolumny nie zawijają się w nieczytelny sposób. Numer to link do szczegółów (R8); do P2 prowadzi na 404 (R9).
+ export function OrdersList({ orders }: { orders: OrderListItem[] }) {
+   const t = useTranslations()
++  const locale = useLocale() as Locale
+   return (
+     <div className="overflow-x-auto">
+       <table className="w-full min-w-[32rem] border-collapse text-left">
+@@ -45,13 +47,13 @@ export function OrdersList({ orders }: { orders: OrderListItem[] }) {
+                 </Link>
+               </th>
+               <td className="whitespace-nowrap px-4 py-4 text-base leading-6 tabular-nums">
+-                {formatDate(order.createdAt)}
++                {formatDate(order.createdAt, locale)}
+               </td>
+               <td className="whitespace-nowrap px-4 py-4 text-base leading-6">
+                 {t(`orders.statuses.${order.status}`)}
+               </td>
+               <td className="whitespace-nowrap px-4 py-4 text-right text-base leading-6 tabular-nums">
+-                {formatMoney(order.total)}
++                {formatMoney(order.total, locale)}
+               </td>
+             </tr>
+           ))}
+diff --git a/tests/integration/account-order-details.integration.test.ts b/tests/integration/account-order-details.integration.test.ts
+index b2e72cd..479d967 100644
+--- a/tests/integration/account-order-details.integration.test.ts
++++ b/tests/integration/account-order-details.integration.test.ts
+@@ -28,6 +28,7 @@ vi.mock("next-intl/server", async () => {
+   const { createTranslator } = await import("next-intl")
+   const { messages } = await import("@/i18n/messages")
+   return {
++    getLocale: async () => "pl",
+     getTranslations: async (namespace?: string) =>
+       createTranslator({
+         locale: "pl",

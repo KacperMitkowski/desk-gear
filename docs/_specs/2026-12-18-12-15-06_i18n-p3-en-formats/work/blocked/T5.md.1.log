@@ -1,0 +1,51 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/components/order-status-history.test.tsx (3 tests) 254ms
+   ✓ OrderStatusHistory (3)
+     ✓ lists each change in the given order with the Polish status label and the Warsaw time, nothing else 218ms
+     ✓ shows the empty text and no list when the order has no status changes 15ms
+     ✓ w „en” z komunikatem EN pokazuje nagłówek, status i pusty stan po angielsku 16ms
+stderr | features/orders/components/orders-list.test.tsx > OrdersList > w „en” z komunikatem EN pokazuje nagłówki kolumn i status po angielsku
+IntlError: MISSING_MESSAGE: Could not resolve `orders.list.tableLabel` in messages for locale `en`.
+    at getFallbackFromErrorAndNotify (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:64:17)
+    at translateBaseFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:91:17)
+    at translateFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:117:18)
+    at OrdersList (C:/Users/Dell/Desktop/Projekty/desk-gear/features/orders/components/orders-list.tsx:21:39)
+    at Object.react_stack_bottom_frame (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+    at renderWithHooks (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+    at updateFunctionComponent (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+    at beginWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+    at runWithFiberInDEV (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:874:13)
+    at performUnitOfWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22) {
+  code: 'MISSING_MESSAGE',
+  originalMessage: 'Could not resolve `orders.list.tableLabel` in messages for locale `en`.'
+}
+
+ ✓ |unit| features/orders/components/orders-list.test.tsx (3 tests) 328ms
+   ✓ OrdersList (3)
+     ✓ renders a semantic table with the column headers Numer, Data, Status, Kwota inside a horizontally scrolling wrapper 243ms
+     ✓ shows each order as a row with the number linking to its detail URL, the Warsaw date, the Polish status and the money total 50ms
+     ✓ w „en” z komunikatem EN pokazuje nagłówki kolumn i status po angielsku 31ms
+ ✓ |unit| app/account/orders/[orderNumber]/page.test.tsx (2 tests) 67ms
+   ✓ AccountOrderDetailsPage: data złożenia (2)
+     ✓ w „en” pokazuje datę złożenia w formacie dd/MM/yyyy, HH:mm 54ms
+     ✓ w „pl” pokazuje datę złożenia w formacie dd.MM.yyyy, HH:mm 9ms
+stdout | tests/integration/account-order-details.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+ ✓ |integration| tests/integration/account-order-details.integration.test.ts (6 tests) 6271ms
+   ✓ strona szczegółów zamówienia /account/orders/[orderNumber] (6)
+     ✓ właściciel widzi od góry: link powrotu, nagłówek, listę danych z datą złożenia, pozycje ze snapshotu i podsumowanie  631ms
+     ✓ kończy się sekcją „Historia statusów” po „Podsumowaniu”, z wpisami od najstarszego, a zamówienie bez zmian statusu pokazuje „Brak historii statusów”  617ms
+     ✓ zamówienie z fakturą ma wpis „Faktura” z NIP-em i adresem do faktury, a bez faktury go nie ma 141ms
+     ✓ zamówienie z rekordem faktury pokazuje w sekcji „Faktura” numer, link pobrania i dane nabywcy 82ms
+     ✓ odpowiada 404 dla cudzego zamówienia, zamówienia gościa i nieznanego numeru, także z cookie gościa pasującym do numeru  718ms
+     ✓ przekierowuje na logowanie sesję bez id użytkownika, także z cookie gościa pasującym do zamówienia 1ms
+
+ Test Files  4 passed (4)
+      Tests  14 passed (14)
+   Start at  12:41:57
+   Duration  13.51s (transform 1.68s, setup 3.12s, import 3.91s, tests 6.92s, environment 7.80s)
+
+exit=0

@@ -5,10 +5,10 @@ Issue: #77
 ## Tasks
 
 - T1 - Format kwot i dat w języku „en”: done b7ae182
-- T2 - Ceny produktów i listy życzeń w języku żądania: done
+- T2 - Ceny produktów i listy życzeń w języku żądania: done 4aa4f5c
 - T3 - Kwoty koszyka i checkoutu w języku żądania: done 16e5591
 - T4 - Pozycje i podsumowanie zamówienia w języku providera: done ba7082c
-- T5 - Lista zamówień i daty zamówienia w języku żądania: coder
+- T5 - Lista zamówień i daty zamówienia w języku żądania: done
 - T6 - Jawny polski format kwot i dat w panelu admina: todo
 - T7 - Jawny polski format w mailu i fakturze PDF: todo
 - T8 - Wymagany język w funkcjach formatujących: todo

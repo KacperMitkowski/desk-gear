@@ -1,0 +1,219 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/orders/components/order-status-history.test.tsx (3 tests) 240ms
+   ✓ OrderStatusHistory (3)
+     ✓ lists each change in the given order with the Polish status label and the Warsaw time, nothing else 210ms
+     ✓ shows the empty text and no list when the order has no status changes 13ms
+     ✓ w „en” z komunikatem EN pokazuje nagłówek, status i pusty stan po angielsku 14ms
+stderr | features/orders/components/orders-list.test.tsx > OrdersList > w „en” z komunikatem EN pokazuje nagłówki kolumn i status po angielsku
+IntlError: MISSING_MESSAGE: Could not resolve `orders.list.tableLabel` in messages for locale `en`.
+    at getFallbackFromErrorAndNotify (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:64:17)
+    at translateBaseFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:91:17)
+    at translateFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:117:18)
+    at OrdersList (C:/Users/Dell/Desktop/Projekty/desk-gear/features/orders/components/orders-list.tsx:19:39)
+    at Object.react_stack_bottom_frame (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+    at renderWithHooks (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+    at updateFunctionComponent (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+    at beginWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+    at runWithFiberInDEV (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:874:13)
+    at performUnitOfWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22) {
+  code: 'MISSING_MESSAGE',
+  originalMessage: 'Could not resolve `orders.list.tableLabel` in messages for locale `en`.'
+}
+
+ ✓ |unit| features/orders/components/orders-list.test.tsx (3 tests) 298ms
+   ✓ OrdersList (3)
+     ✓ renders a semantic table with the column headers Numer, Data, Status, Kwota inside a horizontally scrolling wrapper 219ms
+     ✓ shows each order as a row with the number linking to its detail URL, the Warsaw date, the Polish status and the money total 48ms
+     ✓ w „en” z komunikatem EN pokazuje nagłówki kolumn i status po angielsku 28ms
+ ❯ |unit| app/account/orders/[orderNumber]/page.test.tsx (2 tests | 1 failed) 71ms
+   ❯ AccountOrderDetailsPage: data złożenia (2)
+     × w „en” pokazuje datę złożenia w formacie dd/MM/yyyy, HH:mm 57ms
+     ✓ w „pl” pokazuje datę złożenia w formacie dd.MM.yyyy, HH:mm 10ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| app/account/orders/[orderNumber]/page.test.tsx > AccountOrderDetailsPage: data złożenia > w „en” pokazuje datę złożenia w formacie dd/MM/yyyy, HH:mm
+TestingLibraryElementError: Unable to find an element with the text: 01/07/2026, 12:05. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 md:py-12"[39m
+    [36m>[39m
+      [36m<a[39m
+        [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"[39m
+        [33mhref[39m=[32m"/account/orders?page=1"[39m
+      [36m>[39m
+        [0mWróć do zamówień[0m
+      [36m</a>[39m
+      [36m<h1[39m
+        [33mclass[39m=[32m"mt-4 text-balance text-2xl font-bold leading-8 tracking-tight"[39m
+      [36m>[39m
+        [0mZamówienie DG-2026-0007[0m
+      [36m</h1>[39m
+      [36m<dl[39m
+        [33mclass[39m=[32m"mt-8 grid max-w-[65ch] gap-4 sm:grid-cols-[auto_1fr] sm:gap-x-8"[39m
+      [36m>[39m
+        [36m<dt[39m
+          [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+        [36m>[39m
+          [0mNumer zamówienia[0m
+        [36m</dt>[39m
+        [36m<dd[39m
+          [33mclass[39m=[32m"text-base font-semibold leading-6"[39m
+        [36m>[39m
+          [0mDG-2026-0007[0m
+        [36m</dd>[39m
+        [36m<dt[39m
+          [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+        [36m>[39m
+          [0mData złożenia[0m
+        [36m</dt>[39m
+        [36m<dd[39m
+          [33mclass[39m=[32m"text-base leading-6 tabular-nums"[39m
+        [36m>[39m
+          [0m01.07.2026, 12:05[0m
+        [36m</dd>[39m
+        [36m<dt[39m
+          [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+        [36m>[39m
+          [0mStatus[0m
+        [36m</dt>[39m
+        [36m<dd[39m
+          [33mclass[39m=[32m"text-base font-semibold leading-6"[39m
+        [36m>[39m
+          [0mOpłacone[0m
+        [36m</dd>[39m
+        [36m<dt[39m
+          [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+        [36m>[39m
+          [0mE-mail[0m
+        [36m</dt>[39m
+        [36m<dd[39m
+          [33mclass[39m=[32m"break-all text-base leading-6"[39m
+        [36m>[39m
+          [0mjan@example.com[0m
+        [36m</dd>[39m
+        [36m<dt[39m
+          [33mclass[39m=[32m"text-sm leading-5 text-muted-foreground"[39m
+        [36m>[39m
+          [0mAdres dostawy[0m
+        [36m</dt>[39m
+        [36m<dd[39m
+          [33mclass[39m=[32m"text-base leading-6"[39m
+        [36m>[39m
+          [36m<address[39m
+            [33mclass[39m=[32m"not-italic"[39m
+          [36m>[39m
+            [36m<p>[39m
+              [0mJan Kowalski[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0mul. Testowa 1[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0m00-001 Warszawa[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0mPolska[0m
+            [36m</p>[39m
+          [36m</address>[39m
+        [36m</dd>[39m
+      [36m</dl>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"mt-12 text-xl font-semibold leading-7"[39m
+      [36m>[39m
+        [0mZamówione produkty[0m
+      [36m</h2>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"mt-4 divide-y border-y"[39m
+      [36m/>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"mt-12 text-xl font-semibold leading-7"[39m
+      [36m>[39m
+        [0mPodsumowanie[0m
+      [36m</h2>[39m
+      [36m<dl[39m
+        [33mclass[39m=[32m"mt-4 grid max-w-[65ch] grid-cols-[1fr_auto] gap-x-8 gap-y-2"[39m
+      [36m>[39m
+        [36m<dt[39m
+          [33mclass[39m=[32m"text-base leading-6"[39m
+        [36m>[39m
+          [0mWartość produktów[0m
+        [36m</dt>[39m
+        [36m<dd[39m
+          [33mclass[39m=[32m"text-right text-base leading-6 tabular-nums"[39m
+        [36m>[39m
+          [0mPLN 39.98[0m
+        [36m</dd>[39m
+        [36m<dt[39m
+          [33mclass[39m=[32m"text-base leading-6"[39m
+        [36m>[39m
+          [0mDostawa: Kurier[0m
+        [36m</dt>[39m
+        [36m<dd[39m
+          [33mclass[39m=[32m"text-right text-base leading-6 tabular-nums"[39m
+        [36m>[39m
+          [0mPLN 0.00[0m
+        [36m</dd>[39m
+        [36m<dt[39m
+          [33mclass[39m=[32m"pt-2 text-xl font-semibold leading-7"[39m
+        [36m>[39m
+          [0mRazem[0m
+        [36m</dt>[39m
+        [36m<dd[39m
+          [33mclass[39m=[32m"pt-2 text-right text-xl font-semibold leading-7 tabular-nums"[39m
+        [36m>[39m
+          [0mPLN 39.98[0m
+        [36m</dd>[39m
+      [36m</dl>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"mt-12 text-xl font-semibold leading-7"[39m
+      [36m>[39m
+        [0mHistoria statusów[0m
+      [36m</h2>[39m
+      [36m<ol[39m
+        [33mclass[39m=[32m"mt-4 divide-y border-y"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"text-base font-medium leading-6"[39m
+          [36m>[39m
+            [0mOpłacone[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"text-sm leading-5 tabular-nums text-muted-foreground"[39m
+          [36m>[39m
+            [0m02.07.2026, 10:30[0m
+          [36m</span>[39m
+        [36m</li>[39m
+      [36m</ol>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/account/orders/[orderNumber]/page.test.tsx:86:19
+     84|     await renderPage("en")
+     85|
+     86|     expect(screen.getByText("01/07/2026, 12:05")).toBeInTheDocument()
+       |                   ^
+     87|     expect(screen.queryByText("01.07.2026, 12:05")).not.toBeInTheDocum…
+     88|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 7 passed (8)
+   Start at  12:41:28
+   Duration  4.76s (transform 1.02s, setup 2.43s, import 2.12s, tests 609ms, environment 7.40s)
+
+exit=1

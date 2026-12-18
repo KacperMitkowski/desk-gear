@@ -1,5 +1,6 @@
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 
+import type { Locale } from "@/i18n/locale"
 import { formatDateTime } from "@/lib/date/format"
 
 import type { OrderStatusEntry } from "../types"
@@ -8,6 +9,7 @@ import type { OrderStatusEntry } from "../types"
 // każdy wpis to nazwa nowego statusu w języku żądania i czas zmiany; bez powodu i autora. Bez zmian: sam tekst.
 export function OrderStatusHistory({ history }: { history: OrderStatusEntry[] }) {
   const t = useTranslations()
+  const locale = useLocale() as Locale
   return (
     <>
       <h2 className="mt-12 text-xl font-semibold leading-7">
@@ -28,7 +30,7 @@ export function OrderStatusHistory({ history }: { history: OrderStatusEntry[] })
                 {t(`orders.statuses.${entry.status}`)}
               </span>
               <span className="text-sm leading-5 tabular-nums text-muted-foreground">
-                {formatDateTime(entry.changedAt)}
+                {formatDateTime(entry.changedAt, locale)}
               </span>
             </li>
           ))}

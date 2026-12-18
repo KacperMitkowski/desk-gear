@@ -28,6 +28,7 @@ vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl")
   const { messages } = await import("@/i18n/messages")
   return {
+    getLocale: async () => "pl",
     getTranslations: async (namespace?: string) =>
       createTranslator({
         locale: "pl",
