@@ -47,7 +47,7 @@ export async function sendOrderConfirmation(orderNumber: string): Promise<void> 
     }
     await sendEmail({
       to: order.email,
-      subject: createLocaleTranslator("pl")("orders.confirmationEmail.subject", {
+      subject: createLocaleTranslator(order.locale)("orders.confirmationEmail.subject", {
         orderNumber: order.orderNumber,
       }),
       react: OrderConfirmationEmail({

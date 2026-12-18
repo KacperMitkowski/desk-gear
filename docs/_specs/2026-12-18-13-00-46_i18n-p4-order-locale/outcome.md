@@ -5,9 +5,9 @@ Issue: #77
 ## Tasks
 
 - T1 - Kolumna języka zamówienia i jej odczyt: done 3c401cd
-- T2 - Złożenie zamówienia zapisuje język żądania: done
+- T2 - Złożenie zamówienia zapisuje język żądania: done 7b2cd73
 - T3 - Kraj zamówienia w języku żądania na stronach sklepu: done 0d3a0ac
-- T4 - Potwierdzenie zamówienia w języku zamówienia: todo
+- T4 - Potwierdzenie zamówienia w języku zamówienia: done
 - T5 - Maile o wysyłce i doręczeniu w języku zamówienia: todo
 - T6 - Faktura PDF w języku zamówienia: todo
 - T7 - Mail z resetem hasła w języku żądania: todo
@@ -27,6 +27,12 @@ Issue: #77
 
 - decision | signature of `formatCountry` and the key | `formatCountry(country, t)` takes a translate function (the provider's `useTranslations()` in the components, `createLocaleTranslator(locale)` for emails/invoice in other tasks) and reads the new key `orders.details.address.countryPoland` (pl "Polska", en "Poland"); only the stored value "Polska" is translated.
 - review | Critical by kind | Test 2
+
+### T4
+
+- decision | how the unit seam proves DoD.3-5 though the service test mocks the template | the "en" composite test in order-confirmation.service.test.ts swaps the mocked `OrderConfirmationEmail` for the real one (`vi.importActual`) and renders the `react` passed to `sendEmail` with `@react-email/render`.
+- decision | how `Address` gets its language | required prop `locale`; the confirmation passes `order.locale`, `order-status.tsx` passes the literal "pl" (DoD.2), so the status email is unchanged.
+- review | Critical by kind | Test 1
 
 ### T11
 

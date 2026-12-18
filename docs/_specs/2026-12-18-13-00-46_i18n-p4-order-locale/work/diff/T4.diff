@@ -1,0 +1,306 @@
+diff --git a/features/orders/services/order-confirmation.service.test.ts b/features/orders/services/order-confirmation.service.test.ts
+index 95b87c3..13b5559 100644
+--- a/features/orders/services/order-confirmation.service.test.ts
++++ b/features/orders/services/order-confirmation.service.test.ts
+@@ -1,3 +1,5 @@
++import { render } from "@react-email/render"
++import type { ReactElement } from "react"
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
+ // Zewnętrzny świat (baza, Resend, Sentry) mockowany factory-em; env stały, bez walidacji procesu.
+@@ -19,6 +21,44 @@ import { sendOrderConfirmation } from "./order-confirmation.service"
+ const mockFind = vi.mocked(findOrderByNumber)
+ const mockSend = vi.mocked(sendEmail)
+ 
++// Zamówienie z kompletem danych, które mail pokazuje: kwoty, data, atrybuty, kraj dostawy i faktury.
++function orderIn(locale: "pl" | "en") {
++  const address = {
++    fullName: "Jan Kowalski",
++    line1: "ul. Testowa 1",
++    city: "Warszawa",
++    postalCode: "00-001",
++    country: "Polska",
++  }
++  return {
++    id: "o-1",
++    orderNumber: "DG-EN-1",
++    email: "a@b.pl",
++    userId: null,
++    locale,
++    createdAt: new Date("2026-07-01T10:05:00Z"),
++    shippingMethod: "COURIER",
++    shippingAddress: address,
++    invoice: {
++      vatId: "1234563218",
++      number: null,
++      billingAddress: { ...address, fullName: "Acme Sp. z o.o." },
++    },
++    subtotal: "249.00",
++    shipping: "0.00",
++    total: "249.00",
++    items: [
++      {
++        id: "i-1",
++        productName: "Klawiatura",
++        attributes: { categoryType: "keyboard", layout: "TKL", switch: "Brown" },
++        quantity: 2,
++        unitPrice: "124.50",
++      },
++    ],
++  } as unknown as Awaited<ReturnType<typeof findOrderByNumber>>
++}
++
+ describe("sendOrderConfirmation", () => {
+   let consoleError: ReturnType<typeof vi.spyOn>
+ 
+@@ -90,4 +130,40 @@ describe("sendOrderConfirmation", () => {
+     expect(reportError).toHaveBeenCalledTimes(1)
+     expect(reportError).toHaveBeenCalledWith(pdfError, { source: "order-confirmation" })
+   })
++
++  it("nadaje mailowi temat w języku zamówienia", async () => {
++    mockFind.mockResolvedValue(orderIn("en"))
++    mockSend.mockResolvedValue(undefined as never)
++
++    await sendOrderConfirmation("DG-EN-1")
++
++    expect(mockSend.mock.calls[0]?.[0]).toMatchObject({ subject: "Order confirmation DG-EN-1" })
++  })
++
++  it("buduje treść maila zamówienia w „en” po angielsku: lang, kwoty, data, etykiety atrybutów i kraj obu adresów", async () => {
++    const actual = await vi.importActual<typeof import("@/lib/email/templates/order-confirmation")>(
++      "@/lib/email/templates/order-confirmation",
++    )
++    vi.mocked(OrderConfirmationEmail).mockImplementation(actual.OrderConfirmationEmail)
++    mockFind.mockResolvedValue(orderIn("en"))
++    mockSend.mockResolvedValue(undefined as never)
++
++    await sendOrderConfirmation("DG-EN-1")
++
++    const html = await render(mockSend.mock.calls[0]![0].react as ReactElement)
++    const text = html.replace(/<[^>]+>/g, "\n").replace(/&nbsp;|\u00a0/g, " ")
++    expect(html).toContain('lang="en"')
++    expect(text).toContain("Thank you for your order")
++    expect(text).toContain("Order number: DG-EN-1")
++    expect(text).toContain("Date placed: 01/07/2026, 12:05")
++    expect(text).toContain("Layout: TKL · Switch: Brown")
++    expect(text).toContain("Quantity: 2")
++    expect(text).toContain("Price: PLN 124.50 each")
++    expect(text).toContain("Total PLN 249.00")
++    expect(text).toContain("Delivery address")
++    expect(text).toContain("VAT ID (NIP): 1234563218")
++    expect(text.match(/Poland/g)).toHaveLength(2)
++    expect(text).not.toContain("Polska")
++    expect(text).not.toContain("Dziękujemy")
++  })
+ })
+diff --git a/features/orders/services/order-confirmation.service.ts b/features/orders/services/order-confirmation.service.ts
+index 315c8be..1852a51 100644
+--- a/features/orders/services/order-confirmation.service.ts
++++ b/features/orders/services/order-confirmation.service.ts
+@@ -47,7 +47,7 @@ export async function sendOrderConfirmation(orderNumber: string): Promise<void>
+     }
+     await sendEmail({
+       to: order.email,
+-      subject: createLocaleTranslator("pl")("orders.confirmationEmail.subject", {
++      subject: createLocaleTranslator(order.locale)("orders.confirmationEmail.subject", {
+         orderNumber: order.orderNumber,
+       }),
+       react: OrderConfirmationEmail({
+diff --git a/lib/email/templates/order-confirmation.tsx b/lib/email/templates/order-confirmation.tsx
+index 6e7ca9f..9357757 100644
+--- a/lib/email/templates/order-confirmation.tsx
++++ b/lib/email/templates/order-confirmation.tsx
+@@ -12,7 +12,9 @@ import {
+ } from "@react-email/components"
+ 
+ import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
++import { formatCountry } from "@/features/orders/format-country"
+ import type { OrderAddress, OrderView } from "@/features/orders/types"
++import type { Locale } from "@/i18n/locale"
+ import { createLocaleTranslator } from "@/i18n/translator"
+ import { formatDateTime } from "@/lib/date/format"
+ import { formatMoney } from "@/lib/money/format"
+@@ -31,8 +33,9 @@ export const TEXT = { fontSize: 15, lineHeight: "22px", margin: "0 0 4px" }
+ export const MUTED = { ...TEXT, color: "#71717a", fontSize: 14, lineHeight: "20px" }
+ export const SECTION_TITLE = { fontSize: 16, margin: "24px 0 8px" }
+ 
+-export function Address({ address }: { address: OrderAddress }) {
+-  const t = createLocaleTranslator("pl")
++// Język podaje wywołujący: potwierdzenie bierze go z zamówienia, mail o zmianie statusu zostaje po polsku.
++export function Address({ address, locale }: { address: OrderAddress; locale: Locale }) {
++  const t = createLocaleTranslator(locale)
+   return (
+     <>
+       <Text style={TEXT}>{address.fullName}</Text>
+@@ -44,7 +47,7 @@ export function Address({ address }: { address: OrderAddress }) {
+           city: address.city,
+         })}
+       </Text>
+-      <Text style={TEXT}>{address.country}</Text>
++      <Text style={TEXT}>{formatCountry(address.country, t)}</Text>
+     </>
+   )
+ }
+@@ -55,12 +58,13 @@ export function OrderConfirmationEmail({
+   orderUrl,
+   invoiceNumber,
+ }: OrderConfirmationEmailProps) {
+-  const t = createLocaleTranslator("pl")
++  const locale = order.locale
++  const t = createLocaleTranslator(locale)
+   const shippingMethodKey = `orders.details.shippingMethods.${order.shippingMethod}`
+   const shippingMethodLabel = t(shippingMethodKey)
+ 
+   return (
+-    <Html lang="pl">
++    <Html lang={locale}>
+       <Head />
+       <Preview>{t("orders.confirmationEmail.preview", { orderNumber: order.orderNumber })}</Preview>
+       <Body style={{ backgroundColor: "#f4f4f5", fontFamily: "Arial, sans-serif", margin: 0 }}>
+@@ -80,7 +84,7 @@ export function OrderConfirmationEmail({
+           </Text>
+           <Text style={TEXT}>
+             {t("orders.confirmationEmail.placedAt", {
+-              date: formatDateTime(order.createdAt, "pl"),
++              date: formatDateTime(order.createdAt, locale),
+             })}
+           </Text>
+ 
+@@ -99,11 +103,13 @@ export function OrderConfirmationEmail({
+                 </Text>
+                 <Text style={MUTED}>
+                   {t("orders.confirmationEmail.unitPrice", {
+-                    price: formatMoney(item.unitPrice, "pl"),
++                    price: formatMoney(item.unitPrice, locale),
+                   })}
+                 </Text>
+                 <Text style={TEXT}>
+-                  {t("orders.confirmationEmail.lineTotal", { price: formatMoney(lineTotal, "pl") })}
++                  {t("orders.confirmationEmail.lineTotal", {
++                    price: formatMoney(lineTotal, locale),
++                  })}
+                 </Text>
+               </Section>
+             )
+@@ -111,7 +117,7 @@ export function OrderConfirmationEmail({
+ 
+           <Hr style={{ borderColor: "#e4e4e7", margin: "16px 0" }} />
+           <Text style={TEXT}>
+-            {t("orders.confirmationEmail.subtotal", { price: formatMoney(order.subtotal, "pl") })}
++            {t("orders.confirmationEmail.subtotal", { price: formatMoney(order.subtotal, locale) })}
+           </Text>
+           <Text style={TEXT}>
+             {t("orders.confirmationEmail.shipping", {
+@@ -119,17 +125,17 @@ export function OrderConfirmationEmail({
+                 shippingMethodLabel === shippingMethodKey
+                   ? order.shippingMethod
+                   : shippingMethodLabel,
+-              price: formatMoney(order.shipping, "pl"),
++              price: formatMoney(order.shipping, locale),
+             })}
+           </Text>
+           <Text style={{ ...TEXT, fontSize: 17, fontWeight: 700 }}>
+-            {t("orders.confirmationEmail.total", { price: formatMoney(order.total, "pl") })}
++            {t("orders.confirmationEmail.total", { price: formatMoney(order.total, locale) })}
+           </Text>
+ 
+           <Heading as="h2" style={SECTION_TITLE}>
+             {t("orders.confirmationEmail.shippingAddress")}
+           </Heading>
+-          <Address address={order.shippingAddress} />
++          <Address address={order.shippingAddress} locale={locale} />
+ 
+           {order.invoice && (
+             <>
+@@ -137,7 +143,7 @@ export function OrderConfirmationEmail({
+                 {t("orders.confirmationEmail.invoice")}
+               </Heading>
+               <Text style={TEXT}>{t("orders.details.vatId", { vatId: order.invoice.vatId })}</Text>
+-              <Address address={order.invoice.billingAddress} />
++              <Address address={order.invoice.billingAddress} locale={locale} />
+             </>
+           )}
+ 
+diff --git a/lib/email/templates/order-status.tsx b/lib/email/templates/order-status.tsx
+index 2dce4a4..efcba56 100644
+--- a/lib/email/templates/order-status.tsx
++++ b/lib/email/templates/order-status.tsx
+@@ -70,7 +70,7 @@ export function OrderStatusEmail({ order, status, orderUrl }: OrderStatusEmailPr
+           <Heading as="h2" style={SECTION_TITLE}>
+             {t("orders.confirmationEmail.shippingAddress")}
+           </Heading>
+-          <Address address={order.shippingAddress} />
++          <Address address={order.shippingAddress} locale="pl" />
+ 
+           {orderUrl && (
+             <Section style={{ margin: "24px 0 0" }}>
+diff --git a/tests/integration/order-confirmation.integration.test.ts b/tests/integration/order-confirmation.integration.test.ts
+index d5a633f..414a582 100644
+--- a/tests/integration/order-confirmation.integration.test.ts
++++ b/tests/integration/order-confirmation.integration.test.ts
+@@ -35,9 +35,11 @@ import { server } from "../mocks/server"
+ 
+ const USER_EMAIL = "order-confirmation-user@desk-gear.test"
+ const GUEST_EMAIL = "order-confirmation-guest@desk-gear.test"
++const ENGLISH_EMAIL = "order-confirmation-english@desk-gear.test"
+ const PRODUCT_SLUG = "order-confirmation-product"
+ const ACCOUNT_ORDER_NUMBER = "DG-9003-0001"
+ const GUEST_ORDER_NUMBER = "DG-9003-0002"
++const ENGLISH_ORDER_NUMBER = "DG-9003-0003"
+ const UNKNOWN_ORDER_NUMBER = "DG-9003-9999"
+ const INVOICE_NUMBER = "FV/1999/9401"
+ const AUTH_URL = "https://deskgear.test"
+@@ -63,7 +65,9 @@ const COMPANY_ADDRESS = {
+ let userId: string
+ 
+ async function purgeTestData() {
+-  await prisma.order.deleteMany({ where: { email: { in: [USER_EMAIL, GUEST_EMAIL] } } })
++  await prisma.order.deleteMany({
++    where: { email: { in: [USER_EMAIL, GUEST_EMAIL, ENGLISH_EMAIL] } },
++  })
+   await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
+   await prisma.user.deleteMany({ where: { email: USER_EMAIL } })
+ }
+@@ -148,6 +152,24 @@ beforeAll(async () => {
+       items,
+     },
+   })
++  // Zamówienie złożone w „en”: z bazy do maila ma dojść zapisany język.
++  await prisma.order.create({
++    data: {
++      orderNumber: ENGLISH_ORDER_NUMBER,
++      userId: null,
++      email: ENGLISH_EMAIL,
++      status: "PAID",
++      locale: "en",
++      createdAt: new Date("2026-07-01T10:05:00Z"),
++      subtotal: "249.00",
++      shipping: "0.00",
++      total: "249.00",
++      shippingMethod: "COURIER",
++      shippingAddress: ADDRESS,
++      invoiceRequired: false,
++      items,
++    },
++  })
+ })
+ 
+ afterAll(async () => {
+@@ -261,6 +283,16 @@ describe("sendOrderConfirmation", () => {
+     expect(body.attachments ?? []).toHaveLength(0)
+   })
+ 
++  it("dla zamówienia zapisanego w „en” czyta język z bazy i wysyła mail po angielsku", async () => {
++    enableResend()
++
++    await sendOrderConfirmation(ENGLISH_ORDER_NUMBER)
++
++    const body = await sentBody()
++    expect(body.subject).toBe(`Order confirmation ${ENGLISH_ORDER_NUMBER}`)
++    expect(body.html).toContain(`lang="en"`)
++  })
++
+   it("dla nieznanego numeru nie woła Resend i loguje błąd z numerem zamówienia", async () => {
+     enableResend()
+ 

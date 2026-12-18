@@ -1,0 +1,58 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/orders/services/order-confirmation.service.test.ts (5 tests | 2 failed) 615ms
+   ❯ sendOrderConfirmation (5)
+     ✓ raportuje brak zamówienia do Sentry, loguje go i kończy się bez błędu 3ms
+     ✓ raportuje porażkę wysyłki maila do Sentry, loguje ją i kończy się bez błędu 20ms
+     ✓ wysyła mail bez załącznika i bez numeru faktury, gdy PDF faktury się nie wygeneruje, a błąd loguje i raportuje 4ms
+     × nadaje mailowi temat w języku zamówienia 6ms
+     × buduje treść maila zamówienia w „en” po angielsku: lang, kwoty, data, etykiety atrybutów i kraj obu adresów 580ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/orders/services/order-confirmation.service.test.ts > sendOrderConfirmation > nadaje mailowi temat w języku zamówienia
+AssertionError: expected { to: 'a@b.pl', …(2) } to match object { Object (subject) }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "subject": "Order confirmation DG-EN-1",
++   "subject": "Potwierdzenie zamówienia DG-EN-1",
+  }
+
+ ❯ features/orders/services/order-confirmation.service.test.ts:140:41
+    138|     await sendOrderConfirmation("DG-EN-1")
+    139|
+    140|     expect(mockSend.mock.calls[0]?.[0]).toMatchObject({ subject: "Orde…
+       |                                         ^
+    141|   })
+    142|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| features/orders/services/order-confirmation.service.test.ts > sendOrderConfirmation > buduje treść maila zamówienia w „en” po angielsku: lang, kwoty, data, etykiety atrybutów i kraj obu adresów
+AssertionError: expected '<!DOCTYPE html PUBLIC "-//W3C//DTD XH…' to contain 'lang="en"'
+
+Expected: "lang="en""
+Received: "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="pl"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/></head><body style="background-color:#f4f4f5;margin:0"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Przyjęliśmy Twoje zamówienie DG-EN-1<div> ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿</div></div><!--body--><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td style="background-color:#f4f4f5;font-family:Arial, sans-serif;margin:0"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:480px;background-color:#ffffff;margin:24px auto;padding:24px"><tbody><tr style="width:100%"><td><h1 style="font-size:22px;margin:0 0 16px">Dziękujemy za zamówienie</h1><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Numer zamówienia: DG-EN-1</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Data złożenia: 01.07.2026, 12:05</p><h2 style="font-size:16px;margin:24px 0 8px">Zamówione produkty</h2><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 12px"><tbody><tr><td><p style="font-size:15px;line-height:22px;margin:0 0 4px;font-weight:700;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Klawiatura</p><p style="font-size:14px;line-height:20px;margin:0 0 4px;color:#71717a;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Układ: TKL · Przełącznik: Brown</p><p style="font-size:14px;line-height:20px;margin:0 0 4px;color:#71717a;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Ilość: 2</p><p style="font-size:14px;line-height:20px;margin:0 0 4px;color:#71717a;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Cena: 124,50 zł / szt.</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Wartość: 249,00 zł</p></td></tr></tbody></table><hr style="width:100%;border:none;border-top:1px solid #eaeaea;border-color:#e4e4e7;margin:16px 0"/><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Produkty 249,00 zł</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Kurier 0,00 zł</p><p style="font-size:17px;line-height:22px;margin:0 0 4px;font-weight:700;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Razem 249,00 zł</p><h2 style="font-size:16px;margin:24px 0 8px">Adres dostawy</h2><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Jan Kowalski</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">ul. Testowa 1</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">00-001 Warszawa</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Polska</p><h2 style="font-size:16px;margin:24px 0 8px">Faktura</h2><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">NIP: 1234563218</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Acme Sp. z o.o.</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">ul. Testowa 1</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">00-001 Warszawa</p><p style="font-size:15px;line-height:22px;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Polska</p></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"
+
+ ❯ features/orders/services/order-confirmation.service.test.ts:155:18
+    153|     const html = await render(mockSend.mock.calls[0]![0].react as Reac…
+    154|     const text = html.replace(/<[^>]+>/g, "\n").replace(/&nbsp;|\u00a0…
+    155|     expect(html).toContain('lang="en"')
+       |                  ^
+    156|     expect(text).toContain("Thank you for your order")
+    157|     expect(text).toContain("Order number: DG-EN-1")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 3 passed (5)
+   Start at  13:34:55
+   Duration  3.90s (transform 402ms, setup 624ms, import 514ms, tests 615ms, environment 1.88s)
+
+exit=1

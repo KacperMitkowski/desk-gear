@@ -35,9 +35,11 @@ import { server } from "../mocks/server"
 
 const USER_EMAIL = "order-confirmation-user@desk-gear.test"
 const GUEST_EMAIL = "order-confirmation-guest@desk-gear.test"
+const ENGLISH_EMAIL = "order-confirmation-english@desk-gear.test"
 const PRODUCT_SLUG = "order-confirmation-product"
 const ACCOUNT_ORDER_NUMBER = "DG-9003-0001"
 const GUEST_ORDER_NUMBER = "DG-9003-0002"
+const ENGLISH_ORDER_NUMBER = "DG-9003-0003"
 const UNKNOWN_ORDER_NUMBER = "DG-9003-9999"
 const INVOICE_NUMBER = "FV/1999/9401"
 const AUTH_URL = "https://deskgear.test"
@@ -63,7 +65,9 @@ const COMPANY_ADDRESS = {
 let userId: string
 
 async function purgeTestData() {
-  await prisma.order.deleteMany({ where: { email: { in: [USER_EMAIL, GUEST_EMAIL] } } })
+  await prisma.order.deleteMany({
+    where: { email: { in: [USER_EMAIL, GUEST_EMAIL, ENGLISH_EMAIL] } },
+  })
   await prisma.product.deleteMany({ where: { slug: PRODUCT_SLUG } })
   await prisma.user.deleteMany({ where: { email: USER_EMAIL } })
 }
@@ -138,6 +142,24 @@ beforeAll(async () => {
       userId: null,
       email: GUEST_EMAIL,
       status: "PAID",
+      createdAt: new Date("2026-07-01T10:05:00Z"),
+      subtotal: "249.00",
+      shipping: "0.00",
+      total: "249.00",
+      shippingMethod: "COURIER",
+      shippingAddress: ADDRESS,
+      invoiceRequired: false,
+      items,
+    },
+  })
+  // Zamówienie złożone w „en”: z bazy do maila ma dojść zapisany język.
+  await prisma.order.create({
+    data: {
+      orderNumber: ENGLISH_ORDER_NUMBER,
+      userId: null,
+      email: ENGLISH_EMAIL,
+      status: "PAID",
+      locale: "en",
       createdAt: new Date("2026-07-01T10:05:00Z"),
       subtotal: "249.00",
       shipping: "0.00",
@@ -259,6 +281,16 @@ describe("sendOrderConfirmation", () => {
     expect(body.html).not.toContain("/account/orders")
     expect(body.html).not.toContain("W załączniku")
     expect(body.attachments ?? []).toHaveLength(0)
+  })
+
+  it("dla zamówienia zapisanego w „en” czyta język z bazy i wysyła mail po angielsku", async () => {
+    enableResend()
+
+    await sendOrderConfirmation(ENGLISH_ORDER_NUMBER)
+
+    const body = await sentBody()
+    expect(body.subject).toBe(`Order confirmation ${ENGLISH_ORDER_NUMBER}`)
+    expect(body.html).toContain(`lang="en"`)
   })
 
   it("dla nieznanego numeru nie woła Resend i loguje błąd z numerem zamówienia", async () => {

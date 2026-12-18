@@ -70,7 +70,7 @@ export function OrderStatusEmail({ order, status, orderUrl }: OrderStatusEmailPr
           <Heading as="h2" style={SECTION_TITLE}>
             {t("orders.confirmationEmail.shippingAddress")}
           </Heading>
-          <Address address={order.shippingAddress} />
+          <Address address={order.shippingAddress} locale="pl" />
 
           {orderUrl && (
             <Section style={{ margin: "24px 0 0" }}>
