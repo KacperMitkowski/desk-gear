@@ -17,9 +17,9 @@ Issue: #77
 - T11 - Mail z resetem hasła na nowym tłumaczu: done 273401c
 - T12 - Etykiety atrybutów w pozycjach Stripe z nowego tłumacza: done e5ed3d2
 - T13 - Faktura PDF na nowym tłumaczu: done 8d8dc89
-- T14 - Testy importujące stare t() na nowym tłumaczu: done
-- T15 - Test Playwright polskiego panelu przy języku en: todo
-- T16 - Usunięcie starego t() i opis nowego tłumacza: todo
+- T14 - Testy importujące stare t() na nowym tłumaczu: done b4f190d
+- T15 - Test Playwright polskiego panelu przy języku en: coder
+- T16 - Usunięcie starego t() i opis nowego tłumacza: done
 
 ## Notes
 

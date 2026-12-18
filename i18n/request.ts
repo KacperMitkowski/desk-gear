@@ -50,7 +50,7 @@ function warnMissingEnglish(keyPath: string[]) {
 }
 
 export default getRequestConfig(async ({ requestLocale }) => {
-  // `requestLocale` (język żądany wprost, np. przez panel admina, D2) ma pierwszeństwo przed ciasteczkiem i nagłówkiem;
+  // `requestLocale` (język żądany wprost) ma pierwszeństwo przed ciasteczkiem i nagłówkiem;
   // wartość spoza obsługiwanych języków jest pomijana.
   const requested = await requestLocale
   const cookieStore = await cookies()

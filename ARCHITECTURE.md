@@ -2099,7 +2099,12 @@ Użycie: `t('products.created')` → "Produkt został utworzony".
 
 Sklep jest po polsku i po angielsku (brytyjski angielski, `en-GB`). Panel admina zostaje tylko po polsku.
 
-- `t()` zastąpiły `useTranslations()` (komponenty klienckie) i `getTranslations()` (serwerowe, maile, serwisy); **klucze zostały te same**.
+- `t()` zastąpiły `useTranslations()` (komponenty klienckie) i `getTranslations()` (serwerowe komponenty sklepu w języku żądania); **klucze zostały te same**.
+- Maile, serwisy, faktura PDF i serwerowa część panelu admina biorą teksty z `createLocaleTranslator(locale)` z `i18n/translator.ts`, zamiast `getTranslations()`: to synchroniczny tłumacz z jawnie podanym językiem, który działa poza żądaniem i bez mocka `next-intl/server` w testach. Dziś wszystkie wywołania podają `pl`.
+  - maile: szablony wołają tłumacza jak zwykłą funkcję, a zagnieżdżone komponenty renderują się później w Resend,
+  - serwisy: temat maila i etykiety atrybutów w pozycjach Stripe,
+  - PDF: wszystkie teksty faktury, tak by ta sama faktura dawała te same bajty,
+  - serwerowa część panelu admina: strony, komponenty serwerowe i dane pulpitu mają teksty po polsku bez względu na język żądania; klienckie komponenty panelu używają `useTranslations()` i polskiego providera z layoutu panelu.
 - Język w ciasteczku `__dg_locale` (wartość `pl` albo `en`, ważność 1 rok), **bez `[locale]` w URL**. Ciasteczko ustawia wyłącznie przełącznik języka; wykryty język nie jest do niego zapisywany, a `proxy.ts` zostaje bez zmian.
 - Język żądania wyznacza `i18n/request.ts` (`resolveLocale` w `i18n/locale.ts`): ciasteczko, a bez niego nagłówek `Accept-Language` (pl albo en), a bez obu `pl`.
 - Dwa kolektory w `i18n/messages.ts`:

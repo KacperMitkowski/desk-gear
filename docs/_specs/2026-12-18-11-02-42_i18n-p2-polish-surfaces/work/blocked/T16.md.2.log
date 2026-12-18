@@ -1,0 +1,24 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| i18n/request.test.ts (6 tests) 104ms
+   ✓ konfiguracja żądania next-intl (6)
+     ✓ w en dla klucza nieobecnego w EN zwraca jego tekst PL i ostrzega w konsoli z nazwą klucza 55ms
+     ✓ klucz nieobecny w PL i EN zwraca sam klucz bez błędu w konsoli 9ms
+     ✓ w pl nie ostrzega i zwraca komunikaty PL 10ms
+     ✓ bez ciasteczka bierze język z Accept-Language i niczego nie zapisuje w ciasteczkach 10ms
+     ✓ język z requestLocale ma pierwszeństwo przed ciasteczkiem (panel admina zostaje po polsku) 8ms
+     ✓ requestLocale spoza obsługiwanych języków jest pomijany i język bierze się z ciasteczka 9ms
+ ✓ |unit| features/cart/format-variant-attributes.test.ts (4 tests) 6ms
+   ✓ formatVariantAttributes (4)
+     ✓ formatuje atrybuty jako 'Etykieta: wartość' rozdzielone ' · ' z polskimi etykietami 2ms
+     ✓ pomija klucze nieobecne w wariancie (monitor nie ma koloru) 0ms
+     ✓ pokazuje wartości logiczne jako Tak/Nie 0ms
+     ✓ z podaną funkcją tłumaczącą bierze z niej etykiety i Tak/Nie, a klucz bez tekstu zostaje pod własną nazwą 0ms
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  11:45:21
+   Duration  3.29s (transform 415ms, setup 1.29s, import 470ms, tests 110ms, environment 3.98s)
+
+exit=0
