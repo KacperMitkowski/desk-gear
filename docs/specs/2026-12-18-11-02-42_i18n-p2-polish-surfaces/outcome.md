@@ -2,6 +2,13 @@
 
 Issue: #77
 
+## Summary
+
+Delivered: Etykiety atrybutów wariantu i „Tak”/„Nie” w pozycjach zamówienia są w języku żądania na stronie zamówienia klienta, płatności i podziękowania (R1, R2). Panel admina (teksty, statusy, atrybuty, błędy, szczegóły zamówienia, tytuły stron) jest po polsku bez względu na język żądania, a kontener panelu ma `lang="pl"` (R3, R4, R5). Maile (tematy i treści), etykiety w pozycjach Stripe i faktura PDF są po polsku na nowym synchronicznym tłumaczu `createLocaleTranslator` z i18n/translator.ts; brakujący klucz zwraca sam klucz (R6, R7). Stary moduł `t()` jest usunięty, ARCHITECTURE.md §11.2 opisuje nowego tłumacza (R8, R9). Jest test Playwright polskiego panelu przy `__dg_locale=en` (R10). Wszystkie 16 zadań ma status done.
+Not delivered: none
+Spec drift: R5 „czytnik ekranu nie czyta polskiego tekstu panelu po angielsku": `lang="pl"` jest na kontenerze, ale okno potwierdzenia anulowania i listy rozwijane renderują się przez portal do `<body>`, więc przy „en” ich polski tekst stoi pod `<html lang="en">`. R10.3 „numery `ORD-000000`": seed nie ma takiego numeru, test używa `ORD-000001` (status „Oczekuje na płatność”).
+Next: Weryfikacja testów nie przebiegła (facts: tests SKIP), więc pełny przebieg Vitest, testów integracyjnych i Playwright jest do wykonania. Trzy uwagi Minor z końcowego przeglądu zostają: ARCHITECTURE.md:440 nadal wymienia usunięty `translate.ts`; tytuł testu w i18n/request.test.ts:107 nadal wskazuje panel admina jako użytkownika `requestLocale`; `lang="pl"` nie obejmuje portali (alert-dialog, select). Drobna uwaga z T1: `overlay()` w i18n/translator.ts nie ma testu i powiela `overlayEnglish` z i18n/request.ts. Pamięć projektu była 6 bajtów ponad limit, writer uruchomiony ponownie.
+
 ## Tasks
 
 - T1 - Synchroniczny tłumacz z jawnie podanym językiem: done d348055
@@ -77,7 +84,7 @@ Ustalenia wspólne dla faz:
 - `playwright.config.ts` z ciasteczkiem `pl`, test e2e wykrywania `Accept-Language: en`; testy unit/integracyjne przez helper z providerem PL (I20, I27).
 - Odrzucone opcje: admin w EN; tylko test kluczy; brakujący klucz jako sam klucz; przełącznik bez menu; regulamin tylko PL; tłumaczenie wartości atrybutów; zapis wykrytego języka w ciasteczku przez proxy; drugi przebieg testów w EN; amerykański angielski.
 
-### P2 - Klucze składane w locie w języku żądania; panel admina, maile, pozycje Stripe i faktura PDF po polsku na next-intl
+### P2 - Klucze składane w locie w języku żądania; panel admina, maile, pozycje Stripe i faktura PDF po polsku na next-intl (built)
 
 - Teksty z kluczy składanych w locie są w języku żądania.
   - nazwy statusów zamówień
