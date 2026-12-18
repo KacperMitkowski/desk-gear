@@ -124,7 +124,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "5fed29a4a8316f96914632aef53593d85d4c0023",
       "fix": null,
       "previous": null,
       "report": "review/T7-2.md",
@@ -132,20 +132,22 @@
       "notes": []
     },
     "8": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1, 2],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T8-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- Minor | - | No red run: the log work/blocked/T8.md.red.log does not exist; the tests of the diff are integration tests, judged by reading"
+      ]
     },
     "9": {
       "state": "todo",

@@ -1,0 +1,85 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/checkout-payment-page.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌁ auth for agents [www.vestauth.com]
+
+<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+ ✓ |integration| tests/integration/checkout-payment-page.integration.test.ts (9 tests) 6447ms
+   ✓ strona płatności /checkout/[orderNumber]/payment (5)
+     ✓ zamówienie PENDING pokazuje numer, pozycje ze snapshotów, razem, komunikat i przycisk „Zapłać ponownie”  423ms
+     ✓ zamówienie PENDING z flagą problemu płatności pokazuje komunikat o problemie nad przyciskiem „Zapłać ponownie”, a CANCELLED i PAID go nie pokazują  478ms
+     ✓ zamówienie PAID przekierowuje na stronę podziękowania 163ms
+     ✓ zamówienie CANCELLED pokazuje komunikat o anulowaniu i link do sklepu, bez przycisku płatności 168ms
+     ✓ odpowiada 404 tym, którzy nie mogą zobaczyć zamówienia: nieznany numer, cudze zamówienie, gość bez cookie, cookie z innym numerem 261ms
+   ✓ retryPaymentAction (4)
+     ✓ dla zamówienia PENDING widza tworzy nową sesję Stripe, nadpisuje zapisane id sesji i zwraca URL; dla pozostałych nie tworzy sesji i nie rusza id  1108ms
+     ✓ ponowna płatność zamówienia w „en” dostaje locale „en” i angielskie etykiety atrybutów mimo polskiego języka żądania, a nazwy zostają ze snapshotu  331ms
+     ✓ gdy Stripe odrzuca żądanie, zwraca błąd serwera z traceId i zostawia id sesji bez zmian  1332ms
+     ✓ gdy zamówienie zostaje anulowane w trakcie tworzenia sesji, nie zwraca adresu Stripe i nie zapisuje id sesji  464ms
+stdout | tests/integration/checkout-session.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+stderr | tests/integration/checkout-session.integration.test.ts > placeOrderAction: sesja Stripe Checkout > gdy Stripe odrzuca utworzenie sesji, zgłasza błąd do Sentry, zostawia zamówienie PENDING z zarezerwowanym stanem i zwraca stronę płatności z flagą problemu, a cookies i odświeżenie layoutu idą jak przy sukcesie, bez maila i bez after()
+[checkout-session] Nie udało się utworzyć sesji Stripe {
+  orderNumber: 'DG-2026-1482',
+  error: StripeAPIError: Stripe is down
+      at generateV1Error (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/stripe/esm/Error.js:25:12)
+      at file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/stripe/esm/RequestSender.js:138:31
+      at processTicksAndRejections (node:internal/process/task_queues:104:5)
+  Originating from:
+      at SessionResource._makeRequest (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/stripe/esm/StripeResource.js:66:31)
+      at SessionResource.create (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/stripe/esm/resources/Checkout/Sessions.js:107:21)
+      at createCheckoutSession (C:/Users/Dell/Desktop/Projekty/desk-gear/features/orders/services/checkout-session.service.ts:30:61)
+      at processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at C:/Users/Dell/Desktop/Projekty/desk-gear/features/orders/actions/place-order.action.ts:67:14
+      at toActionResult (C:/Users/Dell/Desktop/Projekty/desk-gear/lib/actions/to-action-result.ts:13:18)
+      at C:/Users/Dell/Desktop/Projekty/desk-gear/tests/integration/checkout-session.integration.test.ts:287:20
+      at file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20 {
+    type: 'StripeAPIError',
+    raw: {
+      type: 'api_error',
+      message: 'Stripe is down',
+      headers: [Object],
+      statusCode: 500,
+      requestId: undefined
+    },
+    rawType: 'api_error',
+    detail: undefined,
+    headers: { 'content-type': 'application/json', 'content-length': '57' },
+    requestId: undefined,
+    statusCode: 500,
+    userMessage: undefined,
+    advice_code: undefined,
+    charge: undefined,
+    code: undefined,
+    decline_code: undefined,
+    doc_url: undefined,
+    network_advice_code: undefined,
+    network_decline_code: undefined,
+    param: undefined,
+    payment_intent: undefined,
+    payment_method: undefined,
+    payment_method_type: undefined,
+    request_log_url: undefined,
+    setup_intent: undefined,
+    source: undefined,
+    user_message: undefined
+  }
+}
+
+ ✓ |integration| tests/integration/checkout-session.integration.test.ts (4 tests) 5590ms
+   ✓ placeOrderAction without STRIPE_SECRET_KEY (1)
+     ✓ returns a server error with a traceId reported to Sentry, creates no order and leaves the cart and stock as they were  436ms
+   ✓ placeOrderAction: sesja Stripe Checkout (3)
+     ✓ po zapisaniu zamówienia tworzy sesję z osobną linią na pozycję, kartą, e-mailem, wygaśnięciem po 30 minutach, id zamówienia i adresami powrotu oraz zapisuje jej id  1321ms
+     ✓ zamówienie złożone w „en” otwiera sesję z locale „en” i angielskimi etykietami atrybutów, a nazwa produktu i wartości atrybutów zostają z zamówienia  1004ms
+     ✓ gdy Stripe odrzuca utworzenie sesji, zgłasza błąd do Sentry, zostawia zamówienie PENDING z zarezerwowanym stanem i zwraca stronę płatności z flagą problemu, a cookies i odświeżenie layoutu idą jak przy sukcesie, bez maila i bez after()  1999ms
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  14:31:59
+   Duration  16.29s (transform 711ms, setup 916ms, import 2.83s, tests 12.04s, environment 0ms)
+
+exit=0

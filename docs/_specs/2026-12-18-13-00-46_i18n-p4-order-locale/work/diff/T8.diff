@@ -1,0 +1,180 @@
+diff --git a/features/orders/services/checkout-session.service.ts b/features/orders/services/checkout-session.service.ts
+index f8c9361..493cf45 100644
+--- a/features/orders/services/checkout-session.service.ts
++++ b/features/orders/services/checkout-session.service.ts
+@@ -25,16 +25,19 @@ export async function createCheckoutSession(orderNumber: string): Promise<string
+   const order = await findOrderByNumber(orderNumber)
+   if (!order) throw new Error(`Nie znaleziono zamówienia ${orderNumber}`)
+ 
++  // Strona płatności i etykiety atrybutów idą w języku zamówienia (R14, R15), nie w języku bieżącego żądania.
++  const translate = createLocaleTranslator(order.locale)
+   const session = await getStripeClient().checkout.sessions.create({
+     mode: "payment",
+     allowed_payment_method_types: ["card"],
++    locale: order.locale,
+     customer_email: order.email,
+     client_reference_id: order.id,
+     expires_at: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS + SESSION_TTL_MARGIN_SECONDS,
+     success_url: `${env.AUTH_URL}${ROUTES.CHECKOUT_THANK_YOU(order.orderNumber)}`,
+     cancel_url: `${env.AUTH_URL}${ROUTES.CHECKOUT_PAYMENT(order.orderNumber)}`,
+     line_items: order.items.map((item) => {
+-      const attributes = formatVariantAttributes(item.attributes, createLocaleTranslator("pl"))
++      const attributes = formatVariantAttributes(item.attributes, translate)
+       return {
+         quantity: item.quantity,
+         price_data: {
+diff --git a/tests/integration/checkout-payment-page.integration.test.ts b/tests/integration/checkout-payment-page.integration.test.ts
+index 2ba84e5..af0be0e 100644
+--- a/tests/integration/checkout-payment-page.integration.test.ts
++++ b/tests/integration/checkout-payment-page.integration.test.ts
+@@ -81,6 +81,7 @@ const NUMBERS = {
+   paid: "DG-9002-0002",
+   cancelled: "DG-9002-0003",
+   foreign: "DG-9002-0004",
++  english: "DG-9002-0005",
+   unknown: "DG-9002-9999",
+ }
+ const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
+@@ -116,6 +117,7 @@ async function createOrder(
+   orderNumber: string,
+   status: "PENDING" | "PAID" | "CANCELLED",
+   userId: string | null,
++  locale: "pl" | "en" = "pl",
+ ) {
+   await prisma.order.create({
+     data: {
+@@ -123,6 +125,7 @@ async function createOrder(
+       userId,
+       email: ORDER_EMAIL,
+       status,
++      locale,
+       subtotal: "44.98",
+       shipping: "0.00",
+       total: "44.98",
+@@ -174,6 +177,7 @@ beforeAll(async () => {
+   await createOrder(NUMBERS.paid, "PAID", null)
+   await createOrder(NUMBERS.cancelled, "CANCELLED", null)
+   await createOrder(NUMBERS.foreign, "PENDING", userIds.owner)
++  await createOrder(NUMBERS.english, "PENDING", null, "en")
+ })
+ 
+ beforeEach(async () => {
+@@ -352,6 +356,8 @@ describe("retryPaymentAction", () => {
+     const order = await prisma.order.findUniqueOrThrow({ where: { orderNumber: NUMBERS.pending } })
+     expect(order.stripeCheckoutSessionId).toBe("cs_test_retry_new")
+     expect(sent[0]!.get("client_reference_id")).toBe(order.id)
++    expect(sent[0]!.get("locale")).toBe("pl")
++    expect(sent[0]!.get("line_items[0][price_data][product_data][name]")).toContain("Kolor: Czarny")
+     expect(
+       [0, 1].map((index) => sent[0]!.get(`line_items[${index}][price_data][unit_amount]`)).sort(),
+     ).toEqual(["1999", "500"])
+@@ -364,6 +370,37 @@ describe("retryPaymentAction", () => {
+     expect(sent).toHaveLength(2)
+   })
+ 
++  it("ponowna płatność zamówienia w „en” dostaje locale „en” i angielskie etykiety atrybutów mimo polskiego języka żądania, a nazwy zostają ze snapshotu", async () => {
++    envOverrides.STRIPE_SECRET_KEY = "sk_test_msw"
++    let sent: URLSearchParams | undefined
++    server.use(
++      http.post(STRIPE_SESSIONS_URL, async ({ request }) => {
++        sent = new URLSearchParams(await request.text())
++        return HttpResponse.json({
++          id: "cs_test_retry_en",
++          object: "checkout.session",
++          url: "https://checkout.stripe.com/c/pay/cs_test_retry_en",
++        })
++      }),
++    )
++    cookieJar.value = issued(NUMBERS.english)
++
++    const result = await retryPaymentAction(NUMBERS.english)
++
++    expect(result).toEqual({
++      status: "success",
++      data: "https://checkout.stripe.com/c/pay/cs_test_retry_en",
++    })
++    expect(sent!.get("locale")).toBe("en")
++    const names = [0, 1].map((index) =>
++      sent!.get(`line_items[${index}][price_data][product_data][name]`),
++    )
++    expect(names.sort()).toEqual([
++      "Klawiatura ze snapshotu (Colour: Czarny · Layout: TKL · Switch: Brown)",
++      "Podkładka ze snapshotu (Colour: Czarny · Layout: TKL · Switch: Brown)",
++    ])
++  })
++
+   it("gdy Stripe odrzuca żądanie, zwraca błąd serwera z traceId i zostawia id sesji bez zmian", async () => {
+     envOverrides.STRIPE_SECRET_KEY = "sk_test_msw"
+     server.use(
+diff --git a/tests/integration/checkout-session.integration.test.ts b/tests/integration/checkout-session.integration.test.ts
+index 8eb76d8..f5a32e9 100644
+--- a/tests/integration/checkout-session.integration.test.ts
++++ b/tests/integration/checkout-session.integration.test.ts
+@@ -42,8 +42,9 @@ vi.mock("next/headers", () => ({
+ const revalidatePath = vi.hoisted(() => vi.fn())
+ vi.mock("next/cache", () => ({ revalidatePath }))
+ 
+-// Język żądania (D8): `getLocale()` wymaga konfiguracji żądania, test podaje „pl”.
+-vi.mock("next-intl/server", () => ({ getLocale: async () => "pl" }))
++// Język żądania (D8): `getLocale()` wymaga konfiguracji żądania, test ustawia go sam.
++const requestLocale = vi.hoisted(() => ({ value: "pl" as "pl" | "en" }))
++vi.mock("next-intl/server", () => ({ getLocale: async () => requestLocale.value }))
+ vi.mock("next/server", () => ({ after: vi.fn() }))
+ 
+ const captureException = vi.hoisted(() => vi.fn())
+@@ -113,6 +114,7 @@ beforeAll(async () => {
+ 
+ beforeEach(async () => {
+   session.userId = null
++  requestLocale.value = "pl"
+   for (const key of Object.keys(envOverrides)) delete envOverrides[key]
+   cookieJar.guestToken = undefined
+   cookieSet.mockClear()
+@@ -199,6 +201,7 @@ describe("placeOrderAction: sesja Stripe Checkout", () => {
+     expect(sent).toBeDefined()
+     const body = sent!
+     expect(body.get("mode")).toBe("payment")
++    expect(body.get("locale")).toBe("pl")
+     expect(body.getAll("allowed_payment_method_types[0]")).toEqual(["card"])
+     expect(body.get("allowed_payment_method_types[1]")).toBeNull()
+     expect(body.get("customer_email")).toBe(ORDER_EMAIL)
+@@ -239,6 +242,39 @@ describe("placeOrderAction: sesja Stripe Checkout", () => {
+     )
+   })
+ 
++  it("zamówienie złożone w „en” otwiera sesję z locale „en” i angielskimi etykietami atrybutów, a nazwa produktu i wartości atrybutów zostają z zamówienia", async () => {
++    envOverrides.STRIPE_SECRET_KEY = "sk_test_msw"
++    requestLocale.value = "en"
++    let sent: URLSearchParams | undefined
++    server.use(
++      http.post(STRIPE_SESSIONS_URL, async ({ request }) => {
++        sent = new URLSearchParams(await request.text())
++        return HttpResponse.json({
++          id: "cs_test_session_en",
++          object: "checkout.session",
++          url: "https://checkout.stripe.com/c/pay/cs_test_session_en",
++        })
++      }),
++    )
++    await prisma.cart.create({
++      data: { guestToken: GUEST_TOKEN, items: { create: [{ variantId, quantity: 2 }] } },
++    })
++    cookieJar.guestToken = GUEST_TOKEN
++
++    const result = await placeOrderAction(VALID_INPUT)
++
++    expect(result).toEqual({
++      status: "success",
++      data: "https://checkout.stripe.com/c/pay/cs_test_session_en",
++    })
++    const order = await prisma.order.findFirstOrThrow({ where: { email: ORDER_EMAIL } })
++    expect(order.locale).toBe("en")
++    expect(sent!.get("locale")).toBe("en")
++    expect(sent!.get("line_items[0][price_data][product_data][name]")).toBe(
++      "Klawiatura sesja (Colour: Czarny · Layout: TKL · Switch: Brown)",
++    )
++  })
++
+   it("gdy Stripe odrzuca utworzenie sesji, zgłasza błąd do Sentry, zostawia zamówienie PENDING z zarezerwowanym stanem i zwraca stronę płatności z flagą problemu, a cookies i odświeżenie layoutu idą jak przy sukcesie, bez maila i bez after()", async () => {
+     envOverrides.STRIPE_SECRET_KEY = "sk_test_msw"
+     server.use(stripeSessionFailureHandler)

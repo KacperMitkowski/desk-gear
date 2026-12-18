@@ -10,8 +10,8 @@ Issue: #77
 - T4 - Potwierdzenie zamówienia w języku zamówienia: done 3773090
 - T5 - Maile o wysyłce i doręczeniu w języku zamówienia: done 8e527c5
 - T6 - Faktura PDF w języku zamówienia: done 822db56
-- T7 - Mail z resetem hasła w języku żądania: done
-- T8 - Płatność Stripe w języku zamówienia: todo
+- T7 - Mail z resetem hasła w języku żądania: done 5fed29a
+- T8 - Płatność Stripe w języku zamówienia: done
 - T9 - Helper e2e płaci kartą w każdym języku strony Stripe: todo
 - T10 - Test e2e checkoutu gościa po angielsku: todo
 - T11 - ADR o językach sklepu i języku zamówienia: done 6adf895
@@ -46,6 +46,10 @@ Issue: #77
 - decision | how the integration test proves texts/amounts/dates of the PDF | PDF text sits in compressed glyph streams, so the download test wraps the real `renderToBuffer` in a `vi.fn` passthrough and walks the document element tree it received; the language is also checked in the bytes (`/Lang (en-GB)`).
 - Minor | - | No red run: `blocked/T6.md.red.log` does not exist; the diff holds only integration tests, judged by reading
 - Minor | app/orders/[orderNumber]/invoice/route.ts:16 | comment "PDF faktury jako załącznik `faktura-FV-<rok>-<n>.pdf` (R16)" is no longer true for an order in „en”, whose file is `invoice-FV-...pdf`
+
+### T8
+
+- Minor | - | No red run: the log work/blocked/T8.md.red.log does not exist; the tests of the diff are integration tests, judged by reading
 
 ### T11
 
