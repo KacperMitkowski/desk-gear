@@ -2,6 +2,13 @@
 
 Issue: #77
 
+## Summary
+
+Delivered: R1-R3 kwoty i daty w „en” w formacie `en-GB` (PLN, `dd/MM/yyyy`), „pl” bez zmian, język wymagany w funkcjach formatujących. R4 sklep pokazuje kwoty i daty w języku żądania. R5-R6 panel admina, mail i faktura PDF zostają po polsku. R7 aria-labele Google i Facebook w języku żądania. R8-R9 opis strony z plików tłumaczeń. R10 polski opis stron panelu. R11 nazwa obszaru powiadomień w języku żądania. R12 `lang` w oknie potwierdzenia i liście rozwijanej. R13 opisy w repozytorium zgodne ze stanem.
+Not delivered: none
+Spec drift: Goal: „Klient z językiem „en” widzi kwoty i daty w polskim formacie („from 249,00 zł”, „01.07.2026, 12:05”), na liście produktów obok filtra cen już w formacie „PLN 250 – 500”” - build robi to, co mówi R1, R2 i R4: klient „en” widzi „PLN 249.00” i „01/07/2026, 12:05” w całym sklepie. Pozostałe zdania Goal są spełnione.
+Next: testy nie zostały uruchomione w tym przebiegu (tests: SKIP), więc cały zestaw trzeba puścić w CI. Testy komponentów renderujących `Toaster`, `Select` lub `AlertDialog` bez providera next-intl trzeba owinąć providerem (T12, T13). Mocki `next-intl/server` w testach stron wymagają `getLocale()`, jeśli któryś nie został objęty zadaniami.
+
 ## Tasks
 
 - T1 - Format kwot i dat w języku „en”: done b7ae182
@@ -106,7 +113,7 @@ Ustalenia wspólne dla faz:
 - app/admin/orders/[number]/page.tsx:19 | `generateMetadata`
 - lib/uploadthing/file-router.ts:28 | „Brak uprawnień do wgrywania plików”
 
-### P3 - Formaty EN, tytuły stron, teksty spoza JSON, komunikaty walidacji i testy nowych zachowań
+### P3 - Formaty EN, tytuły stron, teksty spoza JSON, komunikaty walidacji i testy nowych zachowań (built)
 
 - Teksty dla klienta zapisane dziś na sztywno po polsku poza plikami tłumaczeń pokazują się w języku żądania. [CHANGED - was: polskie teksty klienta poza JSON]
   - toast z identyfikatorem błędu (przez istniejący klucz `errors.errorId`) w formularzach logowania, rejestracji, przypomnienia i resetu hasła, w zmianie ilości w koszyku oraz na liście życzeń i jej sercu
