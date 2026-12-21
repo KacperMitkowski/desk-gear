@@ -134,7 +134,14 @@ export function ReviewForm({ productSlug, review, onSaved, onCancel }: ReviewFor
             className="mt-0"
           />
           {isEdit && (
-            <Button type="button" variant="outline" size="lg" onClick={onCancel}>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              // W trakcie zapisu „Anuluj” jest zablokowane: spóźniony sukces zamknąłby nową sesję edycji.
+              disabled={form.formState.isSubmitting}
+              onClick={onCancel}
+            >
               {t("cancel")}
             </Button>
           )}

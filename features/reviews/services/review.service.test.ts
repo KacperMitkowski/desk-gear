@@ -68,7 +68,7 @@ beforeEach(() => {
   mockOwnReview.mockReset().mockResolvedValue(null)
   vi.mocked(countReviewsForAdmin).mockReset().mockResolvedValue(0)
   vi.mocked(findReviewsForAdmin).mockReset().mockResolvedValue([])
-  vi.mocked(setReviewHiddenAt).mockReset().mockResolvedValue(undefined)
+  vi.mocked(setReviewHiddenAt).mockReset().mockResolvedValue(true)
 })
 
 describe("getReviewsSectionData: stan widza", () => {
@@ -373,5 +373,45 @@ describe("setReviewVisibility", () => {
     await setReviewVisibility("r-1", false)
 
     expect(setReviewHiddenAt).toHaveBeenCalledWith("r-1", null)
+  })
+
+  it("opinii, której już nie ma, odmawia błędem REVIEW_GONE", async () => {
+    vi.mocked(setReviewHiddenAt).mockResolvedValue(false)
+
+    await expect(setReviewVisibility("r-gone", true)).rejects.toMatchObject({ code: "REVIEW_GONE" })
+  })
+})
+
+describe("strona opróżniona między liczeniem a pobraniem", () => {
+  it("getReviewsSectionData liczy i czyta stronę od nowa, zamiast zwrócić pustą listę", async () => {
+    vi.mocked(countByProduct).mockResolvedValueOnce(11).mockResolvedValueOnce(10)
+    vi.mocked(findByProduct).mockResolvedValueOnce([]).mockResolvedValueOnce([OWN_REVIEW])
+
+    const data = await getReviewsSectionData("p-1", "2")
+
+    expect(data).toMatchObject({ items: [OWN_REVIEW], total: 10, page: 1, pageCount: 1 })
+    expect(findByProduct).toHaveBeenLastCalledWith("p-1", expect.objectContaining({ skip: 0 }))
+  })
+
+  it("listReviewsForAdmin liczy i czyta stronę od nowa, zamiast zwrócić pustą listę", async () => {
+    vi.mocked(countReviewsForAdmin).mockResolvedValueOnce(21).mockResolvedValueOnce(20)
+    vi.mocked(findReviewsForAdmin)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: "r-1" } as AdminReviewListItem])
+
+    const result = await listReviewsForAdmin({ page: 2, visibility: "all" })
+
+    expect(result).toMatchObject({ total: 20, page: 1, pageCount: 1 })
+    expect(result.items).toHaveLength(1)
+  })
+
+  it("pustej strony nie czyta w nieskończoność: po kilku próbach zwraca to, co ma", async () => {
+    vi.mocked(countByProduct).mockResolvedValue(25)
+    vi.mocked(findByProduct).mockResolvedValue([])
+
+    const data = await getReviewsSectionData("p-1", "3")
+
+    expect(data.items).toEqual([])
+    expect(findByProduct).toHaveBeenCalledTimes(3)
   })
 })

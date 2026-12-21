@@ -195,7 +195,8 @@ export async function countReviewsForAdmin(visibility: AdminReviewVisibility): P
 }
 
 // Ukrycie albo przywrócenie opinii przez moderację (R8, D3): `hiddenAt` to moment ukrycia, `null` to widoczna.
-// Nieznane id kończy się wyjątkiem Prismy (P2025), czyli nieoczekiwanym błędem akcji.
-export async function setReviewHiddenAt(reviewId: string, hiddenAt: Date | null): Promise<void> {
-  await prisma.review.update({ where: { id: reviewId }, data: { hiddenAt }, select: { id: true } })
+// Zwraca, czy opinia istniała: `false` dla nieznanego id (np. autor usunął ją przy otwartym panelu).
+export async function setReviewHiddenAt(reviewId: string, hiddenAt: Date | null): Promise<boolean> {
+  const { count } = await prisma.review.updateMany({ where: { id: reviewId }, data: { hiddenAt } })
+  return count > 0
 }

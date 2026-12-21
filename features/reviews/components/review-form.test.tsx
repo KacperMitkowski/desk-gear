@@ -236,6 +236,20 @@ describe("ReviewForm w trybie edycji", () => {
     expect(onSaved).not.toHaveBeenCalled()
   })
 
+  it("w trakcie zapisu „Anuluj” jest zablokowane, a po zapisie znów działa", async () => {
+    let finish: (value: ActionResult<null>) => void = () => {}
+    updateReviewAction.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    renderEdit()
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole("button", { name: "Zapisz zmiany" }))
+
+    expect(screen.getByRole("button", { name: "Anuluj" })).toBeDisabled()
+    finish({ status: "error", error: { type: "business", message: "errors.REVIEW_NOT_FOUND" } })
+    expect(await screen.findByRole("alert")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Anuluj" })).toBeEnabled()
+  })
+
   it("„Anuluj” zgłasza anulowanie i nie wywołuje żadnej akcji (R5)", async () => {
     const { onCancel, onSaved } = renderEdit()
     const user = userEvent.setup()

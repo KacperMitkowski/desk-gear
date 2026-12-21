@@ -51,6 +51,7 @@
   "REVIEW_PRODUCT_UNAVAILABLE": "Nie można dodać opinii, bo ten produkt jest niedostępny.",
   "REVIEW_NOT_FOUND": "Nie masz opinii o tym produkcie",
   "REVIEW_HIDDEN_BY_MODERATION": "Nie można usunąć opinii ukrytej przez moderację",
+  "REVIEW_GONE": "Ta opinia już nie istnieje. Odśwież listę.",
   "UNAUTHORIZED": "Sesja wygasła. Zaloguj się ponownie.",
   "FORBIDDEN": "Nie masz uprawnień do tej operacji.",
   "INVALID_POSTAL_CODE": "Podaj kod pocztowy w formacie 00-000",

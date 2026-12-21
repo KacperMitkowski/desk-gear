@@ -26,6 +26,31 @@ import {
 
 const pageSchema = z.coerce.number().int().min(1).catch(1)
 
+// Ile razy strona listy jest czytana od nowa, gdy opinie zniknęły (ukrycie, usunięcie) między liczeniem a pobraniem.
+const PAGE_READ_ATTEMPTS = 3
+
+// Strona listy przycięta do ostatniej: liczba i strona to dwa zapytania, więc ukrycie albo usunięcie opinii pomiędzy
+// nimi może przesunąć ofset za koniec listy. Pusta strona dalsza niż pierwsza jest wtedy liczona i czytana od nowa,
+// najwyżej PAGE_READ_ATTEMPTS razy, żeby lista nie była pusta, póki zostały jakieś opinie.
+async function readClampedPage<T>(
+  requested: number,
+  pageSize: number,
+  firstTotal: number,
+  count: () => Promise<number>,
+  list: (skip: number, take: number) => Promise<T[]>,
+): Promise<{ items: T[]; total: number; page: number; pageCount: number }> {
+  let total = firstTotal
+  for (let attempt = 1; ; attempt++) {
+    const pageCount = Math.max(1, Math.ceil(total / pageSize))
+    const page = Math.min(requested, pageCount)
+    const items = await list((page - 1) * pageSize, pageSize)
+    if (items.length > 0 || page === 1 || attempt >= PAGE_READ_ATTEMPTS) {
+      return { items, total, page, pageCount }
+    }
+    total = await count()
+  }
+}
+
 // Role, które mogą pisać opinie (R1).
 const REVIEWER_ROLES: UserRole[] = ["CUSTOMER", "ADMIN"]
 
@@ -89,16 +114,16 @@ export async function getReviewsSectionData(
     getViewerState(productId, viewer),
     findRatingsByProducts([productId]),
   ])
-  const pageCount = Math.max(1, Math.ceil(total / REVIEWS_PAGE_SIZE))
-  const page = Math.min(pageSchema.parse(rawPage), pageCount)
-  const items = await findByProduct(productId, {
-    skip: (page - 1) * REVIEWS_PAGE_SIZE,
-    take: REVIEWS_PAGE_SIZE,
-    excludeUserId,
-  })
+  const { items, page, pageCount, ...counted } = await readClampedPage(
+    pageSchema.parse(rawPage),
+    REVIEWS_PAGE_SIZE,
+    total,
+    () => countByProduct(productId, excludeUserId),
+    (skip, take) => findByProduct(productId, { skip, take, excludeUserId }),
+  )
   return {
     items,
-    total,
+    total: counted.total,
     page,
     pageCount,
     viewer: viewerState,
@@ -171,19 +196,18 @@ export async function deleteReview(
 export async function listReviewsForAdmin(
   filters: AdminReviewFilters,
 ): Promise<AdminReviewListPage> {
-  const total = await countReviewsForAdmin(filters.visibility)
-  const pageCount = Math.max(1, Math.ceil(total / ADMIN_REVIEWS_PAGE_SIZE))
-  const page = Math.min(filters.page, pageCount)
-  const items = await findReviewsForAdmin({
-    skip: (page - 1) * ADMIN_REVIEWS_PAGE_SIZE,
-    take: ADMIN_REVIEWS_PAGE_SIZE,
-    visibility: filters.visibility,
-  })
-  return { items, total, page, pageCount }
+  const count = () => countReviewsForAdmin(filters.visibility)
+  return readClampedPage(
+    filters.page,
+    ADMIN_REVIEWS_PAGE_SIZE,
+    await count(),
+    count,
+    (skip, take) => findReviewsForAdmin({ skip, take, visibility: filters.visibility }),
+  )
 }
 
 // Ukrycie albo przywrócenie opinii przez admina (R8, D3): ukrycie zapisuje chwilę, w której nastąpiło, przywrócenie ją
 // zeruje. Rolę admina sprawdza akcja przed wywołaniem.
 export async function setReviewVisibility(reviewId: string, hidden: boolean): Promise<void> {
-  await setReviewHiddenAt(reviewId, hidden ? new Date() : null)
+  if (!(await setReviewHiddenAt(reviewId, hidden ? new Date() : null))) throw AppErrors.reviewGone()
 }

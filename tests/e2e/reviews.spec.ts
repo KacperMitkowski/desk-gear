@@ -229,7 +229,11 @@ test("uprawniony klient bez opinii widzi błąd pustego formularza, a po dodaniu
   await expect(section.getByText("Wybierz ocenę od 1 do 5 gwiazdek")).toBeVisible()
   await expect(section.getByText("Opinia musi mieć co najmniej 10 znaków")).toBeVisible()
 
-  await section.getByRole("radio", { name: "4 z 5" }).check()
+  // Pole radiowe jest ukryte wizualnie (sr-only): użytkownik klika gwiazdkę, czyli etykietę.
+  await section
+    .locator("label")
+    .filter({ has: page.getByRole("radio", { name: "4 z 5" }) })
+    .click()
   await section.getByRole("textbox", { name: /Treść opinii/ }).fill("  Moja opinia z formularza.  ")
   await section.getByRole("button", { name: "Dodaj opinię" }).click()
 

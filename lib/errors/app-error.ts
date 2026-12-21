@@ -21,6 +21,7 @@ export type AppErrorCode =
   | "REVIEW_PRODUCT_UNAVAILABLE"
   | "REVIEW_NOT_FOUND"
   | "REVIEW_HIDDEN_BY_MODERATION"
+  | "REVIEW_GONE"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "INTERNAL_ERROR"
@@ -77,4 +78,6 @@ export const AppErrors = {
   reviewNotFound: () => new AppError("REVIEW_NOT_FOUND"),
   // Usunięcie przez autora opinii ukrytej przez moderację (R17): błąd nazywa moderację jako powód.
   reviewHiddenByModeration: () => new AppError("REVIEW_HIDDEN_BY_MODERATION"),
+  // Moderacja opinii, której już nie ma (autor usunął ją przy otwartym panelu).
+  reviewGone: () => new AppError("REVIEW_GONE"),
 }
