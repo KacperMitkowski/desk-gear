@@ -1,0 +1,59 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/admin/components/admin-review-text.test.tsx (2 tests | 2 failed) 120ms
+   ❯ AdminReviewText (2)
+     × pokazuje tekst przycięty do 3 linii z przyciskiem „Pokaż całość” (R7) 27ms
+     × po kliknięciu „Pokaż całość” pokazuje cały tekst w miejscu, bez przycięcia (R7) 90ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/admin/components/admin-review-text.test.tsx > AdminReviewText > pokazuje tekst przycięty do 3 linii z przyciskiem „Pokaż całość” (R7)
+Error: [2mexpect([22m[31melement[39m[2m).toHaveClass([22m[32m[32m"line-clamp-3"[32m[39m[2m)[22m
+
+Expected the element to have class:
+[32m  line-clamp-3[39m
+Received:
+[31m[39m
+ ❯ features/admin/components/admin-review-text.test.tsx:15:41
+     13|     renderWithIntl(<AdminReviewText text={LONG_TEXT} />)
+     14|
+     15|     expect(screen.getByText(LONG_TEXT)).toHaveClass("line-clamp-3")
+       |                                         ^
+     16|     expect(screen.getByRole("button", { name: "Pokaż całość" })).toHav…
+     17|       "aria-expanded",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| features/admin/components/admin-review-text.test.tsx > AdminReviewText > po kliknięciu „Pokaż całość” pokazuje cały tekst w miejscu, bez przycięcia (R7)
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Pokaż całość"
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [0mBardzo długa opinia o produkcie, która nie mieści się w trzech liniach tabeli.[0m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-review-text.test.tsx:26:29
+     24|     renderWithIntl(<AdminReviewText text={LONG_TEXT} />)
+     25|
+     26|     await user.click(screen.getByRole("button", { name: "Pokaż całość"…
+       |                             ^
+     27|
+     28|     expect(screen.getByText(LONG_TEXT)).not.toHaveClass("line-clamp-3")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  14:31:50
+   Duration  3.24s (transform 329ms, setup 481ms, import 560ms, tests 120ms, environment 1.80s)
+
+exit=1

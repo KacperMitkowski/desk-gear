@@ -9,8 +9,8 @@ Issue: #79
 - T3 - Show the author their hidden review marked as moderated: done cf7fb8c
 - T4 - Refuse the author's delete of a hidden review: done d398d41
 - T5 - Add the Recenzje admin section with the reviews table: done be7c1e3
-- T6 - Filter the admin reviews table by visibility: done
-- T7 - Clamp review text in the admin table with in-place expand: todo
+- T6 - Filter the admin reviews table by visibility: done 5b32032
+- T7 - Clamp review text in the admin table with in-place expand: done
 - T8 - Hide and restore a review from the admin table: todo
 - T9 - Drop the empty rating wrapper on the product page: done 29b21bc
 
@@ -56,6 +56,16 @@ Issue: #79
   These are the branches of buildAdminReviewsQuery ("all" left out of the URL, `visibility` set otherwise) and the SegmentedControl's `aria-current`. testing-strategy.md says integration "proves only that the code works with the real dependency, never a behaviour", and Earned says never to test "what a user interface renders" | Prove the href decisions in the unit test of buildAdminReviewsQuery (finding above) and drop lines 327-330 from the integration test. Keep the database-backed assertions: filtered items, totals, and the hidden-only rows in the markup.
 - review | Critical by kind | DoD 1
 - decision | unit test of admin-review-filters.ts asked by fix T6-1 lies outside Files | added features/reviews/admin-review-filters.test.ts beside the other admin-\*-filters tests, and ran it with Verify
+
+### T7
+
+- decision | whether the "Pokaż całość" button shows only for overflowing text | always shown (DoD.1 and R7 say every text is clamped with the button; jsdom cannot measure overflow); it disappears after expanding, no collapse
+- decision | where the key lives | admin.reviews.showMore in i18n/pl/admin/admin.json; the component is a client component using useTranslations (Polish provider from app/admin/layout.tsx)
+- malformed | Critical | features/admin/components/admin-reviews-table.tsx:61 | DoD.2 | TDD: required and DoD.2 does not end in "(no test)", but no test of the diff fails without the wiring of the text column. The only test file of the diff, features/admin/components/admin-review-text.test.tsx, renders `<AdminReviewText text={LONG_TEXT} />` on its own. Reverting the cell to the old
+  <td className={`${TEXT_CELL} max-w-md whitespace-pre-line break-words`}>
+    {review.text}
+  leaves every test green, and no test anywhere renders `AdminReviewsTable` (grep finds it only in admin-reviews-table.tsx and app/admin/reviews/(list)/page.tsx) | Add a composite test of AdminReviewsTable (for example features/admin/components/admin-reviews-table.test.tsx) that renders one review and asserts that its text cell holds the "Pokaż całość" button and the text with the line-clamp-3 class, so the test fails when the cell renders `review.text` directly.
+- review | returned FAIL with no finding a coder can act on
 
 ### T9
 

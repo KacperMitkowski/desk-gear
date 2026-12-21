@@ -105,7 +105,7 @@
       "open": null,
       "after": [2, 3, 4, 5],
       "extra": ["features/reviews/admin-review-filters.test.ts"],
-      "sha": null,
+      "sha": "5b320325405e8d7514abdadb1d0ee7fbe426c62c",
       "fix": "fix/T6-1.md",
       "previous": "fix/T6-1.md",
       "report": "review/T6-4.md",
@@ -119,20 +119,25 @@
       ]
     },
     "7": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [5, 6],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T7-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | whether the \"Pokaż całość\" button shows only for overflowing text | always shown (DoD.1 and R7 say every text is clamped with the button; jsdom cannot measure overflow); it disappears after expanding, no collapse",
+        "- decision | where the key lives | admin.reviews.showMore in i18n/pl/admin/admin.json; the component is a client component using useTranslations (Polish provider from app/admin/layout.tsx)",
+        "- malformed | Critical | features/admin/components/admin-reviews-table.tsx:61 | DoD.2 | TDD: required and DoD.2 does not end in \"(no test)\", but no test of the diff fails without the wiring of the text column. The only test file of the diff, features/admin/components/admin-review-text.test.tsx, renders `<AdminReviewText text={LONG_TEXT} />` on its own. Reverting the cell to the old\n  <td className={`${TEXT_CELL} max-w-md whitespace-pre-line break-words`}>\n    {review.text}\n  leaves every test green, and no test anywhere renders `AdminReviewsTable` (grep finds it only in admin-reviews-table.tsx and app/admin/reviews/(list)/page.tsx) | Add a composite test of AdminReviewsTable (for example features/admin/components/admin-reviews-table.test.tsx) that renders one review and asserts that its text cell holds the \"Pokaż całość\" button and the text with the line-clamp-3 class, so the test fails when the cell renders `review.text` directly.",
+        "- review | returned FAIL with no finding a coder can act on"
+      ]
     },
     "8": {
       "state": "todo",

@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { AdminReviewStatusCell } from "@/features/admin/components/admin-review-status-cell"
+import { AdminReviewText } from "@/features/admin/components/admin-review-text"
 import type { AdminReviewListItem } from "@/features/reviews/repositories/review.repository"
 import { createLocaleTranslator } from "@/i18n/translator"
 import { formatDateTime } from "@/lib/date/format"
@@ -57,8 +58,8 @@ export function AdminReviewsTable({ reviews }: { reviews: AdminReviewListItem[] 
               <td className={`${CELL} tabular-nums`}>
                 {t("admin.reviews.ratingValue", { rating: review.rating })}
               </td>
-              <td className={`${TEXT_CELL} max-w-md whitespace-pre-line break-words`}>
-                {review.text}
+              <td className={`${TEXT_CELL} max-w-md`}>
+                <AdminReviewText text={review.text} />
               </td>
               <td className={`${TEXT_CELL} break-all`}>{review.authorEmail}</td>
               <td className={`${CELL} tabular-nums`}>{formatDateTime(review.createdAt, "pl")}</td>

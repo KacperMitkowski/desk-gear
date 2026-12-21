@@ -29,7 +29,8 @@
       "hidden": "Ukryta",
       "hiddenSince": "od {date}"
     },
-    "ratingValue": "{rating} z 5"
+    "ratingValue": "{rating} z 5",
+    "showMore": "Pokaż całość"
   },
   "orders": {
     "title": "Zamówienia",
