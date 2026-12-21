@@ -1,0 +1,53 @@
+# Outcome: Product reviews - hiding and restoring reviews in the admin panel
+
+Issue: #79
+
+## Tasks
+
+- T1 - Add the hiddenAt column to Review: todo
+- T2 - Leave hidden reviews out of the shop list and ratings: todo
+- T3 - Show the author their hidden review marked as moderated: todo
+- T4 - Refuse the author's delete of a hidden review: todo
+- T5 - Add the Recenzje admin section with the reviews table: todo
+- T6 - Filter the admin reviews table by visibility: todo
+- T7 - Clamp review text in the admin table with in-place expand: todo
+- T8 - Hide and restore a review from the admin table: todo
+- T9 - Drop the empty rating wrapper on the product page: todo
+
+## Phases
+
+Shared by all phases:
+
+- Eligibility, one review per product, content rules, display without author data, data lifecycle, language rule, unchanged seed and the out-of-scope list are as in I3-I19 above.
+- The shop texts exist in Polish and English; the admin panel is Polish only, like the rest of the panel (`features/admin/CLAUDE.md`, `NAMESPACES_WITHOUT_EN = {"admin"}`).
+- Average and count are computed only from visible reviews (issue #79 acceptance criterion).
+
+### P1 - Writing and listing reviews (built)
+
+- New review model with cascades on author and product, and the one-review-per-user-per-product rule.
+- Eligibility check: own DELIVERED order containing any variant of the product (decision 1.1).
+- "Opinie" section below the PDP grid: form for an eligible user, login info with return link for a guest, not-eligible info for a logged-in user without a delivered order (decision 2.1).
+- Validation: rating integer 1-5, text 10-2000 characters after trimming, no title (decision 5.1).
+- After writing: block "Twoja opinia" instead of the form, the own review not repeated in the list; no edit or delete yet (decision 11.1).
+- Server rejects non-eligible user, a second review, an inactive or missing product, a guest.
+- List of visible reviews newest first, 10 per page, `reviewsPage` URL parameter, "Brak opinii" when empty (decision 6.1).
+- Review item shows stars, date, text and "Zweryfikowany zakup", no author data (decision 4.1).
+- Texts in Polish and English (decision 13.1).
+
+### P2 - Edit, delete and average (built)
+
+- The author can edit their review with the same validation (decision 3.1). Editing a review hidden by an admin keeps it hidden. Rejected: delete only (3.2), no edit or delete (3.3).
+- The author can delete their review after confirming in a dialog, and can then write a new one (decisions 3.1, 11.1).
+- The "Twoja opinia" block gets "Edytuj" and "Usuń" buttons (decision 11.1).
+- Average and count (decision 7.1): 5 stars filled in proportion to the average, the average with one decimal in the shop language format ("4,3" pl, "4.3" en) and the count with plural forms ("1 opinia", "3 opinie", "12 opinii" / "1 review", "12 reviews"). Shown in the header of the reviews section and under the price on the PDP, and under the product name on the PLP card (`components/shared/product-card.tsx`). A product without visible reviews shows nothing on the PLP. Rejected: stars rounded to whole or halves (7.2), no stars, only "4,3/5" (7.3).
+- Average and count are computed live from visible reviews with one grouping query for the products on the page, with no new columns on the product table (decision 9.1). Rejected: denormalized `ratingAverage`/`ratingCount` columns updated in the same transaction (9.2). Today the PLP query (`features/products/repositories/product.repository.ts:101-140`) uses Prisma `findMany`; price sorts load all matching rows into memory.
+- No new sort or filter by rating on the PLP (decision 10.1); today's sorts are newest, price-asc, price-desc (`features/products/schemas.ts:85`).
+
+### P3 - Moderation in the admin panel
+
+- New admin section "Recenzje" added to the admin nav next to Dashboard, Products and Orders (`features/admin/components/admin-nav.tsx`) (decision 8.1).
+- A table, newest first, 20 per page, with a filter All / Visible / Hidden; columns: product with a link to its shop page, rating, text, author email (visible only to the admin), date and status (decision 8.1). Admin lists are semantic server-rendered tables without TanStack Table (ARCHITECTURE.md line 362; example `app/admin/orders/(list)/page.tsx`).
+- Buttons "Ukryj" and "Przywróć"; hiding can be undone (decision 8.1). Rejected: irreversible hiding (8.2), a hide button directly on the PDP for an admin (8.3).
+- A hidden review disappears from the PDP list and from the average and count on the PDP and the PLP (issue #79 acceptance criterion).
+- The author sees their hidden review in the "Twoja opinia" block marked "Ukryta przez moderację, niewidoczna dla innych" and cannot write a second one (decision 11.1). Rejected: the author does not see a hidden review and may write a new one (11.2).
+- Admin actions start with `requireRole(["ADMIN"])` inside `toActionResult`; panel texts use `createLocaleTranslator("pl")` (`features/admin/CLAUDE.md`).
