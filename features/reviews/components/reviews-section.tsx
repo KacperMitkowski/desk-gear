@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { useTranslations } from "next-intl"
 
 import { Pagination } from "@/components/shared/pagination"
@@ -5,15 +6,20 @@ import { ROUTES } from "@/lib/routes"
 
 import { REVIEWS_PAGE_PARAM } from "../constants"
 import type { ReviewsSectionData } from "../services/review.service"
+import { OwnReview } from "./own-review"
 import { ReviewItem } from "./review-item"
 
 export const REVIEWS_SECTION_ID = "reviews"
 
-// Sekcja „Opinie” pod siatką produktu (R6, R11, R12): lista od najnowszej albo „Brak opinii”, a pod nią linki
-// stron z parametrem `reviewsPage` (jak paginacja listy produktów). Hash zostawia czytelnika przy opiniach
-// po przejściu na inną stronę.
+// Sekcja „Opinie” pod siatką produktu (R6, R7, R8, R11, R12): na górze to, co może oglądający (gość: kto może dodać
+// opinię i link do logowania z powrotem na tę stronę; zalogowany bez uprawnienia: kto może dodać opinię; autor:
+// blok „Twoja opinia”), niżej lista innych opinii od najnowszej albo „Brak opinii”, a pod nią linki stron
+// z parametrem `reviewsPage` (jak paginacja listy produktów). Hash zostawia czytelnika przy opiniach po przejściu
+// na inną stronę.
 export function ReviewsSection({ slug, data }: { slug: string; data: ReviewsSectionData }) {
   const t = useTranslations("reviews")
+  const viewer = data.viewer
+  const loginHref = `${ROUTES.LOGIN}?callbackUrl=${encodeURIComponent(`${ROUTES.PRODUCTS}/${slug}`)}`
   const buildHref = (page: number) =>
     `${ROUTES.PRODUCTS}/${slug}?${REVIEWS_PAGE_PARAM}=${page}#${REVIEWS_SECTION_ID}`
   return (
@@ -28,8 +34,25 @@ export function ReviewsSection({ slug, data }: { slug: string; data: ReviewsSect
       >
         {t("section.title")}
       </h2>
+      {viewer.status === "guest" && (
+        <p className="mt-6 text-base leading-6 text-muted-foreground">
+          {t("viewer.guest")}{" "}
+          <Link
+            href={loginHref}
+            className="text-primary underline underline-offset-4 hover:text-primary/80 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("viewer.login")}
+          </Link>
+        </p>
+      )}
+      {viewer.status === "not-eligible" && (
+        <p className="mt-6 text-base leading-6 text-muted-foreground">{t("viewer.notEligible")}</p>
+      )}
+      {viewer.status === "has-review" && <OwnReview review={viewer.review} />}
       {data.items.length === 0 ? (
-        <p className="mt-6 text-base leading-6 text-muted-foreground">{t("section.empty")}</p>
+        viewer.status !== "has-review" && (
+          <p className="mt-6 text-base leading-6 text-muted-foreground">{t("section.empty")}</p>
+        )
       ) : (
         <ul className="mt-6 divide-y">
           {data.items.map((review) => (

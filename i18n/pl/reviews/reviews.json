@@ -6,5 +6,13 @@
   "item": {
     "rating": "Ocena: {rating} z 5",
     "verified": "Zweryfikowany zakup"
+  },
+  "viewer": {
+    "guest": "Opinię mogą dodać zalogowani klienci, którzy otrzymali ten produkt.",
+    "login": "Zaloguj się",
+    "notEligible": "Opinię może dodać klient, który otrzymał ten produkt."
+  },
+  "own": {
+    "title": "Twoja opinia"
   }
 }

@@ -76,7 +76,13 @@ const mockAuth = vi.mocked(auth) as unknown as { mockResolvedValue: (value: unkn
 const mockWishlisted = vi.mocked(wishlistService.getWishlistedProductIds)
 
 const mockReviews = vi.mocked(reviewService.getReviewsSectionData)
-const NO_REVIEWS = { items: [], total: 0, page: 1, pageCount: 1 }
+const NO_REVIEWS = {
+  items: [],
+  total: 0,
+  page: 1,
+  pageCount: 1,
+  viewer: { status: "guest" as const },
+}
 
 // Domyślnie produkt bez opinii: testy poza sekcją opinii jej nie dotyczą.
 beforeEach(() => {
@@ -439,7 +445,7 @@ describe("ProductPage: sekcja opinii", () => {
   it("czyta opinie produktu o id z bazy, ze stroną z parametru reviewsPage", async () => {
     await renderPage("desk", { reviewsPage: "2" })
 
-    expect(mockReviews).toHaveBeenCalledWith("p-1", "2")
+    expect(mockReviews).toHaveBeenCalledWith("p-1", "2", null)
   })
 
   it("pokazuje opinie ze strony i linki paginacji z parametrem reviewsPage", async () => {
@@ -461,6 +467,7 @@ describe("ProductPage: sekcja opinii", () => {
       total: 25,
       page: 2,
       pageCount: 3,
+      viewer: { status: "guest" },
     })
 
     await renderPage("desk", { reviewsPage: "2" })

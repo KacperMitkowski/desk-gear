@@ -32,7 +32,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "67f9f4fa17e809071c448bf28753fd42385b2945",
       "fix": null,
       "previous": null,
       "report": "review/T2-2.md",
@@ -48,20 +48,27 @@
       ]
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 0,
+      "seq": 4,
       "open": null,
       "after": [2],
-      "extra": [],
+      "extra": ["app/products/[slug]/page.tsx", "app/products/[slug]/page.test.tsx"],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T3-1.md",
+      "previous": "fix/T3-1.md",
+      "report": "review/T3-4.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | how the service learns the viewer | getReviewsSectionData(productId, rawPage, viewer) takes `{ id, role } | null` (services here never call auth()); page.tsx reads the session once and passes it, so page.tsx and page.test.tsx (outside Files) changed minimally.",
+        "- decision | state when the user has a review | has-review wins over the eligibility query (the query is not even run), so an author stays an author whatever their orders are.",
+        "- decision | pagination with an own review | countByProduct and findByProduct both exclude the viewer's own review, so the page count matches the list; \"Brak opinii\" is hidden when the only review is the viewer's own block.",
+        "- decision | eligible state UI | renders nothing in this task (the form comes with its own task, R7.1).",
+        "- decision | ReviewsSectionData shape | gained required `viewer` ({status: guest | not-eligible | eligible | has-review}); callers and mocks (page.test.tsx) were updated.",
+        "- review | Critical by kind | DoD 1"
+      ]
     },
     "4": {
       "state": "todo",

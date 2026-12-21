@@ -6,5 +6,13 @@
   "item": {
     "rating": "Rating: {rating} out of 5",
     "verified": "Verified purchase"
+  },
+  "viewer": {
+    "guest": "Reviews can be added by logged-in customers who received this product.",
+    "login": "Log in",
+    "notEligible": "A review can be added by a customer who received this product."
+  },
+  "own": {
+    "title": "Your review"
   }
 }

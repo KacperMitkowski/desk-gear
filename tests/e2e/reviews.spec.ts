@@ -97,3 +97,70 @@ test("produkt bez opinii pokazuje „Brak opinii” i nie pokazuje paginacji", a
   await expect(section.getByText("Brak opinii")).toBeVisible()
   await expect(section.getByRole("navigation", { name: "Paginacja" })).toHaveCount(0)
 })
+
+test("gość widzi, kto może dodać opinię, i link do logowania z powrotem na stronę produktu", async ({
+  page,
+}) => {
+  await page.goto(`/products/${EMPTY_SLUG}`)
+
+  const section = page.getByRole("region", { name: "Opinie" })
+  await expect(
+    section.getByText("Opinię mogą dodać zalogowani klienci, którzy otrzymali ten produkt."),
+  ).toBeVisible()
+  const login = section.getByRole("link", { name: "Zaloguj się" })
+  await expect(login).toHaveAttribute(
+    "href",
+    `/login?callbackUrl=${encodeURIComponent(`/products/${EMPTY_SLUG}`)}`,
+  )
+})
+
+test("zalogowany: bez dostarczonego zamówienia widzi, kto może dodać opinię, a autor widzi blok „Twoja opinia” bez duplikatu na liście", async ({
+  page,
+}) => {
+  const email = `${EMAIL_PREFIX}viewer@desk-gear.local`
+  const password = "TestPass1234"
+  await page.goto("/register")
+  await page.getByLabel("Adres email").fill(email)
+  await page.getByLabel("Hasło", { exact: true }).fill(password)
+  await page.getByLabel("Powtórz hasło").fill(password)
+  await page.getByRole("checkbox").check()
+  await page.getByRole("button", { name: "Utwórz konto" }).click()
+  await expect(page).toHaveURL(/\/login/)
+  await page.getByLabel("Adres email").fill(email)
+  await page.getByLabel("Hasło", { exact: true }).fill(password)
+  await page.getByRole("button", { name: "Zaloguj się" }).click()
+  await expect(page.getByRole("button", { name: "Menu użytkownika" })).toBeVisible()
+
+  await page.goto(`/products/${EMPTY_SLUG}`)
+  const section = page.getByRole("region", { name: "Opinie" })
+  await expect(
+    section.getByText("Opinię może dodać klient, który otrzymał ten produkt."),
+  ).toBeVisible()
+  await expect(section.getByRole("link", { name: "Zaloguj się" })).toHaveCount(0)
+
+  // Własna opinia konta: blok na górze zamiast informacji, bez przycisków edycji i usuwania, bez powtórzenia na liście.
+  const viewer = await prisma.user.findUniqueOrThrow({ where: { email } })
+  const reviewed = await prisma.product.findUniqueOrThrow({ where: { slug: REVIEWED_SLUG } })
+  await prisma.review.create({
+    data: {
+      userId: viewer.id,
+      productId: reviewed.id,
+      rating: 4,
+      text: "Moja własna opinia o produkcie.",
+    },
+  })
+  await page.goto(`/products/${REVIEWED_SLUG}`)
+
+  const own = section.getByRole("heading", { level: 3, name: "Twoja opinia" })
+  await expect(own).toBeVisible()
+  await expect(section.getByText("Moja własna opinia o produkcie.")).toHaveCount(1)
+  await expect(
+    section.getByText("Opinię może dodać klient, który otrzymał ten produkt."),
+  ).toHaveCount(0)
+  await expect(section.getByRole("button")).toHaveCount(0)
+  // Pierwszy element sekcji po nagłówku to blok autora, nie lista innych opinii.
+  await expect(section.getByRole("listitem").first()).toContainText(
+    "Moja własna opinia o produkcie.",
+  )
+  await expect(section.getByRole("listitem")).toHaveCount(11)
+})

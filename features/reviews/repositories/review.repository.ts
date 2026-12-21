@@ -8,22 +8,51 @@ export type ReviewListItem = {
   createdAt: Date
 }
 
+// Pola opinii widoczne na stronie: autor (`userId`, e-mail) nie opuszcza bazy (R13).
+const LIST_SELECT = { id: true, rating: true, text: true, createdAt: true } as const
+
 // Opinie produktu od najnowszej, `skip`/`take` wycinają stronę; `id` (UUID v7, rosnący w czasie) rozstrzyga
-// remisy `createdAt`. Zapytanie wybiera tylko pola listy, więc autor (`userId`, e-mail) nie opuszcza bazy (R13).
+// remisy `createdAt`. `excludeUserId` pomija opinię oglądającego: widzi ją w bloku „Twoja opinia” (R8).
 export async function findByProduct(
   productId: string,
-  { skip, take }: { skip: number; take: number },
+  { skip, take, excludeUserId }: { skip: number; take: number; excludeUserId?: string },
 ): Promise<ReviewListItem[]> {
   return prisma.review.findMany({
-    where: { productId },
+    where: { productId, ...(excludeUserId ? { userId: { not: excludeUserId } } : {}) },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip,
     take,
-    select: { id: true, rating: true, text: true, createdAt: true },
+    select: LIST_SELECT,
   })
 }
 
-// Liczba opinii produktu: podstawa liczby stron.
-export async function countByProduct(productId: string): Promise<number> {
-  return prisma.review.count({ where: { productId } })
+// Liczba opinii produktu (bez opinii `excludeUserId`, jak lista): podstawa liczby stron.
+export async function countByProduct(productId: string, excludeUserId?: string): Promise<number> {
+  return prisma.review.count({
+    where: { productId, ...(excludeUserId ? { userId: { not: excludeUserId } } : {}) },
+  })
+}
+
+// Własna opinia użytkownika o produkcie (R8); jedna na parę użytkownik-produkt.
+export async function findOwnReview(
+  userId: string,
+  productId: string,
+): Promise<ReviewListItem | null> {
+  return prisma.review.findFirst({ where: { userId, productId }, select: LIST_SELECT })
+}
+
+// Uprawnienie do opinii (R1, D1): własne zamówienie użytkownika (`userId`, nie ten sam e-mail z zamówienia
+// gościa) w statusie DELIVERED z dowolnym wariantem produktu.
+export async function hasDeliveredOrderWithProduct(
+  userId: string,
+  productId: string,
+): Promise<boolean> {
+  const count = await prisma.order.count({
+    where: {
+      userId,
+      status: "DELIVERED",
+      items: { some: { variant: { productId } } },
+    },
+  })
+  return count > 0
 }

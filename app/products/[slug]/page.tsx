@@ -42,16 +42,18 @@ export default async function ProductPage({
   const locale = (await getLocale()) as Locale
   const { slug } = await params
   const product = await getBySlug(slug)
-  // Opinie produktu (R6, R11): strona z `reviewsPage`, bez względu na język sklepu (R14).
+  const user = (await auth())?.user
+  // Opinie produktu (R6, R7, R11): strona z `reviewsPage` i stan oglądającego, bez względu na język sklepu (R14).
   const reviews = await getReviewsSectionData(
     product.id,
     firstValue((await searchParams)[REVIEWS_PAGE_PARAM]),
+    user?.id ? { id: user.id, role: user.role } : null,
   )
   // Cena i dostępność wariantu startowego (R6); liczby sztuk nie pokazujemy (R7).
   const startingVariant = getStartingVariant(product.variants)
   const inStock = startingVariant.stock > 0
   // Serce obok „Dodaj do koszyka” (R1.2): stan z listy życzeń zalogowanego; gość dostaje serce prowadzące na logowanie (R9.2).
-  const userId = (await auth())?.user?.id
+  const userId = user?.id
   const inWishlist = userId
     ? (await getWishlistedProductIds(userId, [product.id])).includes(product.id)
     : false

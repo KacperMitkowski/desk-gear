@@ -5,8 +5,8 @@ Issue: #79
 ## Tasks
 
 - T1 - Add the Review model with cascades and CHECK constraints: done 3088e8c
-- T2 - Show the reviews section with a paged list on the product page: done
-- T3 - Show each viewer their reviews-section state: todo
+- T2 - Show the reviews section with a paged list on the product page: done 67f9f4f
+- T3 - Show each viewer their reviews-section state: done
 - T4 - Write a review from the product page: todo
 
 ## Notes
@@ -33,6 +33,15 @@ Issue: #79
   expect(await getReviewsSectionData(empty.id)).toEqual({ items: [], total: 0, page: 1, pageCount: 1 })
   | Move the invalid page, beyond-last page and zero-reviews page/pageCount cases into a unit test of `getReviewsSectionData` with `countByProduct`/`findByProduct` mocked (parameterised there, asserting page, pageCount and the skip/take passed), and keep in the integration test only what the database shows: order newest first, the 10/3 page slices, the other product's review excluded, text as stored and the selected fields.
 - review | returned FAIL with no finding a coder can act on
+
+### T3
+
+- decision | how the service learns the viewer | getReviewsSectionData(productId, rawPage, viewer) takes `{ id, role } | null` (services here never call auth()); page.tsx reads the session once and passes it, so page.tsx and page.test.tsx (outside Files) changed minimally.
+- decision | state when the user has a review | has-review wins over the eligibility query (the query is not even run), so an author stays an author whatever their orders are.
+- decision | pagination with an own review | countByProduct and findByProduct both exclude the viewer's own review, so the page count matches the list; "Brak opinii" is hidden when the only review is the viewer's own block.
+- decision | eligible state UI | renders nothing in this task (the form comes with its own task, R7.1).
+- decision | ReviewsSectionData shape | gained required `viewer` ({status: guest | not-eligible | eligible | has-review}); callers and mocks (page.test.tsx) were updated.
+- review | Critical by kind | DoD 1
 
 ## Phases
 

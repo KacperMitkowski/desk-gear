@@ -1,0 +1,657 @@
+diff --git a/app/products/[slug]/page.test.tsx b/app/products/[slug]/page.test.tsx
+index 2a2d2aa..91a2a4b 100644
+--- a/app/products/[slug]/page.test.tsx
++++ b/app/products/[slug]/page.test.tsx
+@@ -76,7 +76,13 @@ const mockAuth = vi.mocked(auth) as unknown as { mockResolvedValue: (value: unkn
+ const mockWishlisted = vi.mocked(wishlistService.getWishlistedProductIds)
+ 
+ const mockReviews = vi.mocked(reviewService.getReviewsSectionData)
+-const NO_REVIEWS = { items: [], total: 0, page: 1, pageCount: 1 }
++const NO_REVIEWS = {
++  items: [],
++  total: 0,
++  page: 1,
++  pageCount: 1,
++  viewer: { status: "guest" as const },
++}
+ 
+ // Domyślnie produkt bez opinii: testy poza sekcją opinii jej nie dotyczą.
+ beforeEach(() => {
+@@ -439,7 +445,7 @@ describe("ProductPage: sekcja opinii", () => {
+   it("czyta opinie produktu o id z bazy, ze stroną z parametru reviewsPage", async () => {
+     await renderPage("desk", { reviewsPage: "2" })
+ 
+-    expect(mockReviews).toHaveBeenCalledWith("p-1", "2")
++    expect(mockReviews).toHaveBeenCalledWith("p-1", "2", null)
+   })
+ 
+   it("pokazuje opinie ze strony i linki paginacji z parametrem reviewsPage", async () => {
+@@ -461,6 +467,7 @@ describe("ProductPage: sekcja opinii", () => {
+       total: 25,
+       page: 2,
+       pageCount: 3,
++      viewer: { status: "guest" },
+     })
+ 
+     await renderPage("desk", { reviewsPage: "2" })
+diff --git a/app/products/[slug]/page.tsx b/app/products/[slug]/page.tsx
+index e902a43..a1d6611 100644
+--- a/app/products/[slug]/page.tsx
++++ b/app/products/[slug]/page.tsx
+@@ -42,16 +42,18 @@ export default async function ProductPage({
+   const locale = (await getLocale()) as Locale
+   const { slug } = await params
+   const product = await getBySlug(slug)
+-  // Opinie produktu (R6, R11): strona z `reviewsPage`, bez względu na język sklepu (R14).
++  const user = (await auth())?.user
++  // Opinie produktu (R6, R7, R11): strona z `reviewsPage` i stan oglądającego, bez względu na język sklepu (R14).
+   const reviews = await getReviewsSectionData(
+     product.id,
+     firstValue((await searchParams)[REVIEWS_PAGE_PARAM]),
++    user?.id ? { id: user.id, role: user.role } : null,
+   )
+   // Cena i dostępność wariantu startowego (R6); liczby sztuk nie pokazujemy (R7).
+   const startingVariant = getStartingVariant(product.variants)
+   const inStock = startingVariant.stock > 0
+   // Serce obok „Dodaj do koszyka” (R1.2): stan z listy życzeń zalogowanego; gość dostaje serce prowadzące na logowanie (R9.2).
+-  const userId = (await auth())?.user?.id
++  const userId = user?.id
+   const inWishlist = userId
+     ? (await getWishlistedProductIds(userId, [product.id])).includes(product.id)
+     : false
+diff --git a/features/reviews/components/own-review.tsx b/features/reviews/components/own-review.tsx
+new file mode 100644
+index 0000000..1293585
+--- /dev/null
++++ b/features/reviews/components/own-review.tsx
+@@ -0,0 +1,17 @@
++import { useTranslations } from "next-intl"
++
++import type { ReviewListItem } from "../repositories/review.repository"
++import { ReviewItem } from "./review-item"
++
++// Blok „Twoja opinia” na górze sekcji (R8, D9): opinia autora zamiast formularza, bez przycisków edycji i usuwania.
++export function OwnReview({ review }: { review: ReviewListItem }) {
++  const t = useTranslations("reviews")
++  return (
++    <div className="mt-6 rounded-xl border bg-card p-6 text-card-foreground">
++      <h3 className="text-base font-semibold leading-6">{t("own.title")}</h3>
++      <ul className="mt-4">
++        <ReviewItem review={review} />
++      </ul>
++    </div>
++  )
++}
+diff --git a/features/reviews/components/reviews-section.tsx b/features/reviews/components/reviews-section.tsx
+index 0614aa2..df8b433 100644
+--- a/features/reviews/components/reviews-section.tsx
++++ b/features/reviews/components/reviews-section.tsx
+@@ -1,3 +1,4 @@
++import Link from "next/link"
+ import { useTranslations } from "next-intl"
+ 
+ import { Pagination } from "@/components/shared/pagination"
+@@ -5,15 +6,20 @@ import { ROUTES } from "@/lib/routes"
+ 
+ import { REVIEWS_PAGE_PARAM } from "../constants"
+ import type { ReviewsSectionData } from "../services/review.service"
++import { OwnReview } from "./own-review"
+ import { ReviewItem } from "./review-item"
+ 
+ export const REVIEWS_SECTION_ID = "reviews"
+ 
+-// Sekcja „Opinie” pod siatką produktu (R6, R11, R12): lista od najnowszej albo „Brak opinii”, a pod nią linki
+-// stron z parametrem `reviewsPage` (jak paginacja listy produktów). Hash zostawia czytelnika przy opiniach
+-// po przejściu na inną stronę.
++// Sekcja „Opinie” pod siatką produktu (R6, R7, R8, R11, R12): na górze to, co może oglądający (gość: kto może dodać
++// opinię i link do logowania z powrotem na tę stronę; zalogowany bez uprawnienia: kto może dodać opinię; autor:
++// blok „Twoja opinia”), niżej lista innych opinii od najnowszej albo „Brak opinii”, a pod nią linki stron
++// z parametrem `reviewsPage` (jak paginacja listy produktów). Hash zostawia czytelnika przy opiniach po przejściu
++// na inną stronę.
+ export function ReviewsSection({ slug, data }: { slug: string; data: ReviewsSectionData }) {
+   const t = useTranslations("reviews")
++  const viewer = data.viewer
++  const loginHref = `${ROUTES.LOGIN}?callbackUrl=${encodeURIComponent(`${ROUTES.PRODUCTS}/${slug}`)}`
+   const buildHref = (page: number) =>
+     `${ROUTES.PRODUCTS}/${slug}?${REVIEWS_PAGE_PARAM}=${page}#${REVIEWS_SECTION_ID}`
+   return (
+@@ -28,8 +34,25 @@ export function ReviewsSection({ slug, data }: { slug: string; data: ReviewsSect
+       >
+         {t("section.title")}
+       </h2>
++      {viewer.status === "guest" && (
++        <p className="mt-6 text-base leading-6 text-muted-foreground">
++          {t("viewer.guest")}{" "}
++          <Link
++            href={loginHref}
++            className="text-primary underline underline-offset-4 hover:text-primary/80 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
++          >
++            {t("viewer.login")}
++          </Link>
++        </p>
++      )}
++      {viewer.status === "not-eligible" && (
++        <p className="mt-6 text-base leading-6 text-muted-foreground">{t("viewer.notEligible")}</p>
++      )}
++      {viewer.status === "has-review" && <OwnReview review={viewer.review} />}
+       {data.items.length === 0 ? (
+-        <p className="mt-6 text-base leading-6 text-muted-foreground">{t("section.empty")}</p>
++        viewer.status !== "has-review" && (
++          <p className="mt-6 text-base leading-6 text-muted-foreground">{t("section.empty")}</p>
++        )
+       ) : (
+         <ul className="mt-6 divide-y">
+           {data.items.map((review) => (
+diff --git a/features/reviews/repositories/review.repository.ts b/features/reviews/repositories/review.repository.ts
+index 29c47ef..db0c807 100644
+--- a/features/reviews/repositories/review.repository.ts
++++ b/features/reviews/repositories/review.repository.ts
+@@ -8,22 +8,51 @@ export type ReviewListItem = {
+   createdAt: Date
+ }
+ 
++// Pola opinii widoczne na stronie: autor (`userId`, e-mail) nie opuszcza bazy (R13).
++const LIST_SELECT = { id: true, rating: true, text: true, createdAt: true } as const
++
+ // Opinie produktu od najnowszej, `skip`/`take` wycinają stronę; `id` (UUID v7, rosnący w czasie) rozstrzyga
+-// remisy `createdAt`. Zapytanie wybiera tylko pola listy, więc autor (`userId`, e-mail) nie opuszcza bazy (R13).
++// remisy `createdAt`. `excludeUserId` pomija opinię oglądającego: widzi ją w bloku „Twoja opinia” (R8).
+ export async function findByProduct(
+   productId: string,
+-  { skip, take }: { skip: number; take: number },
++  { skip, take, excludeUserId }: { skip: number; take: number; excludeUserId?: string },
+ ): Promise<ReviewListItem[]> {
+   return prisma.review.findMany({
+-    where: { productId },
++    where: { productId, ...(excludeUserId ? { userId: { not: excludeUserId } } : {}) },
+     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+     skip,
+     take,
+-    select: { id: true, rating: true, text: true, createdAt: true },
++    select: LIST_SELECT,
+   })
+ }
+ 
+-// Liczba opinii produktu: podstawa liczby stron.
+-export async function countByProduct(productId: string): Promise<number> {
+-  return prisma.review.count({ where: { productId } })
++// Liczba opinii produktu (bez opinii `excludeUserId`, jak lista): podstawa liczby stron.
++export async function countByProduct(productId: string, excludeUserId?: string): Promise<number> {
++  return prisma.review.count({
++    where: { productId, ...(excludeUserId ? { userId: { not: excludeUserId } } : {}) },
++  })
++}
++
++// Własna opinia użytkownika o produkcie (R8); jedna na parę użytkownik-produkt.
++export async function findOwnReview(
++  userId: string,
++  productId: string,
++): Promise<ReviewListItem | null> {
++  return prisma.review.findFirst({ where: { userId, productId }, select: LIST_SELECT })
++}
++
++// Uprawnienie do opinii (R1, D1): własne zamówienie użytkownika (`userId`, nie ten sam e-mail z zamówienia
++// gościa) w statusie DELIVERED z dowolnym wariantem produktu.
++export async function hasDeliveredOrderWithProduct(
++  userId: string,
++  productId: string,
++): Promise<boolean> {
++  const count = await prisma.order.count({
++    where: {
++      userId,
++      status: "DELIVERED",
++      items: { some: { variant: { productId } } },
++    },
++  })
++  return count > 0
+ }
+diff --git a/features/reviews/services/review.service.test.ts b/features/reviews/services/review.service.test.ts
+new file mode 100644
+index 0000000..2642d81
+--- /dev/null
++++ b/features/reviews/services/review.service.test.ts
+@@ -0,0 +1,72 @@
++import { beforeEach, describe, expect, it, vi } from "vitest"
++
++// Zewnętrzny świat (baza) mockowany na granicy repozytorium; serwis działa naprawdę.
++vi.mock("../repositories/review.repository", () => ({
++  countByProduct: vi.fn(),
++  findByProduct: vi.fn(),
++  findOwnReview: vi.fn(),
++  hasDeliveredOrderWithProduct: vi.fn(),
++}))
++
++import {
++  countByProduct,
++  findByProduct,
++  findOwnReview,
++  hasDeliveredOrderWithProduct,
++  type ReviewListItem,
++} from "../repositories/review.repository"
++import { getReviewsSectionData } from "./review.service"
++
++const mockEligible = vi.mocked(hasDeliveredOrderWithProduct)
++const mockOwnReview = vi.mocked(findOwnReview)
++
++const OWN_REVIEW: ReviewListItem = {
++  id: "r-own",
++  rating: 4,
++  text: "Moja opinia.",
++  createdAt: new Date("2026-03-05T10:00:00Z"),
++}
++
++beforeEach(() => {
++  vi.mocked(countByProduct).mockReset().mockResolvedValue(0)
++  vi.mocked(findByProduct).mockReset().mockResolvedValue([])
++  mockEligible.mockReset().mockResolvedValue(false)
++  mockOwnReview.mockReset().mockResolvedValue(null)
++})
++
++describe("getReviewsSectionData: stan widza", () => {
++  it("dla gościa zwraca stan guest bez pytania o uprawnienie i o własną opinię", async () => {
++    const data = await getReviewsSectionData("p-1", undefined, null)
++
++    expect(data.viewer).toEqual({ status: "guest" })
++    expect(mockEligible).not.toHaveBeenCalled()
++    expect(mockOwnReview).not.toHaveBeenCalled()
++  })
++
++  it.each([
++    ["CUSTOMER", true, "eligible"],
++    ["CUSTOMER", false, "not-eligible"],
++    ["ADMIN", true, "eligible"],
++    ["ADMIN", false, "not-eligible"],
++  ] as const)(
++    "użytkownik %s, gdy zapytanie o uprawnienie daje %s, ma stan %s",
++    async (role, eligible, status) => {
++      mockEligible.mockResolvedValue(eligible)
++
++      const data = await getReviewsSectionData("p-1", undefined, { id: "u-1", role })
++
++      expect(data.viewer).toEqual({ status })
++      expect(mockEligible).toHaveBeenCalledWith("u-1", "p-1")
++    },
++  )
++
++  it("użytkownik z opinią ma stan has-review z tą opinią, także bez dostarczonego zamówienia", async () => {
++    mockOwnReview.mockResolvedValue(OWN_REVIEW)
++    mockEligible.mockResolvedValue(false)
++
++    const data = await getReviewsSectionData("p-1", undefined, { id: "u-1", role: "CUSTOMER" })
++
++    expect(data.viewer).toEqual({ status: "has-review", review: OWN_REVIEW })
++    expect(mockOwnReview).toHaveBeenCalledWith("u-1", "p-1")
++  })
++})
+diff --git a/features/reviews/services/review.service.ts b/features/reviews/services/review.service.ts
+index bc99c9a..093ed0f 100644
+--- a/features/reviews/services/review.service.ts
++++ b/features/reviews/services/review.service.ts
+@@ -1,36 +1,71 @@
+ import * as z from "zod"
+ 
++import type { UserRole } from "@/lib/generated/prisma"
++
+ import { REVIEWS_PAGE_SIZE } from "../constants"
+ import {
+   countByProduct,
+   findByProduct,
++  findOwnReview,
++  hasDeliveredOrderWithProduct,
+   type ReviewListItem,
+ } from "../repositories/review.repository"
+ 
+ const pageSchema = z.coerce.number().int().min(1).catch(1)
+ 
+-// Strona listy opinii gotowa do renderu w RSC: pozycje i metadane paginacji.
++// Role, które mogą pisać opinie (R1).
++const REVIEWER_ROLES: UserRole[] = ["CUSTOMER", "ADMIN"]
++
++// Zalogowany oglądający strony produktu; gość to `null`.
++export type ReviewViewer = { id: string; role: UserRole } | null
++
++// Co oglądający może zrobić w sekcji (R7, R8): gość, zalogowany bez uprawnienia, uprawniony bez opinii albo
++// autor opinii (z jego opinią).
++export type ReviewViewerState =
++  | { status: "guest" }
++  | { status: "not-eligible" }
++  | { status: "eligible" }
++  | { status: "has-review"; review: ReviewListItem }
++
++// Strona listy opinii gotowa do renderu w RSC: pozycje (bez opinii oglądającego), metadane paginacji i stan widza.
+ export type ReviewsSectionData = {
+   items: ReviewListItem[]
+   total: number
+   page: number
+   pageCount: number
++  viewer: ReviewViewerState
++}
++
++async function getViewerState(productId: string, viewer: ReviewViewer): Promise<ReviewViewerState> {
++  if (!viewer) return { status: "guest" }
++  const review = await findOwnReview(viewer.id, productId)
++  if (review) return { status: "has-review", review }
++  const eligible =
++    REVIEWER_ROLES.includes(viewer.role) &&
++    (await hasDeliveredOrderWithProduct(viewer.id, productId))
++  return { status: eligible ? "eligible" : "not-eligible" }
+ }
+ 
+-// Dane sekcji „Opinie” strony produktu (R6, R11, R14): wszystkie opinie produktu od najnowszej, po 10, bez
+-// względu na język sklepu i język opinii; tekst wraca tak, jak zapisano. `rawPage` to surowa wartość parametru
+-// `reviewsPage`: błędna wartość to strona 1, a strona za ostatnią zamienia się na ostatnią (nie pusta lista
+-// z napisem „Brak opinii” przy istniejących opiniach).
++// Dane sekcji „Opinie” strony produktu (R6, R7, R8, R11, R14): wszystkie opinie produktu od najnowszej, po 10, bez
++// względu na język sklepu i język opinii; tekst wraca tak, jak zapisano. Opinia oglądającego nie wchodzi na
++// listę (R8), tylko do stanu widza. `rawPage` to surowa wartość parametru `reviewsPage`: błędna wartość to strona 1,
++// a strona za ostatnią zamienia się na ostatnią (nie pusta lista z napisem „Brak opinii” przy istniejących opiniach).
+ export async function getReviewsSectionData(
+   productId: string,
+   rawPage?: string,
++  viewer: ReviewViewer = null,
+ ): Promise<ReviewsSectionData> {
+-  const total = await countByProduct(productId)
++  const excludeUserId = viewer?.id
++  const [total, viewerState] = await Promise.all([
++    countByProduct(productId, excludeUserId),
++    getViewerState(productId, viewer),
++  ])
+   const pageCount = Math.max(1, Math.ceil(total / REVIEWS_PAGE_SIZE))
+   const page = Math.min(pageSchema.parse(rawPage), pageCount)
+   const items = await findByProduct(productId, {
+     skip: (page - 1) * REVIEWS_PAGE_SIZE,
+     take: REVIEWS_PAGE_SIZE,
++    excludeUserId,
+   })
+-  return { items, total, page, pageCount }
++  return { items, total, page, pageCount, viewer: viewerState }
+ }
+diff --git a/i18n/en/reviews/reviews.json b/i18n/en/reviews/reviews.json
+index 2b71ec6..84ee7f9 100644
+--- a/i18n/en/reviews/reviews.json
++++ b/i18n/en/reviews/reviews.json
+@@ -6,5 +6,13 @@
+   "item": {
+     "rating": "Rating: {rating} out of 5",
+     "verified": "Verified purchase"
++  },
++  "viewer": {
++    "guest": "Reviews can be added by logged-in customers who received this product.",
++    "login": "Log in",
++    "notEligible": "A review can be added by a customer who received this product."
++  },
++  "own": {
++    "title": "Your review"
+   }
+ }
+diff --git a/i18n/pl/reviews/reviews.json b/i18n/pl/reviews/reviews.json
+index bf448c4..6846c4e 100644
+--- a/i18n/pl/reviews/reviews.json
++++ b/i18n/pl/reviews/reviews.json
+@@ -6,5 +6,13 @@
+   "item": {
+     "rating": "Ocena: {rating} z 5",
+     "verified": "Zweryfikowany zakup"
++  },
++  "viewer": {
++    "guest": "Opinię mogą dodać zalogowani klienci, którzy otrzymali ten produkt.",
++    "login": "Zaloguj się",
++    "notEligible": "Opinię może dodać klient, który otrzymał ten produkt."
++  },
++  "own": {
++    "title": "Twoja opinia"
+   }
+ }
+diff --git a/tests/e2e/reviews.spec.ts b/tests/e2e/reviews.spec.ts
+index a170b9e..d6cd610 100644
+--- a/tests/e2e/reviews.spec.ts
++++ b/tests/e2e/reviews.spec.ts
+@@ -97,3 +97,70 @@ test("produkt bez opinii pokazuje „Brak opinii” i nie pokazuje paginacji", a
+   await expect(section.getByText("Brak opinii")).toBeVisible()
+   await expect(section.getByRole("navigation", { name: "Paginacja" })).toHaveCount(0)
+ })
++
++test("gość widzi, kto może dodać opinię, i link do logowania z powrotem na stronę produktu", async ({
++  page,
++}) => {
++  await page.goto(`/products/${EMPTY_SLUG}`)
++
++  const section = page.getByRole("region", { name: "Opinie" })
++  await expect(
++    section.getByText("Opinię mogą dodać zalogowani klienci, którzy otrzymali ten produkt."),
++  ).toBeVisible()
++  const login = section.getByRole("link", { name: "Zaloguj się" })
++  await expect(login).toHaveAttribute(
++    "href",
++    `/login?callbackUrl=${encodeURIComponent(`/products/${EMPTY_SLUG}`)}`,
++  )
++})
++
++test("zalogowany: bez dostarczonego zamówienia widzi, kto może dodać opinię, a autor widzi blok „Twoja opinia” bez duplikatu na liście", async ({
++  page,
++}) => {
++  const email = `${EMAIL_PREFIX}viewer@desk-gear.local`
++  const password = "TestPass1234"
++  await page.goto("/register")
++  await page.getByLabel("Adres email").fill(email)
++  await page.getByLabel("Hasło", { exact: true }).fill(password)
++  await page.getByLabel("Powtórz hasło").fill(password)
++  await page.getByRole("checkbox").check()
++  await page.getByRole("button", { name: "Utwórz konto" }).click()
++  await expect(page).toHaveURL(/\/login/)
++  await page.getByLabel("Adres email").fill(email)
++  await page.getByLabel("Hasło", { exact: true }).fill(password)
++  await page.getByRole("button", { name: "Zaloguj się" }).click()
++  await expect(page.getByRole("button", { name: "Menu użytkownika" })).toBeVisible()
++
++  await page.goto(`/products/${EMPTY_SLUG}`)
++  const section = page.getByRole("region", { name: "Opinie" })
++  await expect(
++    section.getByText("Opinię może dodać klient, który otrzymał ten produkt."),
++  ).toBeVisible()
++  await expect(section.getByRole("link", { name: "Zaloguj się" })).toHaveCount(0)
++
++  // Własna opinia konta: blok na górze zamiast informacji, bez przycisków edycji i usuwania, bez powtórzenia na liście.
++  const viewer = await prisma.user.findUniqueOrThrow({ where: { email } })
++  const reviewed = await prisma.product.findUniqueOrThrow({ where: { slug: REVIEWED_SLUG } })
++  await prisma.review.create({
++    data: {
++      userId: viewer.id,
++      productId: reviewed.id,
++      rating: 4,
++      text: "Moja własna opinia o produkcie.",
++    },
++  })
++  await page.goto(`/products/${REVIEWED_SLUG}`)
++
++  const own = section.getByRole("heading", { level: 3, name: "Twoja opinia" })
++  await expect(own).toBeVisible()
++  await expect(section.getByText("Moja własna opinia o produkcie.")).toHaveCount(1)
++  await expect(
++    section.getByText("Opinię może dodać klient, który otrzymał ten produkt."),
++  ).toHaveCount(0)
++  await expect(section.getByRole("button")).toHaveCount(0)
++  // Pierwszy element sekcji po nagłówku to blok autora, nie lista innych opinii.
++  await expect(section.getByRole("listitem").first()).toContainText(
++    "Moja własna opinia o produkcie.",
++  )
++  await expect(section.getByRole("listitem")).toHaveCount(11)
++})
+diff --git a/tests/integration/review-list.integration.test.ts b/tests/integration/review-list.integration.test.ts
+index afd1eb0..410bd7c 100644
+--- a/tests/integration/review-list.integration.test.ts
++++ b/tests/integration/review-list.integration.test.ts
+@@ -1,15 +1,25 @@
+ import { afterAll, beforeAll, describe, expect, it } from "vitest"
+ 
++import { hasDeliveredOrderWithProduct } from "@/features/reviews/repositories/review.repository"
+ import { getReviewsSectionData } from "@/features/reviews/services/review.service"
+ import { prisma } from "@/lib/db/prisma"
+ 
+-// Zapytanie o opinie produktu na prawdziwej bazie (R11, R13, R14): kolejność, wycinek strony, opinie tylko
+-// tego produktu, tekst bez zmian i brak pól autora. Dane własne testu, sprzątane przed i po.
++// Zapytania sekcji opinii produktu na prawdziwej bazie (R1, R8, R11, R13, R14): kolejność, wycinek strony, opinie
++// tylko tego produktu, tekst bez zmian, brak pól autora, pominięcie własnej opinii i uprawnienie z zamówień.
++// Dane własne testu, sprzątane przed i po.
+ 
+ const CATEGORY_SLUG = "review-list"
+ const PRODUCT_SLUG_PREFIX = "review-list-"
+ const EMAIL_PREFIX = "review-list-"
+ const EMAIL_DOMAIN = "@desk-gear.test"
++const ORDER_NUMBER_PREFIX = "RL-ORD-"
++const ADDRESS = {
++  fullName: "Jan Kowalski",
++  line1: "ul. Testowa 1",
++  city: "Warszawa",
++  postalCode: "00-001",
++  country: "Polska",
++}
+ const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
+ const REVIEW_COUNT = 13
+ 
+@@ -20,8 +30,17 @@ const ENGLISH_TEXT = "Great keyboard, quiet and solid."
+ let categoryId: string
+ let productId: string
+ let otherProductId: string
++let secondVariantId: string
++const buyers = {
++  delivered: "",
++  guestOrder: "",
++  paidOnly: "",
++  noOrders: "",
++}
+ 
+ async function purgeTestData() {
++  // Zamówienia najpierw: pozycje zamówień trzymają warianty produktów, a kasowanie użytkownika tylko zeruje userId.
++  await prisma.order.deleteMany({ where: { orderNumber: { startsWith: ORDER_NUMBER_PREFIX } } })
+   await prisma.user.deleteMany({ where: { email: { startsWith: EMAIL_PREFIX } } })
+   await prisma.product.deleteMany({ where: { slug: { startsWith: PRODUCT_SLUG_PREFIX } } })
+ }
+@@ -95,8 +114,79 @@ beforeAll(async () => {
+       },
+     ],
+   })
++
++  // Uprawnienie (R1): wariant drugi produktu głównego, a zamówienia różnych kupujących.
++  const mainVariant = await prisma.productVariant.findFirstOrThrow({ where: { productId } })
++  secondVariantId = (
++    await prisma.productVariant.create({
++      data: {
++        productId,
++        sku: "REVIEW-LIST-main-2",
++        attributes: ATTRS,
++        priceGross: "109",
++        stockQuantity: 5,
++      },
++    })
++  ).id
++  const otherVariant = await prisma.productVariant.findFirstOrThrow({
++    where: { productId: otherProductId },
++  })
++  for (const key of Object.keys(buyers) as (keyof typeof buyers)[]) {
++    buyers[key] = (
++      await prisma.user.create({
++        data: {
++          email: `${EMAIL_PREFIX}${key}${EMAIL_DOMAIN}`,
++          passwordHash: "test-not-a-real-hash",
++        },
++      })
++    ).id
++  }
++  await createOrder("1", buyers.delivered, "DELIVERED", secondVariantId)
++  // D1: zamówienie gościa z tym samym e-mailem, co konto guestOrder, nie daje mu uprawnienia.
++  await createOrder(
++    "2",
++    null,
++    "DELIVERED",
++    mainVariant.id,
++    `${EMAIL_PREFIX}guestOrder${EMAIL_DOMAIN}`,
++  )
++  await createOrder("3", buyers.paidOnly, "PAID", mainVariant.id)
++  await createOrder("4", buyers.noOrders, "DELIVERED", otherVariant.id)
+ })
+ 
++async function createOrder(
++  orderNumber: string,
++  userId: string | null,
++  status: "PAID" | "DELIVERED",
++  variantId: string,
++  email = `${EMAIL_PREFIX}shared${EMAIL_DOMAIN}`,
++) {
++  await prisma.order.create({
++    data: {
++      orderNumber: `${ORDER_NUMBER_PREFIX}${orderNumber}`,
++      userId,
++      email,
++      status,
++      subtotal: "99.00",
++      shipping: "0.00",
++      total: "99.00",
++      shippingMethod: "COURIER",
++      shippingAddress: ADDRESS,
++      items: {
++        create: [
++          {
++            variantId,
++            quantity: 1,
++            unitPrice: "99.00",
++            productNameSnapshot: "main",
++            variantAttributesSnapshot: ATTRS,
++          },
++        ],
++      },
++    },
++  })
++}
++
+ afterAll(async () => {
+   await purgeTestData()
+   await prisma.category.deleteMany({ where: { slug: CATEGORY_SLUG } })
+@@ -151,6 +241,47 @@ describe("getReviewsSectionData", () => {
+       total: 0,
+       page: 1,
+       pageCount: 1,
++      viewer: { status: "guest" },
++    })
++  })
++})
++
++describe("zapytania widza sekcji opinii", () => {
++  it("uprawnienie liczy tylko własne dostarczone zamówienie z dowolnym wariantem produktu", async () => {
++    // Własne DELIVERED z drugim wariantem: tak. Zamówienie gościa z tym samym e-mailem (userId null), własne
++    // zamówienie nie DELIVERED i dostarczone zamówienie innego produktu: nie (R1, D1).
++    expect(await hasDeliveredOrderWithProduct(buyers.delivered, productId)).toBe(true)
++    expect(await hasDeliveredOrderWithProduct(buyers.guestOrder, productId)).toBe(false)
++    expect(await hasDeliveredOrderWithProduct(buyers.paidOnly, productId)).toBe(false)
++    expect(await hasDeliveredOrderWithProduct(buyers.noOrders, productId)).toBe(false)
++    expect(await hasDeliveredOrderWithProduct(buyers.delivered, otherProductId)).toBe(false)
++  })
++
++  it("lista pomija własną opinię widza, a zapytanie o nią ją zwraca (R8)", async () => {
++    const author = await prisma.user.findUniqueOrThrow({
++      where: { email: `${EMAIL_PREFIX}5${EMAIL_DOMAIN}` },
++    })
++
++    const data = await getReviewsSectionData(productId, undefined, {
++      id: author.id,
++      role: "CUSTOMER",
++    })
++
++    // Opinia numer 5 (data createdAt(5)) nie jest na liście, reszta jest, a widz dostaje ją osobno.
++    expect(data.total).toBe(REVIEW_COUNT - 1)
++    expect(data.items).toHaveLength(10)
++    expect(data.items.map((item) => item.createdAt)).not.toContainEqual(createdAt(5))
++    expect(data.viewer).toMatchObject({
++      status: "has-review",
++      review: { createdAt: createdAt(5), text: textOf(5), rating: 1 },
++    })
++
++    // Użytkownik bez opinii dostaje całą listę i stan zależny od zamówień.
++    const buyer = await getReviewsSectionData(productId, undefined, {
++      id: buyers.delivered,
++      role: "CUSTOMER",
+     })
++    expect(buyer.total).toBe(REVIEW_COUNT)
++    expect(buyer.viewer).toEqual({ status: "eligible" })
+   })
+ })
