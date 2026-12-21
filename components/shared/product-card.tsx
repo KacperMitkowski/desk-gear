@@ -3,6 +3,7 @@ import Image from "next/image"
 import Link from "next/link"
 
 import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
+import { RatingSummary } from "@/features/reviews/components/rating-summary"
 import { WishlistHeart } from "@/features/wishlist/components/wishlist-heart"
 import type { ProductListItem } from "@/features/products/repositories/product.repository"
 import type { Locale } from "@/i18n/locale"
@@ -62,6 +63,8 @@ export function ProductCard({
           <h3 className="line-clamp-2 min-h-[3rem] text-base font-medium text-foreground">
             {product.name}
           </h3>
+          {/* Bez `href`: karta jest już linkiem, a link w linku jest niepoprawny (R9.3, R10). */}
+          <RatingSummary rating={product.rating} />
           <p className="mt-auto pt-2 text-lg font-semibold text-foreground">
             {t("products.list.priceFrom", { price: formatMoney(product.priceFrom, locale) })}
           </p>

@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { PAGINATION_SIZE } from "@/features/products/constants"
 import { findMany, getFilterOptions } from "@/features/products/repositories/product.repository"
@@ -130,5 +130,75 @@ describe("product.repository.getFilterOptions (real DB + seed)", () => {
     expect(categories.length).toBeGreaterThan(0)
     expect(brands.length).toBeGreaterThan(0)
     expect(categories.some((c) => c.slug === "keyboards")).toBe(true)
+  })
+})
+
+// Średnia i liczba opinii na liście (R10, R11, D7) na realnej bazie: własna kategoria i produkty testu, sprzątane przed i po.
+const RATING_CATEGORY_SLUG = "products-repo-ratings"
+const RATING_PRODUCT_PREFIX = "products-repo-ratings-"
+const RATING_EMAIL_PREFIX = "products-repo-ratings-"
+const RATING_ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
+
+async function purgeRatingData() {
+  await prisma.product.deleteMany({ where: { slug: { startsWith: RATING_PRODUCT_PREFIX } } })
+  await prisma.user.deleteMany({ where: { email: { startsWith: RATING_EMAIL_PREFIX } } })
+  await prisma.category.deleteMany({ where: { slug: RATING_CATEGORY_SLUG } })
+}
+
+describe("product.repository.findMany: oceny (real DB)", () => {
+  beforeAll(async () => {
+    await purgeRatingData()
+    const category = await prisma.category.create({
+      data: { slug: RATING_CATEGORY_SLUG, name: "Products repo ratings" },
+    })
+    const create = (slug: string, price: string) =>
+      prisma.product.create({
+        data: {
+          slug: `${RATING_PRODUCT_PREFIX}${slug}`,
+          name: slug,
+          description: "Opis.",
+          categoryId: category.id,
+          variants: {
+            create: [
+              { sku: `PRR-${slug}`, attributes: RATING_ATTRS, priceGross: price, stockQuantity: 1 },
+            ],
+          },
+        },
+      })
+    const rated = await create("rated", "10.00")
+    await create("unrated", "20.00")
+    await prisma.user.createMany({
+      data: [1, 2, 3].map((i) => ({
+        email: `${RATING_EMAIL_PREFIX}${i}@desk-gear.test`,
+        passwordHash: "test-not-a-real-hash",
+      })),
+    })
+    const users = await prisma.user.findMany({
+      where: { email: { startsWith: RATING_EMAIL_PREFIX } },
+      select: { id: true },
+    })
+    await prisma.review.createMany({
+      data: users.map((user, i) => ({
+        userId: user.id,
+        productId: rated.id,
+        rating: [5, 4, 4][i] ?? 5,
+        text: "Opinia o klawiaturze, dostatecznie długa, żeby spełnić ograniczenie bazy.",
+      })),
+    })
+  })
+
+  afterAll(purgeRatingData)
+
+  it("pozycje listy niosą średnią i liczbę wszystkich opinii produktu, a produkt bez opinii nic, w obu ścieżkach sortowania", async () => {
+    for (const sort of ["newest", "price-asc"] as const) {
+      const { items } = await findMany(filters({ category: RATING_CATEGORY_SLUG, sort }))
+      const bySlug = new Map(items.map((item) => [item.slug, item.rating]))
+
+      expect(bySlug.get(`${RATING_PRODUCT_PREFIX}rated`)).toEqual({
+        average: expect.closeTo(13 / 3, 5),
+        count: 3,
+      })
+      expect(bySlug.get(`${RATING_PRODUCT_PREFIX}unrated`)).toBeNull()
+    }
   })
 })

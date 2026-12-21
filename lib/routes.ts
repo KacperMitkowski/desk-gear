@@ -30,6 +30,8 @@ export const ROUTES = {
   ADMIN_PRODUCTS: "/admin/products",
   ADMIN_PRODUCT_NEW: "/admin/products/new",
   ADMIN_PRODUCT: (id: string) => `/admin/products/${id}`,
+  // Lista opinii w panelu (moderacja).
+  ADMIN_REVIEWS: "/admin/reviews",
   FORGOT_PASSWORD: "/forgot-password",
   RESET_PASSWORD: "/reset-password",
   TERMS: "/terms",

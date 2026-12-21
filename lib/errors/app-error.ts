@@ -16,6 +16,12 @@ export type AppErrorCode =
   | "PRODUCT_SLUG_TAKEN"
   | "VARIANT_SKU_TAKEN"
   | "PRODUCT_IMAGES_INVALID"
+  | "REVIEW_NOT_ELIGIBLE"
+  | "REVIEW_ALREADY_EXISTS"
+  | "REVIEW_PRODUCT_UNAVAILABLE"
+  | "REVIEW_NOT_FOUND"
+  | "REVIEW_HIDDEN_BY_MODERATION"
+  | "REVIEW_GONE"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "INTERNAL_ERROR"
@@ -62,4 +68,16 @@ export const AppErrors = {
   // Lista obrazków z formularza niesie obrazek, którego nie ma przy tym produkcie (R11), albo jest niepusta przy
   // tworzeniu (R12): błąd przy polu `images`, nic nie zostaje zapisane.
   productImagesInvalid: () => new AppError("PRODUCT_IMAGES_INVALID", {}, "images"),
+  // Zapis opinii (R9): użytkownik bez dostarczonego zamówienia z produktem (R9.1), druga opinia tego samego
+  // użytkownika o produkcie, także wyprzedzona przez równoległy zapis (R9.2, R2), produkt nieaktywny lub
+  // nieistniejący (R9.3).
+  reviewNotEligible: () => new AppError("REVIEW_NOT_ELIGIBLE"),
+  reviewAlreadyExists: () => new AppError("REVIEW_ALREADY_EXISTS"),
+  reviewProductUnavailable: () => new AppError("REVIEW_PRODUCT_UNAVAILABLE"),
+  // Edycja albo usunięcie opinii, gdy użytkownik nie ma własnej opinii o tym produkcie (R14.2).
+  reviewNotFound: () => new AppError("REVIEW_NOT_FOUND"),
+  // Usunięcie przez autora opinii ukrytej przez moderację (R17): błąd nazywa moderację jako powód.
+  reviewHiddenByModeration: () => new AppError("REVIEW_HIDDEN_BY_MODERATION"),
+  // Moderacja opinii, której już nie ma (autor usunął ją przy otwartym panelu).
+  reviewGone: () => new AppError("REVIEW_GONE"),
 }

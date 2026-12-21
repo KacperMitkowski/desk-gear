@@ -92,7 +92,7 @@ function digestOf(call: () => unknown) {
 }
 
 describe("nawigacja panelu", () => {
-  it("pokazuje adminowi linki Dashboard, Produkty i Zamówienia obok treści strony", async () => {
+  it("pokazuje adminowi linki Dashboard, Produkty, Zamówienia i Recenzje obok treści strony", async () => {
     session.value = { user: { id: "admin-id", role: "ADMIN" } }
 
     const markup = await renderPanel()
@@ -105,6 +105,7 @@ describe("nawigacja panelu", () => {
       ["/admin", "Dashboard"],
       ["/admin/products", "Produkty"],
       ["/admin/orders", "Zamówienia"],
+      ["/admin/reviews", "Recenzje"],
     ])
     expect(markup.indexOf("Dashboard")).toBeLessThan(markup.indexOf("<h1"))
   })

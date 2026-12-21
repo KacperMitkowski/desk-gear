@@ -43,6 +43,8 @@ vi.mock("@/features/wishlist/services/wishlist.service", () => ({
   getWishlistedProductIds: vi.fn(),
 }))
 vi.mock("@/lib/auth/auth", () => ({ auth: vi.fn() }))
+// Sekcja opinii czyta bazę przez serwis opinii (granica z bazą); tu go podajemy.
+vi.mock("@/features/reviews/services/review.service", () => ({ getReviewsSectionData: vi.fn() }))
 const navigation = vi.hoisted(() => ({ push: vi.fn<(href: string) => void>() }))
 vi.mock("next/navigation", () => ({
   usePathname: () => "/products/desk",
@@ -52,9 +54,11 @@ vi.mock("next/navigation", () => ({
 
 import * as productService from "@/features/products/services/product.service"
 import { toMoney } from "@/lib/money/types"
+import * as reviewService from "@/features/reviews/services/review.service"
 import * as wishlistService from "@/features/wishlist/services/wishlist.service"
 import { auth } from "@/lib/auth/auth"
 import { renderWithIntl } from "@/tests/intl"
+import type { SearchParams } from "@/lib/url/search-params"
 import "@/lib/validation/zod-error-map"
 import ProductPage, { generateMetadata } from "./page"
 
@@ -69,8 +73,29 @@ const mockGetBySlug = vi.mocked(productService.getBySlug)
 const mockAuth = vi.mocked(auth) as unknown as { mockResolvedValue: (value: unknown) => void }
 const mockWishlisted = vi.mocked(wishlistService.getWishlistedProductIds)
 
-async function renderPage(slug: string) {
-  return renderWithIntl(await ProductPage({ params: Promise.resolve({ slug }) }))
+const mockReviews = vi.mocked(reviewService.getReviewsSectionData)
+const NO_REVIEWS = {
+  items: [],
+  total: 0,
+  page: 1,
+  pageCount: 1,
+  viewer: { status: "guest" as const },
+  rating: null,
+}
+
+// Domyślnie produkt bez opinii: testy poza sekcją opinii jej nie dotyczą.
+beforeEach(() => {
+  mockReviews.mockReset()
+  mockReviews.mockResolvedValue(NO_REVIEWS)
+})
+
+async function renderPage(slug: string, searchParams: SearchParams = {}) {
+  return renderWithIntl(
+    await ProductPage({
+      params: Promise.resolve({ slug }),
+      searchParams: Promise.resolve(searchParams),
+    }),
+  )
 }
 
 describe("ProductPage", () => {
@@ -377,6 +402,133 @@ describe("ProductPage: serce listy życzeń", () => {
 
     expect(mockWishlisted).not.toHaveBeenCalled()
     expect(navigation.push).toHaveBeenCalledWith("/login?callbackUrl=%2Fproducts%2Fdesk")
+  })
+})
+
+describe("ProductPage: sekcja opinii", () => {
+  beforeEach(() => {
+    mockGetBySlug.mockReset()
+    mockAuth.mockResolvedValue(null)
+    mockGetBySlug.mockResolvedValue({
+      id: "p-1",
+      slug: "desk",
+      name: "Biurko",
+      brand: null,
+      description: "Opis.",
+      isActive: true,
+      variants: [{ id: "v1", sku: "DESK", stock: 3, price: toMoney("899.00"), attributes: ATTRS }],
+      images: [],
+    })
+  })
+
+  it("pod dwukolumnową siatką produktu pokazuje sekcję „Opinie”, a siatka zostaje bez zmian", async () => {
+    const { container } = await renderPage("desk")
+
+    const heading = screen.getByRole("heading", { level: 2, name: "Opinie" })
+    const grid = container.firstElementChild
+    expect(grid).toContainElement(screen.getByRole("heading", { level: 1, name: "Biurko" }))
+    expect(grid).toContainElement(screen.getByRole("button", { name: "Dodaj do koszyka" }))
+    expect(grid).toContainElement(screen.getByRole("button", { name: "Dodaj do listy życzeń" }))
+    expect(grid).toHaveTextContent("899,00 zł")
+    expect(grid).not.toContainElement(heading)
+    expect(heading.closest("section")).toBe(grid?.nextElementSibling)
+  })
+
+  it("dla produktu bez opinii pokazuje „Brak opinii” i nie pokazuje paginacji", async () => {
+    await renderPage("desk")
+
+    expect(screen.getByText("Brak opinii")).toBeInTheDocument()
+    expect(screen.queryByRole("navigation", { name: "Paginacja" })).not.toBeInTheDocument()
+  })
+
+  it("czyta opinie produktu o id z bazy, ze stroną z parametru reviewsPage", async () => {
+    await renderPage("desk", { reviewsPage: "2" })
+
+    expect(mockReviews).toHaveBeenCalledWith("p-1", "2", null)
+  })
+
+  it("pokazuje opinie ze strony i linki paginacji z parametrem reviewsPage", async () => {
+    mockReviews.mockResolvedValue({
+      items: [
+        {
+          id: "r-1",
+          rating: 5,
+          text: "Pierwsza opinia o biurku.",
+          createdAt: new Date("2026-03-05T10:00:00Z"),
+        },
+        {
+          id: "r-2",
+          rating: 2,
+          text: "Druga opinia o biurku.",
+          createdAt: new Date("2026-03-04T10:00:00Z"),
+        },
+      ],
+      total: 25,
+      page: 2,
+      pageCount: 3,
+      viewer: { status: "guest" },
+      rating: null,
+    })
+
+    await renderPage("desk", { reviewsPage: "2" })
+
+    expect(screen.queryByText("Brak opinii")).not.toBeInTheDocument()
+    const items = screen.getAllByRole("listitem")
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent("Pierwsza opinia o biurku.")
+    expect(items[1]).toHaveTextContent("Druga opinia o biurku.")
+    expect(screen.getByRole("link", { name: "Poprzednia" })).toHaveAttribute(
+      "href",
+      "/products/desk?reviewsPage=1#reviews",
+    )
+    expect(screen.getByRole("link", { name: "Następna" })).toHaveAttribute(
+      "href",
+      "/products/desk?reviewsPage=3#reviews",
+    )
+  })
+})
+
+describe("ProductPage: średnia ocena", () => {
+  beforeEach(() => {
+    mockGetBySlug.mockReset()
+    mockAuth.mockResolvedValue(null)
+    mockGetBySlug.mockResolvedValue({
+      id: "p-1",
+      slug: "desk",
+      name: "Biurko",
+      brand: null,
+      description: "Opis.",
+      isActive: true,
+      variants: [{ id: "v1", sku: "DESK", stock: 3, price: toMoney("899.00"), attributes: ATTRS }],
+      images: [],
+    })
+  })
+
+  it("pod ceną pokazuje średnią i liczbę opinii jako link do sekcji opinii, a to samo w nagłówku sekcji obok tytułu (R9.1, R9.2, D5)", async () => {
+    mockReviews.mockResolvedValue({ ...NO_REVIEWS, rating: { average: 4.25, count: 3 } })
+
+    const { container } = await renderPage("desk")
+
+    const grid = container.firstElementChild
+    const price = screen.getByText("899,00 zł")
+    const link = screen.getByRole("link", { name: /^Ocena: 4,3 z 5,? 3 opinie$/ })
+    expect(link).toHaveAttribute("href", "#reviews")
+    expect(grid).toContainElement(link)
+    expect(price.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    const section = screen.getByRole("heading", { level: 2, name: "Opinie" }).closest("section")
+    expect(section).toHaveTextContent("4,3")
+    expect(section).toHaveTextContent("3 opinie")
+    expect(section?.querySelector("a[href='#reviews']")).toBeNull()
+  })
+
+  it("dla produktu bez opinii nie pokazuje średniej ani liczby, a sekcja mówi „Brak opinii” (R10)", async () => {
+    const { container } = await renderPage("desk")
+
+    expect(screen.queryByRole("link", { name: /Ocena/ })).not.toBeInTheDocument()
+    expect(container).not.toHaveTextContent(/\d+ opini/)
+    expect(container.querySelector("[data-star-fill]")).toBeNull()
+    expect(screen.getByText("Brak opinii")).toBeInTheDocument()
   })
 })
 

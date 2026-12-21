@@ -76,7 +76,7 @@ const mockAuth = auth as unknown as ReturnType<typeof vi.fn<() => Promise<unknow
 const ADD_LABEL = "Dodaj do listy życzeń"
 const REMOVE_LABEL = "Usuń z listy życzeń"
 
-function makeProduct(id: string): ProductListItem {
+function makeProduct(id: string, rating: ProductListItem["rating"] = null): ProductListItem {
   return {
     id,
     slug: `product-${id}`,
@@ -86,6 +86,7 @@ function makeProduct(id: string): ProductListItem {
     primaryImage: null,
     priceFrom: toMoney("100.00"),
     inStock: true,
+    rating,
   }
 }
 
@@ -123,6 +124,22 @@ describe("ProductsPage", () => {
     expect(heartOf("Produkt a")).toHaveAccessibleName(REMOVE_LABEL)
     expect(heartOf("Produkt b")).toHaveAccessibleName(ADD_LABEL)
     expect(heartOf("Produkt c")).toHaveAccessibleName(REMOVE_LABEL)
+  })
+
+  it("przekazuje karcie średnią i liczbę opinii produktu, a produkt bez opinii nie pokazuje żadnej (R9.3, R10)", async () => {
+    mockAuth.mockResolvedValue(null)
+    mockListProducts.mockResolvedValue({
+      items: [makeProduct("a", { average: 4.5, count: 3 }), makeProduct("b")],
+      total: 2,
+      page: 1,
+      pageCount: 1,
+    })
+
+    await renderPage()
+
+    expect(screen.getByText("4,5")).toBeInTheDocument()
+    expect(screen.getAllByText(/opini/)).toHaveLength(1)
+    expect(screen.getByText("3 opinie")).toBeInTheDocument()
   })
 
   it("bez sesji pokazuje serca gościa na każdej karcie i nie czyta listy życzeń", async () => {

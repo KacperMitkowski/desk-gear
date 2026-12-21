@@ -50,6 +50,7 @@ function makeProduct(overrides: Partial<ProductListItem> = {}): ProductListItem 
     primaryImage: { path: "/products/keyboards-1.jpg", alt: "Zdjęcie główne" },
     priceFrom: toMoney("249.00"),
     inStock: true,
+    rating: null,
     ...overrides,
   }
 }
@@ -156,6 +157,34 @@ describe("ProductCard", () => {
     expect(navigation.push).toHaveBeenCalledWith(
       `/login?callbackUrl=${encodeURIComponent("/products?category=keyboards&page=2")}`,
     )
+  })
+})
+
+describe("ProductCard: średnia ocena (R9.3, R10)", () => {
+  it("pokazuje średnią i liczbę opinii między nazwą a ceną", () => {
+    renderCard({ product: makeProduct({ rating: { average: 4.3, count: 12 } }) })
+
+    const name = screen.getByText("Mechaniczna Klawiatura 1")
+    const average = screen.getByText("4,3")
+    const count = screen.getByText("12 opinii")
+    const price = screen.getByText(/249,00/)
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(name, average)).toBe(true)
+    expect(follows(count, price)).toBe(true)
+  })
+
+  it("karta produktu bez opinii nie pokazuje średniej ani liczby opinii", () => {
+    renderCard({ product: makeProduct({ rating: null }) })
+
+    expect(screen.queryByText(/opini/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Ocena/)).not.toBeInTheDocument()
+  })
+
+  it("średnia nie jest osobnym linkiem w linku karty", () => {
+    renderCard({ product: makeProduct({ rating: { average: 4.3, count: 12 } }) })
+
+    expect(screen.getAllByRole("link")).toHaveLength(1)
   })
 })
 

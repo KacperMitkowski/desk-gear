@@ -15,6 +15,7 @@ import terms from "./pl/common/terms.json"
 import orders from "./pl/orders/orders.json"
 import productsDetail from "./pl/products/detail.json"
 import productsList from "./pl/products/list.json"
+import reviews from "./pl/reviews/reviews.json"
 import wishlist from "./pl/wishlist/wishlist.json"
 import authLoginEn from "./en/auth/login.json"
 import authPasswordResetEn from "./en/auth/password-reset.json"
@@ -32,6 +33,7 @@ import termsEn from "./en/common/terms.json"
 import ordersEn from "./en/orders/orders.json"
 import productsDetailEn from "./en/products/detail.json"
 import productsListEn from "./en/products/list.json"
+import reviewsEn from "./en/reviews/reviews.json"
 import wishlistEn from "./en/wishlist/wishlist.json"
 
 // Namespace `auth` zbiera klucze logowania, rejestracji i resetu hasła (rozłączne podobiekty: login.*, register.*, forgotPassword.*, resetPassword.*, resetEmail.*;
@@ -58,6 +60,7 @@ export const messages = {
   orders,
   admin,
   wishlist,
+  reviews,
 } as const
 
 export type Messages = typeof messages
@@ -79,4 +82,5 @@ export const messagesEn: Omit<Messages, "admin"> = {
   checkout: checkoutEn,
   orders: ordersEn,
   wishlist: wishlistEn,
+  reviews: reviewsEn,
 }

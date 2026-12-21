@@ -2,6 +2,10 @@ import { prisma } from "@/lib/db/prisma"
 import type { Prisma } from "@/lib/generated/prisma"
 import { toMoney, type Money } from "@/lib/money/types"
 
+import {
+  findRatingsByProducts,
+  type ProductRating,
+} from "@/features/reviews/repositories/review.repository"
 import { DEFAULT_ADMIN_PRODUCT_SORT, type AdminProductSort } from "../admin-product-filters"
 import { PAGINATION_SIZE } from "../constants"
 import {
@@ -23,6 +27,7 @@ export type ProductListItem = {
   primaryImage: { path: string; alt: string } | null
   priceFrom: Money // min(priceGross) ze wszystkich wariantów produktu ("cena od")
   inStock: boolean // czy jakikolwiek wariant ma stockQuantity > 0
+  rating: ProductRating | null // średnia i liczba opinii (R9.3); null dla produktu bez opinii (R10)
 }
 
 // Kształt produktu zaciąganego z DB (where + include) — wspólny dla obu ścieżek sortowania.
@@ -65,7 +70,7 @@ function buildWhere(filters: ListProductsFilters): Prisma.ProductWhereInput {
   return where
 }
 
-function toListItem(p: ProductRow): ProductListItem {
+function toListItem(p: ProductRow, rating: ProductRating | null): ProductListItem {
   const primary = p.images[0] ?? null
   // "Cena od" = najtańszy wariant. Porównujemy po Number (ceny mają 2 miejsca, bezpieczne),
   // a do `toMoney` przekazujemy Decimal (canonical X.YY). Wariant zawsze istnieje (patrz LISTED).
@@ -82,7 +87,14 @@ function toListItem(p: ProductRow): ProductListItem {
     primaryImage: primary ? { path: primary.path, alt: primary.alt } : null,
     priceFrom: toMoney(cheapest.priceGross),
     inStock: p.variants.some((v) => v.stockQuantity > 0),
+    rating,
   }
+}
+
+// Pozycje listy z oceną: średnia i liczba opinii produktów strony jednym zapytaniem grupującym (D7, R11).
+async function toListItemsWithRatings(rows: ProductRow[]): Promise<ProductListItem[]> {
+  const ratings = await findRatingsByProducts(rows.map((p) => p.id))
+  return rows.map((p) => toListItem(p, ratings.get(p.id) ?? null))
 }
 
 // Dołączane do produktu pod kartę listy (zdjęcie główne i warianty do ceny „od”); używa też lista życzeń.
@@ -95,7 +107,7 @@ export const LIST_INCLUDE = {
 // wariantów, jak warunek `LISTED`): lista życzeń pokazuje i takie produkty, ale bez ceny i linku.
 export function toListItemIfListed(p: ProductRow): ProductListItem | null {
   if (!p.isActive || p.variants.length === 0) return null
-  return toListItem(p)
+  return toListItem(p, null)
 }
 
 export async function findMany(
@@ -121,7 +133,7 @@ export async function findMany(
       }),
       prisma.product.count({ where }),
     ])
-    return { items: rows.map(toListItem), total }
+    return { items: await toListItemsWithRatings(rows), total }
   }
 
   // Sortowanie w JS jest stabilne, więc `orderBy: id` rozstrzyga remisy cenowe.
@@ -130,13 +142,19 @@ export async function findMany(
     include: LIST_INCLUDE,
     orderBy: { id: "asc" },
   })
-  const items = rows.map(toListItem)
+  // Oceny dociągamy dopiero dla produktów bieżącej strony, nie dla wszystkich pasujących.
+  const items = rows.map((p) => toListItem(p, null))
   items.sort((a, b) =>
     filters.sort === "price-asc"
       ? Number(a.priceFrom) - Number(b.priceFrom)
       : Number(b.priceFrom) - Number(a.priceFrom),
   )
-  return { items: items.slice(skip, skip + PAGINATION_SIZE), total: items.length }
+  const pageItems = items.slice(skip, skip + PAGINATION_SIZE)
+  const ratings = await findRatingsByProducts(pageItems.map((item) => item.id))
+  return {
+    items: pageItems.map((item) => ({ ...item, rating: ratings.get(item.id) ?? null })),
+    total: items.length,
+  }
 }
 
 // Opcje do sidebara filtrów: kategorie-liście, które mają aktywne produkty, oraz lista marek.

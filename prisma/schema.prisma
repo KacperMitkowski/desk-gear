@@ -16,6 +16,8 @@ datasource db {
 //   - user_email_format_check: email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'  (loose regex)
 //   - user_email_length_check: char_length(email) <= 254  (RFC 5321 limit)
 //   - order_locale_check: locale IN ('pl', 'en')  (języki sklepu, i18n/locale.ts)
+//   - review_rating_check: rating BETWEEN 1 AND 5  (cała liczba, R3 opinii)
+//   - review_text_length_check: char_length(btrim(text)) BETWEEN 10 AND 2000  (tekst po obcięciu spacji, R4 opinii)
 // Strict walidacja jest w Zod (warstwa aplikacji); CHECK to defense-in-depth.
 
 enum UserRole {
@@ -49,6 +51,7 @@ model User {
   passwordResetTokens PasswordResetToken[]
   statusChanges       OrderStatusChange[]  @relation("StatusChangedBy")
   wishlistItems       WishlistItem[]
+  reviews             Review[]
 
   @@map("user")
 }
@@ -123,6 +126,7 @@ model Product {
   images        ProductImage[]
   variants      ProductVariant[]
   wishlistItems WishlistItem[]
+  reviews       Review[]
 
   @@index([categoryId, isActive])
   @@index([brand])
@@ -322,6 +326,27 @@ model WishlistItem {
   @@unique([userId, productId])
   @@index([userId, createdAt])
   @@map("wishlist_item")
+}
+
+// === Opinie produktów ===
+// Opinia to jedna na parę (użytkownik, produkt). Kaskada usuwa opinie razem z użytkownikiem albo produktem (R16).
+// DB-level CHECK constraints (zarządzane przez migration.sql, nieosiągalne w schema.prisma): review_rating_check, review_text_length_check.
+model Review {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  rating    Int
+  text      String   @db.Text
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  hiddenAt  DateTime? @map("hidden_at") @db.Timestamptz(6) // null = visible; a timestamp = hidden since then
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([productId, createdAt])
+  @@index([hiddenAt, createdAt(sort: Desc)])
+  @@map("review")
 }
 
 // === Webhook Stripe ===

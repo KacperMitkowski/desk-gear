@@ -359,7 +359,7 @@ it("throws NEXT_NOT_FOUND when product does not exist", async () => {
 
 ### 3.4. Wyjątek: filtrowanie w listach admina
 
-Listy admina (`/admin/products`, `/admin/orders`) to semantyczne tabele renderowane na serwerze, z filtrami i stronicowaniem w URL search params, bez TanStack Table (filtrowanie liczy serwer, więc po stronie klienta nie miałby nic do zrobienia). To nadal **RSC z bezpośrednim wywołaniem service'u** — search params zmieniają URL, Next.js re-renderuje page. Bez Server Action.
+Listy admina (`/admin/products`, `/admin/orders`, `/admin/reviews`) to semantyczne tabele renderowane na serwerze, z filtrami i stronicowaniem w URL search params, bez TanStack Table (filtrowanie liczy serwer, więc po stronie klienta nie miałby nic do zrobienia). To nadal **RSC z bezpośrednim wywołaniem service'u** — search params zmieniają URL, Next.js re-renderuje page. Bez Server Action.
 
 ### 3.5. Route Handlers — kiedy?
 
@@ -503,6 +503,7 @@ erDiagram
     User ||--o{ Account : "has (OAuth, opcjonalne)"
     User ||--o{ PasswordResetToken : "requests"
     User ||--o{ WishlistItem : "wishlists"
+    User ||--o{ Review : "writes"
 
     Category ||--o{ Product : "contains"
     Category ||--o{ Category : "parent-child"
@@ -510,6 +511,7 @@ erDiagram
     Product ||--o{ ProductImage : "has"
     Product ||--o{ ProductVariant : "has"
     Product ||--o{ WishlistItem : "wishlisted by"
+    Product ||--o{ Review : "reviewed by"
 
     ProductVariant ||--o{ CartItem : "in"
     ProductVariant ||--o{ OrderItem : "in"
@@ -670,6 +672,16 @@ erDiagram
         string userId FK
         string productId FK
         datetime createdAt
+    }
+
+    Review {
+        string id PK
+        string userId FK
+        string productId FK
+        int rating
+        string text
+        datetime createdAt
+        datetime hiddenAt
     }
 ```
 
@@ -941,6 +953,24 @@ model WishlistItem {
   @@unique([userId, productId])
   @@index([userId, createdAt])
   @@map("wishlist_item")
+}
+
+// Opinia produktu: jedna na parę (użytkownik, produkt); usunięcie użytkownika albo produktu kasuje opinie (R16).
+model Review {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  rating    Int                                   // 1-5, CHECK review_rating_check
+  text      String   @db.Text                     // 10-2000 znaków po obcięciu spacji, CHECK review_text_length_check
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  hiddenAt  DateTime? @map("hidden_at") @db.Timestamptz(6) // null = visible; timestamp = hidden since then
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([productId, createdAt])
+  @@index([hiddenAt, createdAt(sort: Desc)])
+  @@map("review")
 }
 ```
 
@@ -3164,7 +3194,7 @@ Zamknięty 2026-12-03 (#45).
 - ~~Image upload (UploadThing) dla admin~~: zrobione (ADR z 2026-12-17: `docs/adr/20261217113659-uploadthing-product-images.md`)
 - Email: faktura VAT PDF (otwarte); ~~statusy wysyłki~~: zrobione (maile przy Wysłane i Dostarczone, wysyłane przez `after()` po zmianie statusu przez admina)
 - ~~Wishlist~~: zrobione (serce na PLP i PDP, strona `/account/wishlist`, issue #78)
-- Reviews/ratings
+- Reviews/ratings: w toku (issue #79)
 
 ---
 

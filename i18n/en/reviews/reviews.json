@@ -1,0 +1,48 @@
+{
+  "section": {
+    "title": "Reviews",
+    "empty": "No reviews yet"
+  },
+  "summary": {
+    "count": "{count, plural, one {# review} other {# reviews}}"
+  },
+  "item": {
+    "rating": "Rating: {rating} out of 5",
+    "verified": "Verified purchase"
+  },
+  "viewer": {
+    "guest": "Reviews can be added by logged-in customers who received this product.",
+    "login": "Log in",
+    "notEligible": "A review can be added by a customer who received this product."
+  },
+  "own": {
+    "title": "Your review",
+    "hidden": "Hidden by moderation, not visible to others",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": {
+      "title": "Delete your review?",
+      "description": "Your review will disappear from the product page. You can write a new one later.",
+      "cancel": "Cancel",
+      "confirm": "Delete review"
+    }
+  },
+  "form": {
+    "title": "Write a review",
+    "rating": "Rating",
+    "ratingOption": "{rating} out of 5",
+    "text": "Your review",
+    "textHint": "From 10 to 2000 characters.",
+    "textPlaceholder": "Tell others how the product works for you",
+    "submit": "Add review",
+    "submitting": "Adding review…",
+    "errors": {
+      "ratingRequired": "Choose a rating from 1 to 5 stars",
+      "textTooShort": "Your review must be at least 10 characters long",
+      "textTooLong": "Your review can be at most 2000 characters long"
+    },
+    "save": "Save changes",
+    "saving": "Saving…",
+    "cancel": "Cancel"
+  }
+}
