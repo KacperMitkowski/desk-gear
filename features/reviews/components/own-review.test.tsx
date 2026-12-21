@@ -19,24 +19,26 @@ vi.mock("@/features/reviews/actions/create-review.action", () => ({ createReview
 
 import { renderWithIntl } from "@/tests/intl"
 
-import type { ReviewListItem } from "../repositories/review.repository"
+import type { OwnReviewItem } from "../repositories/review.repository"
 import { OwnReview } from "./own-review"
 
 const SLUG = "klawiatura-tkl"
-const REVIEW: ReviewListItem = {
+const REVIEW: OwnReviewItem = {
   id: "r-own",
   rating: 4,
   text: "Moja własna opinia o produkcie.",
   createdAt: new Date("2026-03-05T10:00:00Z"),
+  hiddenAt: null,
 }
+const HIDDEN_MARK = "Ukryta przez moderację, niewidoczna dla innych"
 
 beforeEach(() => {
   updateReviewAction.mockReset()
   deleteReviewAction.mockReset()
 })
 
-function renderBlock() {
-  return renderWithIntl(<OwnReview review={REVIEW} productSlug={SLUG} />)
+function renderBlock(review: OwnReviewItem = REVIEW) {
+  return renderWithIntl(<OwnReview review={review} productSlug={SLUG} />)
 }
 
 describe("OwnReview", () => {
@@ -138,5 +140,21 @@ describe("OwnReview", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Nie masz opinii o tym produkcie")
     expect(screen.getByText("Moja własna opinia o produkcie.")).toBeInTheDocument()
+  })
+
+  it("opinia widoczna nie ma znaku moderacji (R13)", () => {
+    renderBlock()
+
+    expect(screen.queryByText(HIDDEN_MARK)).not.toBeInTheDocument()
+  })
+
+  it("ukryta opinia ma pod tytułem znak moderacji i tylko „Edytuj”, bez „Usuń” (R13, R16)", () => {
+    renderBlock({ ...REVIEW, hiddenAt: new Date("2026-03-06T08:00:00Z") })
+
+    expect(screen.getByRole("heading", { name: "Twoja opinia" })).toBeInTheDocument()
+    expect(screen.getByText(HIDDEN_MARK)).toBeInTheDocument()
+    expect(screen.getByText("Moja własna opinia o produkcie.")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Edytuj" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Usuń" })).not.toBeInTheDocument()
   })
 })

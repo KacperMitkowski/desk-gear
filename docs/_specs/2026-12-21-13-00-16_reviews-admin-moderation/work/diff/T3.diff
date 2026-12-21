@@ -1,0 +1,380 @@
+diff --git a/features/reviews/components/own-review.test.tsx b/features/reviews/components/own-review.test.tsx
+index 074430a..c1ca50b 100644
+--- a/features/reviews/components/own-review.test.tsx
++++ b/features/reviews/components/own-review.test.tsx
+@@ -19,24 +19,26 @@ vi.mock("@/features/reviews/actions/create-review.action", () => ({ createReview
+ 
+ import { renderWithIntl } from "@/tests/intl"
+ 
+-import type { ReviewListItem } from "../repositories/review.repository"
++import type { OwnReviewItem } from "../repositories/review.repository"
+ import { OwnReview } from "./own-review"
+ 
+ const SLUG = "klawiatura-tkl"
+-const REVIEW: ReviewListItem = {
++const REVIEW: OwnReviewItem = {
+   id: "r-own",
+   rating: 4,
+   text: "Moja własna opinia o produkcie.",
+   createdAt: new Date("2026-03-05T10:00:00Z"),
++  hiddenAt: null,
+ }
++const HIDDEN_MARK = "Ukryta przez moderację, niewidoczna dla innych"
+ 
+ beforeEach(() => {
+   updateReviewAction.mockReset()
+   deleteReviewAction.mockReset()
+ })
+ 
+-function renderBlock() {
+-  return renderWithIntl(<OwnReview review={REVIEW} productSlug={SLUG} />)
++function renderBlock(review: OwnReviewItem = REVIEW) {
++  return renderWithIntl(<OwnReview review={review} productSlug={SLUG} />)
+ }
+ 
+ describe("OwnReview", () => {
+@@ -139,4 +141,20 @@ describe("OwnReview", () => {
+     expect(await screen.findByRole("alert")).toHaveTextContent("Nie masz opinii o tym produkcie")
+     expect(screen.getByText("Moja własna opinia o produkcie.")).toBeInTheDocument()
+   })
++
++  it("opinia widoczna nie ma znaku moderacji (R13)", () => {
++    renderBlock()
++
++    expect(screen.queryByText(HIDDEN_MARK)).not.toBeInTheDocument()
++  })
++
++  it("ukryta opinia ma pod tytułem znak moderacji i tylko „Edytuj”, bez „Usuń” (R13, R16)", () => {
++    renderBlock({ ...REVIEW, hiddenAt: new Date("2026-03-06T08:00:00Z") })
++
++    expect(screen.getByRole("heading", { name: "Twoja opinia" })).toBeInTheDocument()
++    expect(screen.getByText(HIDDEN_MARK)).toBeInTheDocument()
++    expect(screen.getByText("Moja własna opinia o produkcie.")).toBeInTheDocument()
++    expect(screen.getByRole("button", { name: "Edytuj" })).toBeInTheDocument()
++    expect(screen.queryByRole("button", { name: "Usuń" })).not.toBeInTheDocument()
++  })
+ })
+diff --git a/features/reviews/components/own-review.tsx b/features/reviews/components/own-review.tsx
+index 8cd47bb..d767b5a 100644
+--- a/features/reviews/components/own-review.tsx
++++ b/features/reviews/components/own-review.tsx
+@@ -1,6 +1,6 @@
+ "use client"
+ 
+-import { CircleAlert, Loader2, Pencil, Trash2 } from "lucide-react"
++import { CircleAlert, EyeOff, Loader2, Pencil, Trash2 } from "lucide-react"
+ import { useTranslations } from "next-intl"
+ import { useEffect, useRef, useState } from "react"
+ 
+@@ -19,7 +19,7 @@ import {
+ import { Button } from "@/components/ui/button"
+ 
+ import { deleteReviewAction } from "../actions/delete-review.action"
+-import type { ReviewListItem } from "../repositories/review.repository"
++import type { OwnReviewItem } from "../repositories/review.repository"
+ import { ReviewForm } from "./review-form"
+ import { ReviewItem } from "./review-item"
+ 
+@@ -28,13 +28,8 @@ import { ReviewItem } from "./review-item"
+ // wraca na „Edytuj”, żeby użytkownik klawiatury nie wypadł z miejsca. „Usuń” otwiera okno potwierdzenia: akcję woła
+ // dopiero jego potwierdzający przycisk, „Anuluj” i Escape zostawiają opinię. Po udanym usunięciu akcja odświeża
+ // stronę i zamiast bloku wraca formularz nowej opinii (R7); odrzucenie przez serwer (R14) staje nad przyciskami.
+-export function OwnReview({
+-  review,
+-  productSlug,
+-}: {
+-  review: ReviewListItem
+-  productSlug: string
+-}) {
++// Ukryta przez moderację opinia (R13) ma pod tytułem znak i tylko „Edytuj” (R16): edycja zostawia ją ukrytą (R15).
++export function OwnReview({ review, productSlug }: { review: OwnReviewItem; productSlug: string }) {
+   const t = useTranslations("reviews")
+   const translate = useErrorTranslator()
+   const [editing, setEditing] = useState(false)
+@@ -67,9 +62,17 @@ export function OwnReview({
+     setDeleting(false)
+   }
+ 
++  const hidden = review.hiddenAt !== null
++
+   return (
+     <div className="mt-6 rounded-xl border bg-card p-6 text-card-foreground">
+       <h3 className="text-base font-semibold leading-6">{t("own.title")}</h3>
++      {hidden && (
++        <p className="mt-1 flex items-start gap-1.5 text-sm leading-5 text-muted-foreground">
++          <EyeOff aria-hidden className="mt-0.5 size-4 shrink-0" />
++          {t("own.hidden")}
++        </p>
++      )}
+       {editing ? (
+         <div className="mt-4">
+           <ReviewForm
+@@ -104,32 +107,34 @@ export function OwnReview({
+               <Pencil aria-hidden />
+               {t("own.edit")}
+             </Button>
+-            <AlertDialog>
+-              <AlertDialogTrigger asChild>
+-                <Button type="button" variant="outline" disabled={deleting}>
+-                  {deleting ? (
+-                    <Loader2 aria-hidden className="animate-spin" />
+-                  ) : (
+-                    <Trash2 aria-hidden />
+-                  )}
+-                  {t("own.delete")}
+-                </Button>
+-              </AlertDialogTrigger>
+-              <AlertDialogContent>
+-                <AlertDialogHeader>
+-                  <AlertDialogTitle>{t("own.deleteConfirm.title")}</AlertDialogTitle>
+-                  <AlertDialogDescription>
+-                    {t("own.deleteConfirm.description")}
+-                  </AlertDialogDescription>
+-                </AlertDialogHeader>
+-                <AlertDialogFooter>
+-                  <AlertDialogCancel>{t("own.deleteConfirm.cancel")}</AlertDialogCancel>
+-                  <AlertDialogAction variant="destructive" onClick={() => void confirmDelete()}>
+-                    {t("own.deleteConfirm.confirm")}
+-                  </AlertDialogAction>
+-                </AlertDialogFooter>
+-              </AlertDialogContent>
+-            </AlertDialog>
++            {!hidden && (
++              <AlertDialog>
++                <AlertDialogTrigger asChild>
++                  <Button type="button" variant="outline" disabled={deleting}>
++                    {deleting ? (
++                      <Loader2 aria-hidden className="animate-spin" />
++                    ) : (
++                      <Trash2 aria-hidden />
++                    )}
++                    {t("own.delete")}
++                  </Button>
++                </AlertDialogTrigger>
++                <AlertDialogContent>
++                  <AlertDialogHeader>
++                    <AlertDialogTitle>{t("own.deleteConfirm.title")}</AlertDialogTitle>
++                    <AlertDialogDescription>
++                      {t("own.deleteConfirm.description")}
++                    </AlertDialogDescription>
++                  </AlertDialogHeader>
++                  <AlertDialogFooter>
++                    <AlertDialogCancel>{t("own.deleteConfirm.cancel")}</AlertDialogCancel>
++                    <AlertDialogAction variant="destructive" onClick={() => void confirmDelete()}>
++                      {t("own.deleteConfirm.confirm")}
++                    </AlertDialogAction>
++                  </AlertDialogFooter>
++                </AlertDialogContent>
++              </AlertDialog>
++            )}
+           </div>
+         </>
+       )}
+diff --git a/features/reviews/repositories/review.repository.ts b/features/reviews/repositories/review.repository.ts
+index 25ca380..97667b6 100644
+--- a/features/reviews/repositories/review.repository.ts
++++ b/features/reviews/repositories/review.repository.ts
+@@ -8,6 +8,9 @@ export type ReviewListItem = {
+   createdAt: Date
+ }
+ 
++// Własna opinia oglądającego (R13): jak pozycja listy, plus moment ukrycia przez moderację (`null` = widoczna).
++export type OwnReviewItem = ReviewListItem & { hiddenAt: Date | null }
++
+ // Pola opinii widoczne na stronie: autor (`userId`, e-mail) nie opuszcza bazy (R13).
+ const LIST_SELECT = { id: true, rating: true, text: true, createdAt: true } as const
+ 
+@@ -64,12 +67,15 @@ export async function findRatingsByProducts(
+   )
+ }
+ 
+-// Własna opinia użytkownika o produkcie (R8); jedna na parę użytkownik-produkt.
++// Własna opinia użytkownika o produkcie (R8); jedna na parę użytkownik-produkt. Wraca także ukryta (D2), z `hiddenAt`.
+ export async function findOwnReview(
+   userId: string,
+   productId: string,
+-): Promise<ReviewListItem | null> {
+-  return prisma.review.findFirst({ where: { userId, productId }, select: LIST_SELECT })
++): Promise<OwnReviewItem | null> {
++  return prisma.review.findFirst({
++    where: { userId, productId },
++    select: { ...LIST_SELECT, hiddenAt: true },
++  })
+ }
+ 
+ // Uprawnienie do opinii (R1, D1): własne zamówienie użytkownika (`userId`, nie ten sam e-mail z zamówienia
+diff --git a/features/reviews/services/review.service.test.ts b/features/reviews/services/review.service.test.ts
+index e943917..3f9aa90 100644
+--- a/features/reviews/services/review.service.test.ts
++++ b/features/reviews/services/review.service.test.ts
+@@ -10,11 +10,13 @@ vi.mock("../repositories/review.repository", () => ({
+   findOwnReview: vi.fn(),
+   hasDeliveredOrderWithProduct: vi.fn(),
+   updateOwnReview: vi.fn(),
++  createReview: vi.fn(),
+ }))
+ 
+ import { REVIEWS_PAGE_SIZE } from "../constants"
+ import {
+   countByProduct,
++  createReview as insertReview,
+   deleteOwnReview,
+   findActiveProductIdBySlug,
+   findByProduct,
+@@ -22,18 +24,19 @@ import {
+   findRatingsByProducts,
+   hasDeliveredOrderWithProduct,
+   updateOwnReview,
+-  type ReviewListItem,
++  type OwnReviewItem,
+ } from "../repositories/review.repository"
+-import { deleteReview, getReviewsSectionData, updateReview } from "./review.service"
++import { createReview, deleteReview, getReviewsSectionData, updateReview } from "./review.service"
+ 
+ const mockEligible = vi.mocked(hasDeliveredOrderWithProduct)
+ const mockOwnReview = vi.mocked(findOwnReview)
+ 
+-const OWN_REVIEW: ReviewListItem = {
++const OWN_REVIEW: OwnReviewItem = {
+   id: "r-own",
+   rating: 4,
+   text: "Moja opinia.",
+   createdAt: new Date("2026-03-05T10:00:00Z"),
++  hiddenAt: null,
+ }
+ 
+ const mockProductId = vi.mocked(findActiveProductIdBySlug)
+@@ -166,6 +169,21 @@ describe("getReviewsSectionData: średnia i liczba opinii", () => {
+   })
+ })
+ 
++describe("createReview", () => {
++  const VIEWER = { id: "u-1", role: "CUSTOMER" } as const
++  const INPUT = { productSlug: "klawiatura-tkl", rating: 3, text: "Nowa opinia o produkcie." }
++
++  it("autor z ukrytą opinią o produkcie dostaje błąd REVIEW_ALREADY_EXISTS i nic się nie zapisuje (R14)", async () => {
++    mockOwnReview.mockResolvedValue({ ...OWN_REVIEW, hiddenAt: new Date("2026-03-06T08:00:00Z") })
++    mockEligible.mockResolvedValue(true)
++
++    await expect(createReview(VIEWER, INPUT)).rejects.toMatchObject({
++      code: "REVIEW_ALREADY_EXISTS",
++    })
++    expect(insertReview).not.toHaveBeenCalled()
++  })
++})
++
+ describe("updateReview", () => {
+   const VIEWER = { id: "u-1", role: "CUSTOMER" } as const
+   const INPUT = { productSlug: "klawiatura-tkl", rating: 3, text: "Poprawiona opinia o produkcie." }
+diff --git a/features/reviews/services/review.service.ts b/features/reviews/services/review.service.ts
+index ab2c9ec..7125220 100644
+--- a/features/reviews/services/review.service.ts
++++ b/features/reviews/services/review.service.ts
+@@ -14,6 +14,7 @@ import {
+   findRatingsByProducts,
+   hasDeliveredOrderWithProduct,
+   updateOwnReview,
++  type OwnReviewItem,
+   type ProductRating,
+   type ReviewListItem,
+ } from "../repositories/review.repository"
+@@ -32,7 +33,7 @@ export type ReviewViewerState =
+   | { status: "guest" }
+   | { status: "not-eligible" }
+   | { status: "eligible" }
+-  | { status: "has-review"; review: ReviewListItem }
++  | { status: "has-review"; review: OwnReviewItem }
+ 
+ // Strona listy opinii gotowa do renderu w RSC: pozycje (bez opinii oglądającego), metadane paginacji i stan widza.
+ export type ReviewsSectionData = {
+@@ -98,7 +99,7 @@ function isUniqueViolation(error: unknown): boolean {
+ }
+ 
+ // Zapis opinii zalogowanego użytkownika o produkcie ze strony produktu (R2, R9, D4). Kolejno: produkt aktywny
+-// (R9.3), brak własnej opinii (R9.2), uprawnienie (R9.1). Równoległy zapis tej samej pary, który wyprzedzi
++// (R9.3), brak własnej opinii, także ukrytej (R9.2, R14 moderacji), uprawnienie (R9.1). Równoległy zapis tej samej pary, który wyprzedzi
+ // sprawdzenie, kończy się naruszeniem unikalności userId+productId: to ten sam błąd „opinia już jest” (R2), nie
+ // nieoczekiwany błąd serwera. `text` przychodzi już przycięty ze schematu (R4).
+ export async function createReview(
+diff --git a/i18n/en/reviews/reviews.json b/i18n/en/reviews/reviews.json
+index 1610e15..5894cf5 100644
+--- a/i18n/en/reviews/reviews.json
++++ b/i18n/en/reviews/reviews.json
+@@ -17,6 +17,7 @@
+   },
+   "own": {
+     "title": "Your review",
++    "hidden": "Hidden by moderation, not visible to others",
+     "edit": "Edit",
+     "delete": "Delete",
+     "deleteConfirm": {
+diff --git a/i18n/pl/reviews/reviews.json b/i18n/pl/reviews/reviews.json
+index 147a909..f1a6d62 100644
+--- a/i18n/pl/reviews/reviews.json
++++ b/i18n/pl/reviews/reviews.json
+@@ -17,6 +17,7 @@
+   },
+   "own": {
+     "title": "Twoja opinia",
++    "hidden": "Ukryta przez moderację, niewidoczna dla innych",
+     "edit": "Edytuj",
+     "delete": "Usuń",
+     "deleteConfirm": {
+diff --git a/tests/integration/review-moderation.integration.test.ts b/tests/integration/review-moderation.integration.test.ts
+index fd2a096..7707c36 100644
+--- a/tests/integration/review-moderation.integration.test.ts
++++ b/tests/integration/review-moderation.integration.test.ts
+@@ -1,11 +1,16 @@
+ import { afterAll, beforeAll, describe, expect, it } from "vitest"
+ 
+ import { findRatingsByProducts } from "@/features/reviews/repositories/review.repository"
+-import { getReviewsSectionData } from "@/features/reviews/services/review.service"
++import {
++  createReview,
++  getReviewsSectionData,
++  updateReview,
++} from "@/features/reviews/services/review.service"
+ import { prisma } from "@/lib/db/prisma"
+ 
+-// Ukryte opinie na prawdziwej bazie (R12): zapytania sklepu pomijają opinię z `hiddenAt` i znów ją widzą po
+-// przywróceniu. Dane własne testu, sprzątane przed i po.
++// Ukryte opinie na prawdziwej bazie (R12-R15): zapytania sklepu pomijają opinię z `hiddenAt` i znów ją widzą po
++// przywróceniu, a autor ukrytej opinii dostaje ją ze znacznikiem, nie napisze drugiej, a edycja zostawia ją
++// ukrytą. Dane własne testu, sprzątane przed i po.
+ 
+ const CATEGORY_SLUG = "review-moderation"
+ const PRODUCT_SLUG_PREFIX = "review-moderation-"
+@@ -157,4 +162,33 @@ describe("opinie ukryte przez moderację", () => {
+     expect(restored.rating?.count).toBe(3)
+     expect(restored.rating?.average).toBeCloseTo(11 / 3, 10)
+   })
++
++  it("autor ukrytej opinii dostaje ją z `hiddenAt`, nie napisze drugiej, a edycja zostawia ją ukrytą (R13-R15)", async () => {
++    const author = await prisma.user.findUniqueOrThrow({
++      where: { email: `${EMAIL_PREFIX}0${EMAIL_DOMAIN}` },
++      select: { id: true },
++    })
++    const viewer = { id: author.id, role: "CUSTOMER" } as const
++    const slug = `${PRODUCT_SLUG_PREFIX}hidden-only`
++    const hiddenAt = new Date(Date.UTC(2026, 0, 5))
++
++    const data = await getReviewsSectionData(hiddenOnlyProductId, undefined, viewer)
++    expect(data.viewer).toMatchObject({
++      status: "has-review",
++      review: { text: "Ukryta opinia o klawiaturze.", rating: 1, hiddenAt },
++    })
++
++    await expect(
++      createReview(viewer, { productSlug: slug, rating: 5, text: "Druga opinia o klawiaturze." }),
++    ).rejects.toMatchObject({ code: "REVIEW_ALREADY_EXISTS" })
++    expect(
++      await prisma.review.count({ where: { userId: author.id, productId: hiddenOnlyProductId } }),
++    ).toBe(1)
++
++    await updateReview(viewer, { productSlug: slug, rating: 4, text: "Poprawiona ukryta opinia." })
++    const edited = await prisma.review.findFirstOrThrow({
++      where: { userId: author.id, productId: hiddenOnlyProductId },
++    })
++    expect(edited).toMatchObject({ rating: 4, text: "Poprawiona ukryta opinia.", hiddenAt })
++  })
+ })

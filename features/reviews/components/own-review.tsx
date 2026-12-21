@@ -1,6 +1,6 @@
 "use client"
 
-import { CircleAlert, Loader2, Pencil, Trash2 } from "lucide-react"
+import { CircleAlert, EyeOff, Loader2, Pencil, Trash2 } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useEffect, useRef, useState } from "react"
 
@@ -19,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button"
 
 import { deleteReviewAction } from "../actions/delete-review.action"
-import type { ReviewListItem } from "../repositories/review.repository"
+import type { OwnReviewItem } from "../repositories/review.repository"
 import { ReviewForm } from "./review-form"
 import { ReviewItem } from "./review-item"
 
@@ -28,13 +28,8 @@ import { ReviewItem } from "./review-item"
 // wraca na „Edytuj”, żeby użytkownik klawiatury nie wypadł z miejsca. „Usuń” otwiera okno potwierdzenia: akcję woła
 // dopiero jego potwierdzający przycisk, „Anuluj” i Escape zostawiają opinię. Po udanym usunięciu akcja odświeża
 // stronę i zamiast bloku wraca formularz nowej opinii (R7); odrzucenie przez serwer (R14) staje nad przyciskami.
-export function OwnReview({
-  review,
-  productSlug,
-}: {
-  review: ReviewListItem
-  productSlug: string
-}) {
+// Ukryta przez moderację opinia (R13) ma pod tytułem znak i tylko „Edytuj” (R16): edycja zostawia ją ukrytą (R15).
+export function OwnReview({ review, productSlug }: { review: OwnReviewItem; productSlug: string }) {
   const t = useTranslations("reviews")
   const translate = useErrorTranslator()
   const [editing, setEditing] = useState(false)
@@ -67,9 +62,17 @@ export function OwnReview({
     setDeleting(false)
   }
 
+  const hidden = review.hiddenAt !== null
+
   return (
     <div className="mt-6 rounded-xl border bg-card p-6 text-card-foreground">
       <h3 className="text-base font-semibold leading-6">{t("own.title")}</h3>
+      {hidden && (
+        <p className="mt-1 flex items-start gap-1.5 text-sm leading-5 text-muted-foreground">
+          <EyeOff aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {t("own.hidden")}
+        </p>
+      )}
       {editing ? (
         <div className="mt-4">
           <ReviewForm
@@ -104,32 +107,34 @@ export function OwnReview({
               <Pencil aria-hidden />
               {t("own.edit")}
             </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button type="button" variant="outline" disabled={deleting}>
-                  {deleting ? (
-                    <Loader2 aria-hidden className="animate-spin" />
-                  ) : (
-                    <Trash2 aria-hidden />
-                  )}
-                  {t("own.delete")}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{t("own.deleteConfirm.title")}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {t("own.deleteConfirm.description")}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{t("own.deleteConfirm.cancel")}</AlertDialogCancel>
-                  <AlertDialogAction variant="destructive" onClick={() => void confirmDelete()}>
-                    {t("own.deleteConfirm.confirm")}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            {!hidden && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button type="button" variant="outline" disabled={deleting}>
+                    {deleting ? (
+                      <Loader2 aria-hidden className="animate-spin" />
+                    ) : (
+                      <Trash2 aria-hidden />
+                    )}
+                    {t("own.delete")}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>{t("own.deleteConfirm.title")}</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      {t("own.deleteConfirm.description")}
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>{t("own.deleteConfirm.cancel")}</AlertDialogCancel>
+                    <AlertDialogAction variant="destructive" onClick={() => void confirmDelete()}>
+                      {t("own.deleteConfirm.confirm")}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
           </div>
         </>
       )}

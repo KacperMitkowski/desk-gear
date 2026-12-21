@@ -1,11 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { findRatingsByProducts } from "@/features/reviews/repositories/review.repository"
-import { getReviewsSectionData } from "@/features/reviews/services/review.service"
+import {
+  createReview,
+  getReviewsSectionData,
+  updateReview,
+} from "@/features/reviews/services/review.service"
 import { prisma } from "@/lib/db/prisma"
 
-// Ukryte opinie na prawdziwej bazie (R12): zapytania sklepu pomijają opinię z `hiddenAt` i znów ją widzą po
-// przywróceniu. Dane własne testu, sprzątane przed i po.
+// Ukryte opinie na prawdziwej bazie (R12-R15): zapytania sklepu pomijają opinię z `hiddenAt` i znów ją widzą po
+// przywróceniu, a autor ukrytej opinii dostaje ją ze znacznikiem, nie napisze drugiej, a edycja zostawia ją
+// ukrytą. Dane własne testu, sprzątane przed i po.
 
 const CATEGORY_SLUG = "review-moderation"
 const PRODUCT_SLUG_PREFIX = "review-moderation-"
@@ -156,5 +161,34 @@ describe("opinie ukryte przez moderację", () => {
     expect(restored.total).toBe(3)
     expect(restored.rating?.count).toBe(3)
     expect(restored.rating?.average).toBeCloseTo(11 / 3, 10)
+  })
+
+  it("autor ukrytej opinii dostaje ją z `hiddenAt`, nie napisze drugiej, a edycja zostawia ją ukrytą (R13-R15)", async () => {
+    const author = await prisma.user.findUniqueOrThrow({
+      where: { email: `${EMAIL_PREFIX}0${EMAIL_DOMAIN}` },
+      select: { id: true },
+    })
+    const viewer = { id: author.id, role: "CUSTOMER" } as const
+    const slug = `${PRODUCT_SLUG_PREFIX}hidden-only`
+    const hiddenAt = new Date(Date.UTC(2026, 0, 5))
+
+    const data = await getReviewsSectionData(hiddenOnlyProductId, undefined, viewer)
+    expect(data.viewer).toMatchObject({
+      status: "has-review",
+      review: { text: "Ukryta opinia o klawiaturze.", rating: 1, hiddenAt },
+    })
+
+    await expect(
+      createReview(viewer, { productSlug: slug, rating: 5, text: "Druga opinia o klawiaturze." }),
+    ).rejects.toMatchObject({ code: "REVIEW_ALREADY_EXISTS" })
+    expect(
+      await prisma.review.count({ where: { userId: author.id, productId: hiddenOnlyProductId } }),
+    ).toBe(1)
+
+    await updateReview(viewer, { productSlug: slug, rating: 4, text: "Poprawiona ukryta opinia." })
+    const edited = await prisma.review.findFirstOrThrow({
+      where: { userId: author.id, productId: hiddenOnlyProductId },
+    })
+    expect(edited).toMatchObject({ rating: 4, text: "Poprawiona ukryta opinia.", hiddenAt })
   })
 })

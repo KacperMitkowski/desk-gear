@@ -17,6 +17,7 @@
   },
   "own": {
     "title": "Twoja opinia",
+    "hidden": "Ukryta przez moderację, niewidoczna dla innych",
     "edit": "Edytuj",
     "delete": "Usuń",
     "deleteConfirm": {

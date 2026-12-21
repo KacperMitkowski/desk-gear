@@ -14,6 +14,7 @@ import {
   findRatingsByProducts,
   hasDeliveredOrderWithProduct,
   updateOwnReview,
+  type OwnReviewItem,
   type ProductRating,
   type ReviewListItem,
 } from "../repositories/review.repository"
@@ -32,7 +33,7 @@ export type ReviewViewerState =
   | { status: "guest" }
   | { status: "not-eligible" }
   | { status: "eligible" }
-  | { status: "has-review"; review: ReviewListItem }
+  | { status: "has-review"; review: OwnReviewItem }
 
 // Strona listy opinii gotowa do renderu w RSC: pozycje (bez opinii oglądającego), metadane paginacji i stan widza.
 export type ReviewsSectionData = {
@@ -98,7 +99,7 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 // Zapis opinii zalogowanego użytkownika o produkcie ze strony produktu (R2, R9, D4). Kolejno: produkt aktywny
-// (R9.3), brak własnej opinii (R9.2), uprawnienie (R9.1). Równoległy zapis tej samej pary, który wyprzedzi
+// (R9.3), brak własnej opinii, także ukrytej (R9.2, R14 moderacji), uprawnienie (R9.1). Równoległy zapis tej samej pary, który wyprzedzi
 // sprawdzenie, kończy się naruszeniem unikalności userId+productId: to ten sam błąd „opinia już jest” (R2), nie
 // nieoczekiwany błąd serwera. `text` przychodzi już przycięty ze schematu (R4).
 export async function createReview(

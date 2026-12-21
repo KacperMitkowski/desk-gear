@@ -5,8 +5,8 @@ Issue: #79
 ## Tasks
 
 - T1 - Add the hiddenAt column to Review: done fedde3f
-- T2 - Leave hidden reviews out of the shop list and ratings: done
-- T3 - Show the author their hidden review marked as moderated: todo
+- T2 - Leave hidden reviews out of the shop list and ratings: done b7f92e7
+- T3 - Show the author their hidden review marked as moderated: done
 - T4 - Refuse the author's delete of a hidden review: todo
 - T5 - Add the Recenzje admin section with the reviews table: todo
 - T6 - Filter the admin reviews table by visibility: todo
@@ -20,6 +20,11 @@ Issue: #79
 
 - decision | index serving the admin list newest first and the visible-only shop queries was not named | one index @@index([hiddenAt, createdAt(sort: Desc)]) = review_hidden_at_created_at_idx; the existing [productId, createdAt] index keeps serving the per-product shop queries
 - decision | migration folder name not given | prisma migrate dev --name add_review_hidden_at, folder prisma/migrations/20261221121907_add_review_hidden_at (applied to the configured neondb, shared with production, as the Constraints allow)
+
+### T3
+
+- decision | where the hidden mark sits | under the title as muted text with an EyeOff icon; no separate tests for update leaving hiddenAt (covered by integration)
+- review | Critical by kind | Test 2
 
 ### T9
 

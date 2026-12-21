@@ -17,6 +17,7 @@
   },
   "own": {
     "title": "Your review",
+    "hidden": "Hidden by moderation, not visible to others",
     "edit": "Edit",
     "delete": "Delete",
     "deleteConfirm": {

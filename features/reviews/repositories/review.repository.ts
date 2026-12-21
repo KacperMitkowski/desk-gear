@@ -8,6 +8,9 @@ export type ReviewListItem = {
   createdAt: Date
 }
 
+// Własna opinia oglądającego (R13): jak pozycja listy, plus moment ukrycia przez moderację (`null` = widoczna).
+export type OwnReviewItem = ReviewListItem & { hiddenAt: Date | null }
+
 // Pola opinii widoczne na stronie: autor (`userId`, e-mail) nie opuszcza bazy (R13).
 const LIST_SELECT = { id: true, rating: true, text: true, createdAt: true } as const
 
@@ -64,12 +67,15 @@ export async function findRatingsByProducts(
   )
 }
 
-// Własna opinia użytkownika o produkcie (R8); jedna na parę użytkownik-produkt.
+// Własna opinia użytkownika o produkcie (R8); jedna na parę użytkownik-produkt. Wraca także ukryta (D2), z `hiddenAt`.
 export async function findOwnReview(
   userId: string,
   productId: string,
-): Promise<ReviewListItem | null> {
-  return prisma.review.findFirst({ where: { userId, productId }, select: LIST_SELECT })
+): Promise<OwnReviewItem | null> {
+  return prisma.review.findFirst({
+    where: { userId, productId },
+    select: { ...LIST_SELECT, hiddenAt: true },
+  })
 }
 
 // Uprawnienie do opinii (R1, D1): własne zamówienie użytkownika (`userId`, nie ten sam e-mail z zamówienia

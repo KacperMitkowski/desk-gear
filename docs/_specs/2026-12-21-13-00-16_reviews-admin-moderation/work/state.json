@@ -29,7 +29,7 @@
       "open": null,
       "after": [1],
       "extra": [],
-      "sha": null,
+      "sha": "b7f92e73af0a5397c5862de23e898fda4c76ce6c",
       "fix": "fix/T2-check.md",
       "previous": null,
       "report": "review/T2-3.md",
@@ -37,20 +37,23 @@
       "notes": []
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 0,
+      "seq": 4,
       "open": null,
       "after": [1, 2],
       "extra": [],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T3-1.md",
+      "previous": "fix/T3-1.md",
+      "report": "review/T3-4.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | where the hidden mark sits | under the title as muted text with an EyeOff icon; no separate tests for update leaving hiddenAt (covered by integration)",
+        "- review | Critical by kind | Test 2"
+      ]
     },
     "4": {
       "state": "todo",

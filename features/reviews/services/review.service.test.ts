@@ -10,11 +10,13 @@ vi.mock("../repositories/review.repository", () => ({
   findOwnReview: vi.fn(),
   hasDeliveredOrderWithProduct: vi.fn(),
   updateOwnReview: vi.fn(),
+  createReview: vi.fn(),
 }))
 
 import { REVIEWS_PAGE_SIZE } from "../constants"
 import {
   countByProduct,
+  createReview as insertReview,
   deleteOwnReview,
   findActiveProductIdBySlug,
   findByProduct,
@@ -22,18 +24,19 @@ import {
   findRatingsByProducts,
   hasDeliveredOrderWithProduct,
   updateOwnReview,
-  type ReviewListItem,
+  type OwnReviewItem,
 } from "../repositories/review.repository"
-import { deleteReview, getReviewsSectionData, updateReview } from "./review.service"
+import { createReview, deleteReview, getReviewsSectionData, updateReview } from "./review.service"
 
 const mockEligible = vi.mocked(hasDeliveredOrderWithProduct)
 const mockOwnReview = vi.mocked(findOwnReview)
 
-const OWN_REVIEW: ReviewListItem = {
+const OWN_REVIEW: OwnReviewItem = {
   id: "r-own",
   rating: 4,
   text: "Moja opinia.",
   createdAt: new Date("2026-03-05T10:00:00Z"),
+  hiddenAt: null,
 }
 
 const mockProductId = vi.mocked(findActiveProductIdBySlug)
@@ -163,6 +166,21 @@ describe("getReviewsSectionData: średnia i liczba opinii", () => {
     const data = await getReviewsSectionData("p-1", undefined, null)
 
     expect(data.rating).toBeNull()
+  })
+})
+
+describe("createReview", () => {
+  const VIEWER = { id: "u-1", role: "CUSTOMER" } as const
+  const INPUT = { productSlug: "klawiatura-tkl", rating: 3, text: "Nowa opinia o produkcie." }
+
+  it("autor z ukrytą opinią o produkcie dostaje błąd REVIEW_ALREADY_EXISTS i nic się nie zapisuje (R14)", async () => {
+    mockOwnReview.mockResolvedValue({ ...OWN_REVIEW, hiddenAt: new Date("2026-03-06T08:00:00Z") })
+    mockEligible.mockResolvedValue(true)
+
+    await expect(createReview(VIEWER, INPUT)).rejects.toMatchObject({
+      code: "REVIEW_ALREADY_EXISTS",
+    })
+    expect(insertReview).not.toHaveBeenCalled()
   })
 })
 
