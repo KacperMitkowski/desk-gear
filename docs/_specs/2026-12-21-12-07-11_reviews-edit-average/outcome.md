@@ -9,7 +9,7 @@ Issue: #79
 - T3 - Edit own review inside the Twoja opinia block: done 6190cab
 - T4 - Delete own review after confirming in a dialog: done 690bd5e
 - T5 - Show average rating and count on the product page: done 8968b6d
-- T6 - Show average rating and count on the product list card: done
+- T6 - Show average rating and count on the product list card: done 0bc2f5e
 
 ## Notes
 
