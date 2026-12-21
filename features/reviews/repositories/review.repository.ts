@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db/prisma"
 
+import type { AdminReviewVisibility } from "../admin-review-filters"
+
 // Opinia na liście strony produktu (R13): ocena, tekst i data; bez żadnych danych autora.
 export type ReviewListItem = {
   id: string
@@ -145,16 +147,27 @@ export type AdminReviewListItem = {
   hiddenAt: Date | null
 }
 
-// Strona opinii wszystkich produktów dla admina (R2, R4): ukryte też, od najnowszej; `id` (UUID v7) rozstrzyga remisy
+// Warunek filtra widoczności (R3): `hiddenAt` puste to widoczna, wypełnione to ukryta; „wszystkie” i każda nieznana
+// wartość nie zawężają zapytania.
+function visibilityWhere(visibility: AdminReviewVisibility) {
+  if (visibility === "visible") return { hiddenAt: null }
+  if (visibility === "hidden") return { hiddenAt: { not: null } }
+  return {}
+}
+
+// Strona opinii wszystkich produktów dla admina (R2, R4): ukryte też (chyba że zawęża je filtr), od najnowszej; `id` (UUID v7) rozstrzyga remisy
 // `createdAt`. E-mail autora wychodzi z bazy tylko tym zapytaniem, wołanym wyłącznie z panelu.
 export async function findReviewsForAdmin({
   skip,
   take,
+  visibility,
 }: {
   skip: number
   take: number
+  visibility: AdminReviewVisibility
 }): Promise<AdminReviewListItem[]> {
   const rows = await prisma.review.findMany({
+    where: visibilityWhere(visibility),
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip,
     take,
@@ -176,7 +189,7 @@ export async function findReviewsForAdmin({
   }))
 }
 
-// Liczba wszystkich opinii, ukrytych też: podstawa liczby stron listy admina.
-export async function countReviewsForAdmin(): Promise<number> {
-  return prisma.review.count()
+// Liczba opinii wybranej widoczności (ukrytych też przy „wszystkich”): podstawa liczby stron listy admina.
+export async function countReviewsForAdmin(visibility: AdminReviewVisibility): Promise<number> {
+  return prisma.review.count({ where: visibilityWhere(visibility) })
 }

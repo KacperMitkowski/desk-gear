@@ -250,7 +250,7 @@ describe("opinie ukryte przez moderację", () => {
     })
 
     // Komponenty klienckie strony (paginacja) używają useTranslations: w aplikacji kontekst daje provider z layoutu.
-    const render = async (page?: string) => {
+    const render = async (searchParams: Record<string, string> = {}) => {
       type ProviderProps = ComponentProps<typeof NextIntlClientProvider>
       const props: Omit<ProviderProps, "children"> = {
         locale: "pl",
@@ -261,13 +261,13 @@ describe("opinie ukryte przez moderację", () => {
         createElement(
           NextIntlClientProvider,
           props as ProviderProps,
-          await AdminReviewsPage({ searchParams: Promise.resolve(page ? { page } : {}) }),
+          await AdminReviewsPage({ searchParams: Promise.resolve(searchParams) }),
         ),
       )
     }
 
     it("zwraca opinie wszystkich produktów, ukryte też, z produktem i e-mailem autora, a strona pokazuje je w tabeli", async () => {
-      const { items } = await listReviewsForAdmin({ page: 1 })
+      const { items } = await listReviewsForAdmin({ page: 1, visibility: "all" })
       expect(items.slice(0, 2)).toEqual([
         expect.objectContaining({
           productName: "main",
@@ -296,13 +296,46 @@ describe("opinie ukryte przez moderację", () => {
     })
 
     it("strona za ostatnią przekierowuje na adres ostatniej strony, a błędna pokazuje stronę 1", async () => {
-      const { pageCount } = await listReviewsForAdmin({ page: 1 })
+      const { pageCount } = await listReviewsForAdmin({ page: 1, visibility: "all" })
       const lastHref = pageCount > 1 ? `/admin/reviews?page=${pageCount}` : "/admin/reviews"
 
-      await expect(render(String(pageCount + 5))).rejects.toMatchObject({
+      await expect(render({ page: String(pageCount + 5) })).rejects.toMatchObject({
         digest: expect.stringContaining(`;${lastHref};`),
       })
-      expect(await render("abc")).toContain("<table")
+      expect(await render({ page: "abc" })).toContain("<table")
+    })
+
+    it("filtr widoczności zawęża zapytanie po `hiddenAt` i liczbę, a strona zaznacza wybór i niesie go w adresach", async () => {
+      const visible = await listReviewsForAdmin({ page: 1, visibility: "visible" })
+      const hidden = await listReviewsForAdmin({ page: 1, visibility: "hidden" })
+      const all = await listReviewsForAdmin({ page: 1, visibility: "all" })
+      const unknown = await listReviewsForAdmin({ page: 1, visibility: "bogus" as never })
+
+      expect(visible.items.length).toBeGreaterThan(0)
+      expect(visible.items.every((item) => item.hiddenAt === null)).toBe(true)
+      expect(hidden.items.length).toBeGreaterThan(0)
+      expect(hidden.items.every((item) => item.hiddenAt !== null)).toBe(true)
+      expect(visible.total).toBe(await prisma.review.count({ where: { hiddenAt: null } }))
+      expect(hidden.total).toBe(await prisma.review.count({ where: { hiddenAt: { not: null } } }))
+      expect(all.total).toBe(visible.total + hidden.total)
+      expect(unknown.total).toBe(all.total)
+
+      const markup = await render({ visibility: "hidden" })
+      expect(markup).toContain("Ukryta opinia z przyszłości.")
+      expect(markup).not.toContain("Widoczna opinia z przyszłości.")
+      expect(markup).toMatch(
+        /href="\/admin\/reviews\?visibility=hidden"[^>]*aria-current="page"|aria-current="page"[^>]*href="\/admin\/reviews\?visibility=hidden"/,
+      )
+      expect(markup).toContain('href="/admin/reviews"')
+      expect(markup).toContain('href="/admin/reviews?visibility=visible"')
+
+      const lastHiddenHref =
+        hidden.pageCount > 1
+          ? `/admin/reviews?visibility=hidden&page=${hidden.pageCount}`
+          : "/admin/reviews?visibility=hidden"
+      await expect(
+        render({ visibility: "hidden", page: String(hidden.pageCount + 5) }),
+      ).rejects.toMatchObject({ digest: expect.stringContaining(`;${lastHiddenHref};`) })
     })
   })
 })

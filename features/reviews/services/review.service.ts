@@ -163,18 +163,20 @@ export async function deleteReview(
   throw AppErrors.reviewNotFound()
 }
 
-// Strona listy opinii w panelu admina (R2, R6): wszystkie opinie wszystkich produktów, ukryte też, od najnowszej, po 20.
+// Strona listy opinii w panelu admina (R2, R3, R6): opinie wszystkich produktów wybranej widoczności (domyślnie wszystkie,
+// ukryte też), od najnowszej, po 20; liczba stron i przycięcie ostatniej strony idą za przefiltrowaną liczbą.
 // `filters.page` jest już zwalidowane (parseAdminReviewFilters). Strona za ostatnią zwraca ostatnią: czy żądano innej,
 // wie wołający, porównując `page` z żądaną (przekierowanie na adres ostatniej strony).
 export async function listReviewsForAdmin(
   filters: AdminReviewFilters,
 ): Promise<AdminReviewListPage> {
-  const total = await countReviewsForAdmin()
+  const total = await countReviewsForAdmin(filters.visibility)
   const pageCount = Math.max(1, Math.ceil(total / ADMIN_REVIEWS_PAGE_SIZE))
   const page = Math.min(filters.page, pageCount)
   const items = await findReviewsForAdmin({
     skip: (page - 1) * ADMIN_REVIEWS_PAGE_SIZE,
     take: ADMIN_REVIEWS_PAGE_SIZE,
+    visibility: filters.visibility,
   })
   return { items, total, page, pageCount }
 }

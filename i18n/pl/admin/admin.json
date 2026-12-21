@@ -10,6 +10,12 @@
     "title": "Recenzje",
     "tableLabel": "Lista recenzji",
     "empty": "Brak recenzji",
+    "filters": {
+      "label": "Filtr widoczności recenzji",
+      "all": "Wszystkie",
+      "visible": "Widoczne",
+      "hidden": "Ukryte"
+    },
     "columns": {
       "product": "Produkt",
       "rating": "Ocena",

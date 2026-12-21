@@ -82,7 +82,7 @@
       "open": null,
       "after": [1, 2, 3, 4],
       "extra": [],
-      "sha": null,
+      "sha": "be7c1e38735be00566e6fd05f4e3f3d9ffb7fb9a",
       "fix": null,
       "previous": null,
       "report": "review/T5-2.md",
@@ -97,20 +97,26 @@
       ]
     },
     "6": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 0,
+      "seq": 4,
       "open": null,
       "after": [2, 3, 4, 5],
-      "extra": [],
+      "extra": ["features/reviews/admin-review-filters.test.ts"],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T6-1.md",
+      "previous": "fix/T6-1.md",
+      "report": "review/T6-4.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | filter UI | server-rendered links in a SegmentedControl (aria-current on the chosen one), param `visibility`, omitted from the URL for All; links carry no page so a choice returns to page 1, and page/redirect links keep it",
+        "- Minor | features/reviews/services/review.service.test.ts:336 | Leftover test that proves no DoD clause: \"nieznany wybór zwraca wszystkie opinie\" checks only the mock's own fallback (`matches` returns `true` for any other value). The service has no branch for it, and the test already passed in the red log (`✓ nieznany wybór zwraca wszystkie opinie`).",
+        "- malformed | Critical | tests/integration/review-moderation.integration.test.ts:327 | Test | The integration test asserts the URL-building decision and what the UI renders, not what the database reveals:\n    expect(markup).toMatch(/href=\"\\/admin\\/reviews\\?visibility=hidden\"[^>]*aria-current=\"page\"|.../)\n    expect(markup).toContain('href=\"/admin/reviews\"')\n    expect(markup).toContain('href=\"/admin/reviews?visibility=visible\"')\n  These are the branches of buildAdminReviewsQuery (\"all\" left out of the URL, `visibility` set otherwise) and the SegmentedControl's `aria-current`. testing-strategy.md says integration \"proves only that the code works with the real dependency, never a behaviour\", and Earned says never to test \"what a user interface renders\" | Prove the href decisions in the unit test of buildAdminReviewsQuery (finding above) and drop lines 327-330 from the integration test. Keep the database-backed assertions: filtered items, totals, and the hidden-only rows in the markup.",
+        "- review | Critical by kind | DoD 1",
+        "- decision | unit test of admin-review-filters.ts asked by fix T6-1 lies outside Files | added features/reviews/admin-review-filters.test.ts beside the other admin-*-filters tests, and ran it with Verify"
+      ]
     },
     "7": {
       "state": "todo",

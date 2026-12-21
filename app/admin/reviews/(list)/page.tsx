@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
 import { AdminPagination } from "@/features/admin/components/admin-pagination"
+import { AdminReviewsFilters } from "@/features/admin/components/admin-reviews-filters"
 import { AdminReviewsTable } from "@/features/admin/components/admin-reviews-table"
 import {
   buildAdminReviewsQuery,
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
   title: t("admin.reviews.title"),
 }
 
-// Lista opinii panelu (R2, R4, R5, R6): async server component czytający serwis bezpośrednio, bez Server Action.
+// Lista opinii panelu (R2-R6): async server component czytający serwis bezpośrednio, bez Server Action.
 // Dostęp pilnują proxy i layout panelu. Strona za ostatnią przekierowuje na ostatnią, błędna daje stronę 1.
 export default async function AdminReviewsPage({
   searchParams,
@@ -28,13 +29,17 @@ export default async function AdminReviewsPage({
 }) {
   const filters = parseAdminReviewFilters(await searchParams)
   const { items, total, page, pageCount } = await listReviewsForAdmin(filters)
-  if (filters.page > page) redirect(buildAdminReviewsQuery({ page }))
+  // Widoczność zostaje w adresach stron i przekierowania (R3).
+  const pageHref = (target: number) =>
+    buildAdminReviewsQuery({ visibility: filters.visibility, page: target })
+  if (filters.page > page) redirect(pageHref(page))
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
         {t("admin.reviews.title")}
       </h1>
+      <AdminReviewsFilters visibility={filters.visibility} />
       <div>
         {total === 0 ? (
           <p className="py-16 text-center text-muted-foreground">{t("admin.reviews.empty")}</p>
@@ -44,8 +49,8 @@ export default async function AdminReviewsPage({
         <AdminPagination
           page={page}
           pageCount={pageCount}
-          prevHref={buildAdminReviewsQuery({ page: page - 1 })}
-          nextHref={buildAdminReviewsQuery({ page: page + 1 })}
+          prevHref={pageHref(page - 1)}
+          nextHref={pageHref(page + 1)}
         />
       </div>
     </div>

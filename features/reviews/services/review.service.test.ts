@@ -282,24 +282,72 @@ describe("listReviewsForAdmin", () => {
     vi.mocked(countReviewsForAdmin).mockResolvedValue(45)
     vi.mocked(findReviewsForAdmin).mockResolvedValue([ADMIN_REVIEW])
 
-    const data = await listReviewsForAdmin({ page: 2 })
+    const data = await listReviewsForAdmin({ page: 2, visibility: "all" })
 
     expect(data).toEqual({ items: [ADMIN_REVIEW], total: 45, page: 2, pageCount: 3 })
-    expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 20, take: 20 })
+    expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 20, take: 20, visibility: "all" })
   })
 
   it("strona za ostatnią zwraca ostatnią stronę (R6)", async () => {
     vi.mocked(countReviewsForAdmin).mockResolvedValue(45)
 
-    const data = await listReviewsForAdmin({ page: 99 })
+    const data = await listReviewsForAdmin({ page: 99, visibility: "all" })
 
     expect(data).toMatchObject({ page: 3, pageCount: 3 })
-    expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 40, take: 20 })
+    expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 40, take: 20, visibility: "all" })
   })
 
   it("bez opinii zwraca pustą stronę 1 z 1 (R6)", async () => {
-    const data = await listReviewsForAdmin({ page: 4 })
+    const data = await listReviewsForAdmin({ page: 4, visibility: "all" })
 
     expect(data).toEqual({ items: [], total: 0, page: 1, pageCount: 1 })
+  })
+
+  describe("filtr widoczności (R3)", () => {
+    const visible = { ...ADMIN_REVIEW, id: "r-visible", hiddenAt: null }
+    const hidden = { ...ADMIN_REVIEW, id: "r-hidden", hiddenAt: new Date("2026-03-06T08:00:00Z") }
+    // Repozytorium przefiltrowałoby po `hiddenAt`: atrapa robi to samo na dwóch opiniach, więc test widzi,
+    // czy serwis przekazuje wybór do zapytania o stronę i do zliczenia, z którego idą liczba stron i ostatnia strona.
+    const matches = (visibility: string, review: AdminReviewListItem) =>
+      visibility === "visible"
+        ? review.hiddenAt === null
+        : visibility === "hidden"
+          ? review.hiddenAt !== null
+          : true
+    beforeEach(() => {
+      vi.mocked(countReviewsForAdmin).mockImplementation(
+        async (visibility) => [visible, hidden].filter((r) => matches(visibility, r)).length,
+      )
+      vi.mocked(findReviewsForAdmin).mockImplementation(async ({ visibility }) =>
+        [visible, hidden].filter((r) => matches(visibility, r)),
+      )
+    })
+
+    it.each([
+      ["visible", [visible], 1],
+      ["hidden", [hidden], 1],
+      ["all", [visible, hidden], 2],
+    ] as const)("wybór %s zwraca właściwe opinie i liczbę", async (visibility, items, total) => {
+      const data = await listReviewsForAdmin({ page: 1, visibility })
+
+      expect(data).toEqual({ items, total, page: 1, pageCount: 1 })
+    })
+
+    it("nieznany wybór zwraca wszystkie opinie", async () => {
+      const data = await listReviewsForAdmin({ page: 1, visibility: "bogus" as never })
+
+      expect(data.items).toEqual([visible, hidden])
+    })
+
+    it("liczba stron i przycięcie ostatniej strony idą za przefiltrowaną liczbą", async () => {
+      vi.mocked(countReviewsForAdmin).mockImplementation(async (visibility) =>
+        visibility === "hidden" ? 21 : 45,
+      )
+
+      const data = await listReviewsForAdmin({ page: 9, visibility: "hidden" })
+
+      expect(data).toMatchObject({ total: 21, page: 2, pageCount: 2 })
+      expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 20, take: 20, visibility: "hidden" })
+    })
   })
 })

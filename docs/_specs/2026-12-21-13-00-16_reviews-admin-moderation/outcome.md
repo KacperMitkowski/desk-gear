@@ -8,8 +8,8 @@ Issue: #79
 - T2 - Leave hidden reviews out of the shop list and ratings: done b7f92e7
 - T3 - Show the author their hidden review marked as moderated: done cf7fb8c
 - T4 - Refuse the author's delete of a hidden review: done d398d41
-- T5 - Add the Recenzje admin section with the reviews table: done
-- T6 - Filter the admin reviews table by visibility: todo
+- T5 - Add the Recenzje admin section with the reviews table: done be7c1e3
+- T6 - Filter the admin reviews table by visibility: done
 - T7 - Clamp review text in the admin table with in-place expand: todo
 - T8 - Hide and restore a review from the admin table: todo
 - T9 - Drop the empty rating wrapper on the product page: done 29b21bc
@@ -44,6 +44,18 @@ Issue: #79
   expect(await render("abc")).toContain("<table")
   | Remove this assertion. If the fallback should be proven, add a unit test of `parseAdminReviewFilters` instead.
 - review | returned FAIL with no finding a coder can act on
+
+### T6
+
+- decision | filter UI | server-rendered links in a SegmentedControl (aria-current on the chosen one), param `visibility`, omitted from the URL for All; links carry no page so a choice returns to page 1, and page/redirect links keep it
+- Minor | features/reviews/services/review.service.test.ts:336 | Leftover test that proves no DoD clause: "nieznany wybór zwraca wszystkie opinie" checks only the mock's own fallback (`matches` returns `true` for any other value). The service has no branch for it, and the test already passed in the red log (`✓ nieznany wybór zwraca wszystkie opinie`).
+- malformed | Critical | tests/integration/review-moderation.integration.test.ts:327 | Test | The integration test asserts the URL-building decision and what the UI renders, not what the database reveals:
+  expect(markup).toMatch(/href="\/admin\/reviews\?visibility=hidden"[^>]\*aria-current="page"|.../)
+  expect(markup).toContain('href="/admin/reviews"')
+  expect(markup).toContain('href="/admin/reviews?visibility=visible"')
+  These are the branches of buildAdminReviewsQuery ("all" left out of the URL, `visibility` set otherwise) and the SegmentedControl's `aria-current`. testing-strategy.md says integration "proves only that the code works with the real dependency, never a behaviour", and Earned says never to test "what a user interface renders" | Prove the href decisions in the unit test of buildAdminReviewsQuery (finding above) and drop lines 327-330 from the integration test. Keep the database-backed assertions: filtered items, totals, and the hidden-only rows in the markup.
+- review | Critical by kind | DoD 1
+- decision | unit test of admin-review-filters.ts asked by fix T6-1 lies outside Files | added features/reviews/admin-review-filters.test.ts beside the other admin-\*-filters tests, and ran it with Verify
 
 ### T9
 

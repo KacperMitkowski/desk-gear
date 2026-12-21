@@ -1,0 +1,418 @@
+diff --git a/app/admin/reviews/(list)/page.tsx b/app/admin/reviews/(list)/page.tsx
+index 63592c9..b81783c 100644
+--- a/app/admin/reviews/(list)/page.tsx
++++ b/app/admin/reviews/(list)/page.tsx
+@@ -2,6 +2,7 @@ import type { Metadata } from "next"
+ import { redirect } from "next/navigation"
+ 
+ import { AdminPagination } from "@/features/admin/components/admin-pagination"
++import { AdminReviewsFilters } from "@/features/admin/components/admin-reviews-filters"
+ import { AdminReviewsTable } from "@/features/admin/components/admin-reviews-table"
+ import {
+   buildAdminReviewsQuery,
+@@ -19,7 +20,7 @@ export const metadata: Metadata = {
+   title: t("admin.reviews.title"),
+ }
+ 
+-// Lista opinii panelu (R2, R4, R5, R6): async server component czytający serwis bezpośrednio, bez Server Action.
++// Lista opinii panelu (R2-R6): async server component czytający serwis bezpośrednio, bez Server Action.
+ // Dostęp pilnują proxy i layout panelu. Strona za ostatnią przekierowuje na ostatnią, błędna daje stronę 1.
+ export default async function AdminReviewsPage({
+   searchParams,
+@@ -28,13 +29,17 @@ export default async function AdminReviewsPage({
+ }) {
+   const filters = parseAdminReviewFilters(await searchParams)
+   const { items, total, page, pageCount } = await listReviewsForAdmin(filters)
+-  if (filters.page > page) redirect(buildAdminReviewsQuery({ page }))
++  // Widoczność zostaje w adresach stron i przekierowania (R3).
++  const pageHref = (target: number) =>
++    buildAdminReviewsQuery({ visibility: filters.visibility, page: target })
++  if (filters.page > page) redirect(pageHref(page))
+ 
+   return (
+     <div className="flex flex-col gap-6">
+       <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight">
+         {t("admin.reviews.title")}
+       </h1>
++      <AdminReviewsFilters visibility={filters.visibility} />
+       <div>
+         {total === 0 ? (
+           <p className="py-16 text-center text-muted-foreground">{t("admin.reviews.empty")}</p>
+@@ -44,8 +49,8 @@ export default async function AdminReviewsPage({
+         <AdminPagination
+           page={page}
+           pageCount={pageCount}
+-          prevHref={buildAdminReviewsQuery({ page: page - 1 })}
+-          nextHref={buildAdminReviewsQuery({ page: page + 1 })}
++          prevHref={pageHref(page - 1)}
++          nextHref={pageHref(page + 1)}
+         />
+       </div>
+     </div>
+diff --git a/features/admin/components/admin-reviews-filters.tsx b/features/admin/components/admin-reviews-filters.tsx
+new file mode 100644
+index 0000000..57a7828
+--- /dev/null
++++ b/features/admin/components/admin-reviews-filters.tsx
+@@ -0,0 +1,28 @@
++import Link from "next/link"
++
++import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
++import {
++  ADMIN_REVIEW_VISIBILITIES,
++  buildAdminReviewsQuery,
++  type AdminReviewVisibility,
++} from "@/features/reviews/admin-review-filters"
++import { createLocaleTranslator } from "@/i18n/translator"
++
++// Panel jest po polsku bez względu na język żądania (D2): tłumacz z jawnym językiem.
++const t = createLocaleTranslator("pl")
++
++// Filtr widoczności nad tabelą opinii (R3): trzy linki, więc wybór jest w adresie i działa bez JavaScriptu; link nie
++// niesie `page`, więc wybór wraca na stronę 1. Wybrany wybór oznacza `aria-current`.
++export function AdminReviewsFilters({ visibility }: { visibility: AdminReviewVisibility }) {
++  return (
++    <SegmentedControl aria-label={t("admin.reviews.filters.label")} className="w-fit">
++      {ADMIN_REVIEW_VISIBILITIES.map((option) => (
++        <SegmentedControlItem key={option} asChild active={option === visibility}>
++          <Link href={buildAdminReviewsQuery({ visibility: option })} replace scroll={false}>
++            {t(`admin.reviews.filters.${option}`)}
++          </Link>
++        </SegmentedControlItem>
++      ))}
++    </SegmentedControl>
++  )
++}
+diff --git a/features/reviews/admin-review-filters.test.ts b/features/reviews/admin-review-filters.test.ts
+new file mode 100644
+index 0000000..fc8cd4e
+--- /dev/null
++++ b/features/reviews/admin-review-filters.test.ts
+@@ -0,0 +1,28 @@
++import { describe, expect, it } from "vitest"
++
++import { buildAdminReviewsQuery, parseAdminReviewFilters } from "./admin-review-filters"
++
++describe("parseAdminReviewFilters", () => {
++  it.each([
++    ["visible", { visibility: "visible" }, "visible"],
++    ["hidden", { visibility: "hidden" }, "hidden"],
++    ["all", { visibility: "all" }, "all"],
++    ["nieznana wartość", { visibility: "bogus" }, "all"],
++    ["brak parametru", {}, "all"],
++  ] as const)("widoczność dla: %s", (_label, raw, expected) => {
++    expect(parseAdminReviewFilters(raw).visibility).toBe(expected)
++  })
++})
++
++describe("buildAdminReviewsQuery", () => {
++  it.each([
++    ["all", 1, "/admin/reviews"],
++    ["visible", 1, "/admin/reviews?visibility=visible"],
++    ["hidden", 1, "/admin/reviews?visibility=hidden"],
++    ["all", 3, "/admin/reviews?page=3"],
++    ["visible", 3, "/admin/reviews?visibility=visible&page=3"],
++    ["hidden", 2, "/admin/reviews?visibility=hidden&page=2"],
++  ] as const)("widoczność %s i strona %i dają %s", (visibility, page, expected) => {
++    expect(buildAdminReviewsQuery({ visibility, page })).toBe(expected)
++  })
++})
+diff --git a/features/reviews/admin-review-filters.ts b/features/reviews/admin-review-filters.ts
+index abf91dc..b3e83a4 100644
+--- a/features/reviews/admin-review-filters.ts
++++ b/features/reviews/admin-review-filters.ts
+@@ -3,17 +3,31 @@ import { z } from "zod"
+ import { ROUTES } from "@/lib/routes"
+ import { firstValue, type SearchParams } from "@/lib/url/search-params"
+ 
++// Wybory filtra widoczności listy opinii (R3), w kolejności przycisków; „wszystkie” to brak filtra.
++export const ADMIN_REVIEW_VISIBILITIES = ["all", "visible", "hidden"] as const
++export type AdminReviewVisibility = (typeof ADMIN_REVIEW_VISIBILITIES)[number]
++
+ // Numer strony z adresu (R2): nie liczba całkowita >= 1 daje stronę 1, jak na listach zamówień i produktów.
+ const pageSchema = z.coerce.number().int().min(1).catch(1)
+ 
+-// Parametry listy opinii w panelu: na razie tylko strona (szukanie i filtry są poza zakresem).
+-export type AdminReviewFilters = { page: number }
++// Wartość spoza trzech znanych to „wszystkie” (R3), jak status zamówienia spoza listy to filtr nieustawiony.
++const visibilitySchema = z.enum(ADMIN_REVIEW_VISIBILITIES).catch("all")
++
++// Parametry listy opinii w panelu: strona i widoczność (szukanie jest poza zakresem).
++export type AdminReviewFilters = { page: number; visibility: AdminReviewVisibility }
+ 
+ export function parseAdminReviewFilters(raw: SearchParams): AdminReviewFilters {
+-  return { page: pageSchema.parse(firstValue(raw.page)) }
++  return {
++    page: pageSchema.parse(firstValue(raw.page)),
++    visibility: visibilitySchema.parse(firstValue(raw.visibility)),
++  }
+ }
+ 
+-// Adres listy z numerem strony (R6); strona 1 nie trafia do adresu.
+-export function buildAdminReviewsQuery({ page }: Partial<AdminReviewFilters>): string {
+-  return page && page > 1 ? `${ROUTES.ADMIN_REVIEWS}?page=${page}` : ROUTES.ADMIN_REVIEWS
++// Adres listy ze stroną i widocznością (R3, R6); strona 1 i „wszystkie” nie trafiają do adresu.
++export function buildAdminReviewsQuery({ page, visibility }: Partial<AdminReviewFilters>): string {
++  const params = new URLSearchParams()
++  if (visibility && visibility !== "all") params.set("visibility", visibility)
++  if (page && page > 1) params.set("page", String(page))
++  const query = params.toString()
++  return query ? `${ROUTES.ADMIN_REVIEWS}?${query}` : ROUTES.ADMIN_REVIEWS
+ }
+diff --git a/features/reviews/repositories/review.repository.ts b/features/reviews/repositories/review.repository.ts
+index d2886bd..93b885b 100644
+--- a/features/reviews/repositories/review.repository.ts
++++ b/features/reviews/repositories/review.repository.ts
+@@ -1,5 +1,7 @@
+ import { prisma } from "@/lib/db/prisma"
+ 
++import type { AdminReviewVisibility } from "../admin-review-filters"
++
+ // Opinia na liście strony produktu (R13): ocena, tekst i data; bez żadnych danych autora.
+ export type ReviewListItem = {
+   id: string
+@@ -145,16 +147,27 @@ export type AdminReviewListItem = {
+   hiddenAt: Date | null
+ }
+ 
+-// Strona opinii wszystkich produktów dla admina (R2, R4): ukryte też, od najnowszej; `id` (UUID v7) rozstrzyga remisy
++// Warunek filtra widoczności (R3): `hiddenAt` puste to widoczna, wypełnione to ukryta; „wszystkie” i każda nieznana
++// wartość nie zawężają zapytania.
++function visibilityWhere(visibility: AdminReviewVisibility) {
++  if (visibility === "visible") return { hiddenAt: null }
++  if (visibility === "hidden") return { hiddenAt: { not: null } }
++  return {}
++}
++
++// Strona opinii wszystkich produktów dla admina (R2, R4): ukryte też (chyba że zawęża je filtr), od najnowszej; `id` (UUID v7) rozstrzyga remisy
+ // `createdAt`. E-mail autora wychodzi z bazy tylko tym zapytaniem, wołanym wyłącznie z panelu.
+ export async function findReviewsForAdmin({
+   skip,
+   take,
++  visibility,
+ }: {
+   skip: number
+   take: number
++  visibility: AdminReviewVisibility
+ }): Promise<AdminReviewListItem[]> {
+   const rows = await prisma.review.findMany({
++    where: visibilityWhere(visibility),
+     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+     skip,
+     take,
+@@ -176,7 +189,7 @@ export async function findReviewsForAdmin({
+   }))
+ }
+ 
+-// Liczba wszystkich opinii, ukrytych też: podstawa liczby stron listy admina.
+-export async function countReviewsForAdmin(): Promise<number> {
+-  return prisma.review.count()
++// Liczba opinii wybranej widoczności (ukrytych też przy „wszystkich”): podstawa liczby stron listy admina.
++export async function countReviewsForAdmin(visibility: AdminReviewVisibility): Promise<number> {
++  return prisma.review.count({ where: visibilityWhere(visibility) })
+ }
+diff --git a/features/reviews/services/review.service.test.ts b/features/reviews/services/review.service.test.ts
+index 53969cf..3eadd34 100644
+--- a/features/reviews/services/review.service.test.ts
++++ b/features/reviews/services/review.service.test.ts
+@@ -282,24 +282,72 @@ describe("listReviewsForAdmin", () => {
+     vi.mocked(countReviewsForAdmin).mockResolvedValue(45)
+     vi.mocked(findReviewsForAdmin).mockResolvedValue([ADMIN_REVIEW])
+ 
+-    const data = await listReviewsForAdmin({ page: 2 })
++    const data = await listReviewsForAdmin({ page: 2, visibility: "all" })
+ 
+     expect(data).toEqual({ items: [ADMIN_REVIEW], total: 45, page: 2, pageCount: 3 })
+-    expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 20, take: 20 })
++    expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 20, take: 20, visibility: "all" })
+   })
+ 
+   it("strona za ostatnią zwraca ostatnią stronę (R6)", async () => {
+     vi.mocked(countReviewsForAdmin).mockResolvedValue(45)
+ 
+-    const data = await listReviewsForAdmin({ page: 99 })
++    const data = await listReviewsForAdmin({ page: 99, visibility: "all" })
+ 
+     expect(data).toMatchObject({ page: 3, pageCount: 3 })
+-    expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 40, take: 20 })
++    expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 40, take: 20, visibility: "all" })
+   })
+ 
+   it("bez opinii zwraca pustą stronę 1 z 1 (R6)", async () => {
+-    const data = await listReviewsForAdmin({ page: 4 })
++    const data = await listReviewsForAdmin({ page: 4, visibility: "all" })
+ 
+     expect(data).toEqual({ items: [], total: 0, page: 1, pageCount: 1 })
+   })
++
++  describe("filtr widoczności (R3)", () => {
++    const visible = { ...ADMIN_REVIEW, id: "r-visible", hiddenAt: null }
++    const hidden = { ...ADMIN_REVIEW, id: "r-hidden", hiddenAt: new Date("2026-03-06T08:00:00Z") }
++    // Repozytorium przefiltrowałoby po `hiddenAt`: atrapa robi to samo na dwóch opiniach, więc test widzi,
++    // czy serwis przekazuje wybór do zapytania o stronę i do zliczenia, z którego idą liczba stron i ostatnia strona.
++    const matches = (visibility: string, review: AdminReviewListItem) =>
++      visibility === "visible"
++        ? review.hiddenAt === null
++        : visibility === "hidden"
++          ? review.hiddenAt !== null
++          : true
++    beforeEach(() => {
++      vi.mocked(countReviewsForAdmin).mockImplementation(
++        async (visibility) => [visible, hidden].filter((r) => matches(visibility, r)).length,
++      )
++      vi.mocked(findReviewsForAdmin).mockImplementation(async ({ visibility }) =>
++        [visible, hidden].filter((r) => matches(visibility, r)),
++      )
++    })
++
++    it.each([
++      ["visible", [visible], 1],
++      ["hidden", [hidden], 1],
++      ["all", [visible, hidden], 2],
++    ] as const)("wybór %s zwraca właściwe opinie i liczbę", async (visibility, items, total) => {
++      const data = await listReviewsForAdmin({ page: 1, visibility })
++
++      expect(data).toEqual({ items, total, page: 1, pageCount: 1 })
++    })
++
++    it("nieznany wybór zwraca wszystkie opinie", async () => {
++      const data = await listReviewsForAdmin({ page: 1, visibility: "bogus" as never })
++
++      expect(data.items).toEqual([visible, hidden])
++    })
++
++    it("liczba stron i przycięcie ostatniej strony idą za przefiltrowaną liczbą", async () => {
++      vi.mocked(countReviewsForAdmin).mockImplementation(async (visibility) =>
++        visibility === "hidden" ? 21 : 45,
++      )
++
++      const data = await listReviewsForAdmin({ page: 9, visibility: "hidden" })
++
++      expect(data).toMatchObject({ total: 21, page: 2, pageCount: 2 })
++      expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 20, take: 20, visibility: "hidden" })
++    })
++  })
+ })
+diff --git a/features/reviews/services/review.service.ts b/features/reviews/services/review.service.ts
+index 7cfe5bb..047eca0 100644
+--- a/features/reviews/services/review.service.ts
++++ b/features/reviews/services/review.service.ts
+@@ -163,18 +163,20 @@ export async function deleteReview(
+   throw AppErrors.reviewNotFound()
+ }
+ 
+-// Strona listy opinii w panelu admina (R2, R6): wszystkie opinie wszystkich produktów, ukryte też, od najnowszej, po 20.
++// Strona listy opinii w panelu admina (R2, R3, R6): opinie wszystkich produktów wybranej widoczności (domyślnie wszystkie,
++// ukryte też), od najnowszej, po 20; liczba stron i przycięcie ostatniej strony idą za przefiltrowaną liczbą.
+ // `filters.page` jest już zwalidowane (parseAdminReviewFilters). Strona za ostatnią zwraca ostatnią: czy żądano innej,
+ // wie wołający, porównując `page` z żądaną (przekierowanie na adres ostatniej strony).
+ export async function listReviewsForAdmin(
+   filters: AdminReviewFilters,
+ ): Promise<AdminReviewListPage> {
+-  const total = await countReviewsForAdmin()
++  const total = await countReviewsForAdmin(filters.visibility)
+   const pageCount = Math.max(1, Math.ceil(total / ADMIN_REVIEWS_PAGE_SIZE))
+   const page = Math.min(filters.page, pageCount)
+   const items = await findReviewsForAdmin({
+     skip: (page - 1) * ADMIN_REVIEWS_PAGE_SIZE,
+     take: ADMIN_REVIEWS_PAGE_SIZE,
++    visibility: filters.visibility,
+   })
+   return { items, total, page, pageCount }
+ }
+diff --git a/i18n/pl/admin/admin.json b/i18n/pl/admin/admin.json
+index ff1c558..bf0a38a 100644
+--- a/i18n/pl/admin/admin.json
++++ b/i18n/pl/admin/admin.json
+@@ -10,6 +10,12 @@
+     "title": "Recenzje",
+     "tableLabel": "Lista recenzji",
+     "empty": "Brak recenzji",
++    "filters": {
++      "label": "Filtr widoczności recenzji",
++      "all": "Wszystkie",
++      "visible": "Widoczne",
++      "hidden": "Ukryte"
++    },
+     "columns": {
+       "product": "Produkt",
+       "rating": "Ocena",
+diff --git a/tests/integration/review-moderation.integration.test.ts b/tests/integration/review-moderation.integration.test.ts
+index 6c4231c..7dfd529 100644
+--- a/tests/integration/review-moderation.integration.test.ts
++++ b/tests/integration/review-moderation.integration.test.ts
+@@ -250,7 +250,7 @@ describe("opinie ukryte przez moderację", () => {
+     })
+ 
+     // Komponenty klienckie strony (paginacja) używają useTranslations: w aplikacji kontekst daje provider z layoutu.
+-    const render = async (page?: string) => {
++    const render = async (searchParams: Record<string, string> = {}) => {
+       type ProviderProps = ComponentProps<typeof NextIntlClientProvider>
+       const props: Omit<ProviderProps, "children"> = {
+         locale: "pl",
+@@ -261,13 +261,13 @@ describe("opinie ukryte przez moderację", () => {
+         createElement(
+           NextIntlClientProvider,
+           props as ProviderProps,
+-          await AdminReviewsPage({ searchParams: Promise.resolve(page ? { page } : {}) }),
++          await AdminReviewsPage({ searchParams: Promise.resolve(searchParams) }),
+         ),
+       )
+     }
+ 
+     it("zwraca opinie wszystkich produktów, ukryte też, z produktem i e-mailem autora, a strona pokazuje je w tabeli", async () => {
+-      const { items } = await listReviewsForAdmin({ page: 1 })
++      const { items } = await listReviewsForAdmin({ page: 1, visibility: "all" })
+       expect(items.slice(0, 2)).toEqual([
+         expect.objectContaining({
+           productName: "main",
+@@ -296,13 +296,46 @@ describe("opinie ukryte przez moderację", () => {
+     })
+ 
+     it("strona za ostatnią przekierowuje na adres ostatniej strony, a błędna pokazuje stronę 1", async () => {
+-      const { pageCount } = await listReviewsForAdmin({ page: 1 })
++      const { pageCount } = await listReviewsForAdmin({ page: 1, visibility: "all" })
+       const lastHref = pageCount > 1 ? `/admin/reviews?page=${pageCount}` : "/admin/reviews"
+ 
+-      await expect(render(String(pageCount + 5))).rejects.toMatchObject({
++      await expect(render({ page: String(pageCount + 5) })).rejects.toMatchObject({
+         digest: expect.stringContaining(`;${lastHref};`),
+       })
+-      expect(await render("abc")).toContain("<table")
++      expect(await render({ page: "abc" })).toContain("<table")
++    })
++
++    it("filtr widoczności zawęża zapytanie po `hiddenAt` i liczbę, a strona zaznacza wybór i niesie go w adresach", async () => {
++      const visible = await listReviewsForAdmin({ page: 1, visibility: "visible" })
++      const hidden = await listReviewsForAdmin({ page: 1, visibility: "hidden" })
++      const all = await listReviewsForAdmin({ page: 1, visibility: "all" })
++      const unknown = await listReviewsForAdmin({ page: 1, visibility: "bogus" as never })
++
++      expect(visible.items.length).toBeGreaterThan(0)
++      expect(visible.items.every((item) => item.hiddenAt === null)).toBe(true)
++      expect(hidden.items.length).toBeGreaterThan(0)
++      expect(hidden.items.every((item) => item.hiddenAt !== null)).toBe(true)
++      expect(visible.total).toBe(await prisma.review.count({ where: { hiddenAt: null } }))
++      expect(hidden.total).toBe(await prisma.review.count({ where: { hiddenAt: { not: null } } }))
++      expect(all.total).toBe(visible.total + hidden.total)
++      expect(unknown.total).toBe(all.total)
++
++      const markup = await render({ visibility: "hidden" })
++      expect(markup).toContain("Ukryta opinia z przyszłości.")
++      expect(markup).not.toContain("Widoczna opinia z przyszłości.")
++      expect(markup).toMatch(
++        /href="\/admin\/reviews\?visibility=hidden"[^>]*aria-current="page"|aria-current="page"[^>]*href="\/admin\/reviews\?visibility=hidden"/,
++      )
++      expect(markup).toContain('href="/admin/reviews"')
++      expect(markup).toContain('href="/admin/reviews?visibility=visible"')
++
++      const lastHiddenHref =
++        hidden.pageCount > 1
++          ? `/admin/reviews?visibility=hidden&page=${hidden.pageCount}`
++          : "/admin/reviews?visibility=hidden"
++      await expect(
++        render({ visibility: "hidden", page: String(hidden.pageCount + 5) }),
++      ).rejects.toMatchObject({ digest: expect.stringContaining(`;${lastHiddenHref};`) })
+     })
+   })
+ })
