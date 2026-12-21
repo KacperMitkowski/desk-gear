@@ -80,6 +80,7 @@ const NO_REVIEWS = {
   page: 1,
   pageCount: 1,
   viewer: { status: "guest" as const },
+  rating: null,
 }
 
 // Domyślnie produkt bez opinii: testy poza sekcją opinii jej nie dotyczą.
@@ -466,6 +467,7 @@ describe("ProductPage: sekcja opinii", () => {
       page: 2,
       pageCount: 3,
       viewer: { status: "guest" },
+      rating: null,
     })
 
     await renderPage("desk", { reviewsPage: "2" })
@@ -483,6 +485,50 @@ describe("ProductPage: sekcja opinii", () => {
       "href",
       "/products/desk?reviewsPage=3#reviews",
     )
+  })
+})
+
+describe("ProductPage: średnia ocena", () => {
+  beforeEach(() => {
+    mockGetBySlug.mockReset()
+    mockAuth.mockResolvedValue(null)
+    mockGetBySlug.mockResolvedValue({
+      id: "p-1",
+      slug: "desk",
+      name: "Biurko",
+      brand: null,
+      description: "Opis.",
+      isActive: true,
+      variants: [{ id: "v1", sku: "DESK", stock: 3, price: toMoney("899.00"), attributes: ATTRS }],
+      images: [],
+    })
+  })
+
+  it("pod ceną pokazuje średnią i liczbę opinii jako link do sekcji opinii, a to samo w nagłówku sekcji obok tytułu (R9.1, R9.2, D5)", async () => {
+    mockReviews.mockResolvedValue({ ...NO_REVIEWS, rating: { average: 4.25, count: 3 } })
+
+    const { container } = await renderPage("desk")
+
+    const grid = container.firstElementChild
+    const price = screen.getByText("899,00 zł")
+    const link = screen.getByRole("link", { name: /^Ocena: 4,3 z 5,? 3 opinie$/ })
+    expect(link).toHaveAttribute("href", "#reviews")
+    expect(grid).toContainElement(link)
+    expect(price.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    const section = screen.getByRole("heading", { level: 2, name: "Opinie" }).closest("section")
+    expect(section).toHaveTextContent("4,3")
+    expect(section).toHaveTextContent("3 opinie")
+    expect(section?.querySelector("a[href='#reviews']")).toBeNull()
+  })
+
+  it("dla produktu bez opinii nie pokazuje średniej ani liczby, a sekcja mówi „Brak opinii” (R10)", async () => {
+    const { container } = await renderPage("desk")
+
+    expect(screen.queryByRole("link", { name: /Ocena/ })).not.toBeInTheDocument()
+    expect(container).not.toHaveTextContent(/\d+ opini/)
+    expect(container.querySelector("[data-star-fill]")).toBeNull()
+    expect(screen.getByText("Brak opinii")).toBeInTheDocument()
   })
 })
 

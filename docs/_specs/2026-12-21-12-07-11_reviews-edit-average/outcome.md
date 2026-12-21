@@ -7,8 +7,8 @@ Issue: #79
 - T1 - Move review pagination cases to the service unit test: done ac403c7
 - T2 - Add the error for a user without an own review: done 0b7c72f
 - T3 - Edit own review inside the Twoja opinia block: done 6190cab
-- T4 - Delete own review after confirming in a dialog: done
-- T5 - Show average rating and count on the product page: todo
+- T4 - Delete own review after confirming in a dialog: done 690bd5e
+- T5 - Show average rating and count on the product page: done
 - T6 - Show average rating and count on the product list card: todo
 
 ## Notes
@@ -30,6 +30,20 @@ Issue: #79
 - decision | how the service tells "no own review" on delete (R14.2) | `deleteOwnReview` in the repository runs one `deleteMany` on userId+productId and returns whether a row was removed; false throws REVIEW_NOT_FOUND (same shape as `updateOwnReview`)
 - decision | where the delete confirm and errors live | in `OwnReview` itself (AlertDialogTrigger on the "Usuń" button, so focus returns to it on cancel or error); a rejected delete shows a `role="alert"` line above the buttons; success needs no client step because the action revalidates the product page and the server swaps the block for the form
 - decision | i18n keys | `reviews.own.delete` and `reviews.own.deleteConfirm.{title,description,cancel,confirm}` in PL and EN; confirm button is "Usuń opinię" so it does not collide with the "Usuń" trigger by accessible name
+
+### T5
+
+- decision | shape of the average and count in the service data | `ReviewsSectionData.rating: ProductRating | null` (`{ average, count }`, average unrounded); `findRatingsByProducts(productIds)` in the repository returns a `Map` from one `groupBy`, so the list card (R9.3) can reuse it with many ids
+- decision | plural forms | one ICU leaf `reviews.summary.count` per language (`{count, plural, one/few/many/other}` in pl, `one/other` in en); the average is formatted with `useFormatter` (1 fraction digit), so "4,3" / "4.3" follow the shop locale
+- decision | accessibility of the summary | stars and the visible average are `aria-hidden`; a `sr-only` "Ocena: 4,3 z 5" (existing `item.rating` key) plus the count form the link's accessible name
+- malformed | Critical | app/products/[slug]/page.tsx:84 | R10 | For a product without reviews `RatingSummary` returns null, but its wrapper `<div>` is still rendered as a flex item of `<div className="mt-6 flex flex-col gap-2">`, so the empty item adds a second `gap-2` and the stock line moves 8px further below the price. Products without reviews still get something from the summary, and the price block of the product page changes (Must not change):
+   <div className="mt-6 flex flex-col gap-2">
+     <p ...>{formatMoney(startingVariant.price, locale)}</p>
+     <div>
+       <RatingSummary rating={reviews.rating} href={`#${REVIEWS_SECTION_ID}`} />
+     </div>
+| Render the wrapper only when `reviews.rating` is set (`{reviews.rating && <div>...</div>}`), or drop the wrapper and let `RatingSummary` be the flex item itself, so a product without reviews keeps the price block it had before
+- review | returned FAIL with no finding a coder can act on
 
 ## Phases
 

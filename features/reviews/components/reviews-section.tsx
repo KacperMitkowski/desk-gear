@@ -7,6 +7,7 @@ import { ROUTES } from "@/lib/routes"
 import { REVIEWS_PAGE_PARAM } from "../constants"
 import type { ReviewsSectionData } from "../services/review.service"
 import { OwnReview } from "./own-review"
+import { RatingSummary } from "./rating-summary"
 import { ReviewForm } from "./review-form"
 import { ReviewItem } from "./review-item"
 
@@ -16,7 +17,7 @@ export const REVIEWS_SECTION_ID = "reviews"
 // opinię i link do logowania z powrotem na tę stronę; zalogowany bez uprawnienia: kto może dodać opinię; uprawniony
 // bez opinii: formularz opinii; autor: blok „Twoja opinia”), niżej lista innych opinii od najnowszej albo „Brak
 // opinii”, a pod nią linki stron z parametrem `reviewsPage` (jak paginacja listy produktów). Hash zostawia
-// czytelnika przy opiniach po przejściu na inną stronę.
+// czytelnika przy opiniach po przejściu na inną stronę. W nagłówku, obok tytułu, stoi średnia i liczba opinii (R9.2).
 export function ReviewsSection({ slug, data }: { slug: string; data: ReviewsSectionData }) {
   const t = useTranslations("reviews")
   const viewer = data.viewer
@@ -29,12 +30,15 @@ export function ReviewsSection({ slug, data }: { slug: string; data: ReviewsSect
       aria-labelledby="reviews-title"
       className="mx-auto w-full max-w-[1280px] scroll-mt-4 border-t px-4 py-8 sm:px-6 md:py-12"
     >
-      <h2
-        id="reviews-title"
-        className="text-balance text-xl font-semibold leading-7 tracking-tight"
-      >
-        {t("section.title")}
-      </h2>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <h2
+          id="reviews-title"
+          className="text-balance text-xl font-semibold leading-7 tracking-tight"
+        >
+          {t("section.title")}
+        </h2>
+        <RatingSummary rating={data.rating} />
+      </div>
       {viewer.status === "guest" && (
         <p className="mt-6 text-base leading-6 text-muted-foreground">
           {t("viewer.guest")}{" "}

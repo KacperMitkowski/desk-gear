@@ -11,8 +11,10 @@ import {
   findActiveProductIdBySlug,
   findByProduct,
   findOwnReview,
+  findRatingsByProducts,
   hasDeliveredOrderWithProduct,
   updateOwnReview,
+  type ProductRating,
   type ReviewListItem,
 } from "../repositories/review.repository"
 
@@ -39,6 +41,8 @@ export type ReviewsSectionData = {
   page: number
   pageCount: number
   viewer: ReviewViewerState
+  // Średnia i liczba wszystkich opinii produktu, z opinią oglądającego (R11); `null` dla produktu bez opinii (R10).
+  rating: ProductRating | null
 }
 
 // Uprawnienie do opinii (R1): rola klienta albo admina i własne dostarczone zamówienie z produktem.
@@ -66,9 +70,10 @@ export async function getReviewsSectionData(
   viewer: ReviewViewer = null,
 ): Promise<ReviewsSectionData> {
   const excludeUserId = viewer?.id
-  const [total, viewerState] = await Promise.all([
+  const [total, viewerState, ratings] = await Promise.all([
     countByProduct(productId, excludeUserId),
     getViewerState(productId, viewer),
+    findRatingsByProducts([productId]),
   ])
   const pageCount = Math.max(1, Math.ceil(total / REVIEWS_PAGE_SIZE))
   const page = Math.min(pageSchema.parse(rawPage), pageCount)
@@ -77,7 +82,14 @@ export async function getReviewsSectionData(
     take: REVIEWS_PAGE_SIZE,
     excludeUserId,
   })
-  return { items, total, page, pageCount, viewer: viewerState }
+  return {
+    items,
+    total,
+    page,
+    pageCount,
+    viewer: viewerState,
+    rating: ratings.get(productId) ?? null,
+  }
 }
 
 // Kod P2002 sprawdzany po polu `code` (jak w cart.service), bo instanceof bywa zawodny pod HMR.

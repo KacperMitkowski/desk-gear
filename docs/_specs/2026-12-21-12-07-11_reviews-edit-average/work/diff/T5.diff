@@ -1,0 +1,578 @@
+diff --git a/app/products/[slug]/page.test.tsx b/app/products/[slug]/page.test.tsx
+index b81049c..b1c28d0 100644
+--- a/app/products/[slug]/page.test.tsx
++++ b/app/products/[slug]/page.test.tsx
+@@ -80,6 +80,7 @@ const NO_REVIEWS = {
+   page: 1,
+   pageCount: 1,
+   viewer: { status: "guest" as const },
++  rating: null,
+ }
+ 
+ // Domyślnie produkt bez opinii: testy poza sekcją opinii jej nie dotyczą.
+@@ -466,6 +467,7 @@ describe("ProductPage: sekcja opinii", () => {
+       page: 2,
+       pageCount: 3,
+       viewer: { status: "guest" },
++      rating: null,
+     })
+ 
+     await renderPage("desk", { reviewsPage: "2" })
+@@ -486,6 +488,50 @@ describe("ProductPage: sekcja opinii", () => {
+   })
+ })
+ 
++describe("ProductPage: średnia ocena", () => {
++  beforeEach(() => {
++    mockGetBySlug.mockReset()
++    mockAuth.mockResolvedValue(null)
++    mockGetBySlug.mockResolvedValue({
++      id: "p-1",
++      slug: "desk",
++      name: "Biurko",
++      brand: null,
++      description: "Opis.",
++      isActive: true,
++      variants: [{ id: "v1", sku: "DESK", stock: 3, price: toMoney("899.00"), attributes: ATTRS }],
++      images: [],
++    })
++  })
++
++  it("pod ceną pokazuje średnią i liczbę opinii jako link do sekcji opinii, a to samo w nagłówku sekcji obok tytułu (R9.1, R9.2, D5)", async () => {
++    mockReviews.mockResolvedValue({ ...NO_REVIEWS, rating: { average: 4.25, count: 3 } })
++
++    const { container } = await renderPage("desk")
++
++    const grid = container.firstElementChild
++    const price = screen.getByText("899,00 zł")
++    const link = screen.getByRole("link", { name: /^Ocena: 4,3 z 5,? 3 opinie$/ })
++    expect(link).toHaveAttribute("href", "#reviews")
++    expect(grid).toContainElement(link)
++    expect(price.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
++
++    const section = screen.getByRole("heading", { level: 2, name: "Opinie" }).closest("section")
++    expect(section).toHaveTextContent("4,3")
++    expect(section).toHaveTextContent("3 opinie")
++    expect(section?.querySelector("a[href='#reviews']")).toBeNull()
++  })
++
++  it("dla produktu bez opinii nie pokazuje średniej ani liczby, a sekcja mówi „Brak opinii” (R10)", async () => {
++    const { container } = await renderPage("desk")
++
++    expect(screen.queryByRole("link", { name: /Ocena/ })).not.toBeInTheDocument()
++    expect(container).not.toHaveTextContent(/\d+ opini/)
++    expect(container.querySelector("[data-star-fill]")).toBeNull()
++    expect(screen.getByText("Brak opinii")).toBeInTheDocument()
++  })
++})
++
+ describe("generateMetadata", () => {
+   beforeEach(() => mockGetBySlug.mockReset())
+ 
+diff --git a/app/products/[slug]/page.tsx b/app/products/[slug]/page.tsx
+index a1d6611..04b5abc 100644
+--- a/app/products/[slug]/page.tsx
++++ b/app/products/[slug]/page.tsx
+@@ -2,7 +2,8 @@ import type { Metadata } from "next"
+ import { getLocale, getTranslations } from "next-intl/server"
+ import { AddToCartForm } from "@/features/cart/components/add-to-cart-form"
+ import { ProductGallery } from "@/features/products/components/product-gallery"
+-import { ReviewsSection } from "@/features/reviews/components/reviews-section"
++import { RatingSummary } from "@/features/reviews/components/rating-summary"
++import { REVIEWS_SECTION_ID, ReviewsSection } from "@/features/reviews/components/reviews-section"
+ import { getReviewsSectionData } from "@/features/reviews/services/review.service"
+ import { REVIEWS_PAGE_PARAM } from "@/features/reviews/constants"
+ import { getStartingVariant } from "@/features/products/starting-variant"
+@@ -79,6 +80,10 @@ export default async function ProductPage({
+             <p className="text-2xl font-semibold leading-8 text-foreground">
+               {formatMoney(startingVariant.price, locale)}
+             </p>
++            {/* Średnia i liczba opinii pod ceną, link do sekcji opinii (R9.1, D5); bez opinii nic (R10). */}
++            <div>
++              <RatingSummary rating={reviews.rating} href={`#${REVIEWS_SECTION_ID}`} />
++            </div>
+             <p className="flex items-center gap-2 text-sm leading-5 text-muted-foreground">
+               <span
+                 aria-hidden
+diff --git a/features/reviews/components/rating-summary.test.tsx b/features/reviews/components/rating-summary.test.tsx
+new file mode 100644
+index 0000000..92735a2
+--- /dev/null
++++ b/features/reviews/components/rating-summary.test.tsx
+@@ -0,0 +1,87 @@
++import { screen } from "@testing-library/react"
++import { describe, expect, it } from "vitest"
++
++import { messagesEn } from "@/i18n/messages"
++import { renderWithIntl } from "@/tests/intl"
++
++import { RatingSummary } from "./rating-summary"
++
++// Szerokość wypełnienia każdej z pięciu gwiazdek, w procentach (D4).
++function fills(container: HTMLElement) {
++  return Array.from(container.querySelectorAll<HTMLElement>("[data-star-fill]")).map(
++    (element) => element.style.width,
++  )
++}
++
++describe("RatingSummary", () => {
++  it("po polsku pokazuje pięć gwiazdek wypełnionych proporcjonalnie do średniej, średnią z przecinkiem i liczbę opinii", () => {
++    const { container } = renderWithIntl(<RatingSummary rating={{ average: 4.3, count: 12 }} />)
++
++    expect(fills(container)).toEqual(["100%", "100%", "100%", "100%", "30%"])
++    expect(screen.getByText("4,3")).toBeInTheDocument()
++    expect(screen.getByText("12 opinii")).toBeInTheDocument()
++  })
++
++  it("po angielsku pokazuje średnią z kropką i liczbę opinii", () => {
++    renderWithIntl(<RatingSummary rating={{ average: 4.3, count: 12 }} />, {
++      locale: "en",
++      messages: messagesEn,
++    })
++
++    expect(screen.getByText("4.3")).toBeInTheDocument()
++    expect(screen.getByText("12 reviews")).toBeInTheDocument()
++  })
++
++  it.each([
++    [1, "1 opinia"],
++    [2, "2 opinie"],
++    [3, "3 opinie"],
++    [5, "5 opinii"],
++    [12, "12 opinii"],
++    [22, "22 opinie"],
++  ])("po polsku liczba opinii %i brzmi „%s”", (count, text) => {
++    renderWithIntl(<RatingSummary rating={{ average: 4, count }} />)
++
++    expect(screen.getByText(text)).toBeInTheDocument()
++  })
++
++  it.each([
++    [1, "1 review"],
++    [12, "12 reviews"],
++  ])("po angielsku liczba opinii %i brzmi „%s”", (count, text) => {
++    renderWithIntl(<RatingSummary rating={{ average: 4, count }} />, {
++      locale: "en",
++      messages: messagesEn,
++    })
++
++    expect(screen.getByText(text)).toBeInTheDocument()
++  })
++
++  it("zaokrągla średnią do jednego miejsca po przecinku, a gwiazdki wypełnia wg niezaokrąglonej wartości", () => {
++    const { container } = renderWithIntl(<RatingSummary rating={{ average: 36 / 13, count: 13 }} />)
++
++    expect(screen.getByText("2,8")).toBeInTheDocument()
++    expect(fills(container).map((width) => Math.round(parseFloat(width)))).toEqual([
++      100, 100, 77, 0, 0,
++    ])
++  })
++
++  it("z adresem robi z całości link, a czytnik ekranu dostaje ocenę i liczbę opinii", () => {
++    renderWithIntl(<RatingSummary rating={{ average: 4.3, count: 3 }} href="#reviews" />)
++
++    const link = screen.getByRole("link", { name: /^Ocena: 4,3 z 5,? 3 opinie$/ })
++    expect(link).toHaveAttribute("href", "#reviews")
++  })
++
++  it("bez adresu nie jest linkiem", () => {
++    renderWithIntl(<RatingSummary rating={{ average: 4.3, count: 3 }} />)
++
++    expect(screen.queryByRole("link")).not.toBeInTheDocument()
++  })
++
++  it("dla produktu bez opinii niczego nie pokazuje", () => {
++    const { container } = renderWithIntl(<RatingSummary rating={null} href="#reviews" />)
++
++    expect(container).toBeEmptyDOMElement()
++  })
++})
+diff --git a/features/reviews/components/rating-summary.tsx b/features/reviews/components/rating-summary.tsx
+new file mode 100644
+index 0000000..25250fd
+--- /dev/null
++++ b/features/reviews/components/rating-summary.tsx
+@@ -0,0 +1,39 @@
++import Link from "next/link"
++import { useFormatter, useTranslations } from "next-intl"
++
++import type { ProductRating } from "../repositories/review.repository"
++import { StarRating } from "./star-rating"
++
++// Średnia ocena i liczba opinii produktu (R9, R10, D4): 5 gwiazdek wypełnionych proporcjonalnie do średniej, średnia
++// z jednym miejscem po przecinku w formacie języka sklepu i liczba opinii z odmianą. Produkt bez opinii nie pokazuje
++// niczego (R10). Z `href` całość jest linkiem (D5, R9.1). Gwiazdki i liczba średniej są ozdobą dla czytnika ekranu,
++// który dostaje jedno zdanie „Ocena: 4,3 z 5” i liczbę opinii.
++export function RatingSummary({ rating, href }: { rating: ProductRating | null; href?: string }) {
++  const t = useTranslations("reviews")
++  const format = useFormatter()
++  if (!rating) return null
++  const average = format.number(rating.average, {
++    minimumFractionDigits: 1,
++    maximumFractionDigits: 1,
++  })
++  const content = (
++    <>
++      <StarRating rating={rating.average} decorative />
++      <span aria-hidden className="font-medium text-foreground">
++        {average}
++      </span>
++      <span className="sr-only">{t("item.rating", { rating: average })}</span>{" "}
++      <span>{t("summary.count", { count: rating.count })}</span>
++    </>
++  )
++  const className = "inline-flex items-center gap-2 text-sm leading-5 text-muted-foreground"
++  if (!href) return <span className={className}>{content}</span>
++  return (
++    <Link
++      href={href}
++      className={`${className} underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
++    >
++      {content}
++    </Link>
++  )
++}
+diff --git a/features/reviews/components/reviews-section.tsx b/features/reviews/components/reviews-section.tsx
+index 90e45b6..06f5385 100644
+--- a/features/reviews/components/reviews-section.tsx
++++ b/features/reviews/components/reviews-section.tsx
+@@ -7,6 +7,7 @@ import { ROUTES } from "@/lib/routes"
+ import { REVIEWS_PAGE_PARAM } from "../constants"
+ import type { ReviewsSectionData } from "../services/review.service"
+ import { OwnReview } from "./own-review"
++import { RatingSummary } from "./rating-summary"
+ import { ReviewForm } from "./review-form"
+ import { ReviewItem } from "./review-item"
+ 
+@@ -16,7 +17,7 @@ export const REVIEWS_SECTION_ID = "reviews"
+ // opinię i link do logowania z powrotem na tę stronę; zalogowany bez uprawnienia: kto może dodać opinię; uprawniony
+ // bez opinii: formularz opinii; autor: blok „Twoja opinia”), niżej lista innych opinii od najnowszej albo „Brak
+ // opinii”, a pod nią linki stron z parametrem `reviewsPage` (jak paginacja listy produktów). Hash zostawia
+-// czytelnika przy opiniach po przejściu na inną stronę.
++// czytelnika przy opiniach po przejściu na inną stronę. W nagłówku, obok tytułu, stoi średnia i liczba opinii (R9.2).
+ export function ReviewsSection({ slug, data }: { slug: string; data: ReviewsSectionData }) {
+   const t = useTranslations("reviews")
+   const viewer = data.viewer
+@@ -29,12 +30,15 @@ export function ReviewsSection({ slug, data }: { slug: string; data: ReviewsSect
+       aria-labelledby="reviews-title"
+       className="mx-auto w-full max-w-[1280px] scroll-mt-4 border-t px-4 py-8 sm:px-6 md:py-12"
+     >
+-      <h2
+-        id="reviews-title"
+-        className="text-balance text-xl font-semibold leading-7 tracking-tight"
+-      >
+-        {t("section.title")}
+-      </h2>
++      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
++        <h2
++          id="reviews-title"
++          className="text-balance text-xl font-semibold leading-7 tracking-tight"
++        >
++          {t("section.title")}
++        </h2>
++        <RatingSummary rating={data.rating} />
++      </div>
+       {viewer.status === "guest" && (
+         <p className="mt-6 text-base leading-6 text-muted-foreground">
+           {t("viewer.guest")}{" "}
+diff --git a/features/reviews/components/star-rating.tsx b/features/reviews/components/star-rating.tsx
+index c479ef0..45ffd3b 100644
+--- a/features/reviews/components/star-rating.tsx
++++ b/features/reviews/components/star-rating.tsx
+@@ -3,18 +3,40 @@ import { useTranslations } from "next-intl"
+ 
+ const MAX_RATING = 5
+ 
+-// Ocena 1-5 jako gwiazdki (R13). Ikony są ozdobą, więc cały rząd to jeden obrazek z opisem „Ocena: 4 z 5”:
+-// ocena nie zależy od samego koloru ani kształtu gwiazdek.
+-export function StarRating({ rating }: { rating: number }) {
++// Jak bardzo wypełniona jest gwiazdka o danym indeksie (D4): cała, część albo pusta. Zaokrąglenie do setnych
++// procenta zdejmuje szum zmiennoprzecinkowy (4,3 - 4 to nie dokładnie 0,3).
++function fillPercent(rating: number, index: number): number {
++  return Number((Math.min(1, Math.max(0, rating - index)) * 100).toFixed(2))
++}
++
++// Ocena jako 5 gwiazdek, wypełnionych proporcjonalnie do `rating` (R13, R9, D4): całkowita ocena opinii wypełnia
++// całe gwiazdki, średnia z ułamkiem ostatnią częściowo. Ikony są ozdobą, więc cały rząd to jeden obrazek z opisem
++// „Ocena: 4 z 5”: ocena nie zależy od samego koloru ani kształtu gwiazdek. `decorative` ukrywa rząd przed
++// czytnikami ekranu, gdy ocenę podaje sąsiedni tekst.
++export function StarRating({
++  rating,
++  decorative = false,
++}: {
++  rating: number
++  decorative?: boolean
++}) {
+   const t = useTranslations("reviews")
++  const a11y = decorative
++    ? ({ "aria-hidden": true } as const)
++    : ({ role: "img", "aria-label": t("item.rating", { rating }) } as const)
+   return (
+-    <span role="img" aria-label={t("item.rating", { rating })} className="inline-flex gap-0.5">
++    <span {...a11y} className="inline-flex gap-0.5">
+       {Array.from({ length: MAX_RATING }, (_, index) => (
+-        <Star
+-          key={index}
+-          aria-hidden
+-          className={`size-4 ${index < rating ? "fill-primary text-primary" : "text-muted-foreground"}`}
+-        />
++        <span key={index} className="relative inline-block size-4">
++          <Star aria-hidden className="size-4 text-muted-foreground" />
++          <span
++            data-star-fill
++            style={{ width: `${fillPercent(rating, index)}%` }}
++            className="absolute inset-y-0 left-0 overflow-hidden"
++          >
++            <Star aria-hidden className="size-4 max-w-none fill-primary text-primary" />
++          </span>
++        </span>
+       ))}
+     </span>
+   )
+diff --git a/features/reviews/repositories/review.repository.ts b/features/reviews/repositories/review.repository.ts
+index 994a578..bd6ed54 100644
+--- a/features/reviews/repositories/review.repository.ts
++++ b/features/reviews/repositories/review.repository.ts
+@@ -33,6 +33,28 @@ export async function countByProduct(productId: string, excludeUserId?: string):
+   })
+ }
+ 
++// Średnia ocena i liczba opinii produktu (R9, R11): wszystkie opinie, także oglądającego.
++export type ProductRating = { average: number; count: number }
++
++// Średnia i liczba opinii podanych produktów jednym zapytaniem grupującym (D7). Produkt bez opinii nie ma wpisu w
++// wyniku (R10). Średnia wraca niezaokrąglona: zaokrągla dopiero wyświetlenie.
++export async function findRatingsByProducts(
++  productIds: string[],
++): Promise<Map<string, ProductRating>> {
++  const groups = await prisma.review.groupBy({
++    by: ["productId"],
++    where: { productId: { in: productIds } },
++    _avg: { rating: true },
++    _count: { _all: true },
++  })
++  return new Map(
++    groups.map((group) => [
++      group.productId,
++      { average: group._avg.rating ?? 0, count: group._count._all },
++    ]),
++  )
++}
++
+ // Własna opinia użytkownika o produkcie (R8); jedna na parę użytkownik-produkt.
+ export async function findOwnReview(
+   userId: string,
+diff --git a/features/reviews/services/review.service.test.ts b/features/reviews/services/review.service.test.ts
+index a77f7b3..e943917 100644
+--- a/features/reviews/services/review.service.test.ts
++++ b/features/reviews/services/review.service.test.ts
+@@ -6,6 +6,7 @@ vi.mock("../repositories/review.repository", () => ({
+   countByProduct: vi.fn(),
+   findActiveProductIdBySlug: vi.fn(),
+   findByProduct: vi.fn(),
++  findRatingsByProducts: vi.fn(),
+   findOwnReview: vi.fn(),
+   hasDeliveredOrderWithProduct: vi.fn(),
+   updateOwnReview: vi.fn(),
+@@ -18,6 +19,7 @@ import {
+   findActiveProductIdBySlug,
+   findByProduct,
+   findOwnReview,
++  findRatingsByProducts,
+   hasDeliveredOrderWithProduct,
+   updateOwnReview,
+   type ReviewListItem,
+@@ -44,6 +46,7 @@ beforeEach(() => {
+   mockDelete.mockReset().mockResolvedValue(true)
+   vi.mocked(countByProduct).mockReset().mockResolvedValue(0)
+   vi.mocked(findByProduct).mockReset().mockResolvedValue([])
++  vi.mocked(findRatingsByProducts).mockReset().mockResolvedValue(new Map())
+   mockEligible.mockReset().mockResolvedValue(false)
+   mockOwnReview.mockReset().mockResolvedValue(null)
+ })
+@@ -124,10 +127,45 @@ describe("getReviewsSectionData: strona listy", () => {
+       page: 1,
+       pageCount: 1,
+       viewer: { status: "guest" },
++      rating: null,
+     })
+   })
+ })
+ 
++describe("getReviewsSectionData: średnia i liczba opinii", () => {
++  it("zwraca średnią i liczbę opinii produktu z jego wpisu w wyniku zapytania grupującego (R11)", async () => {
++    vi.mocked(findRatingsByProducts).mockResolvedValue(
++      new Map([["p-1", { average: 4.25, count: 8 }]]),
++    )
++
++    const data = await getReviewsSectionData("p-1", undefined, null)
++
++    expect(data.rating).toEqual({ average: 4.25, count: 8 })
++    expect(findRatingsByProducts).toHaveBeenCalledWith(["p-1"])
++  })
++
++  it("liczy średnią i liczbę razem z opinią oglądającego, choć lista i jej łączna liczba jej nie mają (R11)", async () => {
++    mockOwnReview.mockResolvedValue(OWN_REVIEW)
++    vi.mocked(countByProduct).mockResolvedValue(7)
++    vi.mocked(findRatingsByProducts).mockResolvedValue(
++      new Map([["p-1", { average: 4.25, count: 8 }]]),
++    )
++
++    const data = await getReviewsSectionData("p-1", undefined, { id: "u-1", role: "CUSTOMER" })
++
++    expect(data.total).toBe(7)
++    expect(data.rating).toEqual({ average: 4.25, count: 8 })
++    expect(countByProduct).toHaveBeenCalledWith("p-1", "u-1")
++    expect(findRatingsByProducts).toHaveBeenCalledWith(["p-1"])
++  })
++
++  it("dla produktu bez opinii nie zwraca średniej ani liczby (R10)", async () => {
++    const data = await getReviewsSectionData("p-1", undefined, null)
++
++    expect(data.rating).toBeNull()
++  })
++})
++
+ describe("updateReview", () => {
+   const VIEWER = { id: "u-1", role: "CUSTOMER" } as const
+   const INPUT = { productSlug: "klawiatura-tkl", rating: 3, text: "Poprawiona opinia o produkcie." }
+diff --git a/features/reviews/services/review.service.ts b/features/reviews/services/review.service.ts
+index 291619f..ab2c9ec 100644
+--- a/features/reviews/services/review.service.ts
++++ b/features/reviews/services/review.service.ts
+@@ -11,8 +11,10 @@ import {
+   findActiveProductIdBySlug,
+   findByProduct,
+   findOwnReview,
++  findRatingsByProducts,
+   hasDeliveredOrderWithProduct,
+   updateOwnReview,
++  type ProductRating,
+   type ReviewListItem,
+ } from "../repositories/review.repository"
+ 
+@@ -39,6 +41,8 @@ export type ReviewsSectionData = {
+   page: number
+   pageCount: number
+   viewer: ReviewViewerState
++  // Średnia i liczba wszystkich opinii produktu, z opinią oglądającego (R11); `null` dla produktu bez opinii (R10).
++  rating: ProductRating | null
+ }
+ 
+ // Uprawnienie do opinii (R1): rola klienta albo admina i własne dostarczone zamówienie z produktem.
+@@ -66,9 +70,10 @@ export async function getReviewsSectionData(
+   viewer: ReviewViewer = null,
+ ): Promise<ReviewsSectionData> {
+   const excludeUserId = viewer?.id
+-  const [total, viewerState] = await Promise.all([
++  const [total, viewerState, ratings] = await Promise.all([
+     countByProduct(productId, excludeUserId),
+     getViewerState(productId, viewer),
++    findRatingsByProducts([productId]),
+   ])
+   const pageCount = Math.max(1, Math.ceil(total / REVIEWS_PAGE_SIZE))
+   const page = Math.min(pageSchema.parse(rawPage), pageCount)
+@@ -77,7 +82,14 @@ export async function getReviewsSectionData(
+     take: REVIEWS_PAGE_SIZE,
+     excludeUserId,
+   })
+-  return { items, total, page, pageCount, viewer: viewerState }
++  return {
++    items,
++    total,
++    page,
++    pageCount,
++    viewer: viewerState,
++    rating: ratings.get(productId) ?? null,
++  }
+ }
+ 
+ // Kod P2002 sprawdzany po polu `code` (jak w cart.service), bo instanceof bywa zawodny pod HMR.
+diff --git a/i18n/en/reviews/reviews.json b/i18n/en/reviews/reviews.json
+index dfc3c95..1610e15 100644
+--- a/i18n/en/reviews/reviews.json
++++ b/i18n/en/reviews/reviews.json
+@@ -3,6 +3,9 @@
+     "title": "Reviews",
+     "empty": "No reviews yet"
+   },
++  "summary": {
++    "count": "{count, plural, one {# review} other {# reviews}}"
++  },
+   "item": {
+     "rating": "Rating: {rating} out of 5",
+     "verified": "Verified purchase"
+diff --git a/i18n/pl/reviews/reviews.json b/i18n/pl/reviews/reviews.json
+index d48b3f0..147a909 100644
+--- a/i18n/pl/reviews/reviews.json
++++ b/i18n/pl/reviews/reviews.json
+@@ -3,6 +3,9 @@
+     "title": "Opinie",
+     "empty": "Brak opinii"
+   },
++  "summary": {
++    "count": "{count, plural, one {# opinia} few {# opinie} many {# opinii} other {# opinii}}"
++  },
+   "item": {
+     "rating": "Ocena: {rating} z 5",
+     "verified": "Zweryfikowany zakup"
+diff --git a/tests/integration/review-list.integration.test.ts b/tests/integration/review-list.integration.test.ts
+index 0656bf5..56f2298 100644
+--- a/tests/integration/review-list.integration.test.ts
++++ b/tests/integration/review-list.integration.test.ts
+@@ -1,6 +1,9 @@
+ import { afterAll, beforeAll, describe, expect, it } from "vitest"
+ 
+-import { hasDeliveredOrderWithProduct } from "@/features/reviews/repositories/review.repository"
++import {
++  findRatingsByProducts,
++  hasDeliveredOrderWithProduct,
++} from "@/features/reviews/repositories/review.repository"
+ import { getReviewsSectionData } from "@/features/reviews/services/review.service"
+ import { prisma } from "@/lib/db/prisma"
+ 
+@@ -30,6 +33,7 @@ const ENGLISH_TEXT = "Great keyboard, quiet and solid."
+ let categoryId: string
+ let productId: string
+ let otherProductId: string
++let emptyProductId: string
+ let secondVariantId: string
+ const buyers = {
+   delivered: "",
+@@ -81,6 +85,7 @@ beforeAll(async () => {
+   ).id
+   productId = (await createProduct("main")).id
+   otherProductId = (await createProduct("other")).id
++  emptyProductId = (await createProduct("empty")).id
+ 
+   await prisma.user.createMany({
+     data: Array.from({ length: REVIEW_COUNT }, (_, i) => ({
+@@ -259,3 +264,28 @@ describe("zapytania widza sekcji opinii", () => {
+     expect(buyer.viewer).toEqual({ status: "eligible" })
+   })
+ })
++
++describe("średnia i liczba opinii produktu", () => {
++  it("jedno zapytanie grupujące daje średnią i liczbę wszystkich opinii każdego produktu, a produkt bez opinii nie ma wpisu (R10, R11, D7)", async () => {
++    const author = await prisma.user.findUniqueOrThrow({
++      where: { email: `${EMAIL_PREFIX}5${EMAIL_DOMAIN}` },
++    })
++
++    const ratings = await findRatingsByProducts([productId, otherProductId, emptyProductId])
++    // Oceny 13 opinii głównego produktu to (i % 5) + 1 dla i = 0..12: ich suma to 36, więc średnia 36/13.
++    expect([...ratings.keys()].sort()).toEqual([productId, otherProductId].sort())
++    expect(ratings.get(productId)?.count).toBe(REVIEW_COUNT)
++    expect(ratings.get(productId)?.average).toBeCloseTo(36 / 13, 10)
++    expect(ratings.get(otherProductId)).toEqual({ average: 1, count: 1 })
++
++    // Dane sekcji liczą opinię widza do średniej i liczby, choć lista jej nie ma (D6), a pusty produkt nie ma nic.
++    const own = await getReviewsSectionData(productId, undefined, {
++      id: author.id,
++      role: "CUSTOMER",
++    })
++    expect(own.total).toBe(REVIEW_COUNT - 1)
++    expect(own.rating?.count).toBe(REVIEW_COUNT)
++    expect(own.rating?.average).toBeCloseTo(36 / 13, 10)
++    expect((await getReviewsSectionData(emptyProductId)).rating).toBeNull()
++  })
++})

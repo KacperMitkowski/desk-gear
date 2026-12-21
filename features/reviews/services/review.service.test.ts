@@ -6,6 +6,7 @@ vi.mock("../repositories/review.repository", () => ({
   countByProduct: vi.fn(),
   findActiveProductIdBySlug: vi.fn(),
   findByProduct: vi.fn(),
+  findRatingsByProducts: vi.fn(),
   findOwnReview: vi.fn(),
   hasDeliveredOrderWithProduct: vi.fn(),
   updateOwnReview: vi.fn(),
@@ -18,6 +19,7 @@ import {
   findActiveProductIdBySlug,
   findByProduct,
   findOwnReview,
+  findRatingsByProducts,
   hasDeliveredOrderWithProduct,
   updateOwnReview,
   type ReviewListItem,
@@ -44,6 +46,7 @@ beforeEach(() => {
   mockDelete.mockReset().mockResolvedValue(true)
   vi.mocked(countByProduct).mockReset().mockResolvedValue(0)
   vi.mocked(findByProduct).mockReset().mockResolvedValue([])
+  vi.mocked(findRatingsByProducts).mockReset().mockResolvedValue(new Map())
   mockEligible.mockReset().mockResolvedValue(false)
   mockOwnReview.mockReset().mockResolvedValue(null)
 })
@@ -124,7 +127,42 @@ describe("getReviewsSectionData: strona listy", () => {
       page: 1,
       pageCount: 1,
       viewer: { status: "guest" },
+      rating: null,
     })
+  })
+})
+
+describe("getReviewsSectionData: średnia i liczba opinii", () => {
+  it("zwraca średnią i liczbę opinii produktu z jego wpisu w wyniku zapytania grupującego (R11)", async () => {
+    vi.mocked(findRatingsByProducts).mockResolvedValue(
+      new Map([["p-1", { average: 4.25, count: 8 }]]),
+    )
+
+    const data = await getReviewsSectionData("p-1", undefined, null)
+
+    expect(data.rating).toEqual({ average: 4.25, count: 8 })
+    expect(findRatingsByProducts).toHaveBeenCalledWith(["p-1"])
+  })
+
+  it("liczy średnią i liczbę razem z opinią oglądającego, choć lista i jej łączna liczba jej nie mają (R11)", async () => {
+    mockOwnReview.mockResolvedValue(OWN_REVIEW)
+    vi.mocked(countByProduct).mockResolvedValue(7)
+    vi.mocked(findRatingsByProducts).mockResolvedValue(
+      new Map([["p-1", { average: 4.25, count: 8 }]]),
+    )
+
+    const data = await getReviewsSectionData("p-1", undefined, { id: "u-1", role: "CUSTOMER" })
+
+    expect(data.total).toBe(7)
+    expect(data.rating).toEqual({ average: 4.25, count: 8 })
+    expect(countByProduct).toHaveBeenCalledWith("p-1", "u-1")
+    expect(findRatingsByProducts).toHaveBeenCalledWith(["p-1"])
+  })
+
+  it("dla produktu bez opinii nie zwraca średniej ani liczby (R10)", async () => {
+    const data = await getReviewsSectionData("p-1", undefined, null)
+
+    expect(data.rating).toBeNull()
   })
 })
 

@@ -3,6 +3,9 @@
     "title": "Reviews",
     "empty": "No reviews yet"
   },
+  "summary": {
+    "count": "{count, plural, one {# review} other {# reviews}}"
+  },
   "item": {
     "rating": "Rating: {rating} out of 5",
     "verified": "Verified purchase"

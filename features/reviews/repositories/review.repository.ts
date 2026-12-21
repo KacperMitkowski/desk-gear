@@ -33,6 +33,28 @@ export async function countByProduct(productId: string, excludeUserId?: string):
   })
 }
 
+// Średnia ocena i liczba opinii produktu (R9, R11): wszystkie opinie, także oglądającego.
+export type ProductRating = { average: number; count: number }
+
+// Średnia i liczba opinii podanych produktów jednym zapytaniem grupującym (D7). Produkt bez opinii nie ma wpisu w
+// wyniku (R10). Średnia wraca niezaokrąglona: zaokrągla dopiero wyświetlenie.
+export async function findRatingsByProducts(
+  productIds: string[],
+): Promise<Map<string, ProductRating>> {
+  const groups = await prisma.review.groupBy({
+    by: ["productId"],
+    where: { productId: { in: productIds } },
+    _avg: { rating: true },
+    _count: { _all: true },
+  })
+  return new Map(
+    groups.map((group) => [
+      group.productId,
+      { average: group._avg.rating ?? 0, count: group._count._all },
+    ]),
+  )
+}
+
 // Własna opinia użytkownika o produkcie (R8); jedna na parę użytkownik-produkt.
 export async function findOwnReview(
   userId: string,

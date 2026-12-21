@@ -1,0 +1,143 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| i18n/keys.test.ts (19 tests) 30ms
+   ✓ parity of Polish and English translation files (19)
+     ✓ każdy polski plik poza panelem admina ma angielski odpowiednik i odwrotnie 3ms
+     ✓ auth/login.json ma w EN te same klucze co w PL 2ms
+     ✓ auth/password-reset.json ma w EN te same klucze co w PL 1ms
+     ✓ auth/register.json ma w EN te same klucze co w PL 1ms
+     ✓ cart/cart.json ma w EN te same klucze co w PL 1ms
+     ✓ checkout/checkout.json ma w EN te same klucze co w PL 1ms
+     ✓ common/errors.json ma w EN te same klucze co w PL 1ms
+     ✓ common/forms.json ma w EN te same klucze co w PL 1ms
+     ✓ common/layout.json ma w EN te same klucze co w PL 1ms
+     ✓ common/nav.json ma w EN te same klucze co w PL 1ms
+     ✓ common/pages.json ma w EN te same klucze co w PL 1ms
+     ✓ common/pagination.json ma w EN te same klucze co w PL 1ms
+     ✓ common/privacy.json ma w EN te same klucze co w PL 1ms
+     ✓ common/terms.json ma w EN te same klucze co w PL 1ms
+     ✓ orders/orders.json ma w EN te same klucze co w PL 1ms
+     ✓ products/detail.json ma w EN te same klucze co w PL 1ms
+     ✓ products/list.json ma w EN te same klucze co w PL 1ms
+     ✓ reviews/reviews.json ma w EN te same klucze co w PL 1ms
+     ✓ wishlist/wishlist.json ma w EN te same klucze co w PL 1ms
+ ✓ |unit| features/reviews/services/review.service.test.ts (22 tests) 35ms
+   ✓ getReviewsSectionData: stan widza (6)
+     ✓ dla gościa zwraca stan guest bez pytania o uprawnienie i o własną opinię 6ms
+     ✓ użytkownik CUSTOMER, gdy zapytanie o uprawnienie daje true, ma stan eligible 3ms
+     ✓ użytkownik CUSTOMER, gdy zapytanie o uprawnienie daje false, ma stan not-eligible 1ms
+     ✓ użytkownik ADMIN, gdy zapytanie o uprawnienie daje true, ma stan eligible 1ms
+     ✓ użytkownik ADMIN, gdy zapytanie o uprawnienie daje false, ma stan not-eligible 1ms
+     ✓ użytkownik z opinią ma stan has-review z tą opinią, także bez dostarczonego zamówienia 1ms
+   ✓ getReviewsSectionData: strona listy (7)
+     ✓ błędna wartość strony "abc" daje stronę 1 (R12.1) 3ms
+     ✓ błędna wartość strony "0" daje stronę 1 (R12.1) 1ms
+     ✓ błędna wartość strony "-1" daje stronę 1 (R12.1) 1ms
+     ✓ błędna wartość strony "1.5" daje stronę 1 (R12.1) 1ms
+     ✓ błędna wartość strony "" daje stronę 1 (R12.1) 1ms
+     ✓ strona za ostatnią zamienia się na ostatnią (R12.2) 1ms
+     ✓ produkt bez opinii ma pustą stronę 1 z 1 (R12.3) 1ms
+   ✓ getReviewsSectionData: średnia i liczba opinii (3)
+     ✓ zwraca średnią i liczbę opinii produktu z jego wpisu w wyniku zapytania grupującego (R11) 1ms
+     ✓ liczy średnią i liczbę razem z opinią oglądającego, choć lista i jej łączna liczba jej nie mają (R11) 1ms
+     ✓ dla produktu bez opinii nie zwraca średniej ani liczby (R10) 1ms
+   ✓ updateReview (3)
+     ✓ zapisuje nową ocenę i tekst własnej opinii użytkownika w tym produkcie, bez sprawdzania uprawnienia (R14) 1ms
+     ✓ nieaktywny albo nieistniejący produkt kończy się błędem REVIEW_PRODUCT_UNAVAILABLE i niczego nie zapisuje (R14.3) 2ms
+     ✓ użytkownik bez własnej opinii o produkcie dostaje błąd REVIEW_NOT_FOUND (R14.2) 1ms
+   ✓ deleteReview (3)
+     ✓ usuwa własną opinię użytkownika o produkcie, bez sprawdzania uprawnienia (R14) 1ms
+     ✓ nieaktywny albo nieistniejący produkt kończy się błędem REVIEW_PRODUCT_UNAVAILABLE i niczego nie usuwa (R14.3) 1ms
+     ✓ użytkownik bez własnej opinii o produkcie dostaje błąd REVIEW_NOT_FOUND (R14.2) 1ms
+ ✓ |unit| features/reviews/components/review-item.test.tsx (3 tests) 307ms
+   ✓ ReviewItem (3)
+     ✓ po polsku pokazuje ocenę, datę, tekst i „Zweryfikowany zakup” 248ms
+     ✓ po angielsku pokazuje ocenę, datę w formacie EN i „Verified purchase” 35ms
+     ✓ pokazuje tekst dokładnie tak, jak go zapisano, bez zmian, obcięć i interpretacji znaczników 19ms
+ ✓ |unit| features/reviews/components/rating-summary.test.tsx (14 tests) 471ms
+   ✓ RatingSummary (14)
+     ✓ po polsku pokazuje pięć gwiazdek wypełnionych proporcjonalnie do średniej, średnią z przecinkiem i liczbę opinii 124ms
+     ✓ po angielsku pokazuje średnią z kropką i liczbę opinii 21ms
+     ✓ po polsku liczba opinii 1 brzmi „1 opinia” 17ms
+     ✓ po polsku liczba opinii 2 brzmi „2 opinie” 14ms
+     ✓ po polsku liczba opinii 3 brzmi „3 opinie” 15ms
+     ✓ po polsku liczba opinii 5 brzmi „5 opinii” 14ms
+     ✓ po polsku liczba opinii 12 brzmi „12 opinii” 11ms
+     ✓ po polsku liczba opinii 22 brzmi „22 opinie” 10ms
+     ✓ po angielsku liczba opinii 1 brzmi „1 review” 11ms
+     ✓ po angielsku liczba opinii 12 brzmi „12 reviews” 16ms
+     ✓ zaokrągla średnią do jednego miejsca po przecinku, a gwiazdki wypełnia wg niezaokrąglonej wartości 15ms
+     ✓ z adresem robi z całości link, a czytnik ekranu dostaje ocenę i liczbę opinii 180ms
+     ✓ bez adresu nie jest linkiem 15ms
+     ✓ dla produktu bez opinii niczego nie pokazuje 3ms
+ ✓ |unit| features/reviews/components/own-review.test.tsx (7 tests) 1539ms
+   ✓ OwnReview (7)
+     ✓ pokazuje opinię autora z przyciskami „Edytuj” i „Usuń” (R2) 275ms
+     ✓ „Edytuj” zamienia opinię w formularz wypełniony oceną i tekstem z „Zapisz zmiany” i „Anuluj” (R3) 204ms
+     ✓ po udanym zapisie blok znów pokazuje opinię (R4) 182ms
+     ✓ „Anuluj” wraca do opinii bez zmian i bez wywołania akcji (R5) 282ms
+     ✓ „Usuń” otwiera potwierdzenie i dopiero jego potwierdzenie woła akcję usunięcia (R6) 225ms
+     ✓ anulowanie potwierdzenia zostawia opinię i nie woła akcji usunięcia (R6) 179ms
+     ✓ odrzucone usunięcie zostawia opinię i pokazuje czytelny błąd (R14) 187ms
+ ✓ |unit| app/products/[slug]/page.test.tsx (28 tests) 869ms
+   ✓ ProductPage (14)
+     ✓ przy języku żądania „en” pokazuje cenę wariantu startowego w jego formacie 92ms
+     ✓ przy języku żądania „pl” pokazuje cenę wariantu startowego w jego formacie 14ms
+     ✓ pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu 104ms
+     ✓ nie pokazuje elementu marki dla produktu bez marki 26ms
+     ✓ pokazuje cenę wariantu startowego: najtańszego dostępnego, a nie najtańszego w ogóle 28ms
+     ✓ przy wariancie startowym ze stanem: stan > 0 pokazuje dostępność bez liczby sztuk 13ms
+     ✓ przy wariancie startowym ze stanem: stan 0 pokazuje dostępność bez liczby sztuk 12ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan > 0 jest wyłączony: 7 33ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan 0 jest wyłączony: 0 22ms
+     ✓ „Dodaj do koszyka” dodaje wariant startowy, nie najtańszy w ogóle 56ms
+     ✓ pozwala wpisać ilość najwyżej równą stanowi wariantu startowego 160ms
+     ✓ pokazuje galerię ze zdjęciami produktu: pierwsze duże i miniatury pod nim 30ms
+     ✓ dla produktu bez zdjęć pokazuje placeholder 12ms
+     ✓ odrzuca błąd serwisu zamiast go łapać, więc pokazuje się wspólny app/products/error.tsx 1ms
+   ✓ ProductPage: serce listy życzeń (3)
+     ✓ dla zalogowanego z produktem na liście pokazuje wypełnione serce obok „Dodaj do koszyka” 22ms
+     ✓ dla zalogowanego bez produktu na liście pokazuje puste serce 21ms
+     ✓ dla gościa pokazuje serce w stanie gościa: klik przenosi na logowanie z callbackUrl i nie czyta listy 72ms
+   ✓ ProductPage: sekcja opinii (4)
+     ✓ pod dwukolumnową siatką produktu pokazuje sekcję „Opinie”, a siatka zostaje bez zmian 23ms
+     ✓ dla produktu bez opinii pokazuje „Brak opinii” i nie pokazuje paginacji 10ms
+     ✓ czyta opinie produktu o id z bazy, ze stroną z parametru reviewsPage 6ms
+     ✓ pokazuje opinie ze strony i linki paginacji z parametrem reviewsPage 51ms
+   ✓ ProductPage: średnia ocena (2)
+     ✓ pod ceną pokazuje średnią i liczbę opinii jako link do sekcji opinii, a to samo w nagłówku sekcji obok tytułu (R9.1, R9.2, D5) 39ms
+     ✓ dla produktu bez opinii nie pokazuje średniej ani liczby, a sekcja mówi „Brak opinii” (R10) 15ms
+   ✓ generateMetadata (5)
+     ✓ czyta produkt przez getBySlug i podaje tytuł „{nazwa} | DeskGear” 1ms
+     ✓ dla opisu dłuższego niż 160 znaków podaje dokładnie pierwsze 160 znaków 1ms
+     ✓ nie rozcina emoji na granicy 160 znaków 0ms
+     ✓ dla opisu krótszego niż 160 znaków podaje cały opis 1ms
+     ✓ dla opisu równego 160 znakom podaje cały opis 0ms
+ ✓ |unit| features/reviews/components/review-form.test.tsx (17 tests) 3392ms
+   ✓ ReviewForm (11)
+     ✓ wysyła wybraną ocenę i tekst bez odstępów na brzegach razem ze slugiem produktu  605ms
+     ✓ brak oceny: pokazuje komunikat przy polu i nie wywołuje akcji 187ms
+     ✓ tekst krótszy niż 10 znaków po przycięciu: pokazuje komunikat przy polu i nie wywołuje akcji 254ms
+     ✓ 9 znaków emoji (18 jednostek UTF-16): pokazuje komunikat przy polu i nie wywołuje akcji 239ms
+     ✓ tekst dłuższy niż 2000 znaków: pokazuje komunikat przy polu i nie wywołuje akcji 238ms
+     ✓ w „en” pokazuje angielskie komunikaty o braku oceny i za krótkim tekście 81ms
+     ✓ pokazuje przy polach czytelne komunikaty z błędów pól zwróconych przez serwer 200ms
+     ✓ po odrzuceniu { type: 'business', message: 'errors.REVIEW_ALREADY_EXISTS' } pokazuje czytelny komunikat i zostawia wpisane dane 214ms
+     ✓ po odrzuceniu { type: 'business', message: 'errors.REVIEW_NOT_ELIGIBLE' } pokazuje czytelny komunikat i zostawia wpisane dane 240ms
+     ✓ po odrzuceniu { type: 'business', message: 'errors.REVIEW_PRODUCT_UNAVAILABLE' } pokazuje czytelny komunikat i zostawia wpisane dane 237ms
+     ✓ po odrzuceniu { type: 'auth', message: 'errors.UNAUTHORIZED' } pokazuje czytelny komunikat i zostawia wpisane dane 210ms
+   ✓ ReviewForm w trybie edycji (6)
+     ✓ jest wypełniony obecną oceną i tekstem i ma przyciski „Zapisz zmiany” i „Anuluj” (R3) 36ms
+     ✓ zapisuje zmienioną ocenę i tekst bez odstępów na brzegach razem ze slugiem przez akcję edycji i zgłasza zapis (R4) 164ms
+     ✓ tekst krótszy niż 10 znaków po przycięciu: pokazuje komunikat przy polu, nie wywołuje akcji i nie zgłasza zapisu (R1) 104ms
+     ✓ tekst dłuższy niż 2000 znaków: pokazuje komunikat przy polu, nie wywołuje akcji i nie zgłasza zapisu (R1) 135ms
+     ✓ po odrzuceniu przez serwer pokazuje czytelny komunikat, zostawia wpisane dane i nie zgłasza zapisu (R14) 75ms
+     ✓ „Anuluj” zgłasza anulowanie i nie wywołuje żadnej akcji (R5) 167ms
+
+ Test Files  7 passed (7)
+      Tests  110 passed (110)
+   Start at  12:32:36
+   Duration  9.16s (transform 2.16s, setup 6.18s, import 8.97s, tests 6.64s, environment 21.19s)
+
+exit=0

@@ -1,0 +1,44 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| app/products/[slug]/page.test.tsx (28 tests) 767ms
+   ✓ ProductPage (14)
+     ✓ przy języku żądania „en” pokazuje cenę wariantu startowego w jego formacie 62ms
+     ✓ przy języku żądania „pl” pokazuje cenę wariantu startowego w jego formacie 13ms
+     ✓ pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu 94ms
+     ✓ nie pokazuje elementu marki dla produktu bez marki 25ms
+     ✓ pokazuje cenę wariantu startowego: najtańszego dostępnego, a nie najtańszego w ogóle 26ms
+     ✓ przy wariancie startowym ze stanem: stan > 0 pokazuje dostępność bez liczby sztuk 12ms
+     ✓ przy wariancie startowym ze stanem: stan 0 pokazuje dostępność bez liczby sztuk 10ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan > 0 jest wyłączony: 7 27ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan 0 jest wyłączony: 0 21ms
+     ✓ „Dodaj do koszyka” dodaje wariant startowy, nie najtańszy w ogóle 46ms
+     ✓ pozwala wpisać ilość najwyżej równą stanowi wariantu startowego 137ms
+     ✓ pokazuje galerię ze zdjęciami produktu: pierwsze duże i miniatury pod nim 31ms
+     ✓ dla produktu bez zdjęć pokazuje placeholder 12ms
+     ✓ odrzuca błąd serwisu zamiast go łapać, więc pokazuje się wspólny app/products/error.tsx 1ms
+   ✓ ProductPage: serce listy życzeń (3)
+     ✓ dla zalogowanego z produktem na liście pokazuje wypełnione serce obok „Dodaj do koszyka” 19ms
+     ✓ dla zalogowanego bez produktu na liście pokazuje puste serce 17ms
+     ✓ dla gościa pokazuje serce w stanie gościa: klik przenosi na logowanie z callbackUrl i nie czyta listy 62ms
+   ✓ ProductPage: sekcja opinii (4)
+     ✓ pod dwukolumnową siatką produktu pokazuje sekcję „Opinie”, a siatka zostaje bez zmian 24ms
+     ✓ dla produktu bez opinii pokazuje „Brak opinii” i nie pokazuje paginacji 9ms
+     ✓ czyta opinie produktu o id z bazy, ze stroną z parametru reviewsPage 6ms
+     ✓ pokazuje opinie ze strony i linki paginacji z parametrem reviewsPage 49ms
+   ✓ ProductPage: średnia ocena (2)
+     ✓ pod ceną pokazuje średnią i liczbę opinii jako link do sekcji opinii, a to samo w nagłówku sekcji obok tytułu (R9.1, R9.2, D5) 40ms
+     ✓ dla produktu bez opinii nie pokazuje średniej ani liczby, a sekcja mówi „Brak opinii” (R10) 16ms
+   ✓ generateMetadata (5)
+     ✓ czyta produkt przez getBySlug i podaje tytuł „{nazwa} | DeskGear” 1ms
+     ✓ dla opisu dłuższego niż 160 znaków podaje dokładnie pierwsze 160 znaków 1ms
+     ✓ nie rozcina emoji na granicy 160 znaków 0ms
+     ✓ dla opisu krótszego niż 160 znaków podaje cały opis 0ms
+     ✓ dla opisu równego 160 znakom podaje cały opis 0ms
+
+ Test Files  1 passed (1)
+      Tests  28 passed (28)
+   Start at  12:34:12
+   Duration  6.55s (transform 710ms, setup 478ms, import 3.07s, tests 767ms, environment 1.96s)
+
+exit=0

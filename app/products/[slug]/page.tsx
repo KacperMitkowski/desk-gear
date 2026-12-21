@@ -2,7 +2,8 @@ import type { Metadata } from "next"
 import { getLocale, getTranslations } from "next-intl/server"
 import { AddToCartForm } from "@/features/cart/components/add-to-cart-form"
 import { ProductGallery } from "@/features/products/components/product-gallery"
-import { ReviewsSection } from "@/features/reviews/components/reviews-section"
+import { RatingSummary } from "@/features/reviews/components/rating-summary"
+import { REVIEWS_SECTION_ID, ReviewsSection } from "@/features/reviews/components/reviews-section"
 import { getReviewsSectionData } from "@/features/reviews/services/review.service"
 import { REVIEWS_PAGE_PARAM } from "@/features/reviews/constants"
 import { getStartingVariant } from "@/features/products/starting-variant"
@@ -79,6 +80,10 @@ export default async function ProductPage({
             <p className="text-2xl font-semibold leading-8 text-foreground">
               {formatMoney(startingVariant.price, locale)}
             </p>
+            {/* Średnia i liczba opinii pod ceną, link do sekcji opinii (R9.1, D5); bez opinii nic (R10). */}
+            <div>
+              <RatingSummary rating={reviews.rating} href={`#${REVIEWS_SECTION_ID}`} />
+            </div>
             <p className="flex items-center gap-2 text-sm leading-5 text-muted-foreground">
               <span
                 aria-hidden

@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { hasDeliveredOrderWithProduct } from "@/features/reviews/repositories/review.repository"
+import {
+  findRatingsByProducts,
+  hasDeliveredOrderWithProduct,
+} from "@/features/reviews/repositories/review.repository"
 import { getReviewsSectionData } from "@/features/reviews/services/review.service"
 import { prisma } from "@/lib/db/prisma"
 
@@ -30,6 +33,7 @@ const ENGLISH_TEXT = "Great keyboard, quiet and solid."
 let categoryId: string
 let productId: string
 let otherProductId: string
+let emptyProductId: string
 let secondVariantId: string
 const buyers = {
   delivered: "",
@@ -81,6 +85,7 @@ beforeAll(async () => {
   ).id
   productId = (await createProduct("main")).id
   otherProductId = (await createProduct("other")).id
+  emptyProductId = (await createProduct("empty")).id
 
   await prisma.user.createMany({
     data: Array.from({ length: REVIEW_COUNT }, (_, i) => ({
@@ -257,5 +262,30 @@ describe("zapytania widza sekcji opinii", () => {
     })
     expect(buyer.total).toBe(REVIEW_COUNT)
     expect(buyer.viewer).toEqual({ status: "eligible" })
+  })
+})
+
+describe("średnia i liczba opinii produktu", () => {
+  it("jedno zapytanie grupujące daje średnią i liczbę wszystkich opinii każdego produktu, a produkt bez opinii nie ma wpisu (R10, R11, D7)", async () => {
+    const author = await prisma.user.findUniqueOrThrow({
+      where: { email: `${EMAIL_PREFIX}5${EMAIL_DOMAIN}` },
+    })
+
+    const ratings = await findRatingsByProducts([productId, otherProductId, emptyProductId])
+    // Oceny 13 opinii głównego produktu to (i % 5) + 1 dla i = 0..12: ich suma to 36, więc średnia 36/13.
+    expect([...ratings.keys()].sort()).toEqual([productId, otherProductId].sort())
+    expect(ratings.get(productId)?.count).toBe(REVIEW_COUNT)
+    expect(ratings.get(productId)?.average).toBeCloseTo(36 / 13, 10)
+    expect(ratings.get(otherProductId)).toEqual({ average: 1, count: 1 })
+
+    // Dane sekcji liczą opinię widza do średniej i liczby, choć lista jej nie ma (D6), a pusty produkt nie ma nic.
+    const own = await getReviewsSectionData(productId, undefined, {
+      id: author.id,
+      role: "CUSTOMER",
+    })
+    expect(own.total).toBe(REVIEW_COUNT - 1)
+    expect(own.rating?.count).toBe(REVIEW_COUNT)
+    expect(own.rating?.average).toBeCloseTo(36 / 13, 10)
+    expect((await getReviewsSectionData(emptyProductId)).rating).toBeNull()
   })
 })

@@ -3,6 +3,9 @@
     "title": "Opinie",
     "empty": "Brak opinii"
   },
+  "summary": {
+    "count": "{count, plural, one {# opinia} few {# opinie} many {# opinii} other {# opinii}}"
+  },
   "item": {
     "rating": "Ocena: {rating} z 5",
     "verified": "Zweryfikowany zakup"
