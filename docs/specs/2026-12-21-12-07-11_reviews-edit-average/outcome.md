@@ -2,6 +2,13 @@
 
 Issue: #79
 
+## Summary
+
+Delivered: R1, R3, R4, R5 (edit own review inside the "Twoja opinia" block with the same validation, "Zapisz zmiany" and "Anuluj"); R2, R6, R7 (the "Edytuj" and "Usuń" buttons, delete after confirming in a dialog, then the author can write a new review); R8 (creation date kept, no "edited" mark); R9, R11 (average as proportional stars, one-decimal average and plural count, on the product page under the price as a link, in the reviews section header and on the product list card, own review included); R10 (nothing shown for a product without reviews, "Brak opinii" kept); R12, R13 (pagination cases moved to the service unit test, test leftovers cleaned); R14 (UNAUTHORIZED, new REVIEW_NOT_FOUND, REVIEW_PRODUCT_UNAVAILABLE). All 6 tasks done, tests PASS.
+Not delivered: none
+Spec drift: none
+Next: one finding from the T5 review stands. On the product page, `app/products/[slug]/page.tsx:84` renders an empty wrapper `<div>` around `RatingSummary` even for a product without reviews. It adds an extra `gap-2` and moves the stock line 8px down, which touches R10 and the "Must not change" price block. Fix: render the wrapper only when `reviews.rating` is set, or drop the wrapper. Nothing else is left.
+
 ## Tasks
 
 - T1 - Move review pagination cases to the service unit test: done ac403c7
@@ -70,7 +77,7 @@ Shared by all phases:
 - Review item shows stars, date, text and "Zweryfikowany zakup", no author data (decision 4.1).
 - Texts in Polish and English (decision 13.1).
 
-### P2 - Edit, delete and average
+### P2 - Edit, delete and average (built)
 
 - The author can edit their review with the same validation (decision 3.1). Editing a review hidden by an admin keeps it hidden. Rejected: delete only (3.2), no edit or delete (3.3).
 - The author can delete their review after confirming in a dialog, and can then write a new one (decisions 3.1, 11.1).
