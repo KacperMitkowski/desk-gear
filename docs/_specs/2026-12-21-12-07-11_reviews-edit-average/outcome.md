@@ -8,8 +8,8 @@ Issue: #79
 - T2 - Add the error for a user without an own review: done 0b7c72f
 - T3 - Edit own review inside the Twoja opinia block: done 6190cab
 - T4 - Delete own review after confirming in a dialog: done 690bd5e
-- T5 - Show average rating and count on the product page: done
-- T6 - Show average rating and count on the product list card: todo
+- T5 - Show average rating and count on the product page: done 8968b6d
+- T6 - Show average rating and count on the product list card: done
 
 ## Notes
 
@@ -44,6 +44,11 @@ Issue: #79
      </div>
 | Render the wrapper only when `reviews.rating` is set (`{reviews.rating && <div>...</div>}`), or drop the wrapper and let `RatingSummary` be the flex item itself, so a product without reviews keeps the price block it had before
 - review | returned FAIL with no finding a coder can act on
+
+### T6
+
+- decision | shape of the rating on the list item | `ProductListItem.rating: ProductRating | null` (reuses `findRatingsByProducts` of the reviews repository, same unrounded average and Map as T5); the wishlist's `toListItemIfListed` passes `null` because it never shows a rating
+- decision | where the price sort fetches ratings | after the in-memory sort and slice, only for the products of the requested page, so the grouping query never covers all matching products
 
 ## Phases
 

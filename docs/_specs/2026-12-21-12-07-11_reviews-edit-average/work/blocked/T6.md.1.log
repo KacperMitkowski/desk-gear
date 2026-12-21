@@ -1,0 +1,125 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/products/repositories/product.repository.test.ts (3 tests) 12ms
+   ✓ findMany: produkty bez wariantów (1)
+     ✓ są pomijane na liście i w liczniku także bez filtrów 6ms
+   ✓ findMany: średnia ocena i liczba opinii na liście (R9.3, R10, D7) (2)
+     ✓ najnowsze: pozycja ma średnią i liczbę swoich opinii, produkt bez opinii ma null, a opinie czyta jedno zapytanie grupujące o produkty strony 1ms
+     ✓ sortowanie po cenie: oceny dostają produkty bieżącej strony, a nie wszystkie pasujące 1ms
+stderr | components/shared/product-card.test.tsx > ProductCard w języku EN > pokazuje cenę 'from' i badge z komunikatu EN
+IntlError: MISSING_MESSAGE: Could not resolve `wishlist.heart.add` in messages for locale `en`.
+    at getFallbackFromErrorAndNotify (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:64:17)
+    at translateBaseFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:91:17)
+    at translateFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:117:18)
+    at WishlistHeart (C:/Users/Dell/Desktop/Projekty/desk-gear/features/wishlist/components/wishlist-heart.tsx:77:19)
+    at Object.react_stack_bottom_frame (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+    at renderWithHooks (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+    at updateFunctionComponent (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+    at beginWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+    at runWithFiberInDEV (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:874:13)
+    at performUnitOfWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22) {
+  code: 'MISSING_MESSAGE',
+  originalMessage: 'Could not resolve `wishlist.heart.add` in messages for locale `en`.'
+}
+
+stderr | components/shared/product-card.test.tsx > ProductCard w języku EN > pokazuje placeholder z angielskim aria-label, gdy brak zdjęcia i komunikat EN jest w providerze
+IntlError: MISSING_MESSAGE: Could not resolve `products.list.priceFrom` in messages for locale `en`.
+    at getFallbackFromErrorAndNotify (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:64:17)
+    at translateBaseFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:91:17)
+    at translateFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:117:18)
+    at ProductCard (C:/Users/Dell/Desktop/Projekty/desk-gear/components/shared/product-card.tsx:69:14)
+    at Object.react_stack_bottom_frame (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+    at renderWithHooks (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+    at updateFunctionComponent (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+    at beginWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+    at runWithFiberInDEV (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:874:13)
+    at performUnitOfWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22) {
+  code: 'MISSING_MESSAGE',
+  originalMessage: 'Could not resolve `products.list.priceFrom` in messages for locale `en`.'
+}
+IntlError: MISSING_MESSAGE: Could not resolve `wishlist.heart.add` in messages for locale `en`.
+    at getFallbackFromErrorAndNotify (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:64:17)
+    at translateBaseFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:91:17)
+    at translateFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:117:18)
+    at WishlistHeart (C:/Users/Dell/Desktop/Projekty/desk-gear/features/wishlist/components/wishlist-heart.tsx:77:19)
+    at Object.react_stack_bottom_frame (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+    at renderWithHooks (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+    at updateFunctionComponent (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+    at beginWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+    at runWithFiberInDEV (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:874:13)
+    at performUnitOfWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22) {
+  code: 'MISSING_MESSAGE',
+  originalMessage: 'Could not resolve `wishlist.heart.add` in messages for locale `en`.'
+}
+
+ ✓ |unit| components/shared/product-card.test.tsx (19 tests) 345ms
+   ✓ ProductCard (14)
+     ✓ renderuje nazwę, markę i cenę 'od' 45ms
+     ✓ pokazuje badge 'Bestseller' gdy produkt jest wyróżniony 7ms
+     ✓ nie pokazuje badge gdy produkt nie jest wyróżniony 5ms
+     ✓ linkuje do PDP po slug 81ms
+     ✓ renderuje obrazek główny z alt 5ms
+     ✓ aboveFold ładuje obrazek od razu z wysokim priorytetem (kandydat na LCP) 4ms
+     ✓ bez aboveFold zostawia domyślne leniwe ładowanie 4ms
+     ✓ pokazuje placeholder zamiast obrazka gdy brak primaryImage 22ms
+     ✓ nie renderuje marki gdy brand jest null 4ms
+     ✓ serce stoi obok linku karty, a nie w nim, więc kliknięcie serca nie otwiera produktu 18ms
+     ✓ link karty nadal obejmuje całą kartę i prowadzi do produktu 13ms
+     ✓ serce produktu z listy życzeń oferuje usunięcie 10ms
+     ✓ serce produktu spoza listy życzeń oferuje dodanie 8ms
+     ✓ serce niezalogowanego przenosi na logowanie z adresem bieżącej listy 53ms
+   ✓ ProductCard: średnia ocena (R9.3, R10) (3)
+     ✓ pokazuje średnią i liczbę opinii między nazwą a ceną 20ms
+     ✓ karta produktu bez opinii nie pokazuje średniej ani liczby opinii 5ms
+     ✓ średnia nie jest osobnym linkiem w linku karty 15ms
+   ✓ ProductCard w języku EN (2)
+     ✓ pokazuje cenę 'from' i badge z komunikatu EN 9ms
+     ✓ pokazuje placeholder z angielskim aria-label, gdy brak zdjęcia i komunikat EN jest w providerze 13ms
+ ✓ |unit| app/products/(list)/page.test.tsx (3 tests) 338ms
+   ✓ ProductsPage (3)
+     ✓ wypełnia serca tylko na kartach produktów z listy życzeń zalogowanego klienta 203ms
+     ✓ przekazuje karcie średnią i liczbę opinii produktu, a produkt bez opinii nie pokazuje żadnej (R9.3, R10) 24ms
+     ✓ bez sesji pokazuje serca gościa na każdej karcie i nie czyta listy życzeń 108ms
+stdout | tests/integration/products-repository.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ❯ |integration| tests/integration/products-repository.integration.test.ts (9 tests | 1 skipped) 3433ms
+   ✓ product.repository.findMany (real DB + seed) (7)
+     ✓ bez filtrów: max PAGE_SIZE pozycji, total = liczba aktywnych produktów z wariantem  1441ms
+     ✓ po kategorii: total = liczba aktywnych produktów w tej kategorii 125ms
+     ✓ wiele kategorii i marek: wartości w filtrze łączy LUB, filtry między sobą ORAZ  379ms
+     ✓ przedział cen: total zgodny z liczbą produktów mających wariant w przedziale 101ms
+     ✓ paginacja: strona 2 rozłączna ze stroną 1, total identyczny 164ms
+     ✓ sortowanie price-asc: priceFrom rosnąco w obrębie strony 156ms
+     ✓ pusty wynik: nieistniejąca kategoria → items=[] total=0 77ms
+   ✓ product.repository.getFilterOptions (real DB + seed) (1)
+     ✓ zwraca kategorie-liście z produktami oraz listę marek 26ms
+   ❯ product.repository.findMany: oceny (real DB) (1)
+     ↓ pozycje listy niosą średnią i liczbę wszystkich opinii produktu, a produkt bez opinii nic, w obu ścieżkach sortowania
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| tests/integration/products-repository.integration.test.ts > product.repository.findMany: oceny (real DB)
+DriverAdapterError: new row for relation "review" violates check constraint "review_text_length_check"
+ ❯ PgTransaction.onError node_modules/@prisma/adapter-pg/dist/index.mjs:642:11
+ ❯ PgTransaction.performIO node_modules/@prisma/adapter-pg/dist/index.mjs:637:12
+ ❯ PgTransaction.executeRaw node_modules/@prisma/adapter-pg/dist/index.mjs:607:13
+ ❯ e.interpretNode lib/generated/prisma/runtime/client.js:15:44389
+ ❯ e.interpretNode lib/generated/prisma/runtime/client.js:15:46285
+ ❯ e.interpretNode lib/generated/prisma/runtime/client.js:15:46097
+ ❯ e.run lib/generated/prisma/runtime/client.js:15:43335
+ ❯ execute lib/generated/prisma/runtime/client.js:61:815
+ ❯ jt.request lib/generated/prisma/runtime/client.js:62:2401
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { clientVersion: '7.8.0' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  33 passed | 1 skipped (34)
+   Start at  12:45:59
+   Duration  9.16s (transform 1.12s, setup 2.10s, import 3.01s, tests 4.13s, environment 6.39s)
+
+exit=1

@@ -1,0 +1,484 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/products/repositories/product.repository.test.ts (3 tests | 2 failed) 19ms
+   ✓ findMany: produkty bez wariantów (1)
+     ✓ są pomijane na liście i w liczniku także bez filtrów 7ms
+   ❯ findMany: średnia ocena i liczba opinii na liście (R9.3, R10, D7) (2)
+     × najnowsze: pozycja ma średnią i liczbę swoich opinii, produkt bez opinii ma null, a opinie czyta jedno zapytanie grupujące o produkty strony 7ms
+     × sortowanie po cenie: oceny dostają produkty bieżącej strony, a nie wszystkie pasujące 2ms
+stderr | components/shared/product-card.test.tsx > ProductCard w języku EN > pokazuje cenę 'from' i badge z komunikatu EN
+IntlError: MISSING_MESSAGE: Could not resolve `wishlist.heart.add` in messages for locale `en`.
+    at getFallbackFromErrorAndNotify (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:64:17)
+    at translateBaseFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:91:17)
+    at translateFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:117:18)
+    at WishlistHeart (C:/Users/Dell/Desktop/Projekty/desk-gear/features/wishlist/components/wishlist-heart.tsx:77:19)
+    at Object.react_stack_bottom_frame (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+    at renderWithHooks (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+    at updateFunctionComponent (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+    at beginWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+    at runWithFiberInDEV (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:874:13)
+    at performUnitOfWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22) {
+  code: 'MISSING_MESSAGE',
+  originalMessage: 'Could not resolve `wishlist.heart.add` in messages for locale `en`.'
+}
+
+stderr | components/shared/product-card.test.tsx > ProductCard w języku EN > pokazuje placeholder z angielskim aria-label, gdy brak zdjęcia i komunikat EN jest w providerze
+IntlError: MISSING_MESSAGE: Could not resolve `products.list.priceFrom` in messages for locale `en`.
+    at getFallbackFromErrorAndNotify (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:64:17)
+    at translateBaseFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:91:17)
+    at translateFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:117:18)
+    at ProductCard (C:/Users/Dell/Desktop/Projekty/desk-gear/components/shared/product-card.tsx:66:14)
+    at Object.react_stack_bottom_frame (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+    at renderWithHooks (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+    at updateFunctionComponent (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+    at beginWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+    at runWithFiberInDEV (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:874:13)
+    at performUnitOfWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22) {
+  code: 'MISSING_MESSAGE',
+  originalMessage: 'Could not resolve `products.list.priceFrom` in messages for locale `en`.'
+}
+IntlError: MISSING_MESSAGE: Could not resolve `wishlist.heart.add` in messages for locale `en`.
+    at getFallbackFromErrorAndNotify (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:64:17)
+    at translateBaseFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:91:17)
+    at translateFn (file:///C:/Users/Dell/Desktop/Projekty/desk-gear/node_modules/use-intl/dist/esm/development/core-CcNV3XAK.js:117:18)
+    at WishlistHeart (C:/Users/Dell/Desktop/Projekty/desk-gear/features/wishlist/components/wishlist-heart.tsx:77:19)
+    at Object.react_stack_bottom_frame (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:25904:20)
+    at renderWithHooks (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:7662:22)
+    at updateFunctionComponent (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:10166:19)
+    at beginWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:11778:18)
+    at runWithFiberInDEV (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:874:13)
+    at performUnitOfWork (C:\Users\Dell\Desktop\Projekty\desk-gear\node_modules\react-dom\cjs\react-dom-client.development.js:17641:22) {
+  code: 'MISSING_MESSAGE',
+  originalMessage: 'Could not resolve `wishlist.heart.add` in messages for locale `en`.'
+}
+
+ ❯ |unit| components/shared/product-card.test.tsx (19 tests | 1 failed) 321ms
+   ✓ ProductCard (14)
+     ✓ renderuje nazwę, markę i cenę 'od' 41ms
+     ✓ pokazuje badge 'Bestseller' gdy produkt jest wyróżniony 7ms
+     ✓ nie pokazuje badge gdy produkt nie jest wyróżniony 5ms
+     ✓ linkuje do PDP po slug 73ms
+     ✓ renderuje obrazek główny z alt 5ms
+     ✓ aboveFold ładuje obrazek od razu z wysokim priorytetem (kandydat na LCP) 4ms
+     ✓ bez aboveFold zostawia domyślne leniwe ładowanie 3ms
+     ✓ pokazuje placeholder zamiast obrazka gdy brak primaryImage 21ms
+     ✓ nie renderuje marki gdy brand jest null 4ms
+     ✓ serce stoi obok linku karty, a nie w nim, więc kliknięcie serca nie otwiera produktu 17ms
+     ✓ link karty nadal obejmuje całą kartę i prowadzi do produktu 11ms
+     ✓ serce produktu z listy życzeń oferuje usunięcie 10ms
+     ✓ serce produktu spoza listy życzeń oferuje dodanie 9ms
+     ✓ serce niezalogowanego przenosi na logowanie z adresem bieżącej listy 68ms
+   ❯ ProductCard: średnia ocena (R9.3, R10) (3)
+     × pokazuje średnią i liczbę opinii między nazwą a ceną 11ms
+     ✓ karta produktu bez opinii nie pokazuje średniej ani liczby opinii 4ms
+     ✓ średnia nie jest osobnym linkiem w linku karty 8ms
+   ✓ ProductCard w języku EN (2)
+     ✓ pokazuje cenę 'from' i badge z komunikatu EN 7ms
+     ✓ pokazuje placeholder z angielskim aria-label, gdy brak zdjęcia i komunikat EN jest w providerze 11ms
+ ❯ |unit| app/products/(list)/page.test.tsx (3 tests | 1 failed) 293ms
+   ❯ ProductsPage (3)
+     ✓ wypełnia serca tylko na kartach produktów z listy życzeń zalogowanego klienta 190ms
+     × przekazuje karcie średnią i liczbę opinii produktu, a produkt bez opinii nie pokazuje żadnej (R9.3, R10) 16ms
+     ✓ bez sesji pokazuje serca gościa na każdej karcie i nie czyta listy życzeń 84ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| components/shared/product-card.test.tsx > ProductCard: średnia ocena (R9.3, R10) > pokazuje średnią i liczbę opinii między nazwą a ceną
+TestingLibraryElementError: Unable to find an element with the text: 4,3. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"relative flex"[39m
+    [36m>[39m
+      [36m<a[39m
+        [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+        [33mhref[39m=[32m"/products/keyboard-1"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative h-64 overflow-hidden bg-muted"[39m
+        [36m>[39m
+          [36m<img[39m
+            [33malt[39m=[32m"Zdjęcie główne"[39m
+            [33mclass[39m=[32m"object-cover transition-transform duration-300 group-hover:scale-105"[39m
+            [33msizes[39m=[32m"(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 320px"[39m
+            [33msrc[39m=[32m"/products/keyboards-1.jpg"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-1 flex-col gap-1 p-4"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+          [36m>[39m
+            [0mKeychron[0m
+          [36m</p>[39m
+          [36m<h3[39m
+            [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+          [36m>[39m
+            [0mMechaniczna Klawiatura 1[0m
+          [36m</h3>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+          [36m>[39m
+            [0mod 249,00 zł[0m
+          [36m</p>[39m
+        [36m</div>[39m
+      [36m</a>[39m
+      [36m<button[39m
+        [33maria-label[39m=[32m"Dodaj do listy życzeń"[39m
+        [33mclass[39m=[32m"bg-background/90 text-foreground hover:bg-background focus-visible:ring-ring inline-flex size-10 cursor-pointer items-center justify-center rounded-full shadow-sm transition-colors focus-visible:ring-2 focus-visible:outline-none absolute right-2 top-2"[39m
+        [33mtype[39m=[32m"button"[39m
+      [36m>[39m
+        [36m<svg[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"lucide lucide-heart size-5"[39m
+          [33mfill[39m=[32m"none"[39m
+          [33mheight[39m=[32m"24"[39m
+          [33mstroke[39m=[32m"currentColor"[39m
+          [33mstroke-linecap[39m=[32m"round"[39m
+          [33mstroke-linejoin[39m=[32m"round"[39m
+          [33mstroke-width[39m=[32m"2"[39m
+          [33mviewBox[39m=[32m"0 0 24 24"[39m
+          [33mwidth[39m=[32m"24"[39m
+          [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+        [36m>[39m
+          [36m<path[39m
+            [33md[39m=[32m"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"[39m
+          [36m/>[39m
+        [36m</svg>[39m
+      [36m</button>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/shared/product-card.test.tsx:168:28
+    166|
+    167|     const name = screen.getByText("Mechaniczna Klawiatura 1")
+    168|     const average = screen.getByText("4,3")
+       |                            ^
+    169|     const count = screen.getByText("12 opinii")
+    170|     const price = screen.getByText(/249,00/)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |unit| app/products/(list)/page.test.tsx > ProductsPage > przekazuje karcie średnią i liczbę opinii produktu, a produkt bez opinii nie pokazuje żadnej (R9.3, R10)
+TestingLibraryElementError: Unable to find an element with the text: 4,5. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto max-w-[1280px] px-6 py-8"[39m
+    [36m>[39m
+      [36m<header[39m
+        [33mclass[39m=[32m"mb-6"[39m
+      [36m>[39m
+        [36m<h1[39m
+          [33mclass[39m=[32m"text-2xl font-bold tracking-tight"[39m
+        [36m>[39m
+          [0mProdukty[0m
+        [36m</h1>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"mt-1 text-sm text-muted-foreground"[39m
+        [36m>[39m
+          [0mZnaleziono produktów: 2[0m
+        [36m</p>[39m
+      [36m</header>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex flex-col gap-8 md:flex-row md:items-start"[39m
+      [36m>[39m
+        [36m<section[39m
+          [33mclass[39m=[32m"min-w-0 flex-1 xl:w-[960px] xl:flex-none"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"mb-5 flex items-center justify-end border-b pb-4"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"relative flex"[39m
+            [36m>[39m
+              [36m<a[39m
+                [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+                [33mhref[39m=[32m"/products/product-a"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"relative h-64 overflow-hidden bg-muted"[39m
+                [36m>[39m
+                  [36m<div[39m
+                    [33maria-label[39m=[32m"Brak zdjęcia"[39m
+                    [33mclass[39m=[32m"flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground"[39m
+                    [33mrole[39m=[32m"img"[39m
+                  [36m>[39m
+                    [36m<svg[39m
+                      [33maria-hidden[39m=[32m"true"[39m
+                      [33mclass[39m=[32m"lucide lucide-image-off size-8"[39m
+                      [33mfill[39m=[32m"none"[39m
+                      [33mheight[39m=[32m"24"[39m
+                      [33mstroke[39m=[32m"currentColor"[39m
+                      [33mstroke-linecap[39m=[32m"round"[39m
+                      [33mstroke-linejoin[39m=[32m"round"[39m
+                      [33mstroke-width[39m=[32m"2"[39m
+                      [33mviewBox[39m=[32m"0 0 24 24"[39m
+                      [33mwidth[39m=[32m"24"[39m
+                      [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                    [36m>[39m
+                      [36m<line[39m
+                        [33mx1[39m=[32m"2"[39m
+                        [33mx2[39m=[32m"22"[39m
+                        [33my1[39m=[32m"2"[39m
+                        [33my2[39m=[32m"22"[39m
+                      [36m/>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"M10.41 10.41a2 2 0 1 1-2.83-2.83"[39m
+                      [36m/>[39m
+                      [36m<line[39m
+                        [33mx1[39m=[32m"13.5"[39m
+                        [33mx2[39m=[32m"6"[39m
+                        [33my1[39m=[32m"13.5"[39m
+                        [33my2[39m=[32m"21"[39m
+                      [36m/>[39m
+                      [36m<line[39m
+                        [33mx1[39m=[32m"18"[39m
+                        [33mx2[39m=[32m"21"[39m
+                        [33my1[39m=[32m"12"[39m
+                        [33my2[39m=[32m"15"[39m
+                      [36m/>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59"[39m
+                      [36m/>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"M21 15V5a2 2 0 0 0-2-2H9"[39m
+                      [36m/>[39m
+                    [36m</svg>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex flex-1 flex-col gap-1 p-4"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+                  [36m/>[39m
+                  [36m<h3[39m
+                    [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+                  [36m>[39m
+                    [0mProdukt a[0m
+                  [36m</h3>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+                  [36m>[39m
+                    [0mod 100,00 zł[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+              [36m</a>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"Dodaj do listy życzeń"[39m
+                [33mclass[39m=[32m"bg-background/90 text-foreground hover:bg-background focus-visible:ring-ring inline-flex size-10 cursor-pointer items-center justify-center rounded-full shadow-sm transition-colors focus-visible:ring-2 focus-visible:outline-none absolute right-2 top-2"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-heart size-5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"relative flex"[39m
+            [36m>[39m
+              [36m<a[39m
+                [33mclass[39m=[32m"group flex w-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20"[39m
+                [33mhref[39m=[32m"/products/product-b"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"relative h-64 overflow-hidden bg-muted"[39m
+                [36m>[39m
+                  [36m<div[39m
+                    [33maria-label[39m=[32m"Brak zdjęcia"[39m
+                    [33mclass[39m=[32m"flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground"[39m
+                    [33mrole[39m=[32m"img"[39m
+                  [36m>[39m
+                    [36m<svg[39m
+                      [33maria-hidden[39m=[32m"true"[39m
+                      [33mclass[39m=[32m"lucide lucide-image-off size-8"[39m
+                      [33mfill[39m=[32m"none"[39m
+                      [33mheight[39m=[32m"24"[39m
+                      [33mstroke[39m=[32m"currentColor"[39m
+                      [33mstroke-linecap[39m=[32m"round"[39m
+                      [33mstroke-linejoin[39m=[32m"round"[39m
+                      [33mstroke-width[39m=[32m"2"[39m
+                      [33mviewBox[39m=[32m"0 0 24 24"[39m
+                      [33mwidth[39m=[32m"24"[39m
+                      [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                    [36m>[39m
+                      [36m<line[39m
+                        [33mx1[39m=[32m"2"[39m
+                        [33mx2[39m=[32m"22"[39m
+                        [33my1[39m=[32m"2"[39m
+                        [33my2[39m=[32m"22"[39m
+                      [36m/>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"M10.41 10.41a2 2 0 1 1-2.83-2.83"[39m
+                      [36m/>[39m
+                      [36m<line[39m
+                        [33mx1[39m=[32m"13.5"[39m
+                        [33mx2[39m=[32m"6"[39m
+                        [33my1[39m=[32m"13.5"[39m
+                        [33my2[39m=[32m"21"[39m
+                      [36m/>[39m
+                      [36m<line[39m
+                        [33mx1[39m=[32m"18"[39m
+                        [33mx2[39m=[32m"21"[39m
+                        [33my1[39m=[32m"12"[39m
+                        [33my2[39m=[32m"15"[39m
+                      [36m/>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59"[39m
+                      [36m/>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"M21 15V5a2 2 0 0 0-2-2H9"[39m
+                      [36m/>[39m
+                    [36m</svg>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex flex-1 flex-col gap-1 p-4"[39m
+                [36m>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"line-clamp-1 min-h-4 text-xs font-medium uppercase tracking-wide text-muted-foreground"[39m
+                  [36m/>[39m
+                  [36m<h3[39m
+                    [33mclass[39m=[32m"line-clamp-2 min-h-[3rem] text-base font-medium text-foreground"[39m
+                  [36m>[39m
+                    [0mProdukt b[0m
+                  [36m</h3>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"mt-auto pt-2 text-lg font-semibold text-foreground"[39m
+                  [36m>[39m
+                    [0mod 100,00 zł[0m
+                  [36m</p>[39m
+                [36m</div>[39m
+              [36m</a>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"Dodaj do listy życzeń"[39m
+                [33mclass[39m=[32m"bg-background/90 text-foreground hover:bg-background focus-visible:ring-ring inline-flex size-10 cursor-pointer items-center justify-center rounded-full shadow-sm transition-colors focus-visible:ring-2 focus-visible:outline-none absolute right-2 top-2"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-heart size-5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</section>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ app/products/(list)/page.test.tsx:140:19
+    138|     await renderPage()
+    139|
+    140|     expect(screen.getByText("4,5")).toBeInTheDocument()
+       |                   ^
+    141|     expect(screen.getAllByText(/opini/)).toHaveLength(1)
+    142|     expect(screen.getByText("3 opinie")).toBeInTheDocument()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |unit| features/products/repositories/product.repository.test.ts > findMany: średnia ocena i liczba opinii na liście (R9.3, R10, D7) > najnowsze: pozycja ma średnią i liczbę swoich opinii, produkt bez opinii ma null, a opinie czyta jedno zapytanie grupujące o produkty strony
+AssertionError: expected [ undefined, undefined ] to deeply equal [ { average: 4.25, count: 4 }, null ]
+
+- Expected
++ Received
+
+  [
+-   {
+-     "average": 4.25,
+-     "count": 4,
+-   },
+-   null,
++   undefined,
++   undefined,
+  ]
+
+ ❯ features/products/repositories/product.repository.test.ts:60:46
+     58|     const { items } = await findMany(listProductsSchema.parse({ sort: …
+     59|
+     60|     expect(items.map((item) => item.rating)).toEqual([{ average: 4.25,…
+       |                                              ^
+     61|     expect(review.groupBy).toHaveBeenCalledTimes(1)
+     62|     expect(review.groupBy).toHaveBeenCalledWith(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |unit| features/products/repositories/product.repository.test.ts > findMany: średnia ocena i liczba opinii na liście (R9.3, R10, D7) > sortowanie po cenie: oceny dostają produkty bieżącej strony, a nie wszystkie pasujące
+AssertionError: expected [ [ 'p00', undefined ] ] to deeply equal [ [ 'p00', { average: 3, count: 2 } ] ]
+
+- Expected
++ Received
+
+  [
+    [
+      "p00",
+-     {
+-       "average": 3,
+-       "count": 2,
+-     },
++     undefined,
+    ],
+  ]
+
+ ❯ features/products/repositories/product.repository.test.ts:78:63
+     76|     const page2 = await findMany(listProductsSchema.parse({ sort: "pri…
+     77|
+     78|     expect(page2.items.map((item) => [item.id, item.rating])).toEqual([
+       |                                                               ^
+     79|       ["p00", { average: 3, count: 2 }],
+     80|     ])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  4 failed | 21 passed (25)
+   Start at  12:45:09
+   Duration  4.58s (transform 951ms, setup 1.68s, import 2.56s, tests 634ms, environment 6.30s)
+
+exit=1

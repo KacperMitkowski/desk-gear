@@ -1,0 +1,372 @@
+diff --git a/app/products/(list)/page.test.tsx b/app/products/(list)/page.test.tsx
+index 90ec6c9d..e69d7b56 100644
+--- a/app/products/(list)/page.test.tsx
++++ b/app/products/(list)/page.test.tsx
+@@ -76,7 +76,7 @@ const mockAuth = auth as unknown as ReturnType<typeof vi.fn<() => Promise<unknow
+ const ADD_LABEL = "Dodaj do listy życzeń"
+ const REMOVE_LABEL = "Usuń z listy życzeń"
+ 
+-function makeProduct(id: string): ProductListItem {
++function makeProduct(id: string, rating: ProductListItem["rating"] = null): ProductListItem {
+   return {
+     id,
+     slug: `product-${id}`,
+@@ -86,6 +86,7 @@ function makeProduct(id: string): ProductListItem {
+     primaryImage: null,
+     priceFrom: toMoney("100.00"),
+     inStock: true,
++    rating,
+   }
+ }
+ 
+@@ -125,6 +126,22 @@ describe("ProductsPage", () => {
+     expect(heartOf("Produkt c")).toHaveAccessibleName(REMOVE_LABEL)
+   })
+ 
++  it("przekazuje karcie średnią i liczbę opinii produktu, a produkt bez opinii nie pokazuje żadnej (R9.3, R10)", async () => {
++    mockAuth.mockResolvedValue(null)
++    mockListProducts.mockResolvedValue({
++      items: [makeProduct("a", { average: 4.5, count: 3 }), makeProduct("b")],
++      total: 2,
++      page: 1,
++      pageCount: 1,
++    })
++
++    await renderPage()
++
++    expect(screen.getByText("4,5")).toBeInTheDocument()
++    expect(screen.getAllByText(/opini/)).toHaveLength(1)
++    expect(screen.getByText("3 opinie")).toBeInTheDocument()
++  })
++
+   it("bez sesji pokazuje serca gościa na każdej karcie i nie czyta listy życzeń", async () => {
+     mockAuth.mockResolvedValue(null)
+ 
+diff --git a/components/shared/product-card.test.tsx b/components/shared/product-card.test.tsx
+index 10b4ccda..aa1869e0 100644
+--- a/components/shared/product-card.test.tsx
++++ b/components/shared/product-card.test.tsx
+@@ -50,6 +50,7 @@ function makeProduct(overrides: Partial<ProductListItem> = {}): ProductListItem
+     primaryImage: { path: "/products/keyboards-1.jpg", alt: "Zdjęcie główne" },
+     priceFrom: toMoney("249.00"),
+     inStock: true,
++    rating: null,
+     ...overrides,
+   }
+ }
+@@ -159,6 +160,34 @@ describe("ProductCard", () => {
+   })
+ })
+ 
++describe("ProductCard: średnia ocena (R9.3, R10)", () => {
++  it("pokazuje średnią i liczbę opinii między nazwą a ceną", () => {
++    renderCard({ product: makeProduct({ rating: { average: 4.3, count: 12 } }) })
++
++    const name = screen.getByText("Mechaniczna Klawiatura 1")
++    const average = screen.getByText("4,3")
++    const count = screen.getByText("12 opinii")
++    const price = screen.getByText(/249,00/)
++    const follows = (a: Node, b: Node) =>
++      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
++    expect(follows(name, average)).toBe(true)
++    expect(follows(count, price)).toBe(true)
++  })
++
++  it("karta produktu bez opinii nie pokazuje średniej ani liczby opinii", () => {
++    renderCard({ product: makeProduct({ rating: null }) })
++
++    expect(screen.queryByText(/opini/)).not.toBeInTheDocument()
++    expect(screen.queryByText(/Ocena/)).not.toBeInTheDocument()
++  })
++
++  it("średnia nie jest osobnym linkiem w linku karty", () => {
++    renderCard({ product: makeProduct({ rating: { average: 4.3, count: 12 } }) })
++
++    expect(screen.getAllByRole("link")).toHaveLength(1)
++  })
++})
++
+ describe("ProductCard w języku EN", () => {
+   it("pokazuje cenę 'from' i badge z komunikatu EN", () => {
+     renderWithIntl(
+diff --git a/components/shared/product-card.tsx b/components/shared/product-card.tsx
+index 5d84be7d..0c9eaa55 100644
+--- a/components/shared/product-card.tsx
++++ b/components/shared/product-card.tsx
+@@ -3,6 +3,7 @@ import Image from "next/image"
+ import Link from "next/link"
+ 
+ import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
++import { RatingSummary } from "@/features/reviews/components/rating-summary"
+ import { WishlistHeart } from "@/features/wishlist/components/wishlist-heart"
+ import type { ProductListItem } from "@/features/products/repositories/product.repository"
+ import type { Locale } from "@/i18n/locale"
+@@ -62,6 +63,8 @@ export function ProductCard({
+           <h3 className="line-clamp-2 min-h-[3rem] text-base font-medium text-foreground">
+             {product.name}
+           </h3>
++          {/* Bez `href`: karta jest już linkiem, a link w linku jest niepoprawny (R9.3, R10). */}
++          <RatingSummary rating={product.rating} />
+           <p className="mt-auto pt-2 text-lg font-semibold text-foreground">
+             {t("products.list.priceFrom", { price: formatMoney(product.priceFrom, locale) })}
+           </p>
+diff --git a/features/products/repositories/product.repository.test.ts b/features/products/repositories/product.repository.test.ts
+index dc1b81cb..7b94f037 100644
+--- a/features/products/repositories/product.repository.test.ts
++++ b/features/products/repositories/product.repository.test.ts
+@@ -1,7 +1,8 @@
+ import { beforeEach, describe, expect, it, vi } from "vitest"
+ 
+ const product = vi.hoisted(() => ({ findMany: vi.fn(), count: vi.fn() }))
+-vi.mock("@/lib/db/prisma", () => ({ prisma: { product } }))
++const review = vi.hoisted(() => ({ groupBy: vi.fn() }))
++vi.mock("@/lib/db/prisma", () => ({ prisma: { product, review } }))
+ 
+ import { listProductsSchema } from "../schemas"
+ import { findMany } from "./product.repository"
+@@ -11,6 +12,7 @@ describe("findMany: produkty bez wariantów", () => {
+   beforeEach(() => {
+     product.findMany.mockResolvedValue([])
+     product.count.mockResolvedValue(0)
++    review.groupBy.mockResolvedValue([])
+   })
+ 
+   it("są pomijane na liście i w liczniku także bez filtrów", async () => {
+@@ -21,3 +23,64 @@ describe("findMany: produkty bez wariantów", () => {
+     expect(product.count).toHaveBeenCalledWith({ where })
+   })
+ })
++
++// Wiersz produktu w kształcie, jaki zwraca Prisma dla `LIST_INCLUDE`: jeden wariant, bez zdjęcia.
++function row(id: string, priceGross: string) {
++  return {
++    id,
++    slug: `slug-${id}`,
++    name: `Produkt ${id}`,
++    brand: null,
++    isFeatured: false,
++    isActive: true,
++    images: [],
++    variants: [{ priceGross, stockQuantity: 1 }],
++  }
++}
++
++// Wynik `groupBy` po `productId`: średnia i liczba opinii produktu.
++function group(productId: string, average: number, count: number) {
++  return { productId, _avg: { rating: average }, _count: { _all: count } }
++}
++
++describe("findMany: średnia ocena i liczba opinii na liście (R9.3, R10, D7)", () => {
++  beforeEach(() => {
++    product.findMany.mockReset()
++    product.count.mockReset()
++    review.groupBy.mockReset()
++  })
++
++  it("najnowsze: pozycja ma średnią i liczbę swoich opinii, produkt bez opinii ma null, a opinie czyta jedno zapytanie grupujące o produkty strony", async () => {
++    product.findMany.mockResolvedValue([row("a", "10.00"), row("b", "20.00")])
++    product.count.mockResolvedValue(2)
++    review.groupBy.mockResolvedValue([group("a", 4.25, 4)])
++
++    const { items } = await findMany(listProductsSchema.parse({ sort: "newest" }))
++
++    expect(items.map((item) => item.rating)).toEqual([{ average: 4.25, count: 4 }, null])
++    expect(review.groupBy).toHaveBeenCalledTimes(1)
++    expect(review.groupBy).toHaveBeenCalledWith(
++      expect.objectContaining({ where: { productId: { in: ["a", "b"] } } }),
++    )
++  })
++
++  it("sortowanie po cenie: oceny dostają produkty bieżącej strony, a nie wszystkie pasujące", async () => {
++    const rows = Array.from({ length: 13 }, (_, i) =>
++      row(`p${String(i).padStart(2, "0")}`, `${i + 1}.00`),
++    )
++    product.findMany.mockResolvedValue(rows)
++    product.count.mockResolvedValue(13)
++    review.groupBy.mockResolvedValue([group("p00", 3, 2)])
++
++    // price-desc: najdroższy p12 otwiera stronę 1, najtańszy p00 jest jedyny na stronie 2.
++    const page2 = await findMany(listProductsSchema.parse({ sort: "price-desc", page: 2 }))
++
++    expect(page2.items.map((item) => [item.id, item.rating])).toEqual([
++      ["p00", { average: 3, count: 2 }],
++    ])
++    expect(review.groupBy).toHaveBeenCalledTimes(1)
++    expect(review.groupBy).toHaveBeenCalledWith(
++      expect.objectContaining({ where: { productId: { in: ["p00"] } } }),
++    )
++  })
++})
+diff --git a/features/products/repositories/product.repository.ts b/features/products/repositories/product.repository.ts
+index 82542032..7c616bc2 100644
+--- a/features/products/repositories/product.repository.ts
++++ b/features/products/repositories/product.repository.ts
+@@ -2,6 +2,10 @@ import { prisma } from "@/lib/db/prisma"
+ import type { Prisma } from "@/lib/generated/prisma"
+ import { toMoney, type Money } from "@/lib/money/types"
+ 
++import {
++  findRatingsByProducts,
++  type ProductRating,
++} from "@/features/reviews/repositories/review.repository"
+ import { DEFAULT_ADMIN_PRODUCT_SORT, type AdminProductSort } from "../admin-product-filters"
+ import { PAGINATION_SIZE } from "../constants"
+ import {
+@@ -23,6 +27,7 @@ export type ProductListItem = {
+   primaryImage: { path: string; alt: string } | null
+   priceFrom: Money // min(priceGross) ze wszystkich wariantów produktu ("cena od")
+   inStock: boolean // czy jakikolwiek wariant ma stockQuantity > 0
++  rating: ProductRating | null // średnia i liczba opinii (R9.3); null dla produktu bez opinii (R10)
+ }
+ 
+ // Kształt produktu zaciąganego z DB (where + include) — wspólny dla obu ścieżek sortowania.
+@@ -65,7 +70,7 @@ function buildWhere(filters: ListProductsFilters): Prisma.ProductWhereInput {
+   return where
+ }
+ 
+-function toListItem(p: ProductRow): ProductListItem {
++function toListItem(p: ProductRow, rating: ProductRating | null): ProductListItem {
+   const primary = p.images[0] ?? null
+   // "Cena od" = najtańszy wariant. Porównujemy po Number (ceny mają 2 miejsca, bezpieczne),
+   // a do `toMoney` przekazujemy Decimal (canonical X.YY). Wariant zawsze istnieje (patrz LISTED).
+@@ -82,9 +87,16 @@ function toListItem(p: ProductRow): ProductListItem {
+     primaryImage: primary ? { path: primary.path, alt: primary.alt } : null,
+     priceFrom: toMoney(cheapest.priceGross),
+     inStock: p.variants.some((v) => v.stockQuantity > 0),
++    rating,
+   }
+ }
+ 
++// Pozycje listy z oceną: średnia i liczba opinii produktów strony jednym zapytaniem grupującym (D7, R11).
++async function toListItemsWithRatings(rows: ProductRow[]): Promise<ProductListItem[]> {
++  const ratings = await findRatingsByProducts(rows.map((p) => p.id))
++  return rows.map((p) => toListItem(p, ratings.get(p.id) ?? null))
++}
++
+ // Dołączane do produktu pod kartę listy (zdjęcie główne i warianty do ceny „od”); używa też lista życzeń.
+ export const LIST_INCLUDE = {
+   images: { where: { isPrimary: true }, take: 1 },
+@@ -95,7 +107,7 @@ export const LIST_INCLUDE = {
+ // wariantów, jak warunek `LISTED`): lista życzeń pokazuje i takie produkty, ale bez ceny i linku.
+ export function toListItemIfListed(p: ProductRow): ProductListItem | null {
+   if (!p.isActive || p.variants.length === 0) return null
+-  return toListItem(p)
++  return toListItem(p, null)
+ }
+ 
+ export async function findMany(
+@@ -121,7 +133,7 @@ export async function findMany(
+       }),
+       prisma.product.count({ where }),
+     ])
+-    return { items: rows.map(toListItem), total }
++    return { items: await toListItemsWithRatings(rows), total }
+   }
+ 
+   // Sortowanie w JS jest stabilne, więc `orderBy: id` rozstrzyga remisy cenowe.
+@@ -130,13 +142,19 @@ export async function findMany(
+     include: LIST_INCLUDE,
+     orderBy: { id: "asc" },
+   })
+-  const items = rows.map(toListItem)
++  // Oceny dociągamy dopiero dla produktów bieżącej strony, nie dla wszystkich pasujących.
++  const items = rows.map((p) => toListItem(p, null))
+   items.sort((a, b) =>
+     filters.sort === "price-asc"
+       ? Number(a.priceFrom) - Number(b.priceFrom)
+       : Number(b.priceFrom) - Number(a.priceFrom),
+   )
+-  return { items: items.slice(skip, skip + PAGINATION_SIZE), total: items.length }
++  const pageItems = items.slice(skip, skip + PAGINATION_SIZE)
++  const ratings = await findRatingsByProducts(pageItems.map((item) => item.id))
++  return {
++    items: pageItems.map((item) => ({ ...item, rating: ratings.get(item.id) ?? null })),
++    total: items.length,
++  }
+ }
+ 
+ // Opcje do sidebara filtrów: kategorie-liście, które mają aktywne produkty, oraz lista marek.
+diff --git a/tests/integration/products-repository.integration.test.ts b/tests/integration/products-repository.integration.test.ts
+index 19e84f3a..b077c088 100644
+--- a/tests/integration/products-repository.integration.test.ts
++++ b/tests/integration/products-repository.integration.test.ts
+@@ -1,4 +1,4 @@
+-import { afterAll, describe, expect, it } from "vitest"
++import { afterAll, beforeAll, describe, expect, it } from "vitest"
+ 
+ import { PAGINATION_SIZE } from "@/features/products/constants"
+ import { findMany, getFilterOptions } from "@/features/products/repositories/product.repository"
+@@ -132,3 +132,73 @@ describe("product.repository.getFilterOptions (real DB + seed)", () => {
+     expect(categories.some((c) => c.slug === "keyboards")).toBe(true)
+   })
+ })
++
++// Średnia i liczba opinii na liście (R10, R11, D7) na realnej bazie: własna kategoria i produkty testu, sprzątane przed i po.
++const RATING_CATEGORY_SLUG = "products-repo-ratings"
++const RATING_PRODUCT_PREFIX = "products-repo-ratings-"
++const RATING_EMAIL_PREFIX = "products-repo-ratings-"
++const RATING_ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
++
++async function purgeRatingData() {
++  await prisma.product.deleteMany({ where: { slug: { startsWith: RATING_PRODUCT_PREFIX } } })
++  await prisma.user.deleteMany({ where: { email: { startsWith: RATING_EMAIL_PREFIX } } })
++  await prisma.category.deleteMany({ where: { slug: RATING_CATEGORY_SLUG } })
++}
++
++describe("product.repository.findMany: oceny (real DB)", () => {
++  beforeAll(async () => {
++    await purgeRatingData()
++    const category = await prisma.category.create({
++      data: { slug: RATING_CATEGORY_SLUG, name: "Products repo ratings" },
++    })
++    const create = (slug: string, price: string) =>
++      prisma.product.create({
++        data: {
++          slug: `${RATING_PRODUCT_PREFIX}${slug}`,
++          name: slug,
++          description: "Opis.",
++          categoryId: category.id,
++          variants: {
++            create: [
++              { sku: `PRR-${slug}`, attributes: RATING_ATTRS, priceGross: price, stockQuantity: 1 },
++            ],
++          },
++        },
++      })
++    const rated = await create("rated", "10.00")
++    await create("unrated", "20.00")
++    await prisma.user.createMany({
++      data: [1, 2, 3].map((i) => ({
++        email: `${RATING_EMAIL_PREFIX}${i}@desk-gear.test`,
++        passwordHash: "test-not-a-real-hash",
++      })),
++    })
++    const users = await prisma.user.findMany({
++      where: { email: { startsWith: RATING_EMAIL_PREFIX } },
++      select: { id: true },
++    })
++    await prisma.review.createMany({
++      data: users.map((user, i) => ({
++        userId: user.id,
++        productId: rated.id,
++        rating: [5, 4, 4][i],
++        text: "Opinia o klawiaturze, dostatecznie długa, żeby spełnić ograniczenie bazy.",
++      })),
++    })
++  })
++
++  afterAll(purgeRatingData)
++
++  it("pozycje listy niosą średnią i liczbę wszystkich opinii produktu, a produkt bez opinii nic, w obu ścieżkach sortowania", async () => {
++    for (const sort of ["newest", "price-asc"] as const) {
++      const { items } = await findMany(filters({ category: RATING_CATEGORY_SLUG, sort }))
++      const bySlug = new Map(items.map((item) => [item.slug, item.rating]))
++
++      expect(bySlug.get(`${RATING_PRODUCT_PREFIX}rated`)).toEqual({
++        average: expect.closeTo(13 / 3, 5),
++        count: 3,
++      })
++      expect(bySlug.get(`${RATING_PRODUCT_PREFIX}unrated`)).toBeNull()
++    }
++  })
++})
