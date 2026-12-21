@@ -2,20 +2,23 @@
   "base": "eede3ffbd8e0a72349248c84ab5d79d6463d6321",
   "tasks": {
     "1": {
-      "state": "todo",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 2,
+      "open": "T1.review.2",
       "after": [],
-      "extra": [],
+      "extra": ["prisma/migrations/20261221121907_add_review_hidden_at/migration.sql"],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T1-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | index serving the admin list newest first and the visible-only shop queries was not named | one index @@index([hiddenAt, createdAt(sort: Desc)]) = review_hidden_at_created_at_idx; the existing [productId, createdAt] index keeps serving the per-product shop queries",
+        "- decision | migration folder name not given | prisma migrate dev --name add_review_hidden_at, folder prisma/migrations/20261221121907_add_review_hidden_at (applied to the configured neondb, shared with production, as the Constraints allow)"
+      ]
     },
     "2": {
       "state": "todo",
@@ -130,20 +133,22 @@
       "notes": []
     },
     "9": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [],
-      "extra": [],
+      "extra": ["tests/integration/products-repository.integration.test.ts"],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T9-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | tsc --noEmit failed on tests/integration/products-repository.integration.test.ts (T6's, rating: [5,4,4][i] possibly undefined) | changed it to '?? 5' (values are always defined) so Verify exits 0"
+      ]
     }
   },
   "close": {

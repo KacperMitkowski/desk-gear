@@ -4,7 +4,7 @@ Issue: #79
 
 ## Tasks
 
-- T1 - Add the hiddenAt column to Review: todo
+- T1 - Add the hiddenAt column to Review: review
 - T2 - Leave hidden reviews out of the shop list and ratings: todo
 - T3 - Show the author their hidden review marked as moderated: todo
 - T4 - Refuse the author's delete of a hidden review: todo
@@ -12,7 +12,18 @@ Issue: #79
 - T6 - Filter the admin reviews table by visibility: todo
 - T7 - Clamp review text in the admin table with in-place expand: todo
 - T8 - Hide and restore a review from the admin table: todo
-- T9 - Drop the empty rating wrapper on the product page: todo
+- T9 - Drop the empty rating wrapper on the product page: done
+
+## Notes
+
+### T1
+
+- decision | index serving the admin list newest first and the visible-only shop queries was not named | one index @@index([hiddenAt, createdAt(sort: Desc)]) = review_hidden_at_created_at_idx; the existing [productId, createdAt] index keeps serving the per-product shop queries
+- decision | migration folder name not given | prisma migrate dev --name add_review_hidden_at, folder prisma/migrations/20261221121907_add_review_hidden_at (applied to the configured neondb, shared with production, as the Constraints allow)
+
+### T9
+
+- decision | tsc --noEmit failed on tests/integration/products-repository.integration.test.ts (T6's, rating: [5,4,4][i] possibly undefined) | changed it to '?? 5' (values are always defined) so Verify exits 0
 
 ## Phases
 

@@ -81,9 +81,11 @@ export default async function ProductPage({
               {formatMoney(startingVariant.price, locale)}
             </p>
             {/* Średnia i liczba opinii pod ceną, link do sekcji opinii (R9.1, D5); bez opinii nic (R10). */}
-            <div>
-              <RatingSummary rating={reviews.rating} href={`#${REVIEWS_SECTION_ID}`} />
-            </div>
+            {reviews.rating && (
+              <div>
+                <RatingSummary rating={reviews.rating} href={`#${REVIEWS_SECTION_ID}`} />
+              </div>
+            )}
             <p className="flex items-center gap-2 text-sm leading-5 text-muted-foreground">
               <span
                 aria-hidden

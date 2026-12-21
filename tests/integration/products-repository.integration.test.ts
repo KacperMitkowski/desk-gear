@@ -181,7 +181,7 @@ describe("product.repository.findMany: oceny (real DB)", () => {
       data: users.map((user, i) => ({
         userId: user.id,
         productId: rated.id,
-        rating: [5, 4, 4][i],
+        rating: [5, 4, 4][i] ?? 5,
         text: "Opinia o klawiaturze, dostatecznie długa, żeby spełnić ograniczenie bazy.",
       })),
     })
