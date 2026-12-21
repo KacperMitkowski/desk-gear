@@ -7,7 +7,7 @@ Issue: #79
 - T1 - Add the Review model with cascades and CHECK constraints: done 3088e8c
 - T2 - Show the reviews section with a paged list on the product page: done 67f9f4f
 - T3 - Show each viewer their reviews-section state: done 84a57fc
-- T4 - Write a review from the product page: done
+- T4 - Write a review from the product page: done f937640
 
 ## Notes
 
