@@ -125,9 +125,10 @@ export async function updateOwnReview(
   return count > 0
 }
 
-// Usunięcie własnej opinii (R6, R14.2): `false`, gdy użytkownik nie ma opinii o tym produkcie. `deleteMany` z tego
-// samego powodu co `updateOwnReview`: brak wiersza nie jest wyjątkiem Prismy.
+// Usunięcie własnej, widocznej opinii (R6, R14.2, R17): `false`, gdy użytkownik nie ma opinii o tym produkcie albo
+// jest ona ukryta przez moderację (`hiddenAt` w warunku, więc ukrycie w międzyczasie też jej nie usuwa). `deleteMany`
+// z tego samego powodu co `updateOwnReview`: brak wiersza nie jest wyjątkiem Prismy.
 export async function deleteOwnReview(userId: string, productId: string): Promise<boolean> {
-  const { count } = await prisma.review.deleteMany({ where: { userId, productId } })
+  const { count } = await prisma.review.deleteMany({ where: { userId, productId, hiddenAt: null } })
   return count > 0
 }

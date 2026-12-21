@@ -45,7 +45,7 @@
       "open": null,
       "after": [1, 2],
       "extra": [],
-      "sha": null,
+      "sha": "cf7fb8c66e82779c3978f3137bcb7cc56ba28bf1",
       "fix": "fix/T3-1.md",
       "previous": "fix/T3-1.md",
       "report": "review/T3-4.md",
@@ -56,20 +56,22 @@
       ]
     },
     "4": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1, 2, 3],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T4-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | how the service tells a hidden review from a missing one | deleteOwnReview deletes only hiddenAt: null rows (atomic); on false the service reads findOwnReview and throws REVIEW_HIDDEN_BY_MODERATION when hiddenAt is set, else REVIEW_NOT_FOUND"
+      ]
     },
     "5": {
       "state": "todo",

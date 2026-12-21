@@ -6,8 +6,8 @@ Issue: #79
 
 - T1 - Add the hiddenAt column to Review: done fedde3f
 - T2 - Leave hidden reviews out of the shop list and ratings: done b7f92e7
-- T3 - Show the author their hidden review marked as moderated: done
-- T4 - Refuse the author's delete of a hidden review: todo
+- T3 - Show the author their hidden review marked as moderated: done cf7fb8c
+- T4 - Refuse the author's delete of a hidden review: done
 - T5 - Add the Recenzje admin section with the reviews table: todo
 - T6 - Filter the admin reviews table by visibility: todo
 - T7 - Clamp review text in the admin table with in-place expand: todo
@@ -25,6 +25,10 @@ Issue: #79
 
 - decision | where the hidden mark sits | under the title as muted text with an EyeOff icon; no separate tests for update leaving hiddenAt (covered by integration)
 - review | Critical by kind | Test 2
+
+### T4
+
+- decision | how the service tells a hidden review from a missing one | deleteOwnReview deletes only hiddenAt: null rows (atomic); on false the service reads findOwnReview and throws REVIEW_HIDDEN_BY_MODERATION when hiddenAt is set, else REVIEW_NOT_FOUND
 
 ### T9
 

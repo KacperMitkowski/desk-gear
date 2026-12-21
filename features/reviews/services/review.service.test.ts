@@ -241,4 +241,14 @@ describe("deleteReview", () => {
 
     await expect(deleteReview(VIEWER, INPUT)).rejects.toMatchObject({ code: "REVIEW_NOT_FOUND" })
   })
+
+  it("autor ukrytej opinii dostaje błąd REVIEW_HIDDEN_BY_MODERATION zamiast usunięcia (R17)", async () => {
+    mockDelete.mockResolvedValue(false)
+    mockOwnReview.mockResolvedValue({ ...OWN_REVIEW, hiddenAt: new Date("2026-03-06T08:00:00Z") })
+
+    await expect(deleteReview(VIEWER, INPUT)).rejects.toMatchObject({
+      code: "REVIEW_HIDDEN_BY_MODERATION",
+    })
+    expect(mockOwnReview).toHaveBeenCalledWith("u-1", "p-1")
+  })
 })

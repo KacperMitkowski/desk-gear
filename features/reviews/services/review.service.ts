@@ -144,5 +144,9 @@ export async function deleteReview(
   const productId = await findActiveProductIdBySlug(input.productSlug)
   if (!productId) throw AppErrors.reviewProductUnavailable()
   const deleted = await deleteOwnReview(viewer.id, productId)
-  if (!deleted) throw AppErrors.reviewNotFound()
+  if (deleted) return
+  // Nic nie usunięto: opinia ukryta przez moderację (R17) albo jej brak (R14.2).
+  const own = await findOwnReview(viewer.id, productId)
+  if (own?.hiddenAt) throw AppErrors.reviewHiddenByModeration()
+  throw AppErrors.reviewNotFound()
 }

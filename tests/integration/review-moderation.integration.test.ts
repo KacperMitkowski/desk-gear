@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { findRatingsByProducts } from "@/features/reviews/repositories/review.repository"
 import {
   createReview,
+  deleteReview,
   getReviewsSectionData,
   updateReview,
 } from "@/features/reviews/services/review.service"
@@ -190,5 +191,25 @@ describe("opinie ukryte przez moderację", () => {
       where: { userId: author.id, productId: hiddenOnlyProductId },
     })
     expect(edited).toMatchObject({ rating: 4, text: "Poprawiona ukryta opinia.", hiddenAt })
+  })
+
+  it("autor nie usunie ukrytej opinii, a widoczną usunie (R17)", async () => {
+    const author = await prisma.user.findUniqueOrThrow({
+      where: { email: `${EMAIL_PREFIX}0${EMAIL_DOMAIN}` },
+      select: { id: true },
+    })
+    const viewer = { id: author.id, role: "CUSTOMER" } as const
+
+    await expect(
+      deleteReview(viewer, { productSlug: `${PRODUCT_SLUG_PREFIX}hidden-only` }),
+    ).rejects.toMatchObject({ code: "REVIEW_HIDDEN_BY_MODERATION" })
+    expect(
+      await prisma.review.count({ where: { userId: author.id, productId: hiddenOnlyProductId } }),
+    ).toBe(1)
+
+    await deleteReview(viewer, { productSlug: `${PRODUCT_SLUG_PREFIX}main` })
+    expect(
+      await prisma.review.count({ where: { userId: author.id, productId: mainProductId } }),
+    ).toBe(0)
   })
 })
