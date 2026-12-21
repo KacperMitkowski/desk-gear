@@ -11,7 +11,7 @@ Issue: #79
 - T5 - Add the Recenzje admin section with the reviews table: done be7c1e3
 - T6 - Filter the admin reviews table by visibility: done 5b32032
 - T7 - Clamp review text in the admin table with in-place expand: done 92a88b8
-- T8 - Hide and restore a review from the admin table: done
+- T8 - Hide and restore a review from the admin table: done 4aa3655
 - T9 - Drop the empty rating wrapper on the product page: done 29b21bc
 
 ## Notes
