@@ -2,6 +2,13 @@
 
 Issue: #79
 
+## Summary
+
+Delivered: a product page has an "Opinie" section below the grid (R6) that shows the viewer their state: a form for an eligible user, a login link for a guest, a not-eligible notice for others (R7.1-R7.3). An eligible user can write a review with a 1-5 rating and a text of 10-2000 characters, with readable validation messages (R2-R5). The author then sees a "Twoja opinia" block instead of the form, and their review is not repeated in the list (R8). The server rejects a guest, a non-eligible user, a second review and an inactive or missing product (R9, R10). The list shows visible reviews newest first, 10 per page, paged by the `reviewsPage` link, with "Brak opinii" when empty (R11, R12). Each item shows stars, date, text and "Zweryfikowany zakup", with no author data (R13). All reviews show whatever the language (R14). Texts exist in Polish and English (R15). Reviews cascade-delete with their author or product (R16). A deactivated product keeps its reviews and its page returns 404 (R17). R1 eligibility is delivered through own DELIVERED orders only. Tests: PASS (4/4 tasks done).
+Not delivered: none
+Spec drift: none
+Next: the Playwright scenario tests/e2e/reviews.spec.ts was not run (type-checked and linted only), so run it in CI. Findings left standing: T2 Critical (malformed) in tests/integration/review-list.integration.test.ts:131: the integration test asserts page clamping and fallback logic that belongs in a unit test of `getReviewsSectionData`. T2 review returned FAIL with no finding a coder can act on. T2 Minor: duplicated comment and `vi.mock` at app/products/[slug]/page.test.tsx:46-49. T1 Minor: the index `@@index([productId, createdAt])` is needed by no T1 DoD clause. T4 left `lib/errors/app-error.ts` and `i18n/*/common/errors.json` unformatted by prettier because they are CRLF. P2 (edit, delete, average) and P3 (moderation) are left for later runs.
+
 ## Tasks
 
 - T1 - Add the Review model with cascades and CHECK constraints: done 3088e8c
@@ -59,7 +66,7 @@ Shared by all phases:
 - The shop texts exist in Polish and English; the admin panel is Polish only, like the rest of the panel (`features/admin/CLAUDE.md`, `NAMESPACES_WITHOUT_EN = {"admin"}`).
 - Average and count are computed only from visible reviews (issue #79 acceptance criterion).
 
-### P1 - Writing and listing reviews
+### P1 - Writing and listing reviews (built)
 
 - New review model with cascades on author and product, and the one-review-per-user-per-product rule.
 - Eligibility check: own DELIVERED order containing any variant of the product (decision 1.1).
