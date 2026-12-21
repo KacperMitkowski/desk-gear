@@ -3,7 +3,27 @@
     "label": "Nawigacja panelu",
     "dashboard": "Dashboard",
     "products": "Produkty",
-    "orders": "Zamówienia"
+    "orders": "Zamówienia",
+    "reviews": "Recenzje"
+  },
+  "reviews": {
+    "title": "Recenzje",
+    "tableLabel": "Lista recenzji",
+    "empty": "Brak recenzji",
+    "columns": {
+      "product": "Produkt",
+      "rating": "Ocena",
+      "text": "Treść",
+      "email": "E-mail autora",
+      "date": "Data",
+      "status": "Status"
+    },
+    "statuses": {
+      "visible": "Widoczna",
+      "hidden": "Ukryta",
+      "hiddenSince": "od {date}"
+    },
+    "ratingValue": "{rating} z 5"
   },
   "orders": {
     "title": "Zamówienia",

@@ -1,12 +1,18 @@
+import { NextIntlClientProvider } from "next-intl"
+import { createElement, type ComponentProps } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
+import AdminReviewsPage from "@/app/admin/reviews/(list)/page"
 import { findRatingsByProducts } from "@/features/reviews/repositories/review.repository"
 import {
   createReview,
   deleteReview,
   getReviewsSectionData,
+  listReviewsForAdmin,
   updateReview,
 } from "@/features/reviews/services/review.service"
+import { messages } from "@/i18n/messages"
 import { prisma } from "@/lib/db/prisma"
 
 // Ukryte opinie na prawdziwej bazie (R12-R15): zapytania sklepu pomijają opinię z `hiddenAt` i znów ją widzą po
@@ -211,5 +217,92 @@ describe("opinie ukryte przez moderację", () => {
     expect(
       await prisma.review.count({ where: { userId: author.id, productId: mainProductId } }),
     ).toBe(0)
+  })
+
+  describe("lista opinii w panelu admina (R2, R4-R6)", () => {
+    // Dwie opinie z datami w 2099 leżą na szczycie listy obok opinii seeda i innych testów, więc test sprawdza tylko je.
+    beforeAll(async () => {
+      const authors = await prisma.user.findMany({
+        where: { email: { in: [2, 3].map((i) => `${EMAIL_PREFIX}${i}${EMAIL_DOMAIN}`) } },
+        select: { id: true, email: true },
+      })
+      const idOf = (i: number) =>
+        authors.find((u) => u.email === `${EMAIL_PREFIX}${i}${EMAIL_DOMAIN}`)!.id
+      await prisma.review.createMany({
+        data: [
+          {
+            userId: idOf(3),
+            productId: mainProductId,
+            rating: 3,
+            text: "Widoczna opinia z przyszłości.",
+            createdAt: new Date("2099-03-02T10:00:00Z"),
+          },
+          {
+            userId: idOf(2),
+            productId: hiddenOnlyProductId,
+            rating: 1,
+            text: "Ukryta opinia z przyszłości.",
+            createdAt: new Date("2099-03-01T10:00:00Z"),
+            hiddenAt: new Date("2099-03-05T22:30:00Z"),
+          },
+        ],
+      })
+    })
+
+    // Komponenty klienckie strony (paginacja) używają useTranslations: w aplikacji kontekst daje provider z layoutu.
+    const render = async (page?: string) => {
+      type ProviderProps = ComponentProps<typeof NextIntlClientProvider>
+      const props: Omit<ProviderProps, "children"> = {
+        locale: "pl",
+        timeZone: "Europe/Warsaw",
+        messages: messages as never,
+      }
+      return renderToStaticMarkup(
+        createElement(
+          NextIntlClientProvider,
+          props as ProviderProps,
+          await AdminReviewsPage({ searchParams: Promise.resolve(page ? { page } : {}) }),
+        ),
+      )
+    }
+
+    it("zwraca opinie wszystkich produktów, ukryte też, z produktem i e-mailem autora, a strona pokazuje je w tabeli", async () => {
+      const { items } = await listReviewsForAdmin({ page: 1 })
+      expect(items.slice(0, 2)).toEqual([
+        expect.objectContaining({
+          productName: "main",
+          productSlug: `${PRODUCT_SLUG_PREFIX}main`,
+          rating: 3,
+          text: "Widoczna opinia z przyszłości.",
+          authorEmail: `${EMAIL_PREFIX}3${EMAIL_DOMAIN}`,
+          hiddenAt: null,
+        }),
+        expect.objectContaining({
+          productName: "hidden-only",
+          productSlug: `${PRODUCT_SLUG_PREFIX}hidden-only`,
+          rating: 1,
+          authorEmail: `${EMAIL_PREFIX}2${EMAIL_DOMAIN}`,
+          hiddenAt: new Date("2099-03-05T22:30:00Z"),
+        }),
+      ])
+
+      const markup = await render()
+      expect(markup).toContain("<table")
+      expect(markup).toContain(`href="/products/${PRODUCT_SLUG_PREFIX}hidden-only"`)
+      expect(markup).toContain(`${EMAIL_PREFIX}3${EMAIL_DOMAIN}`)
+      expect(markup).toContain("Widoczna")
+      expect(markup).toContain("Ukryta")
+      expect(markup).toContain("od 05.03.2099, 23:30")
+    })
+
+    it("strona za ostatnią przekierowuje na adres ostatniej strony, a błędna pokazuje stronę 1", async () => {
+      const { pageCount } = await listReviewsForAdmin({ page: 1 })
+      const lastHref = pageCount > 1 ? `/admin/reviews?page=${pageCount}` : "/admin/reviews"
+
+      await expect(render(String(pageCount + 5))).rejects.toMatchObject({
+        digest: expect.stringContaining(`;${lastHref};`),
+      })
+      expect(await render("abc")).toContain("<table")
+    })
   })
 })

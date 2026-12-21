@@ -359,7 +359,7 @@ it("throws NEXT_NOT_FOUND when product does not exist", async () => {
 
 ### 3.4. Wyjątek: filtrowanie w listach admina
 
-Listy admina (`/admin/products`, `/admin/orders`) to semantyczne tabele renderowane na serwerze, z filtrami i stronicowaniem w URL search params, bez TanStack Table (filtrowanie liczy serwer, więc po stronie klienta nie miałby nic do zrobienia). To nadal **RSC z bezpośrednim wywołaniem service'u** — search params zmieniają URL, Next.js re-renderuje page. Bez Server Action.
+Listy admina (`/admin/products`, `/admin/orders`, `/admin/reviews`) to semantyczne tabele renderowane na serwerze, z filtrami i stronicowaniem w URL search params, bez TanStack Table (filtrowanie liczy serwer, więc po stronie klienta nie miałby nic do zrobienia). To nadal **RSC z bezpośrednim wywołaniem service'u** — search params zmieniają URL, Next.js re-renderuje page. Bez Server Action.
 
 ### 3.5. Route Handlers — kiedy?
 

@@ -1,0 +1,429 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/admin/components/admin-review-status-cell.test.tsx (2 tests | 2 failed) 41ms
+   ❯ AdminReviewStatusCell (2)
+     × pokazuje widoczną opinię jako „Widoczna”, bez daty ukrycia (R5.1) 35ms
+     × pokazuje ukrytą opinię jako „Ukryta” z datą i godziną ukrycia w czasie Europe/Warsaw pod spodem (R5.2) 4ms
+ ❯ |unit| features/reviews/services/review.service.test.ts (27 tests | 3 failed) 29ms
+   ✓ getReviewsSectionData: stan widza (6)
+     ✓ dla gościa zwraca stan guest bez pytania o uprawnienie i o własną opinię 4ms
+     ✓ użytkownik CUSTOMER, gdy zapytanie o uprawnienie daje true, ma stan eligible 1ms
+     ✓ użytkownik CUSTOMER, gdy zapytanie o uprawnienie daje false, ma stan not-eligible 1ms
+     ✓ użytkownik ADMIN, gdy zapytanie o uprawnienie daje true, ma stan eligible 0ms
+     ✓ użytkownik ADMIN, gdy zapytanie o uprawnienie daje false, ma stan not-eligible 0ms
+     ✓ użytkownik z opinią ma stan has-review z tą opinią, także bez dostarczonego zamówienia 0ms
+   ✓ getReviewsSectionData: strona listy (7)
+     ✓ błędna wartość strony "abc" daje stronę 1 (R12.1) 1ms
+     ✓ błędna wartość strony "0" daje stronę 1 (R12.1) 1ms
+     ✓ błędna wartość strony "-1" daje stronę 1 (R12.1) 1ms
+     ✓ błędna wartość strony "1.5" daje stronę 1 (R12.1) 1ms
+     ✓ błędna wartość strony "" daje stronę 1 (R12.1) 0ms
+     ✓ strona za ostatnią zamienia się na ostatnią (R12.2) 0ms
+     ✓ produkt bez opinii ma pustą stronę 1 z 1 (R12.3) 0ms
+   ✓ getReviewsSectionData: średnia i liczba opinii (3)
+     ✓ zwraca średnią i liczbę opinii produktu z jego wpisu w wyniku zapytania grupującego (R11) 0ms
+     ✓ liczy średnią i liczbę razem z opinią oglądającego, choć lista i jej łączna liczba jej nie mają (R11) 0ms
+     ✓ dla produktu bez opinii nie zwraca średniej ani liczby (R10) 0ms
+   ✓ createReview (1)
+     ✓ autor z ukrytą opinią o produkcie dostaje błąd REVIEW_ALREADY_EXISTS i nic się nie zapisuje (R14) 1ms
+   ✓ updateReview (3)
+     ✓ zapisuje nową ocenę i tekst własnej opinii użytkownika w tym produkcie, bez sprawdzania uprawnienia (R14) 0ms
+     ✓ nieaktywny albo nieistniejący produkt kończy się błędem REVIEW_PRODUCT_UNAVAILABLE i niczego nie zapisuje (R14.3) 0ms
+     ✓ użytkownik bez własnej opinii o produkcie dostaje błąd REVIEW_NOT_FOUND (R14.2) 0ms
+   ✓ deleteReview (4)
+     ✓ usuwa własną opinię użytkownika o produkcie, bez sprawdzania uprawnienia (R14) 0ms
+     ✓ nieaktywny albo nieistniejący produkt kończy się błędem REVIEW_PRODUCT_UNAVAILABLE i niczego nie usuwa (R14.3) 0ms
+     ✓ użytkownik bez własnej opinii o produkcie dostaje błąd REVIEW_NOT_FOUND (R14.2) 0ms
+     ✓ autor ukrytej opinii dostaje błąd REVIEW_HIDDEN_BY_MODERATION zamiast usunięcia (R17) 0ms
+   ❯ listReviewsForAdmin (3)
+     × zwraca stronę opinii wszystkich produktów z numerem strony i liczbą stron, po 20 na stronę (R2) 7ms
+     × strona za ostatnią zwraca ostatnią stronę (R6) 2ms
+     × bez opinii zwraca pustą stronę 1 z 1 (R6) 1ms
+ ❯ |unit| features/admin/components/admin-nav.test.tsx (4 tests | 2 failed) 204ms
+   ❯ AdminNav (4)
+     × pokazuje linki Dashboard, Produkty, Zamówienia i Recenzje z adresami panelu, w tej kolejności 160ms
+     ✓ na /admin oznacza aria-current tylko Dashboard 17ms
+     ✓ na /admin/products/... oznacza aria-current tylko Produkty 11ms
+     × na /admin/reviews oznacza aria-current tylko Recenzje 14ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/admin/components/admin-nav.test.tsx > AdminNav > pokazuje linki Dashboard, Produkty, Zamówienia i Recenzje z adresami panelu, w tej kolejności
+TestingLibraryElementError: Unable to find an accessible element with the role "link" and name "Recenzje"
+
+Here are the accessible roles:
+
+  navigation:
+
+  Name "Nawigacja panelu":
+  [36m<nav[39m
+    [33maria-label[39m=[32m"Nawigacja panelu"[39m
+    [33mclass[39m=[32m"md:w-52 md:shrink-0"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ul[39m
+    [33mclass[39m=[32m"flex gap-1 overflow-x-auto md:flex-col md:overflow-visible"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"shrink-0"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"shrink-0"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"shrink-0"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  link:
+
+  Name "Dashboard":
+  [36m<a[39m
+    [33maria-current[39m=[32m"page"[39m
+    [33mclass[39m=[32m"flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring bg-accent text-accent-foreground"[39m
+    [33mhref[39m=[32m"/admin"[39m
+  [36m/>[39m
+
+  Name "Produkty":
+  [36m<a[39m
+    [33mclass[39m=[32m"flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:bg-accent hover:text-accent-foreground"[39m
+    [33mhref[39m=[32m"/admin/products"[39m
+  [36m/>[39m
+
+  Name "Zamówienia":
+  [36m<a[39m
+    [33mclass[39m=[32m"flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:bg-accent hover:text-accent-foreground"[39m
+    [33mhref[39m=[32m"/admin/orders"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<nav[39m
+      [33maria-label[39m=[32m"Nawigacja panelu"[39m
+      [33mclass[39m=[32m"md:w-52 md:shrink-0"[39m
+    [36m>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"flex gap-1 overflow-x-auto md:flex-col md:overflow-visible"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"shrink-0"[39m
+        [36m>[39m
+          [36m<a[39m
+            [33maria-current[39m=[32m"page"[39m
+            [33mclass[39m=[32m"flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring bg-accent text-accent-foreground"[39m
+            [33mhref[39m=[32m"/admin"[39m
+          [36m>[39m
+            [0mDashboard[0m
+          [36m</a>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"shrink-0"[39m
+        [36m>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:bg-accent hover:text-accent-foreground"[39m
+            [33mhref[39m=[32m"/admin/products"[39m
+          [36m>[39m
+            [0mProdukty[0m
+          [36m</a>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"shrink-0"[39m
+        [36m>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:bg-accent hover:text-accent-foreground"[39m
+            [33mhref[39m=[32m"/admin/orders"[39m
+          [36m>[39m
+            [0mZamówienia[0m
+          [36m</a>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</nav>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-nav.test.tsx:27:19
+     25|       "/admin/orders",
+     26|     )
+     27|     expect(screen.getByRole("link", { name: "Recenzje" })).toHaveAttri…
+       |                   ^
+     28|     expect(screen.getAllByRole("link").map((link) => link.textContent)…
+     29|       "Dashboard",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  |unit| features/admin/components/admin-nav.test.tsx > AdminNav > na /admin/reviews oznacza aria-current tylko Recenzje
+TestingLibraryElementError: Unable to find an accessible element with the role "link" and name "Recenzje"
+
+Here are the accessible roles:
+
+  navigation:
+
+  Name "Nawigacja panelu":
+  [36m<nav[39m
+    [33maria-label[39m=[32m"Nawigacja panelu"[39m
+    [33mclass[39m=[32m"md:w-52 md:shrink-0"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ul[39m
+    [33mclass[39m=[32m"flex gap-1 overflow-x-auto md:flex-col md:overflow-visible"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"shrink-0"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"shrink-0"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"shrink-0"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  link:
+
+  Name "Dashboard":
+  [36m<a[39m
+    [33mclass[39m=[32m"flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:bg-accent hover:text-accent-foreground"[39m
+    [33mhref[39m=[32m"/admin"[39m
+  [36m/>[39m
+
+  Name "Produkty":
+  [36m<a[39m
+    [33mclass[39m=[32m"flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:bg-accent hover:text-accent-foreground"[39m
+    [33mhref[39m=[32m"/admin/products"[39m
+  [36m/>[39m
+
+  Name "Zamówienia":
+  [36m<a[39m
+    [33mclass[39m=[32m"flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:bg-accent hover:text-accent-foreground"[39m
+    [33mhref[39m=[32m"/admin/orders"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<nav[39m
+      [33maria-label[39m=[32m"Nawigacja panelu"[39m
+      [33mclass[39m=[32m"md:w-52 md:shrink-0"[39m
+    [36m>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"flex gap-1 overflow-x-auto md:flex-col md:overflow-visible"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"shrink-0"[39m
+        [36m>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:bg-accent hover:text-accent-foreground"[39m
+            [33mhref[39m=[32m"/admin"[39m
+          [36m>[39m
+            [0mDashboard[0m
+          [36m</a>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"shrink-0"[39m
+        [36m>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:bg-accent hover:text-accent-foreground"[39m
+            [33mhref[39m=[32m"/admin/products"[39m
+          [36m>[39m
+            [0mProdukty[0m
+          [36m</a>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"shrink-0"[39m
+        [36m>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:bg-accent hover:text-accent-foreground"[39m
+            [33mhref[39m=[32m"/admin/orders"[39m
+          [36m>[39m
+            [0mZamówienia[0m
+          [36m</a>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</nav>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-nav.test.tsx:58:19
+     56|     renderWithIntl(<AdminNav />)
+     57|
+     58|     expect(screen.getByRole("link", { name: "Recenzje" })).toHaveAttri…
+       |                   ^
+     59|     expect(screen.getByRole("link", { name: "Dashboard" })).not.toHave…
+     60|     expect(screen.getByRole("link", { name: "Produkty" })).not.toHaveA…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  |unit| features/admin/components/admin-review-status-cell.test.tsx > AdminReviewStatusCell > pokazuje widoczną opinię jako „Widoczna”, bez daty ukrycia (R5.1)
+TestingLibraryElementError: Unable to find an element with the text: Widoczna. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-review-status-cell.test.tsx:10:19
+      8|     render(<AdminReviewStatusCell hiddenAt={null} />)
+      9|
+     10|     expect(screen.getByText("Widoczna")).toBeInTheDocument()
+       |                   ^
+     11|     expect(screen.queryByText("Ukryta")).not.toBeInTheDocument()
+     12|     expect(screen.queryByText(/^od /)).not.toBeInTheDocument()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  |unit| features/admin/components/admin-review-status-cell.test.tsx > AdminReviewStatusCell > pokazuje ukrytą opinię jako „Ukryta” z datą i godziną ukrycia w czasie Europe/Warsaw pod spodem (R5.2)
+TestingLibraryElementError: Unable to find an element with the text: Ukryta. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-review-status-cell.test.tsx:18:19
+     16|     render(<AdminReviewStatusCell hiddenAt={new Date("2026-03-05T22:30…
+     17|
+     18|     expect(screen.getByText("Ukryta")).toBeInTheDocument()
+       |                   ^
+     19|     expect(screen.getByText("od 05.03.2026, 23:30")).toBeInTheDocument…
+     20|     expect(screen.queryByText("Widoczna")).not.toBeInTheDocument()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  |unit| features/reviews/services/review.service.test.ts > listReviewsForAdmin > zwraca stronę opinii wszystkich produktów z numerem strony i liczbą stron, po 20 na stronę (R2)
+AssertionError: expected { Object (items, total, ...) } to deeply equal { Object (items, total, ...) }
+
+- Expected
++ Received
+
+  {
+-   "items": [
+-     {
+-       "authorEmail": "ala@example.com",
+-       "createdAt": 2026-03-05T10:00:00.000Z,
+-       "hiddenAt": null,
+-       "id": "r-1",
+-       "productName": "Klawiatura Alfa",
+-       "productSlug": "klawiatura-alfa",
+-       "rating": 5,
+-       "text": "Świetna klawiatura.",
+-     },
+-   ],
+-   "page": 2,
+-   "pageCount": 3,
+-   "total": 45,
++   "items": [],
++   "page": 0,
++   "pageCount": 0,
++   "total": 0,
+  }
+
+ ❯ features/reviews/services/review.service.test.ts:287:18
+    285|     const data = await listReviewsForAdmin({ page: 2 })
+    286|
+    287|     expect(data).toEqual({ items: [ADMIN_REVIEW], total: 45, page: 2, …
+       |                  ^
+    288|     expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 20, take:…
+    289|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  |unit| features/reviews/services/review.service.test.ts > listReviewsForAdmin > strona za ostatnią zwraca ostatnią stronę (R6)
+AssertionError: expected { Object (items, total, ...) } to match object { page: 3, pageCount: 3 }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "page": 3,
+-   "pageCount": 3,
++   "page": 0,
++   "pageCount": 0,
+  }
+
+ ❯ features/reviews/services/review.service.test.ts:296:18
+    294|     const data = await listReviewsForAdmin({ page: 99 })
+    295|
+    296|     expect(data).toMatchObject({ page: 3, pageCount: 3 })
+       |                  ^
+    297|     expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 40, take:…
+    298|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  |unit| features/reviews/services/review.service.test.ts > listReviewsForAdmin > bez opinii zwraca pustą stronę 1 z 1 (R6)
+AssertionError: expected { Object (items, total, ...) } to deeply equal { items: [], total: +0, page: 1, …(1) }
+
+- Expected
++ Received
+
+  {
+    "items": [],
+-   "page": 1,
+-   "pageCount": 1,
++   "page": 0,
++   "pageCount": 0,
+    "total": 0,
+  }
+
+ ❯ features/reviews/services/review.service.test.ts:303:18
+    301|     const data = await listReviewsForAdmin({ page: 4 })
+    302|
+    303|     expect(data).toEqual({ items: [], total: 0, page: 1, pageCount: 1 …
+       |                  ^
+    304|   })
+    305| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  7 failed | 26 passed (33)
+   Start at  14:21:14
+   Duration  3.82s (transform 588ms, setup 1.65s, import 925ms, tests 275ms, environment 6.51s)
+
+exit=1

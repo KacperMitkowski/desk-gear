@@ -11,22 +11,33 @@ vi.mock("../repositories/review.repository", () => ({
   hasDeliveredOrderWithProduct: vi.fn(),
   updateOwnReview: vi.fn(),
   createReview: vi.fn(),
+  countReviewsForAdmin: vi.fn(),
+  findReviewsForAdmin: vi.fn(),
 }))
 
 import { REVIEWS_PAGE_SIZE } from "../constants"
 import {
   countByProduct,
+  countReviewsForAdmin,
   createReview as insertReview,
   deleteOwnReview,
   findActiveProductIdBySlug,
   findByProduct,
   findOwnReview,
   findRatingsByProducts,
+  findReviewsForAdmin,
   hasDeliveredOrderWithProduct,
   updateOwnReview,
+  type AdminReviewListItem,
   type OwnReviewItem,
 } from "../repositories/review.repository"
-import { createReview, deleteReview, getReviewsSectionData, updateReview } from "./review.service"
+import {
+  createReview,
+  deleteReview,
+  getReviewsSectionData,
+  listReviewsForAdmin,
+  updateReview,
+} from "./review.service"
 
 const mockEligible = vi.mocked(hasDeliveredOrderWithProduct)
 const mockOwnReview = vi.mocked(findOwnReview)
@@ -52,6 +63,8 @@ beforeEach(() => {
   vi.mocked(findRatingsByProducts).mockReset().mockResolvedValue(new Map())
   mockEligible.mockReset().mockResolvedValue(false)
   mockOwnReview.mockReset().mockResolvedValue(null)
+  vi.mocked(countReviewsForAdmin).mockReset().mockResolvedValue(0)
+  vi.mocked(findReviewsForAdmin).mockReset().mockResolvedValue([])
 })
 
 describe("getReviewsSectionData: stan widza", () => {
@@ -250,5 +263,43 @@ describe("deleteReview", () => {
       code: "REVIEW_HIDDEN_BY_MODERATION",
     })
     expect(mockOwnReview).toHaveBeenCalledWith("u-1", "p-1")
+  })
+})
+
+describe("listReviewsForAdmin", () => {
+  const ADMIN_REVIEW: AdminReviewListItem = {
+    id: "r-1",
+    productName: "Klawiatura Alfa",
+    productSlug: "klawiatura-alfa",
+    rating: 5,
+    text: "Świetna klawiatura.",
+    authorEmail: "ala@example.com",
+    createdAt: new Date("2026-03-05T10:00:00Z"),
+    hiddenAt: null,
+  }
+
+  it("zwraca stronę opinii wszystkich produktów z numerem strony i liczbą stron, po 20 na stronę (R2)", async () => {
+    vi.mocked(countReviewsForAdmin).mockResolvedValue(45)
+    vi.mocked(findReviewsForAdmin).mockResolvedValue([ADMIN_REVIEW])
+
+    const data = await listReviewsForAdmin({ page: 2 })
+
+    expect(data).toEqual({ items: [ADMIN_REVIEW], total: 45, page: 2, pageCount: 3 })
+    expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 20, take: 20 })
+  })
+
+  it("strona za ostatnią zwraca ostatnią stronę (R6)", async () => {
+    vi.mocked(countReviewsForAdmin).mockResolvedValue(45)
+
+    const data = await listReviewsForAdmin({ page: 99 })
+
+    expect(data).toMatchObject({ page: 3, pageCount: 3 })
+    expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 40, take: 20 })
+  })
+
+  it("bez opinii zwraca pustą stronę 1 z 1 (R6)", async () => {
+    const data = await listReviewsForAdmin({ page: 4 })
+
+    expect(data).toEqual({ items: [], total: 0, page: 1, pageCount: 1 })
   })
 })

@@ -3,17 +3,21 @@ import * as z from "zod"
 import { AppErrors } from "@/lib/errors/app-error"
 import type { UserRole } from "@/lib/generated/prisma"
 
-import { REVIEWS_PAGE_SIZE } from "../constants"
+import { ADMIN_REVIEWS_PAGE_SIZE, REVIEWS_PAGE_SIZE } from "../constants"
+import type { AdminReviewFilters } from "../admin-review-filters"
 import {
   countByProduct,
+  countReviewsForAdmin,
   createReview as insertReview,
   deleteOwnReview,
   findActiveProductIdBySlug,
   findByProduct,
   findOwnReview,
   findRatingsByProducts,
+  findReviewsForAdmin,
   hasDeliveredOrderWithProduct,
   updateOwnReview,
+  type AdminReviewListItem,
   type OwnReviewItem,
   type ProductRating,
   type ReviewListItem,
@@ -44,6 +48,14 @@ export type ReviewsSectionData = {
   viewer: ReviewViewerState
   // Średnia i liczba wszystkich opinii produktu, z opinią oglądającego (R11); `null` dla produktu bez opinii (R10).
   rating: ProductRating | null
+}
+
+// Strona listy opinii admina (R2, R6): `page` to strona faktycznie zwrócona, nie żądana.
+export type AdminReviewListPage = {
+  items: AdminReviewListItem[]
+  total: number
+  page: number
+  pageCount: number
 }
 
 // Uprawnienie do opinii (R1): rola klienta albo admina i własne dostarczone zamówienie z produktem.
@@ -149,4 +161,20 @@ export async function deleteReview(
   const own = await findOwnReview(viewer.id, productId)
   if (own?.hiddenAt) throw AppErrors.reviewHiddenByModeration()
   throw AppErrors.reviewNotFound()
+}
+
+// Strona listy opinii w panelu admina (R2, R6): wszystkie opinie wszystkich produktów, ukryte też, od najnowszej, po 20.
+// `filters.page` jest już zwalidowane (parseAdminReviewFilters). Strona za ostatnią zwraca ostatnią: czy żądano innej,
+// wie wołający, porównując `page` z żądaną (przekierowanie na adres ostatniej strony).
+export async function listReviewsForAdmin(
+  filters: AdminReviewFilters,
+): Promise<AdminReviewListPage> {
+  const total = await countReviewsForAdmin()
+  const pageCount = Math.max(1, Math.ceil(total / ADMIN_REVIEWS_PAGE_SIZE))
+  const page = Math.min(filters.page, pageCount)
+  const items = await findReviewsForAdmin({
+    skip: (page - 1) * ADMIN_REVIEWS_PAGE_SIZE,
+    take: ADMIN_REVIEWS_PAGE_SIZE,
+  })
+  return { items, total, page, pageCount }
 }

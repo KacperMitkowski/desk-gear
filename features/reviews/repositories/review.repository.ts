@@ -132,3 +132,51 @@ export async function deleteOwnReview(userId: string, productId: string): Promis
   const { count } = await prisma.review.deleteMany({ where: { userId, productId, hiddenAt: null } })
   return count > 0
 }
+
+// Opinia na liście admina (R4): produkt, ocena, tekst, e-mail autora (tylko dla admina), data i moment ukrycia.
+export type AdminReviewListItem = {
+  id: string
+  productName: string
+  productSlug: string
+  rating: number
+  text: string
+  authorEmail: string
+  createdAt: Date
+  hiddenAt: Date | null
+}
+
+// Strona opinii wszystkich produktów dla admina (R2, R4): ukryte też, od najnowszej; `id` (UUID v7) rozstrzyga remisy
+// `createdAt`. E-mail autora wychodzi z bazy tylko tym zapytaniem, wołanym wyłącznie z panelu.
+export async function findReviewsForAdmin({
+  skip,
+  take,
+}: {
+  skip: number
+  take: number
+}): Promise<AdminReviewListItem[]> {
+  const rows = await prisma.review.findMany({
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip,
+    take,
+    select: {
+      id: true,
+      rating: true,
+      text: true,
+      createdAt: true,
+      hiddenAt: true,
+      product: { select: { name: true, slug: true } },
+      user: { select: { email: true } },
+    },
+  })
+  return rows.map(({ product, user, ...review }) => ({
+    ...review,
+    productName: product.name,
+    productSlug: product.slug,
+    authorEmail: user.email,
+  }))
+}
+
+// Liczba wszystkich opinii, ukrytych też: podstawa liczby stron listy admina.
+export async function countReviewsForAdmin(): Promise<number> {
+  return prisma.review.count()
+}

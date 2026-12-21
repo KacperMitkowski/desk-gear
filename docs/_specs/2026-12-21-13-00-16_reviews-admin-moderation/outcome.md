@@ -7,8 +7,8 @@ Issue: #79
 - T1 - Add the hiddenAt column to Review: done fedde3f
 - T2 - Leave hidden reviews out of the shop list and ratings: done b7f92e7
 - T3 - Show the author their hidden review marked as moderated: done cf7fb8c
-- T4 - Refuse the author's delete of a hidden review: done
-- T5 - Add the Recenzje admin section with the reviews table: todo
+- T4 - Refuse the author's delete of a hidden review: done d398d41
+- T5 - Add the Recenzje admin section with the reviews table: done
 - T6 - Filter the admin reviews table by visibility: todo
 - T7 - Clamp review text in the admin table with in-place expand: todo
 - T8 - Hide and restore a review from the admin table: todo
@@ -29,6 +29,21 @@ Issue: #79
 ### T4
 
 - decision | how the service tells a hidden review from a missing one | deleteOwnReview deletes only hiddenAt: null rows (atomic); on false the service reads findOwnReview and throws REVIEW_HIDDEN_BY_MODERATION when hiddenAt is set, else REVIEW_NOT_FOUND
+
+### T5
+
+- decision | how the page learns the requested page was beyond the last | listReviewsForAdmin clamps (DoD.3) and returns the actual page; page.tsx redirects when filters.page > returned page, to buildAdminReviewsQuery({ page })
+- decision | empty list not specified | page shows a plain muted "Brak recenzji" line (key admin.reviews.empty) instead of an empty table
+- decision | text column | rendered in full (pre-line, wrapped); the clamp with expansion is D5/R7, not this task
+- malformed | Critical | tests/integration/review-moderation.integration.test.ts:293 | Test | The page-markup assertions on the status column repeat a case the unit test of the diff already proves (`admin-review-status-cell.test.tsx` asserts "Widoczna", "Ukryta" and "od 05.03.2026, 23:30"), and two of them prove nothing: the review texts seeded by this test, "Widoczna opinia z przyszłości." and "Ukryta opinia z przyszłości.", already contain those words, so the assertions pass even without a status cell. The `hiddenAt` mapping from the database is already asserted on `items` at line 289 (`hiddenAt: new Date("2099-03-05T22:30:00Z")`).
+  expect(markup).toContain("Widoczna")
+  expect(markup).toContain("Ukryta")
+  expect(markup).toContain("od 05.03.2099, 23:30")
+  | Drop these three assertions from the integration test. The status cell's labels and date format stay proven by admin-review-status-cell.test.tsx.
+- malformed | Critical | tests/integration/review-moderation.integration.test.ts:305 | Test | The integration test asserts a decision in the logic that no DoD clause asks for: an invalid page "abc" falls back to page 1, which is `pageSchema = z.coerce.number().int().min(1).catch(1)` in features/reviews/admin-review-filters.ts. A test that runs against the real database must not assert that decision.
+  expect(await render("abc")).toContain("<table")
+  | Remove this assertion. If the fallback should be proven, add a unit test of `parseAdminReviewFilters` instead.
+- review | returned FAIL with no finding a coder can act on
 
 ### T9
 

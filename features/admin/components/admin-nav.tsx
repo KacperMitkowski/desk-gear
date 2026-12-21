@@ -12,6 +12,7 @@ const LINKS = [
   { href: ROUTES.ADMIN, labelKey: "admin.nav.dashboard", exact: true },
   { href: ROUTES.ADMIN_PRODUCTS, labelKey: "admin.nav.products", exact: false },
   { href: ROUTES.ADMIN_ORDERS, labelKey: "admin.nav.orders", exact: false },
+  { href: ROUTES.ADMIN_REVIEWS, labelKey: "admin.nav.reviews", exact: false },
 ] as const
 
 function isActive(pathname: string | null, href: string, exact: boolean): boolean {

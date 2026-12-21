@@ -64,7 +64,7 @@
       "open": null,
       "after": [1, 2, 3],
       "extra": [],
-      "sha": null,
+      "sha": "d398d410fd6f9ff99aca1c9d84edacbe181138e4",
       "fix": null,
       "previous": null,
       "report": "review/T4-2.md",
@@ -74,20 +74,27 @@
       ]
     },
     "5": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1, 2, 3, 4],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T5-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | how the page learns the requested page was beyond the last | listReviewsForAdmin clamps (DoD.3) and returns the actual page; page.tsx redirects when filters.page > returned page, to buildAdminReviewsQuery({ page })",
+        "- decision | empty list not specified | page shows a plain muted \"Brak recenzji\" line (key admin.reviews.empty) instead of an empty table",
+        "- decision | text column | rendered in full (pre-line, wrapped); the clamp with expansion is D5/R7, not this task",
+        "- malformed | Critical | tests/integration/review-moderation.integration.test.ts:293 | Test | The page-markup assertions on the status column repeat a case the unit test of the diff already proves (`admin-review-status-cell.test.tsx` asserts \"Widoczna\", \"Ukryta\" and \"od 05.03.2026, 23:30\"), and two of them prove nothing: the review texts seeded by this test, \"Widoczna opinia z przyszłości.\" and \"Ukryta opinia z przyszłości.\", already contain those words, so the assertions pass even without a status cell. The `hiddenAt` mapping from the database is already asserted on `items` at line 289 (`hiddenAt: new Date(\"2099-03-05T22:30:00Z\")`).\n    expect(markup).toContain(\"Widoczna\")\n    expect(markup).toContain(\"Ukryta\")\n    expect(markup).toContain(\"od 05.03.2099, 23:30\")\n  | Drop these three assertions from the integration test. The status cell's labels and date format stay proven by admin-review-status-cell.test.tsx.",
+        "- malformed | Critical | tests/integration/review-moderation.integration.test.ts:305 | Test | The integration test asserts a decision in the logic that no DoD clause asks for: an invalid page \"abc\" falls back to page 1, which is `pageSchema = z.coerce.number().int().min(1).catch(1)` in features/reviews/admin-review-filters.ts. A test that runs against the real database must not assert that decision.\n    expect(await render(\"abc\")).toContain(\"<table\")\n  | Remove this assertion. If the fallback should be proven, add a unit test of `parseAdminReviewFilters` instead.",
+        "- review | returned FAIL with no finding a coder can act on"
+      ]
     },
     "6": {
       "state": "todo",

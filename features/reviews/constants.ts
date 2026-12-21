@@ -11,3 +11,6 @@ export const REVIEW_RATING_MAX = 5
 // Długość tekstu opinii po przycięciu odstępów z obu stron (R4), liczona w znakach (code pointach), jak CHECK w bazie.
 export const REVIEW_TEXT_MIN_LENGTH = 10
 export const REVIEW_TEXT_MAX_LENGTH = 2000
+
+// Liczba opinii na stronie listy w panelu admina (R2).
+export const ADMIN_REVIEWS_PAGE_SIZE = 20
