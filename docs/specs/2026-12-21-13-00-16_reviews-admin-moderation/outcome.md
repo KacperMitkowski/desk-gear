@@ -2,6 +2,13 @@
 
 Issue: #79
 
+## Summary
+
+Delivered: all 9 tasks done, tests PASS. An admin has a "Recenzje" section in the nav (R1) with a server-rendered table, newest first, 20 per page, filtered All / Visible / Hidden, a page beyond the last redirecting to the last, and the columns product link, rating, text, author email, date and status (R2-R6). The text is clamped to 3 lines with "Pokaż całość" (R7). "Ukryj" and "Przywróć" work without confirmation, update the row at once, refresh the list and show failures as a toast (R8-R10). Both are refused for non-admins and guests (R11). Hidden reviews drop out of the product page list and of the average and count on the product page and list card (R12). The author sees their hidden review marked as moderated, cannot write a second one, can edit it and keep it hidden, has no "Usuń", and the server refuses the delete with the moderation message (R13-R17). The product page no longer renders an empty rating wrapper (R18). The `hiddenAt` column and its migration are applied to the shared database.
+Not delivered: none
+Spec drift: none
+Next: nothing blocking. Two minor findings from the final review stand: the stale comment in features/reviews/services/review.service.ts:77 (it says "wszystkie opinie produktu", but only visible ones are returned now), and app/admin/CLAUDE.md:3 (its list of route groups holding `loading.tsx` omits the new `reviews/(list)/`). T5, T6 and T7 each logged a review FAIL with no finding a coder could act on, and the final tests pass.
+
 ## Tasks
 
 - T1 - Add the hiddenAt column to Review: done fedde3f
@@ -77,6 +84,11 @@ Issue: #79
 
 - decision | tsc --noEmit failed on tests/integration/products-repository.integration.test.ts (T6's, rating: [5,4,4][i] possibly undefined) | changed it to '?? 5' (values are always defined) so Verify exits 0
 
+### Close
+
+- final review | Minor | features/reviews/services/review.service.ts:77 | Stale comment: "Dane sekcji „Opinie” strony produktu (...): wszystkie opinie produktu od najnowszej" — since R12.1 `findByProduct`/`countByProduct` return only reviews with `hiddenAt: null`, not all reviews.
+- final review | Minor | app/admin/CLAUDE.md:3 | Stale rule: "Keep `loading.tsx` only inside the route groups `(dashboard)/`, `orders/(list)/` and `products/(list)/`" — the build added `app/admin/reviews/(list)/loading.tsx`, which the list does not name.
+
 ## Phases
 
 Shared by all phases:
@@ -106,7 +118,7 @@ Shared by all phases:
 - Average and count are computed live from visible reviews with one grouping query for the products on the page, with no new columns on the product table (decision 9.1). Rejected: denormalized `ratingAverage`/`ratingCount` columns updated in the same transaction (9.2). Today the PLP query (`features/products/repositories/product.repository.ts:101-140`) uses Prisma `findMany`; price sorts load all matching rows into memory.
 - No new sort or filter by rating on the PLP (decision 10.1); today's sorts are newest, price-asc, price-desc (`features/products/schemas.ts:85`).
 
-### P3 - Moderation in the admin panel
+### P3 - Moderation in the admin panel (built)
 
 - New admin section "Recenzje" added to the admin nav next to Dashboard, Products and Orders (`features/admin/components/admin-nav.tsx`) (decision 8.1).
 - A table, newest first, 20 per page, with a filter All / Visible / Hidden; columns: product with a link to its shop page, rating, text, author email (visible only to the admin), date and status (decision 8.1). Admin lists are semantic server-rendered tables without TanStack Table (ARCHITECTURE.md line 362; example `app/admin/orders/(list)/page.tsx`).
