@@ -21,6 +21,7 @@ const REVIEWED_SLUG = `e2e-reviews-with-${RUN}`
 const EMPTY_SLUG = `e2e-reviews-without-${RUN}`
 const EMAIL_PREFIX = `e2e-reviews-${RUN}-`
 const REVIEW_COUNT = 11
+const ORDER_NUMBER_PREFIX = `E2E-RV-${RUN}-`
 const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
 
 test.beforeAll(async () => {
@@ -65,6 +66,8 @@ test.beforeAll(async () => {
 })
 
 test.afterAll(async () => {
+  // Zamówienia najpierw: ich pozycje trzymają warianty produktów, a usunięcie użytkownika tylko zeruje userId.
+  await prisma.order.deleteMany({ where: { orderNumber: { startsWith: ORDER_NUMBER_PREFIX } } })
   await prisma.user.deleteMany({ where: { email: { startsWith: EMAIL_PREFIX } } })
   await prisma.product.deleteMany({ where: { slug: { in: [REVIEWED_SLUG, EMPTY_SLUG] } } })
   await prisma.category.deleteMany({ where: { slug: CATEGORY_SLUG } })
@@ -163,4 +166,73 @@ test("zalogowany: bez dostarczonego zamówienia widzi, kto może dodać opinię,
     "Moja własna opinia o produkcie.",
   )
   await expect(section.getByRole("listitem")).toHaveCount(11)
+})
+
+test("uprawniony klient bez opinii widzi błąd pustego formularza, a po dodaniu opinii widzi ją w bloku „Twoja opinia” zamiast formularza", async ({
+  page,
+}) => {
+  const email = `${EMAIL_PREFIX}writer@desk-gear.local`
+  const password = "TestPass1234"
+  await page.goto("/register")
+  await page.getByLabel("Adres email").fill(email)
+  await page.getByLabel("Hasło", { exact: true }).fill(password)
+  await page.getByLabel("Powtórz hasło").fill(password)
+  await page.getByRole("checkbox").check()
+  await page.getByRole("button", { name: "Utwórz konto" }).click()
+  await expect(page).toHaveURL(/\/login/)
+
+  // Uprawnienie (R1): własne dostarczone zamówienie z wariantem produktu bez opinii.
+  const writer = await prisma.user.findUniqueOrThrow({ where: { email } })
+  const variant = await prisma.productVariant.findFirstOrThrow({
+    where: { product: { slug: EMPTY_SLUG } },
+  })
+  await prisma.order.create({
+    data: {
+      orderNumber: `${ORDER_NUMBER_PREFIX}1`,
+      userId: writer.id,
+      email,
+      status: "DELIVERED",
+      subtotal: "99.00",
+      shipping: "0.00",
+      total: "99.00",
+      shippingMethod: "COURIER",
+      shippingAddress: {
+        fullName: "Jan Kowalski",
+        line1: "ul. Testowa 1",
+        city: "Warszawa",
+        postalCode: "00-001",
+        country: "Polska",
+      },
+      items: {
+        create: [
+          {
+            variantId: variant.id,
+            quantity: 1,
+            unitPrice: "99.00",
+            productNameSnapshot: EMPTY_SLUG,
+            variantAttributesSnapshot: ATTRS,
+          },
+        ],
+      },
+    },
+  })
+
+  await page.getByLabel("Adres email").fill(email)
+  await page.getByLabel("Hasło", { exact: true }).fill(password)
+  await page.getByRole("button", { name: "Zaloguj się" }).click()
+  await expect(page.getByRole("button", { name: "Menu użytkownika" })).toBeVisible()
+
+  await page.goto(`/products/${EMPTY_SLUG}`)
+  const section = page.getByRole("region", { name: "Opinie" })
+  await section.getByRole("button", { name: "Dodaj opinię" }).click()
+  await expect(section.getByText("Wybierz ocenę od 1 do 5 gwiazdek")).toBeVisible()
+  await expect(section.getByText("Opinia musi mieć co najmniej 10 znaków")).toBeVisible()
+
+  await section.getByRole("radio", { name: "4 z 5" }).check()
+  await section.getByRole("textbox", { name: /Treść opinii/ }).fill("  Moja opinia z formularza.  ")
+  await section.getByRole("button", { name: "Dodaj opinię" }).click()
+
+  await expect(section.getByRole("heading", { level: 3, name: "Twoja opinia" })).toBeVisible()
+  await expect(section.getByText("Moja opinia z formularza.")).toHaveCount(1)
+  await expect(section.getByRole("button", { name: "Dodaj opinię" })).toHaveCount(0)
 })

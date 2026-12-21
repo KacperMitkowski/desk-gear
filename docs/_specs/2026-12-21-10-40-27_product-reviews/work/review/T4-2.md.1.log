@@ -1,0 +1,53 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| i18n/keys.test.ts (19 tests) 20ms
+   ✓ parity of Polish and English translation files (19)
+     ✓ każdy polski plik poza panelem admina ma angielski odpowiednik i odwrotnie 2ms
+     ✓ auth/login.json ma w EN te same klucze co w PL 1ms
+     ✓ auth/password-reset.json ma w EN te same klucze co w PL 1ms
+     ✓ auth/register.json ma w EN te same klucze co w PL 1ms
+     ✓ cart/cart.json ma w EN te same klucze co w PL 1ms
+     ✓ checkout/checkout.json ma w EN te same klucze co w PL 1ms
+     ✓ common/errors.json ma w EN te same klucze co w PL 1ms
+     ✓ common/forms.json ma w EN te same klucze co w PL 1ms
+     ✓ common/layout.json ma w EN te same klucze co w PL 1ms
+     ✓ common/nav.json ma w EN te same klucze co w PL 1ms
+     ✓ common/pages.json ma w EN te same klucze co w PL 1ms
+     ✓ common/pagination.json ma w EN te same klucze co w PL 1ms
+     ✓ common/privacy.json ma w EN te same klucze co w PL 1ms
+     ✓ common/terms.json ma w EN te same klucze co w PL 1ms
+     ✓ orders/orders.json ma w EN te same klucze co w PL 1ms
+     ✓ products/detail.json ma w EN te same klucze co w PL 1ms
+     ✓ products/list.json ma w EN te same klucze co w PL 1ms
+     ✓ reviews/reviews.json ma w EN te same klucze co w PL 1ms
+     ✓ wishlist/wishlist.json ma w EN te same klucze co w PL 1ms
+ ✓ |unit| features/reviews/components/review-form.test.tsx (11 tests) 2469ms
+   ✓ ReviewForm (11)
+     ✓ wysyła wybraną ocenę i tekst bez odstępów na brzegach razem ze slugiem produktu  409ms
+     ✓ brak oceny: pokazuje komunikat przy polu i nie wywołuje akcji 156ms
+     ✓ tekst krótszy niż 10 znaków po przycięciu: pokazuje komunikat przy polu i nie wywołuje akcji 225ms
+     ✓ 9 znaków emoji (18 jednostek UTF-16): pokazuje komunikat przy polu i nie wywołuje akcji 209ms
+     ✓ tekst dłuższy niż 2000 znaków: pokazuje komunikat przy polu i nie wywołuje akcji 243ms
+     ✓ w „en” pokazuje angielskie komunikaty o braku oceny i za krótkim tekście 80ms
+     ✓ pokazuje przy polach czytelne komunikaty z błędów pól zwróconych przez serwer 207ms
+     ✓ po odrzuceniu { type: 'business', message: 'errors.REVIEW_ALREADY_EXISTS' } pokazuje czytelny komunikat i zostawia wpisane dane 259ms
+     ✓ po odrzuceniu { type: 'business', message: 'errors.REVIEW_NOT_ELIGIBLE' } pokazuje czytelny komunikat i zostawia wpisane dane 226ms
+     ✓ po odrzuceniu { type: 'business', message: 'errors.REVIEW_PRODUCT_UNAVAILABLE' } pokazuje czytelny komunikat i zostawia wpisane dane 225ms
+     ✓ po odrzuceniu { type: 'auth', message: 'errors.UNAUTHORIZED' } pokazuje czytelny komunikat i zostawia wpisane dane 226ms
+stdout | tests/integration/review-create.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ enable debugging { debug: true }
+
+ ✓ |integration| tests/integration/review-create.integration.test.ts (4 tests) 1993ms
+   ✓ createReviewAction (4)
+     ✓ zapisuje opinię uprawnionego z przyciętym tekstem i odświeża stronę produktu, a drugiej opinii nie zapisuje (R2, R4, R9.2) 237ms
+     ✓ z dwóch równoczesnych zapisów tego samego użytkownika jeden przechodzi, drugi kończy się błędem „opinia już jest” (R2, R9.2) 223ms
+     ✓ ocena spoza liczb całkowitych 1-5 i tekst spoza 10-2000 znaków po przycięciu to błędy pól walidacji (R3, R4) 25ms
+     ✓ odrzuca użytkownika bez dostarczonego zamówienia, produkt nieaktywny i nieistniejący oraz gościa (R9.1, R9.3, R10) 163ms
+
+ Test Files  3 passed (3)
+      Tests  34 passed (34)
+   Start at  11:56:57
+   Duration  10.93s (transform 676ms, setup 1.65s, import 2.91s, tests 4.48s, environment 4.15s)
+
+exit=0

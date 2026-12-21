@@ -14,5 +14,20 @@
   },
   "own": {
     "title": "Twoja opinia"
+  },
+  "form": {
+    "title": "Napisz opinię",
+    "rating": "Ocena",
+    "ratingOption": "{rating} z 5",
+    "text": "Treść opinii",
+    "textHint": "Od 10 do 2000 znaków.",
+    "textPlaceholder": "Napisz, jak sprawdza się produkt",
+    "submit": "Dodaj opinię",
+    "submitting": "Dodawanie opinii…",
+    "errors": {
+      "ratingRequired": "Wybierz ocenę od 1 do 5 gwiazdek",
+      "textTooShort": "Opinia musi mieć co najmniej 10 znaków",
+      "textTooLong": "Opinia może mieć najwyżej 2000 znaków"
+    }
   }
 }

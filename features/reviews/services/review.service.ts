@@ -1,10 +1,13 @@
 import * as z from "zod"
 
+import { AppErrors } from "@/lib/errors/app-error"
 import type { UserRole } from "@/lib/generated/prisma"
 
 import { REVIEWS_PAGE_SIZE } from "../constants"
 import {
   countByProduct,
+  createReview as insertReview,
+  findActiveProductIdBySlug,
   findByProduct,
   findOwnReview,
   hasDeliveredOrderWithProduct,
@@ -36,14 +39,19 @@ export type ReviewsSectionData = {
   viewer: ReviewViewerState
 }
 
+// Uprawnienie do opinii (R1): rola klienta albo admina i własne dostarczone zamówienie z produktem.
+async function isEligible(viewer: NonNullable<ReviewViewer>, productId: string): Promise<boolean> {
+  return (
+    REVIEWER_ROLES.includes(viewer.role) &&
+    (await hasDeliveredOrderWithProduct(viewer.id, productId))
+  )
+}
+
 async function getViewerState(productId: string, viewer: ReviewViewer): Promise<ReviewViewerState> {
   if (!viewer) return { status: "guest" }
   const review = await findOwnReview(viewer.id, productId)
   if (review) return { status: "has-review", review }
-  const eligible =
-    REVIEWER_ROLES.includes(viewer.role) &&
-    (await hasDeliveredOrderWithProduct(viewer.id, productId))
-  return { status: eligible ? "eligible" : "not-eligible" }
+  return { status: (await isEligible(viewer, productId)) ? "eligible" : "not-eligible" }
 }
 
 // Dane sekcji „Opinie” strony produktu (R6, R7, R8, R11, R14): wszystkie opinie produktu od najnowszej, po 10, bez
@@ -68,4 +76,29 @@ export async function getReviewsSectionData(
     excludeUserId,
   })
   return { items, total, page, pageCount, viewer: viewerState }
+}
+
+// Kod P2002 sprawdzany po polu `code` (jak w cart.service), bo instanceof bywa zawodny pod HMR.
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "P2002"
+}
+
+// Zapis opinii zalogowanego użytkownika o produkcie ze strony produktu (R2, R9, D4). Kolejno: produkt aktywny
+// (R9.3), brak własnej opinii (R9.2), uprawnienie (R9.1). Równoległy zapis tej samej pary, który wyprzedzi
+// sprawdzenie, kończy się naruszeniem unikalności userId+productId: to ten sam błąd „opinia już jest” (R2), nie
+// nieoczekiwany błąd serwera. `text` przychodzi już przycięty ze schematu (R4).
+export async function createReview(
+  viewer: NonNullable<ReviewViewer>,
+  input: { productSlug: string; rating: number; text: string },
+): Promise<void> {
+  const productId = await findActiveProductIdBySlug(input.productSlug)
+  if (!productId) throw AppErrors.reviewProductUnavailable()
+  if (await findOwnReview(viewer.id, productId)) throw AppErrors.reviewAlreadyExists()
+  if (!(await isEligible(viewer, productId))) throw AppErrors.reviewNotEligible()
+  try {
+    await insertReview({ userId: viewer.id, productId, rating: input.rating, text: input.text })
+  } catch (error) {
+    if (isUniqueViolation(error)) throw AppErrors.reviewAlreadyExists()
+    throw error
+  }
 }

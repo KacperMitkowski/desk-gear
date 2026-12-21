@@ -56,3 +56,22 @@ export async function hasDeliveredOrderWithProduct(
   })
   return count > 0
 }
+
+// Id aktywnego produktu o tym slugu (R9.3); produkt nieaktywny albo nieistniejący to `null`.
+export async function findActiveProductIdBySlug(slug: string): Promise<string | null> {
+  const product = await prisma.product.findFirst({
+    where: { slug, isActive: true },
+    select: { id: true },
+  })
+  return product?.id ?? null
+}
+
+// Zapis opinii (R2-R4). Druga opinia tej samej pary użytkownik-produkt kończy się błędem unikalności Prismy (P2002).
+export async function createReview(data: {
+  userId: string
+  productId: string
+  rating: number
+  text: string
+}): Promise<void> {
+  await prisma.review.create({ data, select: { id: true } })
+}

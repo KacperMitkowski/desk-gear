@@ -6,8 +6,8 @@ Issue: #79
 
 - T1 - Add the Review model with cascades and CHECK constraints: done 3088e8c
 - T2 - Show the reviews section with a paged list on the product page: done 67f9f4f
-- T3 - Show each viewer their reviews-section state: done
-- T4 - Write a review from the product page: todo
+- T3 - Show each viewer their reviews-section state: done 84a57fc
+- T4 - Write a review from the product page: done
 
 ## Notes
 
@@ -42,6 +42,14 @@ Issue: #79
 - decision | eligible state UI | renders nothing in this task (the form comes with its own task, R7.1).
 - decision | ReviewsSectionData shape | gained required `viewer` ({status: guest | not-eligible | eligible | has-review}); callers and mocks (page.test.tsx) were updated.
 - review | Critical by kind | DoD 1
+
+### T4
+
+- decision | how the form names the product: ReviewsSection gets only `slug` and `data` from page.tsx, and adding productId to ReviewsSectionData or the viewer state breaks the toEqual assertions of review-list.integration.test.ts (outside Files) | the action takes `productSlug`; the service resolves it to an active product's id (R9.3: inactive or missing slug -> REVIEW_PRODUCT_UNAVAILABLE) and the action revalidates `/products/<slug>`. page.tsx is unchanged.
+- decision | order of the server checks | session (UNAUTHORIZED) -> schema (validation) -> active product -> own review exists (REVIEW_ALREADY_EXISTS) -> eligibility (REVIEW_NOT_ELIGIBLE) -> insert; P2002 on insert -> REVIEW_ALREADY_EXISTS.
+- decision | how text length is counted (R4 says characters) | code points (Array.from) via superRefine, like the DB CHECK char_length; `.min()/.max()` would count UTF-16 units and let 5-9 emoji pass Zod and fail the CHECK as a server error. The issues keep codes too_small/too_big with minimum/maximum, so the global Zod error map and resolveErrorMessage handle them as usual.
+- decision | where readable server rejections appear | an inline role="alert" line with an icon above the submit button (not a toast), input kept; field errors from the server go to their fields.
+- decision | refresh after a successful save | relies on revalidatePath in the action (Next re-renders the current product page in the action response); no router.refresh() in the form.
 
 ## Phases
 

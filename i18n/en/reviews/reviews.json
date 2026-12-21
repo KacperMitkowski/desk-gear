@@ -14,5 +14,20 @@
   },
   "own": {
     "title": "Your review"
+  },
+  "form": {
+    "title": "Write a review",
+    "rating": "Rating",
+    "ratingOption": "{rating} out of 5",
+    "text": "Your review",
+    "textHint": "From 10 to 2000 characters.",
+    "textPlaceholder": "Tell others how the product works for you",
+    "submit": "Add review",
+    "submitting": "Adding review…",
+    "errors": {
+      "ratingRequired": "Choose a rating from 1 to 5 stars",
+      "textTooShort": "Your review must be at least 10 characters long",
+      "textTooLong": "Your review can be at most 2000 characters long"
+    }
   }
 }

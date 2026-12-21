@@ -7,15 +7,16 @@ import { ROUTES } from "@/lib/routes"
 import { REVIEWS_PAGE_PARAM } from "../constants"
 import type { ReviewsSectionData } from "../services/review.service"
 import { OwnReview } from "./own-review"
+import { ReviewForm } from "./review-form"
 import { ReviewItem } from "./review-item"
 
 export const REVIEWS_SECTION_ID = "reviews"
 
 // Sekcja „Opinie” pod siatką produktu (R6, R7, R8, R11, R12): na górze to, co może oglądający (gość: kto może dodać
-// opinię i link do logowania z powrotem na tę stronę; zalogowany bez uprawnienia: kto może dodać opinię; autor:
-// blok „Twoja opinia”), niżej lista innych opinii od najnowszej albo „Brak opinii”, a pod nią linki stron
-// z parametrem `reviewsPage` (jak paginacja listy produktów). Hash zostawia czytelnika przy opiniach po przejściu
-// na inną stronę.
+// opinię i link do logowania z powrotem na tę stronę; zalogowany bez uprawnienia: kto może dodać opinię; uprawniony
+// bez opinii: formularz opinii; autor: blok „Twoja opinia”), niżej lista innych opinii od najnowszej albo „Brak
+// opinii”, a pod nią linki stron z parametrem `reviewsPage` (jak paginacja listy produktów). Hash zostawia
+// czytelnika przy opiniach po przejściu na inną stronę.
 export function ReviewsSection({ slug, data }: { slug: string; data: ReviewsSectionData }) {
   const t = useTranslations("reviews")
   const viewer = data.viewer
@@ -48,6 +49,7 @@ export function ReviewsSection({ slug, data }: { slug: string; data: ReviewsSect
       {viewer.status === "not-eligible" && (
         <p className="mt-6 text-base leading-6 text-muted-foreground">{t("viewer.notEligible")}</p>
       )}
+      {viewer.status === "eligible" && <ReviewForm productSlug={slug} />}
       {viewer.status === "has-review" && <OwnReview review={viewer.review} />}
       {data.items.length === 0 ? (
         viewer.status !== "has-review" && (
