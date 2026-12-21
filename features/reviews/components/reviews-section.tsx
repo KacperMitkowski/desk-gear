@@ -50,7 +50,7 @@ export function ReviewsSection({ slug, data }: { slug: string; data: ReviewsSect
         <p className="mt-6 text-base leading-6 text-muted-foreground">{t("viewer.notEligible")}</p>
       )}
       {viewer.status === "eligible" && <ReviewForm productSlug={slug} />}
-      {viewer.status === "has-review" && <OwnReview review={viewer.review} />}
+      {viewer.status === "has-review" && <OwnReview review={viewer.review} productSlug={slug} />}
       {data.items.length === 0 ? (
         viewer.status !== "has-review" && (
           <p className="mt-6 text-base leading-6 text-muted-foreground">{t("section.empty")}</p>

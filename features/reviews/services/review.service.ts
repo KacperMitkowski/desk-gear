@@ -11,6 +11,7 @@ import {
   findByProduct,
   findOwnReview,
   hasDeliveredOrderWithProduct,
+  updateOwnReview,
   type ReviewListItem,
 } from "../repositories/review.repository"
 
@@ -101,4 +102,20 @@ export async function createReview(
     if (isUniqueViolation(error)) throw AppErrors.reviewAlreadyExists()
     throw error
   }
+}
+
+// Zmiana własnej opinii zalogowanego użytkownika (R1, R14, D9): produkt aktywny (R14.3), potem zapis; brak własnej
+// opinii o produkcie (R14.2) to błąd bez zmiany czegokolwiek. Uprawnienia się nie sprawdza ponownie, bo nie wygasa
+// (R14). `text` przychodzi już przycięty ze schematu (R1).
+export async function updateReview(
+  viewer: NonNullable<ReviewViewer>,
+  input: { productSlug: string; rating: number; text: string },
+): Promise<void> {
+  const productId = await findActiveProductIdBySlug(input.productSlug)
+  if (!productId) throw AppErrors.reviewProductUnavailable()
+  const updated = await updateOwnReview(viewer.id, productId, {
+    rating: input.rating,
+    text: input.text,
+  })
+  if (!updated) throw AppErrors.reviewNotFound()
 }

@@ -11,6 +11,10 @@ const createReviewAction = vi.hoisted(() =>
   vi.fn<(input: unknown) => Promise<ActionResult<null>>>(),
 )
 vi.mock("@/features/reviews/actions/create-review.action", () => ({ createReviewAction }))
+const updateReviewAction = vi.hoisted(() =>
+  vi.fn<(input: unknown) => Promise<ActionResult<null>>>(),
+)
+vi.mock("@/features/reviews/actions/update-review.action", () => ({ updateReviewAction }))
 
 import { messagesEn } from "@/i18n/messages"
 import { renderWithIntl } from "@/tests/intl"
@@ -22,6 +26,7 @@ const VALID_TEXT = "Świetna klawiatura, polecam."
 
 beforeEach(() => {
   createReviewAction.mockReset()
+  updateReviewAction.mockReset()
 })
 
 function renderForm(options?: Parameters<typeof renderWithIntl>[1]) {
@@ -150,4 +155,98 @@ describe("ReviewForm", () => {
       expect(textField()).toHaveValue(VALID_TEXT)
     },
   )
+})
+
+describe("ReviewForm w trybie edycji", () => {
+  const REVIEW = { rating: 4, text: "Poprzednia opinia o klawiaturze." }
+
+  function renderEdit() {
+    const onSaved = vi.fn()
+    const onCancel = vi.fn()
+    renderWithIntl(
+      <ReviewForm productSlug={SLUG} review={REVIEW} onSaved={onSaved} onCancel={onCancel} />,
+    )
+    return { onSaved, onCancel }
+  }
+
+  it("jest wypełniony obecną oceną i tekstem i ma przyciski „Zapisz zmiany” i „Anuluj” (R3)", () => {
+    renderEdit()
+
+    expect(screen.getByRole("radio", { name: "4 z 5" })).toBeChecked()
+    expect(textField()).toHaveValue(REVIEW.text)
+    expect(screen.getByRole("button", { name: "Zapisz zmiany" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Anuluj" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Dodaj opinię" })).not.toBeInTheDocument()
+  })
+
+  it("zapisuje zmienioną ocenę i tekst bez odstępów na brzegach razem ze slugiem przez akcję edycji i zgłasza zapis (R4)", async () => {
+    updateReviewAction.mockResolvedValue({ status: "success", data: null })
+    const { onSaved } = renderEdit()
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole("radio", { name: "2 z 5" }))
+    await user.clear(textField())
+    await user.paste(`  ${VALID_TEXT} `)
+    await user.click(screen.getByRole("button", { name: "Zapisz zmiany" }))
+
+    expect(updateReviewAction).toHaveBeenCalledWith({
+      productSlug: SLUG,
+      rating: 2,
+      text: VALID_TEXT,
+    })
+    expect(createReviewAction).not.toHaveBeenCalled()
+    expect(onSaved).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    [
+      "tekst krótszy niż 10 znaków po przycięciu",
+      "   za mało    ",
+      "Opinia musi mieć co najmniej 10 znaków",
+    ],
+    ["tekst dłuższy niż 2000 znaków", "a".repeat(2001), "Opinia może mieć najwyżej 2000 znaków"],
+  ])(
+    "%s: pokazuje komunikat przy polu, nie wywołuje akcji i nie zgłasza zapisu (R1)",
+    async (_case, text, message) => {
+      const { onSaved } = renderEdit()
+      const user = userEvent.setup()
+
+      await user.clear(textField())
+      await user.paste(text)
+      await user.click(screen.getByRole("button", { name: "Zapisz zmiany" }))
+
+      expect(await screen.findByText(message)).toBeInTheDocument()
+      expect(updateReviewAction).not.toHaveBeenCalled()
+      expect(onSaved).not.toHaveBeenCalled()
+    },
+  )
+
+  it("po odrzuceniu przez serwer pokazuje czytelny komunikat, zostawia wpisane dane i nie zgłasza zapisu (R14)", async () => {
+    updateReviewAction.mockResolvedValue({
+      status: "error",
+      error: { type: "business", message: "errors.REVIEW_NOT_FOUND" },
+    })
+    const { onSaved } = renderEdit()
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole("button", { name: "Zapisz zmiany" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nie masz opinii o tym produkcie")
+    expect(textField()).toHaveValue(REVIEW.text)
+    expect(onSaved).not.toHaveBeenCalled()
+  })
+
+  it("„Anuluj” zgłasza anulowanie i nie wywołuje żadnej akcji (R5)", async () => {
+    const { onCancel, onSaved } = renderEdit()
+    const user = userEvent.setup()
+
+    await user.click(textField())
+    await user.paste(" zmiana")
+    await user.click(screen.getByRole("button", { name: "Anuluj" }))
+
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(onSaved).not.toHaveBeenCalled()
+    expect(updateReviewAction).not.toHaveBeenCalled()
+    expect(createReviewAction).not.toHaveBeenCalled()
+  })
 })

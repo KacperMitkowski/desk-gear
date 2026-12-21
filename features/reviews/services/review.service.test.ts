@@ -3,20 +3,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 // Zewnętrzny świat (baza) mockowany na granicy repozytorium; serwis działa naprawdę.
 vi.mock("../repositories/review.repository", () => ({
   countByProduct: vi.fn(),
+  findActiveProductIdBySlug: vi.fn(),
   findByProduct: vi.fn(),
   findOwnReview: vi.fn(),
   hasDeliveredOrderWithProduct: vi.fn(),
+  updateOwnReview: vi.fn(),
 }))
 
 import { REVIEWS_PAGE_SIZE } from "../constants"
 import {
   countByProduct,
+  findActiveProductIdBySlug,
   findByProduct,
   findOwnReview,
   hasDeliveredOrderWithProduct,
+  updateOwnReview,
   type ReviewListItem,
 } from "../repositories/review.repository"
-import { getReviewsSectionData } from "./review.service"
+import { getReviewsSectionData, updateReview } from "./review.service"
 
 const mockEligible = vi.mocked(hasDeliveredOrderWithProduct)
 const mockOwnReview = vi.mocked(findOwnReview)
@@ -28,7 +32,12 @@ const OWN_REVIEW: ReviewListItem = {
   createdAt: new Date("2026-03-05T10:00:00Z"),
 }
 
+const mockProductId = vi.mocked(findActiveProductIdBySlug)
+const mockUpdate = vi.mocked(updateOwnReview)
+
 beforeEach(() => {
+  mockProductId.mockReset().mockResolvedValue("p-1")
+  mockUpdate.mockReset().mockResolvedValue(true)
   vi.mocked(countByProduct).mockReset().mockResolvedValue(0)
   vi.mocked(findByProduct).mockReset().mockResolvedValue([])
   mockEligible.mockReset().mockResolvedValue(false)
@@ -112,5 +121,36 @@ describe("getReviewsSectionData: strona listy", () => {
       pageCount: 1,
       viewer: { status: "guest" },
     })
+  })
+})
+
+describe("updateReview", () => {
+  const VIEWER = { id: "u-1", role: "CUSTOMER" } as const
+  const INPUT = { productSlug: "klawiatura-tkl", rating: 3, text: "Poprawiona opinia o produkcie." }
+
+  it("zapisuje nową ocenę i tekst własnej opinii użytkownika w tym produkcie, bez sprawdzania uprawnienia (R14)", async () => {
+    await updateReview(VIEWER, INPUT)
+
+    expect(mockProductId).toHaveBeenCalledWith("klawiatura-tkl")
+    expect(mockUpdate).toHaveBeenCalledWith("u-1", "p-1", {
+      rating: 3,
+      text: "Poprawiona opinia o produkcie.",
+    })
+    expect(mockEligible).not.toHaveBeenCalled()
+  })
+
+  it("nieaktywny albo nieistniejący produkt kończy się błędem REVIEW_PRODUCT_UNAVAILABLE i niczego nie zapisuje (R14.3)", async () => {
+    mockProductId.mockResolvedValue(null)
+
+    await expect(updateReview(VIEWER, INPUT)).rejects.toMatchObject({
+      code: "REVIEW_PRODUCT_UNAVAILABLE",
+    })
+    expect(mockUpdate).not.toHaveBeenCalled()
+  })
+
+  it("użytkownik bez własnej opinii o produkcie dostaje błąd REVIEW_NOT_FOUND (R14.2)", async () => {
+    mockUpdate.mockResolvedValue(false)
+
+    await expect(updateReview(VIEWER, INPUT)).rejects.toMatchObject({ code: "REVIEW_NOT_FOUND" })
   })
 })

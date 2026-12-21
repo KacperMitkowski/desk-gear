@@ -13,7 +13,8 @@
     "notEligible": "A review can be added by a customer who received this product."
   },
   "own": {
-    "title": "Your review"
+    "title": "Your review",
+    "edit": "Edit"
   },
   "form": {
     "title": "Write a review",
@@ -28,6 +29,9 @@
       "ratingRequired": "Choose a rating from 1 to 5 stars",
       "textTooShort": "Your review must be at least 10 characters long",
       "textTooLong": "Your review can be at most 2000 characters long"
-    }
+    },
+    "save": "Save changes",
+    "saving": "Saving…",
+    "cancel": "Cancel"
   }
 }

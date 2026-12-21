@@ -1,0 +1,916 @@
+diff --git a/features/reviews/actions/update-review.action.ts b/features/reviews/actions/update-review.action.ts
+new file mode 100644
+index 0000000..81b10ed
+--- /dev/null
++++ b/features/reviews/actions/update-review.action.ts
+@@ -0,0 +1,26 @@
++"use server"
++
++import { revalidatePath } from "next/cache"
++
++import type { ActionResult } from "@/lib/actions/action-result"
++import { toActionResult } from "@/lib/actions/to-action-result"
++import { requireRole } from "@/lib/auth/require-role"
++import { ROUTES } from "@/lib/routes"
++
++import { updateReviewSchema, type UpdateReviewInput } from "../schemas"
++import { updateReview } from "../services/review.service"
++
++// Zmiana własnej opinii z bloku „Twoja opinia” (R1, R4, R8, R14): sesja przed walidacją (gość to UNAUTHORIZED), potem
++// walidacja oceny i tekstu jak przy nowej opinii (błędy pól), serwis z regułami R14 i na końcu odświeżenie strony
++// produktu, żeby blok pokazał zmienioną opinię z pierwotną datą. Sukces bez danych.
++export async function updateReviewAction(input: UpdateReviewInput): Promise<ActionResult<null>> {
++  return toActionResult(async () => {
++    const session = await requireRole(["CUSTOMER", "ADMIN"])
++    const data = updateReviewSchema.parse(input)
++
++    await updateReview({ id: session.user.id, role: session.user.role }, data)
++
++    revalidatePath(`${ROUTES.PRODUCTS}/${data.productSlug}`)
++    return null
++  })
++}
+diff --git a/features/reviews/components/own-review.test.tsx b/features/reviews/components/own-review.test.tsx
+new file mode 100644
+index 0000000..39aaaaa
+--- /dev/null
++++ b/features/reviews/components/own-review.test.tsx
+@@ -0,0 +1,91 @@
++import { screen } from "@testing-library/react"
++import userEvent from "@testing-library/user-event"
++import { beforeEach, describe, expect, it, vi } from "vitest"
++
++import "@/lib/validation/zod-error-map"
++
++import type { ActionResult } from "@/lib/actions/action-result"
++
++// Server Action to granica z bazą i sesją (sprawdzona testem integracyjnym), więc mockowana.
++const updateReviewAction = vi.hoisted(() =>
++  vi.fn<(input: unknown) => Promise<ActionResult<null>>>(),
++)
++vi.mock("@/features/reviews/actions/update-review.action", () => ({ updateReviewAction }))
++vi.mock("@/features/reviews/actions/create-review.action", () => ({ createReviewAction: vi.fn() }))
++
++import { renderWithIntl } from "@/tests/intl"
++
++import type { ReviewListItem } from "../repositories/review.repository"
++import { OwnReview } from "./own-review"
++
++const SLUG = "klawiatura-tkl"
++const REVIEW: ReviewListItem = {
++  id: "r-own",
++  rating: 4,
++  text: "Moja własna opinia o produkcie.",
++  createdAt: new Date("2026-03-05T10:00:00Z"),
++}
++
++beforeEach(() => {
++  updateReviewAction.mockReset()
++})
++
++function renderBlock() {
++  return renderWithIntl(<OwnReview review={REVIEW} productSlug={SLUG} />)
++}
++
++describe("OwnReview", () => {
++  it("pokazuje opinię autora z przyciskiem „Edytuj” (R2)", () => {
++    renderBlock()
++
++    expect(screen.getByRole("heading", { name: "Twoja opinia" })).toBeInTheDocument()
++    expect(screen.getByText("Moja własna opinia o produkcie.")).toBeInTheDocument()
++    expect(screen.getByRole("button", { name: "Edytuj" })).toBeInTheDocument()
++  })
++
++  it("„Edytuj” zamienia opinię w formularz wypełniony oceną i tekstem z „Zapisz zmiany” i „Anuluj” (R3)", async () => {
++    const user = userEvent.setup()
++    renderBlock()
++
++    await user.click(screen.getByRole("button", { name: "Edytuj" }))
++
++    expect(screen.getByRole("heading", { name: "Twoja opinia" })).toBeInTheDocument()
++    expect(screen.getByRole("radio", { name: "4 z 5" })).toBeChecked()
++    expect(screen.getByRole("textbox", { name: /Treść opinii/ })).toHaveValue(REVIEW.text)
++    expect(screen.getByRole("button", { name: "Zapisz zmiany" })).toBeInTheDocument()
++    expect(screen.getByRole("button", { name: "Anuluj" })).toBeInTheDocument()
++    expect(screen.queryByRole("button", { name: "Edytuj" })).not.toBeInTheDocument()
++  })
++
++  it("po udanym zapisie blok znów pokazuje opinię (R4)", async () => {
++    updateReviewAction.mockResolvedValue({ status: "success", data: null })
++    const user = userEvent.setup()
++    renderBlock()
++
++    await user.click(screen.getByRole("button", { name: "Edytuj" }))
++    await user.click(screen.getByRole("button", { name: "Zapisz zmiany" }))
++
++    expect(updateReviewAction).toHaveBeenCalledWith({
++      productSlug: SLUG,
++      rating: 4,
++      text: REVIEW.text,
++    })
++    expect(await screen.findByRole("button", { name: "Edytuj" })).toBeInTheDocument()
++    expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
++  })
++
++  it("„Anuluj” wraca do opinii bez zmian i bez wywołania akcji (R5)", async () => {
++    const user = userEvent.setup()
++    renderBlock()
++
++    await user.click(screen.getByRole("button", { name: "Edytuj" }))
++    await user.click(screen.getByRole("textbox", { name: /Treść opinii/ }))
++    await user.paste(" dopisek")
++    await user.click(screen.getByRole("button", { name: "Anuluj" }))
++
++    expect(screen.getByText("Moja własna opinia o produkcie.")).toBeInTheDocument()
++    expect(screen.queryByText(/dopisek/)).not.toBeInTheDocument()
++    expect(screen.getByRole("button", { name: "Edytuj" })).toBeInTheDocument()
++    expect(updateReviewAction).not.toHaveBeenCalled()
++  })
++})
+diff --git a/features/reviews/components/own-review.tsx b/features/reviews/components/own-review.tsx
+index 1293585..616a1d5 100644
+--- a/features/reviews/components/own-review.tsx
++++ b/features/reviews/components/own-review.tsx
+@@ -1,17 +1,65 @@
++"use client"
++
++import { Pencil } from "lucide-react"
+ import { useTranslations } from "next-intl"
++import { useEffect, useRef, useState } from "react"
++
++import { Button } from "@/components/ui/button"
+ 
+ import type { ReviewListItem } from "../repositories/review.repository"
++import { ReviewForm } from "./review-form"
+ import { ReviewItem } from "./review-item"
+ 
+-// Blok „Twoja opinia” na górze sekcji (R8, D9): opinia autora zamiast formularza, bez przycisków edycji i usuwania.
+-export function OwnReview({ review }: { review: ReviewListItem }) {
++// Blok „Twoja opinia” na górze sekcji (R2, R3, R4, R5, R8, D2): opinia autora z przyciskiem „Edytuj”, który zamienia
++// ją w formularz wypełniony obecną oceną i tekstem. Zapis i „Anuluj” wracają do opinii; po powrocie fokus wraca na
++// „Edytuj”, żeby użytkownik klawiatury nie wypadł z miejsca.
++export function OwnReview({
++  review,
++  productSlug,
++}: {
++  review: ReviewListItem
++  productSlug: string
++}) {
+   const t = useTranslations("reviews")
++  const [editing, setEditing] = useState(false)
++  const editButton = useRef<HTMLButtonElement>(null)
++  const wasEditing = useRef(false)
++
++  useEffect(() => {
++    if (wasEditing.current && !editing) editButton.current?.focus()
++    wasEditing.current = editing
++  }, [editing])
++
+   return (
+     <div className="mt-6 rounded-xl border bg-card p-6 text-card-foreground">
+       <h3 className="text-base font-semibold leading-6">{t("own.title")}</h3>
+-      <ul className="mt-4">
+-        <ReviewItem review={review} />
+-      </ul>
++      {editing ? (
++        <div className="mt-4">
++          <ReviewForm
++            productSlug={productSlug}
++            review={{ rating: review.rating, text: review.text }}
++            onSaved={() => setEditing(false)}
++            onCancel={() => setEditing(false)}
++          />
++        </div>
++      ) : (
++        <>
++          <ul className="mt-4">
++            <ReviewItem review={review} />
++          </ul>
++          <div className="mt-4 flex flex-wrap gap-3">
++            <Button
++              ref={editButton}
++              type="button"
++              variant="outline"
++              onClick={() => setEditing(true)}
++            >
++              <Pencil aria-hidden />
++              {t("own.edit")}
++            </Button>
++          </div>
++        </>
++      )}
+     </div>
+   )
+ }
+diff --git a/features/reviews/components/review-form.test.tsx b/features/reviews/components/review-form.test.tsx
+index 3f78d03..3c82e3f 100644
+--- a/features/reviews/components/review-form.test.tsx
++++ b/features/reviews/components/review-form.test.tsx
+@@ -11,6 +11,10 @@ const createReviewAction = vi.hoisted(() =>
+   vi.fn<(input: unknown) => Promise<ActionResult<null>>>(),
+ )
+ vi.mock("@/features/reviews/actions/create-review.action", () => ({ createReviewAction }))
++const updateReviewAction = vi.hoisted(() =>
++  vi.fn<(input: unknown) => Promise<ActionResult<null>>>(),
++)
++vi.mock("@/features/reviews/actions/update-review.action", () => ({ updateReviewAction }))
+ 
+ import { messagesEn } from "@/i18n/messages"
+ import { renderWithIntl } from "@/tests/intl"
+@@ -22,6 +26,7 @@ const VALID_TEXT = "Świetna klawiatura, polecam."
+ 
+ beforeEach(() => {
+   createReviewAction.mockReset()
++  updateReviewAction.mockReset()
+ })
+ 
+ function renderForm(options?: Parameters<typeof renderWithIntl>[1]) {
+@@ -151,3 +156,97 @@ describe("ReviewForm", () => {
+     },
+   )
+ })
++
++describe("ReviewForm w trybie edycji", () => {
++  const REVIEW = { rating: 4, text: "Poprzednia opinia o klawiaturze." }
++
++  function renderEdit() {
++    const onSaved = vi.fn()
++    const onCancel = vi.fn()
++    renderWithIntl(
++      <ReviewForm productSlug={SLUG} review={REVIEW} onSaved={onSaved} onCancel={onCancel} />,
++    )
++    return { onSaved, onCancel }
++  }
++
++  it("jest wypełniony obecną oceną i tekstem i ma przyciski „Zapisz zmiany” i „Anuluj” (R3)", () => {
++    renderEdit()
++
++    expect(screen.getByRole("radio", { name: "4 z 5" })).toBeChecked()
++    expect(textField()).toHaveValue(REVIEW.text)
++    expect(screen.getByRole("button", { name: "Zapisz zmiany" })).toBeInTheDocument()
++    expect(screen.getByRole("button", { name: "Anuluj" })).toBeInTheDocument()
++    expect(screen.queryByRole("button", { name: "Dodaj opinię" })).not.toBeInTheDocument()
++  })
++
++  it("zapisuje zmienioną ocenę i tekst bez odstępów na brzegach razem ze slugiem przez akcję edycji i zgłasza zapis (R4)", async () => {
++    updateReviewAction.mockResolvedValue({ status: "success", data: null })
++    const { onSaved } = renderEdit()
++    const user = userEvent.setup()
++
++    await user.click(screen.getByRole("radio", { name: "2 z 5" }))
++    await user.clear(textField())
++    await user.paste(`  ${VALID_TEXT} `)
++    await user.click(screen.getByRole("button", { name: "Zapisz zmiany" }))
++
++    expect(updateReviewAction).toHaveBeenCalledWith({
++      productSlug: SLUG,
++      rating: 2,
++      text: VALID_TEXT,
++    })
++    expect(createReviewAction).not.toHaveBeenCalled()
++    expect(onSaved).toHaveBeenCalledTimes(1)
++  })
++
++  it.each([
++    [
++      "tekst krótszy niż 10 znaków po przycięciu",
++      "   za mało    ",
++      "Opinia musi mieć co najmniej 10 znaków",
++    ],
++    ["tekst dłuższy niż 2000 znaków", "a".repeat(2001), "Opinia może mieć najwyżej 2000 znaków"],
++  ])(
++    "%s: pokazuje komunikat przy polu, nie wywołuje akcji i nie zgłasza zapisu (R1)",
++    async (_case, text, message) => {
++      const { onSaved } = renderEdit()
++      const user = userEvent.setup()
++
++      await user.clear(textField())
++      await user.paste(text)
++      await user.click(screen.getByRole("button", { name: "Zapisz zmiany" }))
++
++      expect(await screen.findByText(message)).toBeInTheDocument()
++      expect(updateReviewAction).not.toHaveBeenCalled()
++      expect(onSaved).not.toHaveBeenCalled()
++    },
++  )
++
++  it("po odrzuceniu przez serwer pokazuje czytelny komunikat, zostawia wpisane dane i nie zgłasza zapisu (R14)", async () => {
++    updateReviewAction.mockResolvedValue({
++      status: "error",
++      error: { type: "business", message: "errors.REVIEW_NOT_FOUND" },
++    })
++    const { onSaved } = renderEdit()
++    const user = userEvent.setup()
++
++    await user.click(screen.getByRole("button", { name: "Zapisz zmiany" }))
++
++    expect(await screen.findByRole("alert")).toHaveTextContent("Nie masz opinii o tym produkcie")
++    expect(textField()).toHaveValue(REVIEW.text)
++    expect(onSaved).not.toHaveBeenCalled()
++  })
++
++  it("„Anuluj” zgłasza anulowanie i nie wywołuje żadnej akcji (R5)", async () => {
++    const { onCancel, onSaved } = renderEdit()
++    const user = userEvent.setup()
++
++    await user.click(textField())
++    await user.paste(" zmiana")
++    await user.click(screen.getByRole("button", { name: "Anuluj" }))
++
++    expect(onCancel).toHaveBeenCalledTimes(1)
++    expect(onSaved).not.toHaveBeenCalled()
++    expect(updateReviewAction).not.toHaveBeenCalled()
++    expect(createReviewAction).not.toHaveBeenCalled()
++  })
++})
+diff --git a/features/reviews/components/review-form.tsx b/features/reviews/components/review-form.tsx
+index f5164e2..88102ce 100644
+--- a/features/reviews/components/review-form.tsx
++++ b/features/reviews/components/review-form.tsx
+@@ -1,19 +1,21 @@
+ "use client"
+ 
+ import { zodResolver } from "@hookform/resolvers/zod"
+-import { CircleAlert, MessageSquarePlus, Star } from "lucide-react"
++import { CircleAlert, MessageSquarePlus, Save, Star } from "lucide-react"
+ import { useTranslations } from "next-intl"
+-import { useState } from "react"
++import { useEffect, useState } from "react"
+ import { FormProvider, useController, useForm, type Resolver } from "react-hook-form"
+ 
+ import { FormSubmitButton } from "@/components/form/form-submit-button"
+ import { FormTextarea } from "@/components/form/form-textarea"
+ import { useErrorTranslator } from "@/components/form/use-error-translator"
++import { Button } from "@/components/ui/button"
+ import type { ApiErrorResponse } from "@/lib/actions/action-result"
+ import { cn } from "@/lib/utils"
+ import { resolveErrorMessage } from "@/lib/validation/resolve-error-message"
+ 
+ import { createReviewAction } from "../actions/create-review.action"
++import { updateReviewAction } from "../actions/update-review.action"
+ import { REVIEW_RATING_MAX, REVIEW_RATING_MIN } from "../constants"
+ import { reviewFormSchema } from "../schemas"
+ 
+@@ -25,20 +27,37 @@ const RATINGS = Array.from(
+   (_, index) => REVIEW_RATING_MIN + index,
+ )
+ 
+-// Formularz opinii dla uprawnionego użytkownika bez opinii (R7.1, R3-R5): ocena 1-5 gwiazdkami i tekst.
+-// Walidacja przy wysłaniu, potem przy każdej zmianie pola z błędem. Błędy pól (z przeglądarki i z serwera) stoją
+-// przy polach, odrzucenie przez serwer (R9, R10) nad przyciskiem; wpisane dane zostają. Po zapisie akcja odświeża
+-// stronę produktu, a sekcja pokazuje blok „Twoja opinia” zamiast formularza (R8, D9).
+-export function ReviewForm({ productSlug }: { productSlug: string }) {
++type ReviewFormProps = {
++  productSlug: string
++  // Obecna opinia autora: z nią formularz jest w trybie edycji (R3), bez niej to nowa opinia.
++  review?: { rating: number; text: string }
++  // Tryb edycji: zapis się udał (R4) albo autor wycofał się przyciskiem „Anuluj” (R5).
++  onSaved?: () => void
++  onCancel?: () => void
++}
++
++// Formularz opinii: nowej dla uprawnionego użytkownika bez opinii (R7.1, R3-R5) albo edycji własnej opinii w bloku
++// „Twoja opinia” (R3 edycji): ocena 1-5 gwiazdkami i tekst. Walidacja przy wysłaniu, potem przy każdej zmianie pola
++// z błędem. Błędy pól (z przeglądarki i z serwera) stoją przy polach, odrzucenie przez serwer (R9, R10, R14) nad
++// przyciskiem; wpisane dane zostają. Po zapisie akcja odświeża stronę produktu: nowa opinia zastępuje formularz
++// blokiem „Twoja opinia” (R8, D9), a edycja zgłasza zapis, żeby blok znów pokazał opinię (R4).
++export function ReviewForm({ productSlug, review, onSaved, onCancel }: ReviewFormProps) {
++  const isEdit = review !== undefined
+   const t = useTranslations("reviews.form")
+   const translate = useErrorTranslator()
+   const [formError, setFormError] = useState<string | null>(null)
+   const form = useForm<ReviewFormValues>({
+     resolver: zodResolver(reviewFormSchema) as Resolver<ReviewFormValues>,
+     mode: "onSubmit",
+-    defaultValues: { rating: undefined, text: "" },
++    defaultValues: { rating: review?.rating, text: review?.text ?? "" },
+   })
+ 
++  // Po „Edytuj” fokus przechodzi do pola tekstu, żeby czytnik ekranu i klawiatura trafiły w formularz.
++  const { setFocus } = form
++  useEffect(() => {
++    if (isEdit) setFocus("text")
++  }, [isEdit, setFocus])
++
+   function showActionError(error: ApiErrorResponse) {
+     const fieldErrors = (error.fieldErrors ?? []).filter((fieldError) =>
+       FIELDS.includes(fieldError.path[0] as (typeof FIELDS)[number]),
+@@ -62,7 +81,8 @@ export function ReviewForm({ productSlug }: { productSlug: string }) {
+   async function onSubmit(values: ReviewFormValues) {
+     setFormError(null)
+     // Nieudane żądanie odrzuca obietnicę akcji zamiast zwrócić ActionResult.
+-    const result = await createReviewAction({
++    const submit = isEdit ? updateReviewAction : createReviewAction
++    const result = await submit({
+       productSlug,
+       rating: values.rating as number,
+       text: values.text,
+@@ -72,49 +92,63 @@ export function ReviewForm({ productSlug }: { productSlug: string }) {
+       return
+     }
+     if (result.status === "error") showActionError(result.error)
++    else onSaved?.()
+   }
+ 
++  const formElement = (
++    <FormProvider {...form}>
++      <form
++        onSubmit={form.handleSubmit(onSubmit)}
++        noValidate
++        className={cn("flex max-w-2xl flex-col gap-6", !isEdit && "mt-4")}
++      >
++        <RatingPicker />
++        <FormTextarea<ReviewFormValues>
++          name="text"
++          label={t("text")}
++          description={t("textHint")}
++          placeholder={t("textPlaceholder")}
++          required
++          rows={5}
++          className="min-h-32 text-base md:text-base"
++          errorMessages={{
++            invalid_type: t("errors.textTooShort"),
++            too_small: t("errors.textTooShort"),
++            too_big: t("errors.textTooLong"),
++          }}
++        />
++        {formError && (
++          <p
++            role="alert"
++            className="flex items-start gap-2 text-sm font-medium leading-5 text-destructive"
++          >
++            <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
++            {formError}
++          </p>
++        )}
++        <div className="flex flex-wrap items-center gap-3">
++          <FormSubmitButton
++            label={isEdit ? t("save") : t("submit")}
++            submittingLabel={isEdit ? t("saving") : t("submitting")}
++            icon={isEdit ? <Save aria-hidden /> : <MessageSquarePlus aria-hidden />}
++            className="mt-0"
++          />
++          {isEdit && (
++            <Button type="button" variant="outline" size="lg" onClick={onCancel}>
++              {t("cancel")}
++            </Button>
++          )}
++        </div>
++      </form>
++    </FormProvider>
++  )
++
++  // Edycja siedzi w bloku „Twoja opinia”, który ma własną ramkę i nagłówek.
++  if (isEdit) return formElement
+   return (
+     <div className="mt-6 rounded-xl border bg-card p-6 text-card-foreground">
+       <h3 className="text-base font-semibold leading-6">{t("title")}</h3>
+-      <FormProvider {...form}>
+-        <form
+-          onSubmit={form.handleSubmit(onSubmit)}
+-          noValidate
+-          className="mt-4 flex max-w-2xl flex-col gap-6"
+-        >
+-          <RatingPicker />
+-          <FormTextarea<ReviewFormValues>
+-            name="text"
+-            label={t("text")}
+-            description={t("textHint")}
+-            placeholder={t("textPlaceholder")}
+-            required
+-            rows={5}
+-            className="min-h-32 text-base md:text-base"
+-            errorMessages={{
+-              invalid_type: t("errors.textTooShort"),
+-              too_small: t("errors.textTooShort"),
+-              too_big: t("errors.textTooLong"),
+-            }}
+-          />
+-          {formError && (
+-            <p
+-              role="alert"
+-              className="flex items-start gap-2 text-sm font-medium leading-5 text-destructive"
+-            >
+-              <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+-              {formError}
+-            </p>
+-          )}
+-          <FormSubmitButton
+-            label={t("submit")}
+-            submittingLabel={t("submitting")}
+-            icon={<MessageSquarePlus aria-hidden />}
+-            className="mt-0 self-start"
+-          />
+-        </form>
+-      </FormProvider>
++      {formElement}
+     </div>
+   )
+ }
+diff --git a/features/reviews/components/reviews-section.tsx b/features/reviews/components/reviews-section.tsx
+index c2a9841..90e45b6 100644
+--- a/features/reviews/components/reviews-section.tsx
++++ b/features/reviews/components/reviews-section.tsx
+@@ -50,7 +50,7 @@ export function ReviewsSection({ slug, data }: { slug: string; data: ReviewsSect
+         <p className="mt-6 text-base leading-6 text-muted-foreground">{t("viewer.notEligible")}</p>
+       )}
+       {viewer.status === "eligible" && <ReviewForm productSlug={slug} />}
+-      {viewer.status === "has-review" && <OwnReview review={viewer.review} />}
++      {viewer.status === "has-review" && <OwnReview review={viewer.review} productSlug={slug} />}
+       {data.items.length === 0 ? (
+         viewer.status !== "has-review" && (
+           <p className="mt-6 text-base leading-6 text-muted-foreground">{t("section.empty")}</p>
+diff --git a/features/reviews/repositories/review.repository.ts b/features/reviews/repositories/review.repository.ts
+index ea33632..9830a80 100644
+--- a/features/reviews/repositories/review.repository.ts
++++ b/features/reviews/repositories/review.repository.ts
+@@ -75,3 +75,15 @@ export async function createReview(data: {
+ }): Promise<void> {
+   await prisma.review.create({ data, select: { id: true } })
+ }
++
++// Zmiana oceny i tekstu własnej opinii (R1, R3, R4); `createdAt` zostaje, bo kolumna nie jest w `data` (R8, D3).
++// `false`, gdy użytkownik nie ma opinii o tym produkcie (R14.2): `updateMany` zamiast `update`, żeby brak
++// wiersza nie był wyjątkiem Prismy, a jedno zapytanie pokrywało też opinię usuniętą w międzyczasie.
++export async function updateOwnReview(
++  userId: string,
++  productId: string,
++  data: { rating: number; text: string },
++): Promise<boolean> {
++  const { count } = await prisma.review.updateMany({ where: { userId, productId }, data })
++  return count > 0
++}
+diff --git a/features/reviews/schemas.ts b/features/reviews/schemas.ts
+index 2ff7710..645cf90 100644
+--- a/features/reviews/schemas.ts
++++ b/features/reviews/schemas.ts
+@@ -50,3 +50,9 @@ export const createReviewSchema = reviewFormSchema.extend({
+ 
+ export type CreateReviewInput = z.input<typeof createReviewSchema>
+ export type CreateReviewValues = z.output<typeof createReviewSchema>
++
++// Wejście updateReviewAction: te same pola co przy zapisie nowej opinii (R1) i slug produktu ze strony produktu.
++export const updateReviewSchema = createReviewSchema
++
++export type UpdateReviewInput = z.input<typeof updateReviewSchema>
++export type UpdateReviewValues = z.output<typeof updateReviewSchema>
+diff --git a/features/reviews/services/review.service.test.ts b/features/reviews/services/review.service.test.ts
+index aef9a3e..a391174 100644
+--- a/features/reviews/services/review.service.test.ts
++++ b/features/reviews/services/review.service.test.ts
+@@ -3,20 +3,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
+ // Zewnętrzny świat (baza) mockowany na granicy repozytorium; serwis działa naprawdę.
+ vi.mock("../repositories/review.repository", () => ({
+   countByProduct: vi.fn(),
++  findActiveProductIdBySlug: vi.fn(),
+   findByProduct: vi.fn(),
+   findOwnReview: vi.fn(),
+   hasDeliveredOrderWithProduct: vi.fn(),
++  updateOwnReview: vi.fn(),
+ }))
+ 
+ import { REVIEWS_PAGE_SIZE } from "../constants"
+ import {
+   countByProduct,
++  findActiveProductIdBySlug,
+   findByProduct,
+   findOwnReview,
+   hasDeliveredOrderWithProduct,
++  updateOwnReview,
+   type ReviewListItem,
+ } from "../repositories/review.repository"
+-import { getReviewsSectionData } from "./review.service"
++import { getReviewsSectionData, updateReview } from "./review.service"
+ 
+ const mockEligible = vi.mocked(hasDeliveredOrderWithProduct)
+ const mockOwnReview = vi.mocked(findOwnReview)
+@@ -28,7 +32,12 @@ const OWN_REVIEW: ReviewListItem = {
+   createdAt: new Date("2026-03-05T10:00:00Z"),
+ }
+ 
++const mockProductId = vi.mocked(findActiveProductIdBySlug)
++const mockUpdate = vi.mocked(updateOwnReview)
++
+ beforeEach(() => {
++  mockProductId.mockReset().mockResolvedValue("p-1")
++  mockUpdate.mockReset().mockResolvedValue(true)
+   vi.mocked(countByProduct).mockReset().mockResolvedValue(0)
+   vi.mocked(findByProduct).mockReset().mockResolvedValue([])
+   mockEligible.mockReset().mockResolvedValue(false)
+@@ -114,3 +123,34 @@ describe("getReviewsSectionData: strona listy", () => {
+     })
+   })
+ })
++
++describe("updateReview", () => {
++  const VIEWER = { id: "u-1", role: "CUSTOMER" } as const
++  const INPUT = { productSlug: "klawiatura-tkl", rating: 3, text: "Poprawiona opinia o produkcie." }
++
++  it("zapisuje nową ocenę i tekst własnej opinii użytkownika w tym produkcie, bez sprawdzania uprawnienia (R14)", async () => {
++    await updateReview(VIEWER, INPUT)
++
++    expect(mockProductId).toHaveBeenCalledWith("klawiatura-tkl")
++    expect(mockUpdate).toHaveBeenCalledWith("u-1", "p-1", {
++      rating: 3,
++      text: "Poprawiona opinia o produkcie.",
++    })
++    expect(mockEligible).not.toHaveBeenCalled()
++  })
++
++  it("nieaktywny albo nieistniejący produkt kończy się błędem REVIEW_PRODUCT_UNAVAILABLE i niczego nie zapisuje (R14.3)", async () => {
++    mockProductId.mockResolvedValue(null)
++
++    await expect(updateReview(VIEWER, INPUT)).rejects.toMatchObject({
++      code: "REVIEW_PRODUCT_UNAVAILABLE",
++    })
++    expect(mockUpdate).not.toHaveBeenCalled()
++  })
++
++  it("użytkownik bez własnej opinii o produkcie dostaje błąd REVIEW_NOT_FOUND (R14.2)", async () => {
++    mockUpdate.mockResolvedValue(false)
++
++    await expect(updateReview(VIEWER, INPUT)).rejects.toMatchObject({ code: "REVIEW_NOT_FOUND" })
++  })
++})
+diff --git a/features/reviews/services/review.service.ts b/features/reviews/services/review.service.ts
+index cae6877..809f870 100644
+--- a/features/reviews/services/review.service.ts
++++ b/features/reviews/services/review.service.ts
+@@ -11,6 +11,7 @@ import {
+   findByProduct,
+   findOwnReview,
+   hasDeliveredOrderWithProduct,
++  updateOwnReview,
+   type ReviewListItem,
+ } from "../repositories/review.repository"
+ 
+@@ -102,3 +103,19 @@ export async function createReview(
+     throw error
+   }
+ }
++
++// Zmiana własnej opinii zalogowanego użytkownika (R1, R14, D9): produkt aktywny (R14.3), potem zapis; brak własnej
++// opinii o produkcie (R14.2) to błąd bez zmiany czegokolwiek. Uprawnienia się nie sprawdza ponownie, bo nie wygasa
++// (R14). `text` przychodzi już przycięty ze schematu (R1).
++export async function updateReview(
++  viewer: NonNullable<ReviewViewer>,
++  input: { productSlug: string; rating: number; text: string },
++): Promise<void> {
++  const productId = await findActiveProductIdBySlug(input.productSlug)
++  if (!productId) throw AppErrors.reviewProductUnavailable()
++  const updated = await updateOwnReview(viewer.id, productId, {
++    rating: input.rating,
++    text: input.text,
++  })
++  if (!updated) throw AppErrors.reviewNotFound()
++}
+diff --git a/i18n/en/reviews/reviews.json b/i18n/en/reviews/reviews.json
+index 2ceecaa..fd82992 100644
+--- a/i18n/en/reviews/reviews.json
++++ b/i18n/en/reviews/reviews.json
+@@ -13,7 +13,8 @@
+     "notEligible": "A review can be added by a customer who received this product."
+   },
+   "own": {
+-    "title": "Your review"
++    "title": "Your review",
++    "edit": "Edit"
+   },
+   "form": {
+     "title": "Write a review",
+@@ -28,6 +29,9 @@
+       "ratingRequired": "Choose a rating from 1 to 5 stars",
+       "textTooShort": "Your review must be at least 10 characters long",
+       "textTooLong": "Your review can be at most 2000 characters long"
+-    }
++    },
++    "save": "Save changes",
++    "saving": "Saving…",
++    "cancel": "Cancel"
+   }
+ }
+diff --git a/i18n/pl/reviews/reviews.json b/i18n/pl/reviews/reviews.json
+index 89066ed..7415c93 100644
+--- a/i18n/pl/reviews/reviews.json
++++ b/i18n/pl/reviews/reviews.json
+@@ -13,7 +13,8 @@
+     "notEligible": "Opinię może dodać klient, który otrzymał ten produkt."
+   },
+   "own": {
+-    "title": "Twoja opinia"
++    "title": "Twoja opinia",
++    "edit": "Edytuj"
+   },
+   "form": {
+     "title": "Napisz opinię",
+@@ -28,6 +29,9 @@
+       "ratingRequired": "Wybierz ocenę od 1 do 5 gwiazdek",
+       "textTooShort": "Opinia musi mieć co najmniej 10 znaków",
+       "textTooLong": "Opinia może mieć najwyżej 2000 znaków"
+-    }
++    },
++    "save": "Zapisz zmiany",
++    "saving": "Zapisywanie…",
++    "cancel": "Anuluj"
+   }
+ }
+diff --git a/tests/e2e/reviews.spec.ts b/tests/e2e/reviews.spec.ts
+index 695cb5d..a4005c0 100644
+--- a/tests/e2e/reviews.spec.ts
++++ b/tests/e2e/reviews.spec.ts
+@@ -141,7 +141,7 @@ test("zalogowany: bez dostarczonego zamówienia widzi, kto może dodać opinię,
+   ).toBeVisible()
+   await expect(section.getByRole("link", { name: "Zaloguj się" })).toHaveCount(0)
+ 
+-  // Własna opinia konta: blok na górze zamiast informacji, bez przycisków edycji i usuwania, bez powtórzenia na liście.
++  // Własna opinia konta: blok na górze zamiast informacji, z przyciskiem „Edytuj”, bez powtórzenia na liście.
+   const viewer = await prisma.user.findUniqueOrThrow({ where: { email } })
+   const reviewed = await prisma.product.findUniqueOrThrow({ where: { slug: REVIEWED_SLUG } })
+   await prisma.review.create({
+@@ -160,7 +160,7 @@ test("zalogowany: bez dostarczonego zamówienia widzi, kto może dodać opinię,
+   await expect(
+     section.getByText("Opinię może dodać klient, który otrzymał ten produkt."),
+   ).toHaveCount(0)
+-  await expect(section.getByRole("button")).toHaveCount(0)
++  await expect(section.getByRole("button", { name: "Edytuj" })).toBeVisible()
+   // Pierwszy element sekcji po nagłówku to blok autora, nie lista innych opinii.
+   await expect(section.getByRole("listitem").first()).toContainText(
+     "Moja własna opinia o produkcie.",
+diff --git a/tests/integration/review-edit-delete.integration.test.ts b/tests/integration/review-edit-delete.integration.test.ts
+new file mode 100644
+index 0000000..fc79345
+--- /dev/null
++++ b/tests/integration/review-edit-delete.integration.test.ts
+@@ -0,0 +1,172 @@
++import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
++
++// Realna baza (Prisma → DATABASE_URL). Sesja (auth) jest mockowana: next-auth nie działa w node-owym Vitest.
++type MockSession = { user: { id: string; role: "ADMIN" | "CUSTOMER" } } | null
++const session = vi.hoisted(() => ({ value: null as MockSession }))
++vi.mock("@/lib/auth/auth", () => ({
++  auth: vi.fn(async () => session.value),
++  signIn: vi.fn(),
++  signOut: vi.fn(),
++}))
++
++const revalidatePath = vi.hoisted(() => vi.fn())
++vi.mock("next/cache", () => ({ revalidatePath }))
++
++import { updateReviewAction } from "@/features/reviews/actions/update-review.action"
++import { prisma } from "@/lib/db/prisma"
++
++// Edycja własnej opinii przez updateReviewAction na prawdziwej bazie (R1, R8, R14): zapis nowej oceny i przyciętego
++// tekstu z zachowaną datą utworzenia oraz odrzucenie bez zmiany w bazie. Dane własne testu, sprzątane przed i po.
++
++const CATEGORY_SLUG = "review-edit"
++const PRODUCT_SLUG_PREFIX = "review-edit-"
++const EMAIL_PREFIX = "review-edit-"
++const EMAIL_DOMAIN = "@desk-gear.test"
++const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
++const OLD_TEXT = "Pierwsza wersja opinii o produkcie."
++const NEW_TEXT = "Poprawiona opinia po dłuższym używaniu."
++const CREATED_AT = new Date("2026-01-10T09:30:00Z")
++
++const ACTIVE_SLUG = `${PRODUCT_SLUG_PREFIX}active`
++const INACTIVE_SLUG = `${PRODUCT_SLUG_PREFIX}inactive`
++
++let categoryId: string
++let activeProductId: string
++const users = { author: "", stranger: "" }
++
++async function purgeTestData() {
++  // Opinie znikają kaskadą z użytkownikami i produktami.
++  await prisma.user.deleteMany({ where: { email: { startsWith: EMAIL_PREFIX } } })
++  await prisma.product.deleteMany({ where: { slug: { startsWith: PRODUCT_SLUG_PREFIX } } })
++}
++
++async function createProduct(slug: string, isActive: boolean) {
++  return prisma.product.create({
++    data: {
++      slug,
++      name: slug,
++      description: "Opis.",
++      categoryId,
++      isActive,
++      variants: {
++        create: [{ sku: `SKU-${slug}`, attributes: ATTRS, priceGross: "99", stockQuantity: 5 }],
++      },
++    },
++  })
++}
++
++function asCustomer(id: string) {
++  session.value = { user: { id, role: "CUSTOMER" } }
++}
++
++async function reviewOf(userId: string, productId: string) {
++  return prisma.review.findFirst({
++    where: { userId, productId },
++    select: { rating: true, text: true, createdAt: true },
++  })
++}
++
++beforeAll(async () => {
++  await purgeTestData()
++  await prisma.category.deleteMany({ where: { slug: CATEGORY_SLUG } })
++  categoryId = (
++    await prisma.category.create({ data: { slug: CATEGORY_SLUG, name: "Review edit" } })
++  ).id
++  activeProductId = (await createProduct(ACTIVE_SLUG, true)).id
++  const inactiveProductId = (await createProduct(INACTIVE_SLUG, false)).id
++
++  for (const key of Object.keys(users) as (keyof typeof users)[]) {
++    users[key] = (
++      await prisma.user.create({
++        data: {
++          email: `${EMAIL_PREFIX}${key}${EMAIL_DOMAIN}`,
++          passwordHash: "test-not-a-real-hash",
++        },
++      })
++    ).id
++  }
++  // Opinie bez żadnego zamówienia: edycja nie sprawdza uprawnienia (R14).
++  for (const productId of [activeProductId, inactiveProductId]) {
++    await prisma.review.create({
++      data: {
++        userId: users.author,
++        productId,
++        rating: 2,
++        text: OLD_TEXT,
++        createdAt: CREATED_AT,
++      },
++    })
++  }
++})
++
++beforeEach(() => {
++  session.value = null
++  revalidatePath.mockReset()
++})
++
++afterAll(async () => {
++  await purgeTestData()
++  await prisma.category.deleteMany({ where: { slug: CATEGORY_SLUG } })
++  await prisma.$disconnect()
++})
++
++describe("updateReviewAction", () => {
++  it("zapisuje nową ocenę i przycięty tekst, zachowuje datę utworzenia i odświeża stronę produktu (R1, R8)", async () => {
++    asCustomer(users.author)
++
++    const result = await updateReviewAction({
++      productSlug: ACTIVE_SLUG,
++      rating: 5,
++      text: `  ${NEW_TEXT}\n `,
++    })
++
++    expect(result).toEqual({ status: "success", data: null })
++    expect(revalidatePath).toHaveBeenCalledWith(`/products/${ACTIVE_SLUG}`)
++    expect(await reviewOf(users.author, activeProductId)).toEqual({
++      rating: 5,
++      text: NEW_TEXT,
++      createdAt: CREATED_AT,
++    })
++  })
++
++  it("odrzuca gościa, użytkownika bez opinii i nieaktywny albo nieistniejący produkt, nie zmieniając opinii (R14)", async () => {
++    const input = { rating: 1, text: NEW_TEXT }
++
++    session.value = null
++    const guest = await updateReviewAction({ productSlug: ACTIVE_SLUG, ...input })
++
++    asCustomer(users.stranger)
++    const noReview = await updateReviewAction({ productSlug: ACTIVE_SLUG, ...input })
++
++    asCustomer(users.author)
++    const inactive = await updateReviewAction({ productSlug: INACTIVE_SLUG, ...input })
++    const missing = await updateReviewAction({
++      productSlug: `${PRODUCT_SLUG_PREFIX}missing`,
++      ...input,
++    })
++
++    expect(guest).toMatchObject({
++      status: "error",
++      error: { type: "auth", message: "errors.UNAUTHORIZED" },
++    })
++    expect(noReview).toMatchObject({
++      status: "error",
++      error: { type: "business", message: "errors.REVIEW_NOT_FOUND" },
++    })
++    for (const result of [inactive, missing]) {
++      expect(result).toMatchObject({
++        status: "error",
++        error: { type: "business", message: "errors.REVIEW_PRODUCT_UNAVAILABLE" },
++      })
++    }
++    expect(revalidatePath).not.toHaveBeenCalled()
++    expect(await reviewOf(users.stranger, activeProductId)).toBeNull()
++    const inactiveProduct = await prisma.product.findUniqueOrThrow({
++      where: { slug: INACTIVE_SLUG },
++    })
++    expect(await reviewOf(users.author, inactiveProduct.id)).toMatchObject({
++      rating: 2,
++      text: OLD_TEXT,
++    })
++  })
++})

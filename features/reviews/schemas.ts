@@ -50,3 +50,9 @@ export const createReviewSchema = reviewFormSchema.extend({
 
 export type CreateReviewInput = z.input<typeof createReviewSchema>
 export type CreateReviewValues = z.output<typeof createReviewSchema>
+
+// Wejście updateReviewAction: te same pola co przy zapisie nowej opinii (R1) i slug produktu ze strony produktu.
+export const updateReviewSchema = createReviewSchema
+
+export type UpdateReviewInput = z.input<typeof updateReviewSchema>
+export type UpdateReviewValues = z.output<typeof updateReviewSchema>

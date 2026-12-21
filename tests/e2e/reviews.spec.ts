@@ -141,7 +141,7 @@ test("zalogowany: bez dostarczonego zamówienia widzi, kto może dodać opinię,
   ).toBeVisible()
   await expect(section.getByRole("link", { name: "Zaloguj się" })).toHaveCount(0)
 
-  // Własna opinia konta: blok na górze zamiast informacji, bez przycisków edycji i usuwania, bez powtórzenia na liście.
+  // Własna opinia konta: blok na górze zamiast informacji, z przyciskiem „Edytuj”, bez powtórzenia na liście.
   const viewer = await prisma.user.findUniqueOrThrow({ where: { email } })
   const reviewed = await prisma.product.findUniqueOrThrow({ where: { slug: REVIEWED_SLUG } })
   await prisma.review.create({
@@ -160,7 +160,7 @@ test("zalogowany: bez dostarczonego zamówienia widzi, kto może dodać opinię,
   await expect(
     section.getByText("Opinię może dodać klient, który otrzymał ten produkt."),
   ).toHaveCount(0)
-  await expect(section.getByRole("button")).toHaveCount(0)
+  await expect(section.getByRole("button", { name: "Edytuj" })).toBeVisible()
   // Pierwszy element sekcji po nagłówku to blok autora, nie lista innych opinii.
   await expect(section.getByRole("listitem").first()).toContainText(
     "Moja własna opinia o produkcie.",

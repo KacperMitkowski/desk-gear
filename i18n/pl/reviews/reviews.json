@@ -13,7 +13,8 @@
     "notEligible": "Opinię może dodać klient, który otrzymał ten produkt."
   },
   "own": {
-    "title": "Twoja opinia"
+    "title": "Twoja opinia",
+    "edit": "Edytuj"
   },
   "form": {
     "title": "Napisz opinię",
@@ -28,6 +29,9 @@
       "ratingRequired": "Wybierz ocenę od 1 do 5 gwiazdek",
       "textTooShort": "Opinia musi mieć co najmniej 10 znaków",
       "textTooLong": "Opinia może mieć najwyżej 2000 znaków"
-    }
+    },
+    "save": "Zapisz zmiany",
+    "saving": "Zapisywanie…",
+    "cancel": "Anuluj"
   }
 }

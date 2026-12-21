@@ -75,3 +75,15 @@ export async function createReview(data: {
 }): Promise<void> {
   await prisma.review.create({ data, select: { id: true } })
 }
+
+// Zmiana oceny i tekstu własnej opinii (R1, R3, R4); `createdAt` zostaje, bo kolumna nie jest w `data` (R8, D3).
+// `false`, gdy użytkownik nie ma opinii o tym produkcie (R14.2): `updateMany` zamiast `update`, żeby brak
+// wiersza nie był wyjątkiem Prismy, a jedno zapytanie pokrywało też opinię usuniętą w międzyczasie.
+export async function updateOwnReview(
+  userId: string,
+  productId: string,
+  data: { rating: number; text: string },
+): Promise<boolean> {
+  const { count } = await prisma.review.updateMany({ where: { userId, productId }, data })
+  return count > 0
+}

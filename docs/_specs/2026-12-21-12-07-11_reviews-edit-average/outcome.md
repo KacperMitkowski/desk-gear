@@ -4,9 +4,9 @@ Issue: #79
 
 ## Tasks
 
-- T1 - Move review pagination cases to the service unit test: done
+- T1 - Move review pagination cases to the service unit test: done ac403c7
 - T2 - Add the error for a user without an own review: done 0b7c72f
-- T3 - Edit own review inside the Twoja opinia block: todo
+- T3 - Edit own review inside the Twoja opinia block: done
 - T4 - Delete own review after confirming in a dialog: todo
 - T5 - Show average rating and count on the product page: todo
 - T6 - Show average rating and count on the product list card: todo
@@ -17,6 +17,13 @@ Issue: #79
 
 - decision | name of the new error code for R14.2 (the task leaves it open) | REVIEW_NOT_FOUND, with factory AppErrors.reviewNotFound
 - decision | English text of REVIEW_NOT_FOUND (the task gives only the Polish one) | "You have no review of this product"
+
+### T3
+
+- decision | how the service tells "no own review" (R14.2) | `updateOwnReview` in the repository runs one `updateMany` on userId+productId and returns whether a row changed; false throws REVIEW_NOT_FOUND (no separate findOwnReview, so a review deleted in between is covered too)
+- decision | where the edit form lives | `ReviewForm` gets an optional `review` prop: with it, the form is in edit mode (no own card or heading, "Zapisz zmiany"/"Anuluj", `updateReviewAction`); `OwnReview` became a client component holding the editing state
+- decision | extra i18n key beyond DoD.10 | `reviews.form.saving` ("Zapisywanie…"/"Saving…") for the submit button's busy label
+- decision | `updateReviewSchema` | an alias of `createReviewSchema` (same fields and slug), so edit validation is identical to a new review
 
 ## Phases
 

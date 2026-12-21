@@ -10,7 +10,7 @@
       "open": null,
       "after": [],
       "extra": [],
-      "sha": null,
+      "sha": "ac403c7b67322f9199b4e827ab390821442275df",
       "fix": null,
       "previous": null,
       "report": "review/T1-2.md",
@@ -37,20 +37,25 @@
       ]
     },
     "3": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [1, 2],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T3-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | how the service tells \"no own review\" (R14.2) | `updateOwnReview` in the repository runs one `updateMany` on userId+productId and returns whether a row changed; false throws REVIEW_NOT_FOUND (no separate findOwnReview, so a review deleted in between is covered too)",
+        "- decision | where the edit form lives | `ReviewForm` gets an optional `review` prop: with it, the form is in edit mode (no own card or heading, \"Zapisz zmiany\"/\"Anuluj\", `updateReviewAction`); `OwnReview` became a client component holding the editing state",
+        "- decision | extra i18n key beyond DoD.10 | `reviews.form.saving` (\"Zapisywanie…\"/\"Saving…\") for the submit button's busy label",
+        "- decision | `updateReviewSchema` | an alias of `createReviewSchema` (same fields and slug), so edit validation is identical to a new review"
+      ]
     },
     "4": {
       "state": "todo",
