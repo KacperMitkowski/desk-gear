@@ -4,8 +4,8 @@ Issue: #79
 
 ## Tasks
 
-- T1 - Move review pagination cases to the service unit test: review
-- T2 - Add the error for a user without an own review: done
+- T1 - Move review pagination cases to the service unit test: done
+- T2 - Add the error for a user without an own review: done 0b7c72f
 - T3 - Edit own review inside the Twoja opinia block: todo
 - T4 - Delete own review after confirming in a dialog: todo
 - T5 - Show average rating and count on the product page: todo

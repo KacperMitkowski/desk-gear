@@ -45,8 +45,6 @@ vi.mock("@/features/wishlist/services/wishlist.service", () => ({
 vi.mock("@/lib/auth/auth", () => ({ auth: vi.fn() }))
 // Sekcja opinii czyta bazę przez serwis opinii (granica z bazą); tu go podajemy.
 vi.mock("@/features/reviews/services/review.service", () => ({ getReviewsSectionData: vi.fn() }))
-// Sekcja opinii czyta bazę przez serwis opinii (granica z bazą); tu go podajemy.
-vi.mock("@/features/reviews/services/review.service", () => ({ getReviewsSectionData: vi.fn() }))
 const navigation = vi.hoisted(() => ({ push: vi.fn<(href: string) => void>() }))
 vi.mock("next/navigation", () => ({
   usePathname: () => "/products/desk",

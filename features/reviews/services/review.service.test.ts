@@ -8,6 +8,7 @@ vi.mock("../repositories/review.repository", () => ({
   hasDeliveredOrderWithProduct: vi.fn(),
 }))
 
+import { REVIEWS_PAGE_SIZE } from "../constants"
 import {
   countByProduct,
   findByProduct,
@@ -68,5 +69,48 @@ describe("getReviewsSectionData: stan widza", () => {
 
     expect(data.viewer).toEqual({ status: "has-review", review: OWN_REVIEW })
     expect(mockOwnReview).toHaveBeenCalledWith("u-1", "p-1")
+  })
+})
+
+describe("getReviewsSectionData: strona listy", () => {
+  it.each(["abc", "0", "-1", "1.5", ""])(
+    "błędna wartość strony %j daje stronę 1 (R12.1)",
+    async (rawPage) => {
+      vi.mocked(countByProduct).mockResolvedValue(13)
+
+      const data = await getReviewsSectionData("p-1", rawPage, null)
+
+      expect(data).toMatchObject({ page: 1, pageCount: 2 })
+      expect(findByProduct).toHaveBeenCalledWith("p-1", {
+        skip: 0,
+        take: REVIEWS_PAGE_SIZE,
+        excludeUserId: undefined,
+      })
+    },
+  )
+
+  it("strona za ostatnią zamienia się na ostatnią (R12.2)", async () => {
+    vi.mocked(countByProduct).mockResolvedValue(13)
+
+    const data = await getReviewsSectionData("p-1", "99", null)
+
+    expect(data).toMatchObject({ page: 2, pageCount: 2 })
+    expect(findByProduct).toHaveBeenCalledWith("p-1", {
+      skip: REVIEWS_PAGE_SIZE,
+      take: REVIEWS_PAGE_SIZE,
+      excludeUserId: undefined,
+    })
+  })
+
+  it("produkt bez opinii ma pustą stronę 1 z 1 (R12.3)", async () => {
+    const data = await getReviewsSectionData("p-1", undefined, null)
+
+    expect(data).toEqual({
+      items: [],
+      total: 0,
+      page: 1,
+      pageCount: 1,
+      viewer: { status: "guest" },
+    })
   })
 })

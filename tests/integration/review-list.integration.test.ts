@@ -194,7 +194,7 @@ afterAll(async () => {
 })
 
 describe("getReviewsSectionData", () => {
-  it("zwraca opinie produktu od najnowszej po 10 na stronę, z tekstem bez zmian i bez danych autora, a stronę spoza zakresu sprowadza do istniejącej", async () => {
+  it("zwraca opinie produktu od najnowszej po 10 na stronę, z tekstem bez zmian i bez danych autora", async () => {
     const first = await getReviewsSectionData(productId)
     const second = await getReviewsSectionData(productId, "2")
 
@@ -217,32 +217,6 @@ describe("getReviewsSectionData", () => {
       createdAt(1),
       createdAt(0),
     ])
-
-    // Strona błędna to pierwsza, strona za ostatnią to ostatnia; produkt bez opinii ma pustą pierwszą stronę.
-    const invalid = await getReviewsSectionData(productId, "abc")
-    const beyond = await getReviewsSectionData(productId, "99")
-
-    expect(invalid.page).toBe(1)
-    expect(invalid.items).toHaveLength(10)
-    expect(beyond.page).toBe(2)
-    expect(beyond.items).toHaveLength(3)
-
-    const empty = await prisma.product.create({
-      data: {
-        slug: `${PRODUCT_SLUG_PREFIX}empty`,
-        name: "empty",
-        description: "Opis.",
-        categoryId,
-      },
-    })
-
-    expect(await getReviewsSectionData(empty.id)).toEqual({
-      items: [],
-      total: 0,
-      page: 1,
-      pageCount: 1,
-      viewer: { status: "guest" },
-    })
   })
 })
 
