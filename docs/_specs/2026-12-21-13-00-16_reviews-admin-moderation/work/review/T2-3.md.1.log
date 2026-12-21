@@ -1,0 +1,16 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+stdout | tests/integration/review-moderation.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ⌘ suppress logs { quiet: true }
+
+ ✓ |integration| tests/integration/review-moderation.integration.test.ts (1 test) 1559ms
+   ✓ opinie ukryte przez moderację (1)
+     ✓ lista, średnia i liczba pomijają ukrytą opinię i wracają do niej po przywróceniu (R12.1-R12.3)  505ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  13:22:48
+   Duration  2.60s (transform 143ms, setup 448ms, import 351ms, tests 1.56s, environment 0ms)
+
+exit=0

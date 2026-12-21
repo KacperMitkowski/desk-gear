@@ -4,8 +4,8 @@ Issue: #79
 
 ## Tasks
 
-- T1 - Add the hiddenAt column to Review: done
-- T2 - Leave hidden reviews out of the shop list and ratings: todo
+- T1 - Add the hiddenAt column to Review: done fedde3f
+- T2 - Leave hidden reviews out of the shop list and ratings: done
 - T3 - Show the author their hidden review marked as moderated: todo
 - T4 - Refuse the author's delete of a hidden review: todo
 - T5 - Add the Recenzje admin section with the reviews table: todo

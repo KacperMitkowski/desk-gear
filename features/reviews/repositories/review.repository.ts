@@ -11,14 +11,19 @@ export type ReviewListItem = {
 // Pola opinii widoczne na stronie: autor (`userId`, e-mail) nie opuszcza bazy (R13).
 const LIST_SELECT = { id: true, rating: true, text: true, createdAt: true } as const
 
-// Opinie produktu od najnowszej, `skip`/`take` wycinają stronę; `id` (UUID v7, rosnący w czasie) rozstrzyga
-// remisy `createdAt`. `excludeUserId` pomija opinię oglądającego: widzi ją w bloku „Twoja opinia” (R8).
+// Widoczne opinie produktu od najnowszej (ukryte nie wchodzą, R12.1), `skip`/`take` wycinają stronę; `id` (UUID v7,
+// rosnący w czasie) rozstrzyga remisy `createdAt`. `excludeUserId` pomija opinię oglądającego: widzi ją w bloku
+// „Twoja opinia” (R8).
 export async function findByProduct(
   productId: string,
   { skip, take, excludeUserId }: { skip: number; take: number; excludeUserId?: string },
 ): Promise<ReviewListItem[]> {
   return prisma.review.findMany({
-    where: { productId, ...(excludeUserId ? { userId: { not: excludeUserId } } : {}) },
+    where: {
+      productId,
+      hiddenAt: null,
+      ...(excludeUserId ? { userId: { not: excludeUserId } } : {}),
+    },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip,
     take,
@@ -26,24 +31,28 @@ export async function findByProduct(
   })
 }
 
-// Liczba opinii produktu (bez opinii `excludeUserId`, jak lista): podstawa liczby stron.
+// Liczba widocznych opinii produktu (bez opinii `excludeUserId`, jak lista): podstawa liczby stron.
 export async function countByProduct(productId: string, excludeUserId?: string): Promise<number> {
   return prisma.review.count({
-    where: { productId, ...(excludeUserId ? { userId: { not: excludeUserId } } : {}) },
+    where: {
+      productId,
+      hiddenAt: null,
+      ...(excludeUserId ? { userId: { not: excludeUserId } } : {}),
+    },
   })
 }
 
-// Średnia ocena i liczba opinii produktu (R9, R11): wszystkie opinie, także oglądającego.
+// Średnia ocena i liczba opinii produktu (R9, R11): wszystkie widoczne opinie, także oglądającego (R12.2).
 export type ProductRating = { average: number; count: number }
 
-// Średnia i liczba opinii podanych produktów jednym zapytaniem grupującym (D7). Produkt bez opinii nie ma wpisu w
-// wyniku (R10). Średnia wraca niezaokrąglona: zaokrągla dopiero wyświetlenie.
+// Średnia i liczba widocznych opinii podanych produktów jednym zapytaniem grupującym (D7, R12.3). Produkt bez
+// widocznych opinii nie ma wpisu w wyniku (R10). Średnia wraca niezaokrąglona: zaokrągla dopiero wyświetlenie.
 export async function findRatingsByProducts(
   productIds: string[],
 ): Promise<Map<string, ProductRating>> {
   const groups = await prisma.review.groupBy({
     by: ["productId"],
-    where: { productId: { in: productIds } },
+    where: { productId: { in: productIds }, hiddenAt: null },
     _avg: { rating: true },
     _count: { _all: true },
   })
