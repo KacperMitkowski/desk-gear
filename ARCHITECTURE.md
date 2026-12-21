@@ -503,6 +503,7 @@ erDiagram
     User ||--o{ Account : "has (OAuth, opcjonalne)"
     User ||--o{ PasswordResetToken : "requests"
     User ||--o{ WishlistItem : "wishlists"
+    User ||--o{ Review : "writes"
 
     Category ||--o{ Product : "contains"
     Category ||--o{ Category : "parent-child"
@@ -510,6 +511,7 @@ erDiagram
     Product ||--o{ ProductImage : "has"
     Product ||--o{ ProductVariant : "has"
     Product ||--o{ WishlistItem : "wishlisted by"
+    Product ||--o{ Review : "reviewed by"
 
     ProductVariant ||--o{ CartItem : "in"
     ProductVariant ||--o{ OrderItem : "in"
@@ -669,6 +671,15 @@ erDiagram
         string id PK
         string userId FK
         string productId FK
+        datetime createdAt
+    }
+
+    Review {
+        string id PK
+        string userId FK
+        string productId FK
+        int rating
+        string text
         datetime createdAt
     }
 ```
@@ -941,6 +952,22 @@ model WishlistItem {
   @@unique([userId, productId])
   @@index([userId, createdAt])
   @@map("wishlist_item")
+}
+
+// Opinia produktu: jedna na parę (użytkownik, produkt); usunięcie użytkownika albo produktu kasuje opinie (R16).
+model Review {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  rating    Int                                   // 1-5, CHECK review_rating_check
+  text      String   @db.Text                     // 10-2000 znaków po obcięciu spacji, CHECK review_text_length_check
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([productId, createdAt])
+  @@map("review")
 }
 ```
 

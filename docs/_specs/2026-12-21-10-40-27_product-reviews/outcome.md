@@ -4,10 +4,20 @@ Issue: #79
 
 ## Tasks
 
-- T1 - Add the Review model with cascades and CHECK constraints: todo
+- T1 - Add the Review model with cascades and CHECK constraints: done
 - T2 - Show the reviews section with a paged list on the product page: todo
 - T3 - Show each viewer their reviews-section state: todo
 - T4 - Write a review from the product page: todo
+
+## Notes
+
+### T1
+
+- decision | Review index: the task names only the unique userId+productId | added @@index([productId, createdAt]) (migration review_product_id_created_at_idx): the product-delete cascade and the paged product list both filter by productId; Postgres does not index foreign keys itself.
+- decision | Text CHECK: R4 counts length after trimming, R14 stores text as written | CHECK is char_length(btrim("text")) BETWEEN 10 AND 2000; the stored value is not trimmed by the schema.
+- decision | DoD.5 "getBySlug calls notFound()" | asserted as the thrown error's digest containing NEXT_HTTP_ERROR_FALLBACK;404 (same as the other integration tests).
+- Minor | prisma/schema.prisma:146 | Leftover: `@@index([productId, createdAt])` (and `review_product_id_created_at_idx` in the migration) is needed by no DoD clause of T1. It serves later paging (D5), per notes DECISION 1
+- review | Critical by kind | Test 1
 
 ## Phases
 

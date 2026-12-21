@@ -2,20 +2,26 @@
   "base": "a8823876e3822af23f37c55154cc54d4d4d05799",
   "tasks": {
     "1": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
-      "round": 0,
+      "round": 1,
       "lost": 0,
-      "seq": 0,
+      "seq": 4,
       "open": null,
       "after": [],
-      "extra": [],
+      "extra": ["prisma/migrations/20261221120000_add_review/migration.sql"],
       "sha": null,
-      "fix": null,
-      "previous": null,
-      "report": null,
+      "fix": "fix/T1-1.md",
+      "previous": "fix/T1-1.md",
+      "report": "review/T1-4.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | Review index: the task names only the unique userId+productId | added @@index([productId, createdAt]) (migration review_product_id_created_at_idx): the product-delete cascade and the paged product list both filter by productId; Postgres does not index foreign keys itself.",
+        "- decision | Text CHECK: R4 counts length after trimming, R14 stores text as written | CHECK is char_length(btrim(\"text\")) BETWEEN 10 AND 2000; the stored value is not trimmed by the schema.",
+        "- decision | DoD.5 \"getBySlug calls notFound()\" | asserted as the thrown error's digest containing NEXT_HTTP_ERROR_FALLBACK;404 (same as the other integration tests).",
+        "- Minor | prisma/schema.prisma:146 | Leftover: `@@index([productId, createdAt])` (and `review_product_id_created_at_idx` in the migration) is needed by no DoD clause of T1. It serves later paging (D5), per notes DECISION 1",
+        "- review | Critical by kind | Test 1"
+      ]
     },
     "2": {
       "state": "todo",
