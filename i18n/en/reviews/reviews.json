@@ -1,0 +1,10 @@
+{
+  "section": {
+    "title": "Reviews",
+    "empty": "No reviews yet"
+  },
+  "item": {
+    "rating": "Rating: {rating} out of 5",
+    "verified": "Verified purchase"
+  }
+}

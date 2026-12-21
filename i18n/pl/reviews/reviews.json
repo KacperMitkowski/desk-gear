@@ -1,0 +1,10 @@
+{
+  "section": {
+    "title": "Opinie",
+    "empty": "Brak opinii"
+  },
+  "item": {
+    "rating": "Ocena: {rating} z 5",
+    "verified": "Zweryfikowany zakup"
+  }
+}

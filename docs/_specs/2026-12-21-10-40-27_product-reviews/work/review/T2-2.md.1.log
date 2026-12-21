@@ -1,0 +1,73 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| i18n/keys.test.ts (19 tests) 22ms
+   ✓ parity of Polish and English translation files (19)
+     ✓ każdy polski plik poza panelem admina ma angielski odpowiednik i odwrotnie 2ms
+     ✓ auth/login.json ma w EN te same klucze co w PL 1ms
+     ✓ auth/password-reset.json ma w EN te same klucze co w PL 1ms
+     ✓ auth/register.json ma w EN te same klucze co w PL 1ms
+     ✓ cart/cart.json ma w EN te same klucze co w PL 1ms
+     ✓ checkout/checkout.json ma w EN te same klucze co w PL 1ms
+     ✓ common/errors.json ma w EN te same klucze co w PL 2ms
+     ✓ common/forms.json ma w EN te same klucze co w PL 1ms
+     ✓ common/layout.json ma w EN te same klucze co w PL 1ms
+     ✓ common/nav.json ma w EN te same klucze co w PL 1ms
+     ✓ common/pages.json ma w EN te same klucze co w PL 1ms
+     ✓ common/pagination.json ma w EN te same klucze co w PL 1ms
+     ✓ common/privacy.json ma w EN te same klucze co w PL 1ms
+     ✓ common/terms.json ma w EN te same klucze co w PL 1ms
+     ✓ orders/orders.json ma w EN te same klucze co w PL 1ms
+     ✓ products/detail.json ma w EN te same klucze co w PL 1ms
+     ✓ products/list.json ma w EN te same klucze co w PL 1ms
+     ✓ reviews/reviews.json ma w EN te same klucze co w PL 1ms
+     ✓ wishlist/wishlist.json ma w EN te same klucze co w PL 1ms
+ ✓ |unit| features/reviews/components/review-item.test.tsx (3 tests) 173ms
+   ✓ ReviewItem (3)
+     ✓ po polsku pokazuje ocenę, datę, tekst i „Zweryfikowany zakup” 150ms
+     ✓ po angielsku pokazuje ocenę, datę w formacie EN i „Verified purchase” 14ms
+     ✓ pokazuje tekst dokładnie tak, jak go zapisano, bez zmian, obcięć i interpretacji znaczników 6ms
+ ✓ |unit| app/products/[slug]/page.test.tsx (26 tests) 638ms
+   ✓ ProductPage (14)
+     ✓ przy języku żądania „en” pokazuje cenę wariantu startowego w jego formacie 55ms
+     ✓ przy języku żądania „pl” pokazuje cenę wariantu startowego w jego formacie 11ms
+     ✓ pokazuje markę, nazwę jako h1 i opis produktu o slugu z adresu 82ms
+     ✓ nie pokazuje elementu marki dla produktu bez marki 20ms
+     ✓ pokazuje cenę wariantu startowego: najtańszego dostępnego, a nie najtańszego w ogóle 12ms
+     ✓ przy wariancie startowym ze stanem: stan > 0 pokazuje dostępność bez liczby sztuk 9ms
+     ✓ przy wariancie startowym ze stanem: stan 0 pokazuje dostępność bez liczby sztuk 18ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan > 0 jest wyłączony: 7 22ms
+     ✓ przycisk „Dodaj do koszyka” przy wariancie startowym ze stanem: stan 0 jest wyłączony: 0 16ms
+     ✓ „Dodaj do koszyka” dodaje wariant startowy, nie najtańszy w ogóle 55ms
+     ✓ pozwala wpisać ilość najwyżej równą stanowi wariantu startowego 143ms
+     ✓ pokazuje galerię ze zdjęciami produktu: pierwsze duże i miniatury pod nim 28ms
+     ✓ dla produktu bez zdjęć pokazuje placeholder 11ms
+     ✓ odrzuca błąd serwisu zamiast go łapać, więc pokazuje się wspólny app/products/error.tsx 1ms
+   ✓ ProductPage: serce listy życzeń (3)
+     ✓ dla zalogowanego z produktem na liście pokazuje wypełnione serce obok „Dodaj do koszyka” 17ms
+     ✓ dla zalogowanego bez produktu na liście pokazuje puste serce 15ms
+     ✓ dla gościa pokazuje serce w stanie gościa: klik przenosi na logowanie z callbackUrl i nie czyta listy 29ms
+   ✓ ProductPage: sekcja opinii (4)
+     ✓ pod dwukolumnową siatką produktu pokazuje sekcję „Opinie”, a siatka zostaje bez zmian 27ms
+     ✓ dla produktu bez opinii pokazuje „Brak opinii” i nie pokazuje paginacji 9ms
+     ✓ czyta opinie produktu o id z bazy, ze stroną z parametru reviewsPage 7ms
+     ✓ pokazuje opinie ze strony i linki paginacji z parametrem reviewsPage 46ms
+   ✓ generateMetadata (5)
+     ✓ czyta produkt przez getBySlug i podaje tytuł „{nazwa} | DeskGear” 1ms
+     ✓ dla opisu dłuższego niż 160 znaków podaje dokładnie pierwsze 160 znaków 0ms
+     ✓ nie rozcina emoji na granicy 160 znaków 0ms
+     ✓ dla opisu krótszego niż 160 znaków podaje cały opis 0ms
+     ✓ dla opisu równego 160 znakom podaje cały opis 0ms
+stdout | tests/integration/review-list.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+ ✓ |integration| tests/integration/review-list.integration.test.ts (1 test) 1590ms
+   ✓ getReviewsSectionData (1)
+     ✓ zwraca opinie produktu od najnowszej po 10 na stronę, z tekstem bez zmian i bez danych autora, a stronę spoza zakresu sprowadza do istniejącej  309ms
+
+ Test Files  4 passed (4)
+      Tests  49 passed (49)
+   Start at  11:39:49
+   Duration  7.50s (transform 818ms, setup 1.99s, import 2.28s, tests 2.42s, environment 6.40s)
+
+exit=0

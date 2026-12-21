@@ -4,8 +4,8 @@ Issue: #79
 
 ## Tasks
 
-- T1 - Add the Review model with cascades and CHECK constraints: done
-- T2 - Show the reviews section with a paged list on the product page: todo
+- T1 - Add the Review model with cascades and CHECK constraints: done 3088e8c
+- T2 - Show the reviews section with a paged list on the product page: done
 - T3 - Show each viewer their reviews-section state: todo
 - T4 - Write a review from the product page: todo
 
@@ -18,6 +18,21 @@ Issue: #79
 - decision | DoD.5 "getBySlug calls notFound()" | asserted as the thrown error's digest containing NEXT_HTTP_ERROR_FALLBACK;404 (same as the other integration tests).
 - Minor | prisma/schema.prisma:146 | Leftover: `@@index([productId, createdAt])` (and `review_product_id_created_at_idx` in the migration) is needed by no DoD clause of T1. It serves later paging (D5), per notes DECISION 1
 - review | Critical by kind | Test 1
+
+### T2
+
+- decision | DoD.7 names ARCHITECTURE.md line 3167 for the roadmap entry | the entry "Reviews/ratings" is now at line 3194 (T1 added lines above); marked "Reviews/ratings: w toku (issue #79)".
+- decision | page beyond the last reviews page (R11 is silent) | getReviewsSectionData clamps to the last page (and a bad value to page 1) instead of redirecting, so the product page never shows "Brak opinii" for a product that has reviews.
+- decision | where the page number is read | the page reads `reviewsPage` from searchParams and passes the raw string as getReviewsSectionData(productId, rawPage); pagination links are `/products/<slug>?reviewsPage=<n>#reviews`.
+- decision | R15 mentions form and error texts | reviews.json holds only the keys this task renders (section.title, section.empty, item.rating, item.verified); form and error keys come with their own tasks.
+- Minor | app/products/[slug]/page.test.tsx:48 | Leftover: the comment and `vi.mock("@/features/reviews/services/review.service", ...)` of lines 46-47 are repeated verbatim at lines 48-49.
+- malformed | Critical | tests/integration/review-list.integration.test.ts:131 | Test | The integration test asserts decisions in the logic of `getReviewsSectionData` (the `pageSchema` fallback `.catch(1)`, the clamp `Math.min(..., pageCount)` and `Math.max(1, ...)`), which no unit test proves; integration tests never assert a decision in the logic (integration-tests.md):
+  const invalid = await getReviewsSectionData(productId, "abc")
+  const beyond = await getReviewsSectionData(productId, "99")
+  expect(invalid.page).toBe(1) ... expect(beyond.page).toBe(2)
+  expect(await getReviewsSectionData(empty.id)).toEqual({ items: [], total: 0, page: 1, pageCount: 1 })
+  | Move the invalid page, beyond-last page and zero-reviews page/pageCount cases into a unit test of `getReviewsSectionData` with `countByProduct`/`findByProduct` mocked (parameterised there, asserting page, pageCount and the skip/take passed), and keep in the integration test only what the database shows: order newest first, the 10/3 page slices, the other product's review excluded, text as stored and the selected fields.
+- review | returned FAIL with no finding a coder can act on
 
 ## Phases
 

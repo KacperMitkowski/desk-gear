@@ -3191,7 +3191,7 @@ Zamknięty 2026-12-03 (#45).
 - ~~Image upload (UploadThing) dla admin~~: zrobione (ADR z 2026-12-17: `docs/adr/20261217113659-uploadthing-product-images.md`)
 - Email: faktura VAT PDF (otwarte); ~~statusy wysyłki~~: zrobione (maile przy Wysłane i Dostarczone, wysyłane przez `after()` po zmianie statusu przez admina)
 - ~~Wishlist~~: zrobione (serce na PLP i PDP, strona `/account/wishlist`, issue #78)
-- Reviews/ratings
+- Reviews/ratings: w toku (issue #79)
 
 ---
 
