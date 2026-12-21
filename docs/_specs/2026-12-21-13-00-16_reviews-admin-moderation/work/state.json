@@ -127,7 +127,7 @@
       "open": null,
       "after": [5, 6],
       "extra": [],
-      "sha": null,
+      "sha": "92a88b83c8267287de7b6d2c721e71e4c327fc25",
       "fix": null,
       "previous": null,
       "report": "review/T7-2.md",
@@ -140,20 +140,24 @@
       ]
     },
     "8": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [2, 3, 4, 5, 6, 7],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T8-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | what an unknown review id does | `setReviewHiddenAt` uses `prisma.review.update`: P2025 becomes the generic `server` error toast with a traceId (no new error code: errors.json is outside Files and REVIEW_NOT_FOUND's text is about the author's own review)",
+        "- decision | what a failed click does to the row | the optimistic status is reverted to the previous one, the error goes to a toast, the route is refreshed after every result; the button is disabled while the action runs",
+        "- decision | where the action's auth/revalidation is proven | the integration test (review-moderation) with `@/lib/auth/auth` and `next/cache` mocked; it also mocks `useRouter` of `next/navigation` because the page render now includes the client status cell"
+      ]
     },
     "9": {
       "state": "done",

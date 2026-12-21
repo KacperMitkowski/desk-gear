@@ -1,0 +1,392 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ❯ |unit| features/reviews/services/review.service.test.ts (34 tests | 2 failed) 35ms
+   ✓ getReviewsSectionData: stan widza (6)
+     ✓ dla gościa zwraca stan guest bez pytania o uprawnienie i o własną opinię 3ms
+     ✓ użytkownik CUSTOMER, gdy zapytanie o uprawnienie daje true, ma stan eligible 1ms
+     ✓ użytkownik CUSTOMER, gdy zapytanie o uprawnienie daje false, ma stan not-eligible 1ms
+     ✓ użytkownik ADMIN, gdy zapytanie o uprawnienie daje true, ma stan eligible 0ms
+     ✓ użytkownik ADMIN, gdy zapytanie o uprawnienie daje false, ma stan not-eligible 0ms
+     ✓ użytkownik z opinią ma stan has-review z tą opinią, także bez dostarczonego zamówienia 1ms
+   ✓ getReviewsSectionData: strona listy (7)
+     ✓ błędna wartość strony "abc" daje stronę 1 (R12.1) 1ms
+     ✓ błędna wartość strony "0" daje stronę 1 (R12.1) 1ms
+     ✓ błędna wartość strony "-1" daje stronę 1 (R12.1) 1ms
+     ✓ błędna wartość strony "1.5" daje stronę 1 (R12.1) 1ms
+     ✓ błędna wartość strony "" daje stronę 1 (R12.1) 1ms
+     ✓ strona za ostatnią zamienia się na ostatnią (R12.2) 1ms
+     ✓ produkt bez opinii ma pustą stronę 1 z 1 (R12.3) 1ms
+   ✓ getReviewsSectionData: średnia i liczba opinii (3)
+     ✓ zwraca średnią i liczbę opinii produktu z jego wpisu w wyniku zapytania grupującego (R11) 1ms
+     ✓ liczy średnią i liczbę razem z opinią oglądającego, choć lista i jej łączna liczba jej nie mają (R11) 1ms
+     ✓ dla produktu bez opinii nie zwraca średniej ani liczby (R10) 0ms
+   ✓ createReview (1)
+     ✓ autor z ukrytą opinią o produkcie dostaje błąd REVIEW_ALREADY_EXISTS i nic się nie zapisuje (R14) 2ms
+   ✓ updateReview (3)
+     ✓ zapisuje nową ocenę i tekst własnej opinii użytkownika w tym produkcie, bez sprawdzania uprawnienia (R14) 1ms
+     ✓ nieaktywny albo nieistniejący produkt kończy się błędem REVIEW_PRODUCT_UNAVAILABLE i niczego nie zapisuje (R14.3) 1ms
+     ✓ użytkownik bez własnej opinii o produkcie dostaje błąd REVIEW_NOT_FOUND (R14.2) 0ms
+   ✓ deleteReview (4)
+     ✓ usuwa własną opinię użytkownika o produkcie, bez sprawdzania uprawnienia (R14) 0ms
+     ✓ nieaktywny albo nieistniejący produkt kończy się błędem REVIEW_PRODUCT_UNAVAILABLE i niczego nie usuwa (R14.3) 0ms
+     ✓ użytkownik bez własnej opinii o produkcie dostaje błąd REVIEW_NOT_FOUND (R14.2) 0ms
+     ✓ autor ukrytej opinii dostaje błąd REVIEW_HIDDEN_BY_MODERATION zamiast usunięcia (R17) 0ms
+   ✓ listReviewsForAdmin (8)
+     ✓ zwraca stronę opinii wszystkich produktów z numerem strony i liczbą stron, po 20 na stronę (R2) 1ms
+     ✓ strona za ostatnią zwraca ostatnią stronę (R6) 0ms
+     ✓ bez opinii zwraca pustą stronę 1 z 1 (R6) 0ms
+     ✓ filtr widoczności (R3) (5)
+       ✓ wybór visible zwraca właściwe opinie i liczbę 0ms
+       ✓ wybór hidden zwraca właściwe opinie i liczbę 0ms
+       ✓ wybór all zwraca właściwe opinie i liczbę 0ms
+       ✓ nieznany wybór zwraca wszystkie opinie 0ms
+       ✓ liczba stron i przycięcie ostatniej strony idą za przefiltrowaną liczbą 1ms
+   ❯ setReviewVisibility (2)
+     × ukrycie zapisuje chwilę ukrycia jako `hiddenAt` (R8.1, D3) 8ms
+     × przywrócenie zeruje `hiddenAt` (R8.2, D3) 1ms
+ ❯ |unit| features/admin/components/admin-review-status-cell.test.tsx (6 tests | 6 failed) 200ms
+   ❯ AdminReviewStatusCell (6)
+     × pokazuje widoczną opinię jako „Widoczna”, bez daty ukrycia, z przyciskiem „Ukryj” (R5.1, R8.1) 115ms
+     × pokazuje ukrytą opinię jako „Ukryta” z datą i godziną ukrycia w czasie Europe/Warsaw pod spodem i przyciskiem „Przywróć” (R5.2, R8.2) 31ms
+     × klik „Ukryj” woła akcję od razu, bez potwierdzenia, zmienia status i przycisk przed odpowiedzią, a po niej odświeża trasę (R8, R9, D6) 13ms
+     × klik „Przywróć” woła akcję od razu i pokazuje „Widoczna” z przyciskiem „Ukryj” (R8.2, R9) 16ms
+     × nieudane ukrycie pokazuje komunikat błędu z akcji w toaście i przywraca poprzedni status (R10) 12ms
+     × nieoczekiwany błąd serwera pokazuje ogólny toast z identyfikatorem błędu (R10) 10ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| features/admin/components/admin-review-status-cell.test.tsx > AdminReviewStatusCell > pokazuje widoczną opinię jako „Widoczna”, bez daty ukrycia, z przyciskiem „Ukryj” (R5.1, R8.1)
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Ukryj"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Powiadomienia alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Powiadomienia alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [0mWidoczna[0m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Powiadomienia alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-review-status-cell.test.tsx:60:19
+     58|     expect(screen.queryByText("Ukryta")).not.toBeInTheDocument()
+     59|     expect(screen.queryByText(/^od /)).not.toBeInTheDocument()
+     60|     expect(screen.getByRole("button", { name: "Ukryj" })).toBeInTheDoc…
+       |                   ^
+     61|     expect(screen.queryByRole("button", { name: "Przywróć" })).not.toB…
+     62|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  |unit| features/admin/components/admin-review-status-cell.test.tsx > AdminReviewStatusCell > pokazuje ukrytą opinię jako „Ukryta” z datą i godziną ukrycia w czasie Europe/Warsaw pod spodem i przyciskiem „Przywróć” (R5.2, R8.2)
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Przywróć"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Powiadomienia alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Powiadomienia alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<span[39m
+      [33mclass[39m=[32m"block font-medium"[39m
+    [36m>[39m
+      [0mUkryta[0m
+    [36m</span>[39m
+    [36m<span[39m
+      [33mclass[39m=[32m"block text-sm leading-5 text-muted-foreground tabular-nums"[39m
+    [36m>[39m
+      [0mod 05.03.2026, 23:30[0m
+    [36m</span>[39m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Powiadomienia alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-review-status-cell.test.tsx:70:19
+     68|     expect(screen.getByText("od 05.03.2026, 23:30")).toBeInTheDocument…
+     69|     expect(screen.queryByText("Widoczna")).not.toBeInTheDocument()
+     70|     expect(screen.getByRole("button", { name: "Przywróć" })).toBeInThe…
+       |                   ^
+     71|     expect(screen.queryByRole("button", { name: "Ukryj" })).not.toBeIn…
+     72|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  |unit| features/admin/components/admin-review-status-cell.test.tsx > AdminReviewStatusCell > klik „Ukryj” woła akcję od razu, bez potwierdzenia, zmienia status i przycisk przed odpowiedzią, a po niej odświeża trasę (R8, R9, D6)
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Ukryj"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Powiadomienia alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Powiadomienia alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [0mWidoczna[0m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Powiadomienia alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-review-status-cell.test.tsx:83:34
+     81|     renderCell(null)
+     82|
+     83|     await userEvent.click(screen.getByRole("button", { name: "Ukryj" }…
+       |                                  ^
+     84|
+     85|     expect(setReviewVisibilityAction).toHaveBeenCalledWith({ reviewId:…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  |unit| features/admin/components/admin-review-status-cell.test.tsx > AdminReviewStatusCell > klik „Przywróć” woła akcję od razu i pokazuje „Widoczna” z przyciskiem „Ukryj” (R8.2, R9)
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Przywróć"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Powiadomienia alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Powiadomienia alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<span[39m
+      [33mclass[39m=[32m"block font-medium"[39m
+    [36m>[39m
+      [0mUkryta[0m
+    [36m</span>[39m
+    [36m<span[39m
+      [33mclass[39m=[32m"block text-sm leading-5 text-muted-foreground tabular-nums"[39m
+    [36m>[39m
+      [0mod 05.03.2026, 23:30[0m
+    [36m</span>[39m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Powiadomienia alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-review-status-cell.test.tsx:103:34
+    101|     renderCell(HIDDEN_AT)
+    102|
+    103|     await userEvent.click(screen.getByRole("button", { name: "Przywróć…
+       |                                  ^
+    104|
+    105|     expect(setReviewVisibilityAction).toHaveBeenCalledWith({ reviewId:…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  |unit| features/admin/components/admin-review-status-cell.test.tsx > AdminReviewStatusCell > nieudane ukrycie pokazuje komunikat błędu z akcji w toaście i przywraca poprzedni status (R10)
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Ukryj"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Powiadomienia alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Powiadomienia alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [0mWidoczna[0m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Powiadomienia alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-review-status-cell.test.tsx:119:34
+    117|     renderCell(null)
+    118|
+    119|     await userEvent.click(screen.getByRole("button", { name: "Ukryj" }…
+       |                                  ^
+    120|
+    121|     expect(await screen.findByText("Nie masz uprawnień do tej operacji…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  |unit| features/admin/components/admin-review-status-cell.test.tsx > AdminReviewStatusCell > nieoczekiwany błąd serwera pokazuje ogólny toast z identyfikatorem błędu (R10)
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Przywróć"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Powiadomienia alt+T":
+  [36m<section[39m
+    [33maria-atomic[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"Powiadomienia alt+T"[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33maria-relevant[39m=[32m"additions text"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<span[39m
+      [33mclass[39m=[32m"block font-medium"[39m
+    [36m>[39m
+      [0mUkryta[0m
+    [36m</span>[39m
+    [36m<span[39m
+      [33mclass[39m=[32m"block text-sm leading-5 text-muted-foreground tabular-nums"[39m
+    [36m>[39m
+      [0mod 05.03.2026, 23:30[0m
+    [36m</span>[39m
+    [36m<section[39m
+      [33maria-atomic[39m=[32m"false"[39m
+      [33maria-label[39m=[32m"Powiadomienia alt+T"[39m
+      [33maria-live[39m=[32m"polite"[39m
+      [33maria-relevant[39m=[32m"additions text"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ features/admin/components/admin-review-status-cell.test.tsx:134:34
+    132|     renderCell(HIDDEN_AT)
+    133|
+    134|     await userEvent.click(screen.getByRole("button", { name: "Przywróć…
+       |                                  ^
+    135|
+    136|     expect(await screen.findByText("Wystąpił nieoczekiwany błąd")).toB…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  |unit| features/reviews/services/review.service.test.ts > setReviewVisibility > ukrycie zapisuje chwilę ukrycia jako `hiddenAt` (R8.1, D3)
+AssertionError: expected "vi.fn()" to be called with arguments: [ 'r-1', 2026-03-07T09:15:00.000Z ]
+
+Number of calls: 0
+
+ ❯ features/reviews/services/review.service.test.ts:369:31
+    367|     }
+    368|
+    369|     expect(setReviewHiddenAt).toHaveBeenCalledWith("r-1", new Date("20…
+       |                               ^
+    370|   })
+    371|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  |unit| features/reviews/services/review.service.test.ts > setReviewVisibility > przywrócenie zeruje `hiddenAt` (R8.2, D3)
+AssertionError: expected "vi.fn()" to be called with arguments: [ 'r-1', null ]
+
+Number of calls: 0
+
+ ❯ features/reviews/services/review.service.test.ts:375:31
+    373|     await setReviewVisibility("r-1", false)
+    374|
+    375|     expect(setReviewHiddenAt).toHaveBeenCalledWith("r-1", null)
+       |                               ^
+    376|   })
+    377| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  8 failed | 32 passed (40)
+   Start at  14:35:24
+   Duration  3.80s (transform 490ms, setup 1.04s, import 1.04s, tests 234ms, environment 3.98s)
+
+exit=1

@@ -1,0 +1,103 @@
+
+ RUN  v4.1.7 C:/Users/Dell/Desktop/Projekty/desk-gear
+
+ ✓ |unit| features/reviews/services/review.service.test.ts (34 tests) 20ms
+   ✓ getReviewsSectionData: stan widza (6)
+     ✓ dla gościa zwraca stan guest bez pytania o uprawnienie i o własną opinię 3ms
+     ✓ użytkownik CUSTOMER, gdy zapytanie o uprawnienie daje true, ma stan eligible 1ms
+     ✓ użytkownik CUSTOMER, gdy zapytanie o uprawnienie daje false, ma stan not-eligible 0ms
+     ✓ użytkownik ADMIN, gdy zapytanie o uprawnienie daje true, ma stan eligible 0ms
+     ✓ użytkownik ADMIN, gdy zapytanie o uprawnienie daje false, ma stan not-eligible 0ms
+     ✓ użytkownik z opinią ma stan has-review z tą opinią, także bez dostarczonego zamówienia 0ms
+   ✓ getReviewsSectionData: strona listy (7)
+     ✓ błędna wartość strony "abc" daje stronę 1 (R12.1) 1ms
+     ✓ błędna wartość strony "0" daje stronę 1 (R12.1) 1ms
+     ✓ błędna wartość strony "-1" daje stronę 1 (R12.1) 0ms
+     ✓ błędna wartość strony "1.5" daje stronę 1 (R12.1) 1ms
+     ✓ błędna wartość strony "" daje stronę 1 (R12.1) 0ms
+     ✓ strona za ostatnią zamienia się na ostatnią (R12.2) 0ms
+     ✓ produkt bez opinii ma pustą stronę 1 z 1 (R12.3) 0ms
+   ✓ getReviewsSectionData: średnia i liczba opinii (3)
+     ✓ zwraca średnią i liczbę opinii produktu z jego wpisu w wyniku zapytania grupującego (R11) 0ms
+     ✓ liczy średnią i liczbę razem z opinią oglądającego, choć lista i jej łączna liczba jej nie mają (R11) 0ms
+     ✓ dla produktu bez opinii nie zwraca średniej ani liczby (R10) 0ms
+   ✓ createReview (1)
+     ✓ autor z ukrytą opinią o produkcie dostaje błąd REVIEW_ALREADY_EXISTS i nic się nie zapisuje (R14) 1ms
+   ✓ updateReview (3)
+     ✓ zapisuje nową ocenę i tekst własnej opinii użytkownika w tym produkcie, bez sprawdzania uprawnienia (R14) 0ms
+     ✓ nieaktywny albo nieistniejący produkt kończy się błędem REVIEW_PRODUCT_UNAVAILABLE i niczego nie zapisuje (R14.3) 0ms
+     ✓ użytkownik bez własnej opinii o produkcie dostaje błąd REVIEW_NOT_FOUND (R14.2) 0ms
+   ✓ deleteReview (4)
+     ✓ usuwa własną opinię użytkownika o produkcie, bez sprawdzania uprawnienia (R14) 0ms
+     ✓ nieaktywny albo nieistniejący produkt kończy się błędem REVIEW_PRODUCT_UNAVAILABLE i niczego nie usuwa (R14.3) 0ms
+     ✓ użytkownik bez własnej opinii o produkcie dostaje błąd REVIEW_NOT_FOUND (R14.2) 0ms
+     ✓ autor ukrytej opinii dostaje błąd REVIEW_HIDDEN_BY_MODERATION zamiast usunięcia (R17) 0ms
+   ✓ listReviewsForAdmin (8)
+     ✓ zwraca stronę opinii wszystkich produktów z numerem strony i liczbą stron, po 20 na stronę (R2) 0ms
+     ✓ strona za ostatnią zwraca ostatnią stronę (R6) 0ms
+     ✓ bez opinii zwraca pustą stronę 1 z 1 (R6) 0ms
+     ✓ filtr widoczności (R3) (5)
+       ✓ wybór visible zwraca właściwe opinie i liczbę 0ms
+       ✓ wybór hidden zwraca właściwe opinie i liczbę 0ms
+       ✓ wybór all zwraca właściwe opinie i liczbę 0ms
+       ✓ nieznany wybór zwraca wszystkie opinie 0ms
+       ✓ liczba stron i przycięcie ostatniej strony idą za przefiltrowaną liczbą 0ms
+   ✓ setReviewVisibility (2)
+     ✓ ukrycie zapisuje chwilę ukrycia jako `hiddenAt` (R8.1, D3) 2ms
+     ✓ przywrócenie zeruje `hiddenAt` (R8.2, D3) 0ms
+ ✓ |unit| features/admin/components/admin-review-status-cell.test.tsx (6 tests) 417ms
+   ✓ AdminReviewStatusCell (6)
+     ✓ pokazuje widoczną opinię jako „Widoczna”, bez daty ukrycia, z przyciskiem „Ukryj” (R5.1, R8.1) 103ms
+     ✓ pokazuje ukrytą opinię jako „Ukryta” z datą i godziną ukrycia w czasie Europe/Warsaw pod spodem i przyciskiem „Przywróć” (R5.2, R8.2) 19ms
+     ✓ klik „Ukryj” woła akcję od razu, bez potwierdzenia, zmienia status i przycisk przed odpowiedzią, a po niej odświeża trasę (R8, R9, D6) 80ms
+     ✓ klik „Przywróć” woła akcję od razu i pokazuje „Widoczna” z przyciskiem „Ukryj” (R8.2, R9) 75ms
+     ✓ nieudane ukrycie pokazuje komunikat błędu z akcji w toaście i przywraca poprzedni status (R10) 86ms
+     ✓ nieoczekiwany błąd serwera pokazuje ogólny toast z identyfikatorem błędu (R10) 51ms
+stdout | tests/integration/review-moderation.integration.test.ts
+◇ injected env (10) from .env.local,.env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+ ❯ |integration| tests/integration/review-moderation.integration.test.ts (7 tests | 3 failed) 4482ms
+   ❯ opinie ukryte przez moderację (7)
+     ✓ lista, średnia i liczba pomijają ukrytą opinię i wracają do niej po przywróceniu (R12.1-R12.3)  459ms
+     ✓ autor ukrytej opinii dostaje ją z `hiddenAt`, nie napisze drugiej, a edycja zostawia ją ukrytą (R13-R15)  430ms
+     ✓ autor nie usunie ukrytej opinii, a widoczną usunie (R17) 210ms
+     ✓ akcja admina ukrywa i przywraca opinię w bazie, a gościa i klienta odrzuca bez zmiany (R8, R11, R12) 253ms
+     ❯ lista opinii w panelu admina (R2, R4-R6) (3)
+       × zwraca opinie wszystkich produktów, ukryte też, z produktem i e-mailem autora, a strona pokazuje je w tabeli 172ms
+       × strona za ostatnią przekierowuje na adres ostatniej strony, a błędna pokazuje stronę 1 231ms
+       × filtr widoczności zawęża zapytanie po `hiddenAt` i liczbę, a strona zaznacza wybór i niesie go w adresach 413ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| tests/integration/review-moderation.integration.test.ts > opinie ukryte przez moderację > lista opinii w panelu admina (R2, R4-R6) > zwraca opinie wszystkich produktów, ukryte też, z produktem i e-mailem autora, a strona pokazuje je w tabeli
+ FAIL  |integration| tests/integration/review-moderation.integration.test.ts > opinie ukryte przez moderację > lista opinii w panelu admina (R2, R4-R6) > strona za ostatnią przekierowuje na adres ostatniej strony, a błędna pokazuje stronę 1
+ FAIL  |integration| tests/integration/review-moderation.integration.test.ts > opinie ukryte przez moderację > lista opinii w panelu admina (R2, R4-R6) > filtr widoczności zawęża zapytanie po `hiddenAt` i liczbę, a strona zaznacza wybór i niesie go w adresach
+Error: invariant expected app router to be mounted
+ ❯ useRouter node_modules/next/src/client/components/navigation.ts:179:10
+ ❯ AdminReviewStatusCell features/admin/components/admin-review-status-cell.tsx:26:18
+     24| }) {
+     25|   const t = useTranslations()
+     26|   const router = useRouter()
+       |                  ^
+     27|   // Pokazywany stan: własny po kliknięciu, a po nowym `hiddenAt` z se…
+     28|   const [shownHiddenAt, setShownHiddenAt] = useState(hiddenAt)
+ ❯ Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:9808:18
+ ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5062:19
+ ❯ renderElement node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5497:23
+ ❯ retryNode node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6428:21
+ ❯ renderNodeDestructive node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6367:11
+ ❯ renderNode node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6905:18
+ ❯ renderElement node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5619:18
+ ❯ retryNode node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6428:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { __NEXT_ERROR_CODE: 'E238' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  3 failed | 44 passed (47)
+   Start at  14:36:14
+   Duration  11.80s (transform 917ms, setup 1.43s, import 3.75s, tests 4.92s, environment 3.90s)
+
+exit=1

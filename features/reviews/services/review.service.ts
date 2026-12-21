@@ -16,6 +16,7 @@ import {
   findRatingsByProducts,
   findReviewsForAdmin,
   hasDeliveredOrderWithProduct,
+  setReviewHiddenAt,
   updateOwnReview,
   type AdminReviewListItem,
   type OwnReviewItem,
@@ -179,4 +180,10 @@ export async function listReviewsForAdmin(
     visibility: filters.visibility,
   })
   return { items, total, page, pageCount }
+}
+
+// Ukrycie albo przywrócenie opinii przez admina (R8, D3): ukrycie zapisuje chwilę, w której nastąpiło, przywrócenie ją
+// zeruje. Rolę admina sprawdza akcja przed wywołaniem.
+export async function setReviewVisibility(reviewId: string, hidden: boolean): Promise<void> {
+  await setReviewHiddenAt(reviewId, hidden ? new Date() : null)
 }

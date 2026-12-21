@@ -10,8 +10,8 @@ Issue: #79
 - T4 - Refuse the author's delete of a hidden review: done d398d41
 - T5 - Add the Recenzje admin section with the reviews table: done be7c1e3
 - T6 - Filter the admin reviews table by visibility: done 5b32032
-- T7 - Clamp review text in the admin table with in-place expand: done
-- T8 - Hide and restore a review from the admin table: todo
+- T7 - Clamp review text in the admin table with in-place expand: done 92a88b8
+- T8 - Hide and restore a review from the admin table: done
 - T9 - Drop the empty rating wrapper on the product page: done 29b21bc
 
 ## Notes
@@ -66,6 +66,12 @@ Issue: #79
     {review.text}
   leaves every test green, and no test anywhere renders `AdminReviewsTable` (grep finds it only in admin-reviews-table.tsx and app/admin/reviews/(list)/page.tsx) | Add a composite test of AdminReviewsTable (for example features/admin/components/admin-reviews-table.test.tsx) that renders one review and asserts that its text cell holds the "Pokaż całość" button and the text with the line-clamp-3 class, so the test fails when the cell renders `review.text` directly.
 - review | returned FAIL with no finding a coder can act on
+
+### T8
+
+- decision | what an unknown review id does | `setReviewHiddenAt` uses `prisma.review.update`: P2025 becomes the generic `server` error toast with a traceId (no new error code: errors.json is outside Files and REVIEW_NOT_FOUND's text is about the author's own review)
+- decision | what a failed click does to the row | the optimistic status is reverted to the previous one, the error goes to a toast, the route is refreshed after every result; the button is disabled while the action runs
+- decision | where the action's auth/revalidation is proven | the integration test (review-moderation) with `@/lib/auth/auth` and `next/cache` mocked; it also mocks `useRouter` of `next/navigation` because the page render now includes the client status cell
 
 ### T9
 

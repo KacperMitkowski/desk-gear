@@ -64,7 +64,7 @@ export function AdminReviewsTable({ reviews }: { reviews: AdminReviewListItem[] 
               <td className={`${TEXT_CELL} break-all`}>{review.authorEmail}</td>
               <td className={`${CELL} tabular-nums`}>{formatDateTime(review.createdAt, "pl")}</td>
               <td className={CELL}>
-                <AdminReviewStatusCell hiddenAt={review.hiddenAt} />
+                <AdminReviewStatusCell reviewId={review.id} hiddenAt={review.hiddenAt} />
               </td>
             </tr>
           ))}

@@ -1,8 +1,27 @@
 import { NextIntlClientProvider } from "next-intl"
 import { createElement, type ComponentProps } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
+// Sesja (auth) i odświeżanie stron (next/cache) są mockowane: next-auth i magazyn renderowania Next nie działają w
+// node-owym Vitest. Rola z sesji decyduje o odpowiedzi akcji, reszta (baza, serwis) jest prawdziwa.
+type MockSession = { user: { id: string; role: "ADMIN" | "CUSTOMER" } } | null
+const session = vi.hoisted(() => ({ value: null as MockSession }))
+vi.mock("@/lib/auth/auth", () => ({
+  auth: vi.fn(async () => session.value),
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+}))
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
+// Komórka statusu (komponent kliencki) bierze `useRouter`, którego bez zamontowanego routera nie ma; `redirect` zostaje prawdziwy.
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ refresh: vi.fn() }),
+}))
+
+import { revalidatePath } from "next/cache"
+
+import { setReviewVisibilityAction } from "@/features/admin/actions/set-review-visibility.action"
 import AdminReviewsPage from "@/app/admin/reviews/(list)/page"
 import { findRatingsByProducts } from "@/features/reviews/repositories/review.repository"
 import {
@@ -217,6 +236,54 @@ describe("opinie ukryte przez moderację", () => {
     expect(
       await prisma.review.count({ where: { userId: author.id, productId: mainProductId } }),
     ).toBe(0)
+  })
+
+  it("akcja admina ukrywa i przywraca opinię w bazie, a gościa i klienta odrzuca bez zmiany (R8, R11, R12)", async () => {
+    const reviewId = (
+      await prisma.review.findFirstOrThrow({
+        where: { productId: mainProductId, rating: 4 },
+        select: { id: true },
+      })
+    ).id
+    const hiddenAtInDb = async () =>
+      (await prisma.review.findUniqueOrThrow({ where: { id: reviewId } })).hiddenAt
+
+    session.value = null
+    expect(await setReviewVisibilityAction({ reviewId, hidden: true })).toMatchObject({
+      status: "error",
+      error: { type: "auth", message: "errors.UNAUTHORIZED" },
+    })
+    session.value = { user: { id: "customer-id", role: "CUSTOMER" } }
+    expect(await setReviewVisibilityAction({ reviewId, hidden: true })).toMatchObject({
+      status: "error",
+      error: { type: "auth", message: "errors.FORBIDDEN" },
+    })
+    expect(await hiddenAtInDb()).toBeNull()
+    expect(revalidatePath).not.toHaveBeenCalled()
+
+    session.value = { user: { id: "admin-id", role: "ADMIN" } }
+    const before = Date.now()
+    expect(await setReviewVisibilityAction({ reviewId, hidden: true })).toEqual({
+      status: "success",
+      data: null,
+    })
+    const hiddenAt = await hiddenAtInDb()
+    expect(hiddenAt?.getTime()).toBeGreaterThanOrEqual(before)
+    expect((await getReviewsSectionData(mainProductId)).items.map((item) => item.rating)).toEqual([
+      2,
+    ])
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/reviews")
+    expect(revalidatePath).toHaveBeenCalledWith("/products/[slug]", "page")
+    expect(revalidatePath).toHaveBeenCalledWith("/products")
+
+    expect(await setReviewVisibilityAction({ reviewId, hidden: false })).toEqual({
+      status: "success",
+      data: null,
+    })
+    expect(await hiddenAtInDb()).toBeNull()
+    expect((await getReviewsSectionData(mainProductId)).items.map((item) => item.rating)).toEqual([
+      4, 2,
+    ])
   })
 
   describe("lista opinii w panelu admina (R2, R4-R6)", () => {

@@ -30,7 +30,13 @@
       "hiddenSince": "od {date}"
     },
     "ratingValue": "{rating} z 5",
-    "showMore": "Pokaż całość"
+    "showMore": "Pokaż całość",
+    "visibilityActions": {
+      "hide": "Ukryj",
+      "restore": "Przywróć",
+      "unexpected": "Wystąpił nieoczekiwany błąd",
+      "traceId": "ID błędu: {traceId}"
+    }
   },
   "orders": {
     "title": "Zamówienia",

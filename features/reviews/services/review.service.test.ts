@@ -13,6 +13,7 @@ vi.mock("../repositories/review.repository", () => ({
   createReview: vi.fn(),
   countReviewsForAdmin: vi.fn(),
   findReviewsForAdmin: vi.fn(),
+  setReviewHiddenAt: vi.fn(),
 }))
 
 import { REVIEWS_PAGE_SIZE } from "../constants"
@@ -27,6 +28,7 @@ import {
   findRatingsByProducts,
   findReviewsForAdmin,
   hasDeliveredOrderWithProduct,
+  setReviewHiddenAt,
   updateOwnReview,
   type AdminReviewListItem,
   type OwnReviewItem,
@@ -36,6 +38,7 @@ import {
   deleteReview,
   getReviewsSectionData,
   listReviewsForAdmin,
+  setReviewVisibility,
   updateReview,
 } from "./review.service"
 
@@ -65,6 +68,7 @@ beforeEach(() => {
   mockOwnReview.mockReset().mockResolvedValue(null)
   vi.mocked(countReviewsForAdmin).mockReset().mockResolvedValue(0)
   vi.mocked(findReviewsForAdmin).mockReset().mockResolvedValue([])
+  vi.mocked(setReviewHiddenAt).mockReset().mockResolvedValue(undefined)
 })
 
 describe("getReviewsSectionData: stan widza", () => {
@@ -349,5 +353,25 @@ describe("listReviewsForAdmin", () => {
       expect(data).toMatchObject({ total: 21, page: 2, pageCount: 2 })
       expect(findReviewsForAdmin).toHaveBeenCalledWith({ skip: 20, take: 20, visibility: "hidden" })
     })
+  })
+})
+
+describe("setReviewVisibility", () => {
+  it("ukrycie zapisuje chwilę ukrycia jako `hiddenAt` (R8.1, D3)", async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2026-03-07T09:15:00Z"))
+    try {
+      await setReviewVisibility("r-1", true)
+    } finally {
+      vi.useRealTimers()
+    }
+
+    expect(setReviewHiddenAt).toHaveBeenCalledWith("r-1", new Date("2026-03-07T09:15:00Z"))
+  })
+
+  it("przywrócenie zeruje `hiddenAt` (R8.2, D3)", async () => {
+    await setReviewVisibility("r-1", false)
+
+    expect(setReviewHiddenAt).toHaveBeenCalledWith("r-1", null)
   })
 })
