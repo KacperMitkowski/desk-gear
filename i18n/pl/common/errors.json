@@ -49,6 +49,7 @@
   "REVIEW_NOT_ELIGIBLE": "Opinię może dodać tylko klient, który otrzymał ten produkt.",
   "REVIEW_ALREADY_EXISTS": "Masz już opinię o tym produkcie. Możesz dodać tylko jedną.",
   "REVIEW_PRODUCT_UNAVAILABLE": "Nie można dodać opinii, bo ten produkt jest niedostępny.",
+  "REVIEW_NOT_FOUND": "Nie masz opinii o tym produkcie",
   "UNAUTHORIZED": "Sesja wygasła. Zaloguj się ponownie.",
   "FORBIDDEN": "Nie masz uprawnień do tej operacji.",
   "INVALID_POSTAL_CODE": "Podaj kod pocztowy w formacie 00-000",

@@ -49,6 +49,7 @@
   "REVIEW_NOT_ELIGIBLE": "Only a customer who received this product can add a review.",
   "REVIEW_ALREADY_EXISTS": "You have already reviewed this product. You can add only one review.",
   "REVIEW_PRODUCT_UNAVAILABLE": "You cannot add a review because this product is unavailable.",
+  "REVIEW_NOT_FOUND": "You have no review of this product",
   "UNAUTHORIZED": "Your session has expired. Please sign in again.",
   "FORBIDDEN": "You do not have permission to perform this action.",
   "INVALID_POSTAL_CODE": "Enter the postcode in the format 00-000",

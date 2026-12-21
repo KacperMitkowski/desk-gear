@@ -2,36 +2,39 @@
   "base": "57e0084c3c102e277e72407e4c5bf4648ce01056",
   "tasks": {
     "1": {
-      "state": "todo",
+      "state": "review",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
-      "open": null,
+      "seq": 2,
+      "open": "T1.review.2",
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T1-2.md",
       "why": "",
       "notes": []
     },
     "2": {
-      "state": "todo",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
-      "seq": 0,
+      "seq": 2,
       "open": null,
       "after": [],
       "extra": [],
       "sha": null,
       "fix": null,
       "previous": null,
-      "report": null,
+      "report": "review/T2-2.md",
       "why": "",
-      "notes": []
+      "notes": [
+        "- decision | name of the new error code for R14.2 (the task leaves it open) | REVIEW_NOT_FOUND, with factory AppErrors.reviewNotFound",
+        "- decision | English text of REVIEW_NOT_FOUND (the task gives only the Polish one) | \"You have no review of this product\""
+      ]
     },
     "3": {
       "state": "todo",

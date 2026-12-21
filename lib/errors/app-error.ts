@@ -19,6 +19,7 @@ export type AppErrorCode =
   | "REVIEW_NOT_ELIGIBLE"
   | "REVIEW_ALREADY_EXISTS"
   | "REVIEW_PRODUCT_UNAVAILABLE"
+  | "REVIEW_NOT_FOUND"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "INTERNAL_ERROR"
@@ -71,4 +72,6 @@ export const AppErrors = {
   reviewNotEligible: () => new AppError("REVIEW_NOT_ELIGIBLE"),
   reviewAlreadyExists: () => new AppError("REVIEW_ALREADY_EXISTS"),
   reviewProductUnavailable: () => new AppError("REVIEW_PRODUCT_UNAVAILABLE"),
+  // Edycja albo usunięcie opinii, gdy użytkownik nie ma własnej opinii o tym produkcie (R14.2).
+  reviewNotFound: () => new AppError("REVIEW_NOT_FOUND"),
 }

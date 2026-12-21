@@ -4,12 +4,19 @@ Issue: #79
 
 ## Tasks
 
-- T1 - Move review pagination cases to the service unit test: todo
-- T2 - Add the error for a user without an own review: todo
+- T1 - Move review pagination cases to the service unit test: review
+- T2 - Add the error for a user without an own review: done
 - T3 - Edit own review inside the Twoja opinia block: todo
 - T4 - Delete own review after confirming in a dialog: todo
 - T5 - Show average rating and count on the product page: todo
 - T6 - Show average rating and count on the product list card: todo
+
+## Notes
+
+### T2
+
+- decision | name of the new error code for R14.2 (the task leaves it open) | REVIEW_NOT_FOUND, with factory AppErrors.reviewNotFound
+- decision | English text of REVIEW_NOT_FOUND (the task gives only the Polish one) | "You have no review of this product"
 
 ## Phases
 
