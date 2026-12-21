@@ -60,7 +60,7 @@ describe("findMany: średnia ocena i liczba opinii na liście (R9.3, R10, D7)", 
     expect(items.map((item) => item.rating)).toEqual([{ average: 4.25, count: 4 }, null])
     expect(review.groupBy).toHaveBeenCalledTimes(1)
     expect(review.groupBy).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { productId: { in: ["a", "b"] } } }),
+      expect.objectContaining({ where: { hiddenAt: null, productId: { in: ["a", "b"] } } }),
     )
   })
 
@@ -80,7 +80,7 @@ describe("findMany: średnia ocena i liczba opinii na liście (R9.3, R10, D7)", 
     ])
     expect(review.groupBy).toHaveBeenCalledTimes(1)
     expect(review.groupBy).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { productId: { in: ["p00"] } } }),
+      expect.objectContaining({ where: { hiddenAt: null, productId: { in: ["p00"] } } }),
     )
   })
 })
