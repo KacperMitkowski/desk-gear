@@ -1,11 +1,15 @@
-import { t } from "@/i18n/translate"
+import { useLocale, useTranslations } from "next-intl"
+
+import type { Locale } from "@/i18n/locale"
 import { formatDateTime } from "@/lib/date/format"
 
 import type { OrderStatusEntry } from "../types"
 
 // Historia statusów zamówienia (R9, R10): lista uporządkowana w kolejności z odczytu (od najstarszej zmiany),
-// każdy wpis to polska nazwa nowego statusu i czas zmiany; bez powodu i autora. Bez zmian: sam tekst.
+// każdy wpis to nazwa nowego statusu w języku żądania i czas zmiany; bez powodu i autora. Bez zmian: sam tekst.
 export function OrderStatusHistory({ history }: { history: OrderStatusEntry[] }) {
+  const t = useTranslations()
+  const locale = useLocale() as Locale
   return (
     <>
       <h2 className="mt-12 text-xl font-semibold leading-7">
@@ -26,7 +30,7 @@ export function OrderStatusHistory({ history }: { history: OrderStatusEntry[] })
                 {t(`orders.statuses.${entry.status}`)}
               </span>
               <span className="text-sm leading-5 tabular-nums text-muted-foreground">
-                {formatDateTime(entry.changedAt)}
+                {formatDateTime(entry.changedAt, locale)}
               </span>
             </li>
           ))}

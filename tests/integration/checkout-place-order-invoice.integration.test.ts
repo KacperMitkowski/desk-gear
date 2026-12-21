@@ -28,6 +28,9 @@ vi.mock("next/headers", () => ({
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 
+// Język żądania (D8): `getLocale()` wymaga konfiguracji żądania, test podaje „pl”.
+vi.mock("next-intl/server", () => ({ getLocale: async () => "pl" }))
+
 import { placeOrderAction } from "@/features/orders/actions/place-order.action"
 import { prisma } from "@/lib/db/prisma"
 

@@ -24,6 +24,9 @@ vi.mock("next/headers", () => ({
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 
+// Język żądania (D8): `getLocale()` wymaga konfiguracji żądania, test podaje „pl”.
+vi.mock("next-intl/server", () => ({ getLocale: async () => "pl" }))
+
 vi.mock("next/server", () => ({ after: vi.fn() }))
 
 const captureException = vi.hoisted(() => vi.fn())

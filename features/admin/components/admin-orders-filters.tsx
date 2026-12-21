@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -11,7 +13,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { ADMIN_ORDER_STATUSES, hasAdminOrderFilters } from "@/features/orders/admin-order-filters"
-import { t } from "@/i18n/translate"
 
 import { useAdminOrdersFilters } from "./admin-orders-filters-state"
 
@@ -49,6 +50,7 @@ function DateFilter({
 // Filtry nad tabelą zamówień (R6-R11): stan żyje w adresie; zmianę zapisuje AdminOrdersFiltersProvider przez
 // `router.replace` bez `page` (powrót na stronę 1), a szukanie z opóźnieniem 300 ms.
 export function AdminOrdersFilters() {
+  const t = useTranslations()
   const { filters, search, changeSearch, changeFilters, clear } = useAdminOrdersFilters()
 
   return (

@@ -41,6 +41,10 @@ vi.mock("next/headers", () => ({
 
 const revalidatePath = vi.hoisted(() => vi.fn())
 vi.mock("next/cache", () => ({ revalidatePath }))
+
+// Język żądania (D8): `getLocale()` wymaga konfiguracji żądania, test ustawia go sam.
+const requestLocale = vi.hoisted(() => ({ value: "pl" as "pl" | "en" }))
+vi.mock("next-intl/server", () => ({ getLocale: async () => requestLocale.value }))
 vi.mock("next/server", () => ({ after: vi.fn() }))
 
 const captureException = vi.hoisted(() => vi.fn())
@@ -110,6 +114,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   session.userId = null
+  requestLocale.value = "pl"
   for (const key of Object.keys(envOverrides)) delete envOverrides[key]
   cookieJar.guestToken = undefined
   cookieSet.mockClear()
@@ -196,6 +201,7 @@ describe("placeOrderAction: sesja Stripe Checkout", () => {
     expect(sent).toBeDefined()
     const body = sent!
     expect(body.get("mode")).toBe("payment")
+    expect(body.get("locale")).toBe("pl")
     expect(body.getAll("allowed_payment_method_types[0]")).toEqual(["card"])
     expect(body.get("allowed_payment_method_types[1]")).toBeNull()
     expect(body.get("customer_email")).toBe(ORDER_EMAIL)
@@ -233,6 +239,39 @@ describe("placeOrderAction: sesja Stripe Checkout", () => {
           quantity: "1",
         },
       ]),
+    )
+  })
+
+  it("zamówienie złożone w „en” otwiera sesję z locale „en” i angielskimi etykietami atrybutów, a nazwa produktu i wartości atrybutów zostają z zamówienia", async () => {
+    envOverrides.STRIPE_SECRET_KEY = "sk_test_msw"
+    requestLocale.value = "en"
+    let sent: URLSearchParams | undefined
+    server.use(
+      http.post(STRIPE_SESSIONS_URL, async ({ request }) => {
+        sent = new URLSearchParams(await request.text())
+        return HttpResponse.json({
+          id: "cs_test_session_en",
+          object: "checkout.session",
+          url: "https://checkout.stripe.com/c/pay/cs_test_session_en",
+        })
+      }),
+    )
+    await prisma.cart.create({
+      data: { guestToken: GUEST_TOKEN, items: { create: [{ variantId, quantity: 2 }] } },
+    })
+    cookieJar.guestToken = GUEST_TOKEN
+
+    const result = await placeOrderAction(VALID_INPUT)
+
+    expect(result).toEqual({
+      status: "success",
+      data: "https://checkout.stripe.com/c/pay/cs_test_session_en",
+    })
+    const order = await prisma.order.findFirstOrThrow({ where: { email: ORDER_EMAIL } })
+    expect(order.locale).toBe("en")
+    expect(sent!.get("locale")).toBe("en")
+    expect(sent!.get("line_items[0][price_data][product_data][name]")).toBe(
+      "Klawiatura sesja (Colour: Czarny · Layout: TKL · Switch: Brown)",
     )
   })
 

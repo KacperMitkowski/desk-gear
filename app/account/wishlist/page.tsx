@@ -1,19 +1,21 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 
 import { WishlistList } from "@/features/wishlist/components/wishlist-list"
 import { getWishlistItems } from "@/features/wishlist/services/wishlist.service"
-import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
 import { ROUTES } from "@/lib/routes"
 
-export const metadata: Metadata = {
-  title: `${t("wishlist.page.title")} | DeskGear`,
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return { title: `${t("wishlist.page.title")} | DeskGear` }
 }
 
 // Lista życzeń zalogowanego klienta (R1-R7): czytana po stronie serwera z serwisu po `userId` z sesji. Dostęp
 // zalogowanym pilnuje proxy; brak sesji tu to tylko zabezpieczenie przed odczytem bez właściciela (R6).
 export default async function AccountWishlistPage() {
+  const t = await getTranslations()
   const userId = (await auth())?.user?.id
   if (!userId) {
     redirect(`${ROUTES.LOGIN}?callbackUrl=${encodeURIComponent(ROUTES.ACCOUNT_WISHLIST)}`)

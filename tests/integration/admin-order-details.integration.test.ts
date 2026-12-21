@@ -1,3 +1,5 @@
+import { NextIntlClientProvider } from "next-intl"
+import { createElement, type ComponentProps, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
@@ -15,6 +17,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 
 import AdminOrderDetailsPage from "@/app/admin/orders/[number]/page"
 import { getOrderForAdmin } from "@/features/orders/services/order.service"
+import { messages } from "@/i18n/messages"
 import { prisma } from "@/lib/db/prisma"
 
 // Realna baza (Prisma → DATABASE_URL), bez mockowania Prismy; `notFound()` jest prawdziwe. Strona nie sprawdza roli
@@ -151,9 +154,20 @@ afterAll(async () => {
   await prisma.$disconnect()
 })
 
+// Komponenty klienckie strony używają useTranslations: w aplikacji kontekst daje provider z layoutu, tu go podajemy.
+function withIntl(element: ReactNode) {
+  type ProviderProps = ComponentProps<typeof NextIntlClientProvider>
+  const props: Omit<ProviderProps, "children"> = {
+    locale: "pl",
+    timeZone: "Europe/Warsaw",
+    messages: messages as never,
+  }
+  return createElement(NextIntlClientProvider, props as ProviderProps, element)
+}
+
 async function renderPage(number: string) {
   const element = await AdminOrderDetailsPage({ params: Promise.resolve({ number }) })
-  return renderToStaticMarkup(element)
+  return renderToStaticMarkup(withIntl(element))
 }
 
 // Tekst widoczny na stronie: bez znaczników, spacje twarde jako zwykłe, białe znaki zwinięte.

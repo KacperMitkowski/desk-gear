@@ -1,0 +1,40 @@
+{
+  "footer": {
+    "prefix": "Current version of the",
+    "terms": "DeskGear Terms and Conditions",
+    "middle": "together with the",
+    "privacy": "Privacy Policy"
+  },
+  "tabs": {
+    "signIn": "Sign in",
+    "createAccount": "Create account"
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Sign in to continue shopping",
+    "email": "Email address",
+    "emailPlaceholder": "Enter your email address",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "forgotPassword": "Forgot your password?",
+    "noAccount": "Don't have an account?",
+    "createAccount": "Register",
+    "orContinueWith": "or continue with",
+    "signInWithGoogle": "Sign in with Google",
+    "signInWithFacebook": "Sign in with Facebook"
+  },
+  "errors": {
+    "email": "Invalid email address",
+    "emailRequired": "Email is required",
+    "passwordTooShort": "The password must be at least 12 characters long",
+    "passwordComplexity": "The password must contain an uppercase letter, a lowercase letter and a digit",
+    "passwordMismatch": "The passwords must match"
+  },
+  "account": {
+    "title": "Your account",
+    "loggedInAs": "Signed in as",
+    "signOut": "Sign out"
+  }
+}

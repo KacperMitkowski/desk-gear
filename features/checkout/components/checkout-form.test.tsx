@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react"
+import { screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -17,7 +17,9 @@ vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.to
 
 import type { Cart } from "@/features/cart/types"
 import { placeOrderSchema } from "@/features/orders/schemas"
+import { messagesEn } from "@/i18n/messages"
 import { toMoney } from "@/lib/money/types"
+import { renderWithIntl } from "@/tests/intl"
 
 import { CheckoutForm } from "./checkout-form"
 
@@ -55,22 +57,33 @@ const cart: Cart = {
 }
 
 describe("CheckoutForm: krok Kontakt", () => {
+  it("w języku en z komunikatem EN pokazuje krok, etykietę i przycisk po angielsku", () => {
+    renderWithIntl(<CheckoutForm defaultEmail="" cart={cart} />, {
+      locale: "en",
+      messages: messagesEn,
+    })
+
+    expect(screen.getByRole("heading", { name: "Contact" })).toBeInTheDocument()
+    expect(screen.getByLabelText("Email")).toHaveAttribute("autocomplete", "email")
+    expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument()
+  })
+
   it("pokazuje krok „Kontakt” z polem „E-mail” z podpowiedzią autouzupełniania email", () => {
-    render(<CheckoutForm defaultEmail="" cart={cart} />)
+    renderWithIntl(<CheckoutForm defaultEmail="" cart={cart} />)
 
     expect(screen.getByRole("heading", { name: "Kontakt" })).toBeInTheDocument()
     expect(screen.getByLabelText("E-mail")).toHaveAttribute("autocomplete", "email")
   })
 
   it("zaczyna od pustego e-maila dla gościa", () => {
-    render(<CheckoutForm defaultEmail="" cart={cart} />)
+    renderWithIntl(<CheckoutForm defaultEmail="" cart={cart} />)
 
     expect(screen.getByLabelText("E-mail")).toHaveValue("")
   })
 
   it("zaczyna od e-maila konta dla zalogowanego i pozwala go zmienić", async () => {
     const user = userEvent.setup()
-    render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
+    renderWithIntl(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
 
     const email = screen.getByLabelText("E-mail")
     expect(email).toHaveValue("jan@example.com")
@@ -88,7 +101,7 @@ describe("CheckoutForm: przejście z Kontaktu do Adresu", () => {
     ["niepoprawny", "nie-email"],
   ])("zostaje na Kontakcie z komunikatem pola, gdy e-mail jest %s", async (_name, value) => {
     const user = userEvent.setup()
-    render(<CheckoutForm defaultEmail="" cart={cart} />)
+    renderWithIntl(<CheckoutForm defaultEmail="" cart={cart} />)
 
     if (value) await user.type(screen.getByLabelText("E-mail"), value)
     await user.click(screen.getByRole("button", { name: "Dalej" }))
@@ -100,7 +113,7 @@ describe("CheckoutForm: przejście z Kontaktu do Adresu", () => {
 
   it("pokazuje krok „Adres” z polami, podpowiedziami i krajem po poprawnym e-mailu", async () => {
     const user = userEvent.setup()
-    render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
+    renderWithIntl(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
 
     await user.click(screen.getByRole("button", { name: "Dalej" }))
 
@@ -129,7 +142,7 @@ describe("CheckoutForm: przejście z Kontaktu do Adresu", () => {
 })
 
 async function goToAddress(user: ReturnType<typeof userEvent.setup>) {
-  render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
+  renderWithIntl(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
   await user.click(screen.getByRole("button", { name: "Dalej" }))
 }
 
@@ -188,7 +201,7 @@ describe("CheckoutForm: przejście z Adresu do Podsumowania", () => {
 
   it("daje na kroku Adres przyciski „Wstecz” i „Dalej”, a na Kontakcie tylko „Dalej”", async () => {
     const user = userEvent.setup()
-    render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
+    renderWithIntl(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
     expect(screen.getByRole("button", { name: "Dalej" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Wstecz" })).not.toBeInTheDocument()
 
@@ -284,7 +297,7 @@ describe("CheckoutForm: pasek kroków", () => {
 describe("CheckoutForm: pozycje i kwoty tylko na Podsumowaniu", () => {
   it("pokazuje koszyk i kwoty z wpisanymi danymi na Podsumowaniu, a nie na Kontakcie i Adresie", async () => {
     const user = userEvent.setup()
-    render(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
+    renderWithIntl(<CheckoutForm defaultEmail="jan@example.com" cart={cart} />)
     expect(screen.queryByText("Klawiatura Alfa")).not.toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Dalej" }))
     expect(screen.queryByText("Klawiatura Alfa")).not.toBeInTheDocument()

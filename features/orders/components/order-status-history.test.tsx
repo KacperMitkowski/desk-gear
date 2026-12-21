@@ -1,5 +1,7 @@
-import { render, screen, within } from "@testing-library/react"
+import { screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
+
+import { renderWithIntl } from "@/tests/intl"
 
 import type { OrderStatusEntry } from "@/features/orders/types"
 
@@ -11,7 +13,7 @@ describe("OrderStatusHistory", () => {
       { status: "PENDING", changedAt: new Date("2026-07-01T10:05:00Z") },
       { status: "PAID", changedAt: new Date("2026-12-08T09:30:00Z") },
     ]
-    render(<OrderStatusHistory history={history} />)
+    renderWithIntl(<OrderStatusHistory history={history} />)
 
     expect(screen.getByRole("heading", { name: "Historia statusów" })).toBeInTheDocument()
     const entries = within(screen.getByRole("list")).getAllByRole("listitem")
@@ -24,10 +26,31 @@ describe("OrderStatusHistory", () => {
   })
 
   it("shows the empty text and no list when the order has no status changes", () => {
-    render(<OrderStatusHistory history={[]} />)
+    renderWithIntl(<OrderStatusHistory history={[]} />)
 
     expect(screen.getByRole("heading", { name: "Historia statusów" })).toBeInTheDocument()
     expect(screen.getByText("Brak historii statusów")).toBeInTheDocument()
     expect(screen.queryByRole("list")).not.toBeInTheDocument()
+  })
+
+  it("w „en” z komunikatem EN pokazuje nagłówek, status i pusty stan po angielsku", () => {
+    const messages = {
+      orders: {
+        details: { statusHistory: { title: "Status history", empty: "No status history" } },
+        statuses: { PAID: "Paid" },
+      },
+    }
+    const { unmount } = renderWithIntl(
+      <OrderStatusHistory
+        history={[{ status: "PAID", changedAt: new Date("2026-12-08T09:30:00Z") }]}
+      />,
+      { locale: "en", messages },
+    )
+    expect(screen.getByRole("heading", { name: "Status history" })).toBeInTheDocument()
+    expect(screen.getByText("Paid")).toBeInTheDocument()
+    unmount()
+
+    renderWithIntl(<OrderStatusHistory history={[]} />, { locale: "en", messages })
+    expect(screen.getByText("No status history")).toBeInTheDocument()
   })
 })

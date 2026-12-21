@@ -2,6 +2,7 @@ import { AlertCircle } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 
 import { Button } from "@/components/ui/button"
 import { OrderItems } from "@/features/orders/components/order-items"
@@ -9,14 +10,14 @@ import { OrderSummary } from "@/features/orders/components/order-summary"
 import { RetryPaymentButton } from "@/features/orders/components/retry-payment-button"
 import { getOrderForViewer } from "@/features/orders/services/order.service"
 import type { OrderViewer } from "@/features/orders/types"
-import { t } from "@/i18n/translate"
 import { auth } from "@/lib/auth/auth"
 import { readOrderCookie } from "@/lib/orders/order-cookie"
 import { ROUTES } from "@/lib/routes"
 import { firstValue, type SearchParams } from "@/lib/url/search-params"
 
-export const metadata: Metadata = {
-  title: `${t("checkout.payment.metaTitle")} | DeskGear`,
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return { title: `${t("checkout.payment.metaTitle")} | DeskGear` }
 }
 
 // Kto pyta (R8): te same zasady dostępu co strona podziękowania, zalogowany po sesji, gość po podpisanym cookie.
@@ -37,6 +38,7 @@ export default async function PaymentPage({
   params: Promise<{ orderNumber: string }>
   searchParams: Promise<SearchParams>
 }) {
+  const t = await getTranslations()
   const { orderNumber } = await params
   // Flaga z `placeOrderAction`, gdy sesji Stripe nie udało się utworzyć po zapisaniu zamówienia (R7); tylko PENDING ją pokazuje.
   const paymentProblem = firstValue((await searchParams).paymentProblem) === "1"

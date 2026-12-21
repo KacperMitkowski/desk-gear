@@ -1,8 +1,10 @@
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mockUsePathname = vi.hoisted(() => vi.fn<() => string | null>())
 vi.mock("next/navigation", () => ({ usePathname: mockUsePathname }))
+
+import { renderWithIntl } from "@/tests/intl"
 
 import { AdminNav } from "./admin-nav"
 
@@ -11,7 +13,7 @@ describe("AdminNav", () => {
 
   it("pokazuje linki Dashboard, Produkty i Zamówienia z adresami panelu", () => {
     mockUsePathname.mockReturnValue("/admin")
-    render(<AdminNav />)
+    renderWithIntl(<AdminNav />)
 
     expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/admin")
     expect(screen.getByRole("link", { name: "Produkty" })).toHaveAttribute(
@@ -26,7 +28,7 @@ describe("AdminNav", () => {
 
   it("na /admin oznacza aria-current tylko Dashboard", () => {
     mockUsePathname.mockReturnValue("/admin")
-    render(<AdminNav />)
+    renderWithIntl(<AdminNav />)
 
     expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page")
     expect(screen.getByRole("link", { name: "Produkty" })).not.toHaveAttribute("aria-current")
@@ -35,7 +37,7 @@ describe("AdminNav", () => {
 
   it("na /admin/products/... oznacza aria-current tylko Produkty", () => {
     mockUsePathname.mockReturnValue("/admin/products/some-id/edit")
-    render(<AdminNav />)
+    renderWithIntl(<AdminNav />)
 
     expect(screen.getByRole("link", { name: "Produkty" })).toHaveAttribute("aria-current", "page")
     expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current")

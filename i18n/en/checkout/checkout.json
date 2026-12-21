@@ -1,0 +1,68 @@
+{
+  "page": {
+    "title": "Checkout"
+  },
+  "steps": {
+    "contact": "Contact",
+    "address": "Address",
+    "summary": "Summary"
+  },
+  "stepBar": {
+    "label": "Checkout steps"
+  },
+  "fields": {
+    "email": "Email",
+    "fullName": "Full name",
+    "line1": "Street and house number",
+    "line2": "Flat number (optional)",
+    "postalCode": "Postcode",
+    "postalCodeHint": "Format: 00-000",
+    "city": "Town or city",
+    "country": "Country: Poland",
+    "invoiceRequired": "I want an invoice for a company",
+    "companyName": "Company name",
+    "vatId": "VAT ID (NIP)",
+    "vatIdHint": "10 digits, e.g. 123-456-32-18",
+    "billingSameAsShipping": "Billing address is the same as the delivery address",
+    "invoiceAddress": "Billing address"
+  },
+  "actions": {
+    "next": "Next",
+    "back": "Back",
+    "submit": "Place order and pay",
+    "submitting": "Placing order…"
+  },
+  "errors": {
+    "backToCart": "Back to basket",
+    "traceId": "Error ID: {traceId}"
+  },
+  "summary": {
+    "items": "Products",
+    "quantityPrice": "{quantity} × {price}",
+    "subtotal": "Products subtotal",
+    "shipping": "Courier: {price}",
+    "total": "Total",
+    "email": "Email",
+    "address": "Delivery address",
+    "invoice": "Invoice",
+    "vatId": "VAT ID (NIP): {vatId}",
+    "country": "Poland",
+    "edit": "Change"
+  },
+  "thankYou": {
+    "metaTitle": "Thank you for your order",
+    "title": "Thank you for your order",
+    "continueShopping": "Continue shopping",
+    "paymentPending": "Confirming your payment…",
+    "paymentStillPending": "Your payment is still being confirmed. Once we receive it, we will send the order confirmation to your email address."
+  },
+  "payment": {
+    "metaTitle": "Payment for your order",
+    "title": "Payment for your order",
+    "unfinished": "The payment was not completed",
+    "problem": "We could not connect to the payment service. Your order has been saved, please try to pay again.",
+    "retry": "Pay again",
+    "cancelled": "The order has been cancelled",
+    "backToShop": "Back to the shop"
+  }
+}

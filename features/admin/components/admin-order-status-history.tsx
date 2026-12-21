@@ -1,6 +1,9 @@
 import type { AdminOrderStatusEntry } from "@/features/orders/types"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { formatDateTime } from "@/lib/date/format"
+
+// Panel jest po polsku bez względu na język żądania (D2): tłumacz z jawnym językiem.
+const t = createLocaleTranslator("pl")
 
 // Historia statusów zamówienia w panelu (R9, R10, D2): jak widok klienta, ale każdy wpis niesie jeszcze autora zmiany,
 // czyli jego e-mail albo „System” dla wpisu bez autora. Bez wpisów sekcja zostaje z nagłówkiem i tekstem widoku klienta (D9).
@@ -25,7 +28,7 @@ export function AdminOrderStatusHistory({ history }: { history: AdminOrderStatus
                 {t(`orders.statuses.${entry.status}`)}
               </span>
               <span className="flex flex-col gap-1 text-sm leading-5 text-muted-foreground sm:flex-row sm:gap-4">
-                <span className="tabular-nums">{formatDateTime(entry.changedAt)}</span>
+                <span className="tabular-nums">{formatDateTime(entry.changedAt, "pl")}</span>
                 <span className="break-all">
                   {entry.authorEmail ?? t("admin.orders.details.statusHistory.system")}
                 </span>

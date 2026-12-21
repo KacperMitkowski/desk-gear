@@ -14,6 +14,22 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:3000",
     trace: "on-first-retry",
+    // Wszystkie testy e2e zakładają sklep po polsku; wykrywanie z Accept-Language sprawdza osobny spec (R14).
+    storageState: {
+      cookies: [
+        {
+          name: "__dg_locale",
+          value: "pl",
+          domain: "localhost",
+          path: "/",
+          expires: -1,
+          httpOnly: false,
+          secure: false,
+          sameSite: "Lax",
+        },
+      ],
+      origins: [],
+    },
   },
   projects: [
     {

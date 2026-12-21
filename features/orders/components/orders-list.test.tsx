@@ -1,5 +1,7 @@
-import { render, screen, within } from "@testing-library/react"
+import { screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
+
+import { renderWithIntl } from "@/tests/intl"
 
 import { toMoney } from "@/lib/money/types"
 
@@ -23,7 +25,7 @@ const ORDERS: OrderListItem[] = [
 
 describe("OrdersList", () => {
   it("renders a semantic table with the column headers Numer, Data, Status, Kwota inside a horizontally scrolling wrapper", () => {
-    render(<OrdersList orders={ORDERS} />)
+    renderWithIntl(<OrdersList orders={ORDERS} />)
 
     const table = screen.getByRole("table")
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
@@ -36,7 +38,7 @@ describe("OrdersList", () => {
   })
 
   it("shows each order as a row with the number linking to its detail URL, the Warsaw date, the Polish status and the money total", () => {
-    render(<OrdersList orders={ORDERS} />)
+    renderWithIntl(<OrdersList orders={ORDERS} />)
 
     const rows = screen.getAllByRole("row").slice(1)
     expect(rows).toHaveLength(2)
@@ -59,5 +61,26 @@ describe("OrdersList", () => {
     expect(second.getByText("02.01.2026")).toBeInTheDocument()
     expect(second.getByText("Anulowane")).toBeInTheDocument()
     expect(second.getByText(/^249,00\szł$/)).toBeInTheDocument()
+  })
+
+  it("w „en” z komunikatem EN pokazuje nagłówki kolumn i status po angielsku", () => {
+    renderWithIntl(<OrdersList orders={ORDERS} />, {
+      locale: "en",
+      messages: {
+        orders: {
+          list: { columns: { number: "Number", date: "Date", status: "Status", total: "Total" } },
+          statuses: { SHIPPED: "Shipped", CANCELLED: "Cancelled" },
+        },
+      },
+    })
+
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Number",
+      "Date",
+      "Status",
+      "Total",
+    ])
+    expect(screen.getByText("Shipped")).toBeInTheDocument()
+    expect(screen.getByText("Cancelled")).toBeInTheDocument()
   })
 })

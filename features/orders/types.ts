@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/locale"
 import type { OrderStatus, Prisma } from "@/lib/generated/prisma"
 import type { Money } from "@/lib/money/types"
 
@@ -33,6 +34,8 @@ export type PlaceOrderInput = {
   billingAddress?: OrderAddress
   invoiceRequired: boolean
   vatId?: string
+  // Język żądania, w którym złożono zamówienie (R1, R6): wymagany, żeby pominięcie zgłosił `tsc`.
+  locale: Locale
 }
 
 // Wynik `placeOrder` (D2): tylko to, czego potrzebuje przekierowanie na podziękowanie.
@@ -72,6 +75,8 @@ export type OrderView = {
   userId: string | null
   email: string
   status: OrderStatus
+  // Język, w którym złożono zamówienie (maile, faktura, płatność); strony sklepu używają języka żądania.
+  locale: Locale
   createdAt: Date
   statusHistory: OrderStatusEntry[]
   shippingMethod: string
@@ -139,8 +144,10 @@ export type InvoiceCalculation = {
 }
 
 // Treść PDF faktury (R11-R15): rekord faktury, numer zamówienia, nabywca z zapisanego zamówienia, metoda dostawy
-// (nazwa pozycji dostawy) i wyliczone pozycje z sumami.
+// (nazwa pozycji dostawy) i wyliczone pozycje z sumami. `locale` to język zamówienia (R10): teksty, kwoty, daty,
+// kraj nabywcy i notka sprzedawcy są w nim, nie w języku żądania.
 export type InvoiceDocumentData = {
+  locale: Locale
   invoice: InvoiceRecord
   orderNumber: string
   buyer: OrderInvoice

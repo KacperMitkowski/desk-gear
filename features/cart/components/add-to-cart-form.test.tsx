@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -11,6 +11,9 @@ const addToCartAction = vi.hoisted(() => vi.fn<(input: unknown) => Promise<Actio
 vi.mock("@/features/cart/actions/add-to-cart.action", () => ({ addToCartAction }))
 
 import { Toaster } from "@/components/ui/sonner"
+import { messagesEn } from "@/i18n/messages"
+import { renderWithIntl } from "@/tests/intl"
+
 import { AddToCartForm } from "./add-to-cart-form"
 
 const VARIANT_ID = "6f1c1c1e-2d0e-4c1f-9d57-0d3a4f6c8a11"
@@ -30,16 +33,29 @@ beforeEach(() => {
   })) as unknown as typeof window.matchMedia
 })
 
-function renderForm(stock = 5) {
-  return render(
+function renderForm(stock = 5, options?: Parameters<typeof renderWithIntl>[1]) {
+  return renderWithIntl(
     <>
       <AddToCartForm variantId={VARIANT_ID} stock={stock} />
       <Toaster />
     </>,
+    options,
   )
 }
 
 describe("AddToCartForm", () => {
+  it("w języku en z komunikatem EN pokazuje etykietę, przycisk i toast po angielsku", async () => {
+    addToCartAction.mockResolvedValue({ status: "success", data: null })
+    const user = userEvent.setup()
+    renderForm(5, { locale: "en", messages: messagesEn })
+
+    expect(screen.getByLabelText("Quantity")).toHaveValue(1)
+    await user.click(screen.getByRole("button", { name: "Add to basket" }))
+
+    expect(await screen.findByText("Added to basket")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Go to basket" })).toHaveAttribute("href", "/cart")
+  })
+
   it("klik „Dodaj do koszyka” dodaje wariant w ilości 1 domyślnie", async () => {
     addToCartAction.mockResolvedValue({ status: "success", data: null })
     const user = userEvent.setup()

@@ -1,7 +1,20 @@
-import { render, screen, within } from "@testing-library/react"
+import { screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+// Strony biorą teksty z getTranslations, które wymaga konfiguracji żądania (cookies, headers); test podaje tłumacza PL z tych samych komunikatów.
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl")
+  const { messages } = await import("@/i18n/messages")
+  return {
+    getTranslations: async (namespace?: string) =>
+      createTranslator({
+        locale: "pl",
+        messages: messages as never,
+        namespace: namespace as never,
+      }),
+  }
+})
 vi.mock("next/image", () => ({
   default: (props: Record<string, unknown>) => {
     const imgProps = { ...props }
@@ -49,6 +62,7 @@ import type { ProductListItem } from "@/features/products/repositories/product.r
 import * as wishlistService from "@/features/wishlist/services/wishlist.service"
 import { auth } from "@/lib/auth/auth"
 import { toMoney } from "@/lib/money/types"
+import { renderWithIntl } from "@/tests/intl"
 import "@/lib/validation/zod-error-map"
 
 import ProductsPage from "./page"
@@ -76,7 +90,7 @@ function makeProduct(id: string): ProductListItem {
 }
 
 async function renderPage() {
-  return render(await ProductsPage({ searchParams: Promise.resolve({}) }))
+  return renderWithIntl(await ProductsPage({ searchParams: Promise.resolve({}) }))
 }
 
 // Serce karty produktu o danej nazwie: przycisk w tym samym kafelku co link do produktu.

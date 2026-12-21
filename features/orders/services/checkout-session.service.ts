@@ -1,5 +1,6 @@
 import { env } from "@/env"
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { AppErrors } from "@/lib/errors/app-error"
 import { getStripeClient } from "@/lib/stripe/stripe-client"
 import { ROUTES } from "@/lib/routes"
@@ -24,16 +25,19 @@ export async function createCheckoutSession(orderNumber: string): Promise<string
   const order = await findOrderByNumber(orderNumber)
   if (!order) throw new Error(`Nie znaleziono zamówienia ${orderNumber}`)
 
+  // Strona płatności i etykiety atrybutów idą w języku zamówienia (R14, R15), nie w języku bieżącego żądania.
+  const translate = createLocaleTranslator(order.locale)
   const session = await getStripeClient().checkout.sessions.create({
     mode: "payment",
     allowed_payment_method_types: ["card"],
+    locale: order.locale,
     customer_email: order.email,
     client_reference_id: order.id,
     expires_at: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS + SESSION_TTL_MARGIN_SECONDS,
     success_url: `${env.AUTH_URL}${ROUTES.CHECKOUT_THANK_YOU(order.orderNumber)}`,
     cancel_url: `${env.AUTH_URL}${ROUTES.CHECKOUT_PAYMENT(order.orderNumber)}`,
     line_items: order.items.map((item) => {
-      const attributes = formatVariantAttributes(item.attributes)
+      const attributes = formatVariantAttributes(item.attributes, translate)
       return {
         quantity: item.quantity,
         price_data: {

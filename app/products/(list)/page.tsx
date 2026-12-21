@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 
 import { ProductCard } from "@/components/shared/product-card"
-import { t } from "@/i18n/translate"
 import { FilterSidebar } from "@/features/products/components/filter-sidebar"
 import { ProductsEmptyState } from "@/features/products/components/products-empty-state"
 import { ProductsSort } from "@/features/products/components/products-sort"
@@ -18,6 +18,7 @@ export default async function ProductsPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
+  const t = await getTranslations()
   const raw = await searchParams
   const filters = listProductsSchema.parse({
     category: raw.category,

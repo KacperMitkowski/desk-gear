@@ -1,5 +1,10 @@
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
+
+import type { AbstractIntlMessages } from "next-intl"
+
+import { messagesEn } from "@/i18n/messages"
+import { renderWithIntl } from "@/tests/intl"
 
 import type { OrderStatus } from "@/lib/generated/prisma"
 import type { OrderInvoice } from "@/features/orders/types"
@@ -26,7 +31,7 @@ function renderInList(
     status = "PAID",
   }: { orderNumber?: string; status?: OrderStatus } = {},
 ) {
-  return render(
+  return renderWithIntl(
     <dl data-testid="list">
       <OrderInvoiceEntry invoice={value} orderNumber={orderNumber} status={status} />
     </dl>,
@@ -112,5 +117,47 @@ describe("OrderInvoiceEntry", () => {
     expect(screen.queryByText(/Numer faktury/)).not.toBeInTheDocument()
     expect(screen.queryByText(/zostanie wystawiona/)).not.toBeInTheDocument()
     expect(screen.queryByRole("link")).not.toBeInTheDocument()
+  })
+
+  it("w „en” z komunikatem EN pokazuje etykietę faktury, numer, link i NIP po angielsku", () => {
+    renderWithIntl(
+      <dl>
+        <OrderInvoiceEntry
+          invoice={{ ...invoice, number: "FV/2026/0007" }}
+          orderNumber="DG-2026-0042"
+          status="PAID"
+        />
+      </dl>,
+      {
+        locale: "en",
+        messages: {
+          orders: {
+            details: {
+              invoice: "Invoice",
+              invoiceNumber: "Invoice number: {number}",
+              invoiceDownload: "Download invoice (PDF)",
+              vatId: "VAT ID (NIP): {vatId}",
+              address: { postalCity: "{postalCode} {city}" },
+            },
+          },
+        },
+      },
+    )
+
+    expect(screen.getByText("Invoice").tagName).toBe("DT")
+    expect(screen.getByText("Invoice number: FV/2026/0007")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Download invoice (PDF)" })).toBeInTheDocument()
+    expect(screen.getByText("VAT ID (NIP): 1234563218")).toBeInTheDocument()
+  })
+
+  it("w „en” pokazuje kraj adresu do faktury „Polska” jako „Poland”", () => {
+    renderWithIntl(
+      <dl>
+        <OrderInvoiceEntry invoice={invoice} orderNumber="DG-2026-0042" status="PAID" />
+      </dl>,
+      { locale: "en", messages: messagesEn as unknown as AbstractIntlMessages },
+    )
+
+    expect(lines().at(-1)).toBe("Poland")
   })
 })

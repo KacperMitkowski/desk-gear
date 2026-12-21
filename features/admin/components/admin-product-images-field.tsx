@@ -2,13 +2,13 @@
 
 import { ArrowLeftIcon, ArrowRightIcon, ImagePlusIcon, Trash2Icon } from "lucide-react"
 import Image from "next/image"
+import { useTranslations } from "next-intl"
 import { useRef, useState, type ChangeEvent } from "react"
 import { useFormContext, useWatch } from "react-hook-form"
 
 import { Button } from "@/components/ui/button"
 import type { AdminProductDetail } from "@/features/products/repositories/product.repository"
 import type { ProductFormInput } from "@/features/products/schemas"
-import { t } from "@/i18n/translate"
 import { useUploadThing } from "@/lib/uploadthing/client"
 
 type SavedImage = AdminProductDetail["images"][number]
@@ -31,6 +31,7 @@ export function AdminProductImagesField({
   saved: SavedImage[]
   onUploadingChange: (uploading: boolean) => void
 }) {
+  const t = useTranslations()
   const {
     control,
     getValues,

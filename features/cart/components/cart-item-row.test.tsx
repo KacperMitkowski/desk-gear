@@ -33,9 +33,13 @@ vi.mock("next/link", () => ({
   ),
 }))
 
+import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl"
+
 import { Toaster } from "@/components/ui/sonner"
 import type { CartItemView } from "@/features/cart/types"
+import { messages as plMessages, messagesEn } from "@/i18n/messages"
 import { toMoney } from "@/lib/money/types"
+import { renderWithIntl } from "@/tests/intl"
 
 import { CartItemRow } from "./cart-item-row"
 
@@ -79,6 +83,15 @@ beforeEach(() => {
   })) as unknown as typeof window.matchMedia
 })
 
+// Provider jako `wrapper`, żeby `rerender` zachował język (wynik `renderWithIntl` gubi provider przy `rerender`).
+function IntlWrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <NextIntlClientProvider locale="pl" messages={plMessages as unknown as AbstractIntlMessages}>
+      {children}
+    </NextIntlClientProvider>
+  )
+}
+
 function renderRow(item: CartItemView) {
   return render(
     <>
@@ -87,8 +100,27 @@ function renderRow(item: CartItemView) {
       </ul>
       <Toaster />
     </>,
+    { wrapper: IntlWrapper },
   )
 }
+
+it("w języku en z komunikatem EN pokazuje etykiety, atrybuty i przycisk usuwania po angielsku", () => {
+  renderWithIntl(
+    <ul>
+      <CartItemRow item={makeItem({ available: false })} />
+    </ul>,
+    { locale: "en", messages: messagesEn },
+  )
+
+  expect(screen.getByText("Layout: TKL · Switch: Brown · Colour: czarny")).toBeInTheDocument()
+  expect(screen.getByText("Unavailable")).toBeInTheDocument()
+  expect(
+    screen.getByRole("button", { name: "Remove from basket: Klawiatura Alfa" }),
+  ).toBeInTheDocument()
+  expect(
+    screen.getByRole("button", { name: "Decrease quantity: Klawiatura Alfa" }),
+  ).toBeInTheDocument()
+})
 
 const decrease = () => screen.getByRole("button", { name: /Zmniejsz ilość/ })
 const increase = () => screen.getByRole("button", { name: /Zwiększ ilość/ })

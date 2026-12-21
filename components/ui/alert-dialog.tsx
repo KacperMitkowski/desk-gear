@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { useLocale } from "next-intl"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
@@ -43,10 +44,13 @@ function AlertDialogContent({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   size?: "default" | "sm"
 }) {
+  // Portal renderuje w <body>, poza kontenerem z lang, więc język bierzemy z najbliższego providera (R12.1).
+  const locale = useLocale()
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Content
+        lang={locale}
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(

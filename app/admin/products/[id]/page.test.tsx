@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("@/lib/uploadthing/delete-files", () => ({ deleteUploadThingFiles: vi.fn() }))
@@ -26,6 +26,7 @@ vi.mock("@/features/products/repositories/product.repository", () => ({
 
 import { toMoney } from "@/lib/money/types"
 import type { AdminProductDetail } from "@/features/products/repositories/product.repository"
+import { renderWithIntl } from "@/tests/intl"
 
 import AdminProductEditPage from "./page"
 
@@ -73,7 +74,7 @@ describe("AdminProductEditPage", () => {
   it("pokazuje nazwę produktu jako tytuł i formularz z zapisanymi wartościami", async () => {
     mocks.findByIdForAdmin.mockResolvedValue(PRODUCT)
 
-    render(await renderPage(PRODUCT_ID))
+    renderWithIntl(await renderPage(PRODUCT_ID))
 
     expect(screen.getByRole("heading", { level: 1, name: "Klawiatura Edycja" })).toBeInTheDocument()
     expect(screen.getByLabelText(/^Slug/)).toHaveValue("klawiatura-edycja")
@@ -83,14 +84,16 @@ describe("AdminProductEditPage", () => {
   it("„Wróć do produktów” prowadzi na adres z parametru back, a bez niego na listę", async () => {
     mocks.findByIdForAdmin.mockResolvedValue(PRODUCT)
 
-    const { unmount } = render(await renderPage(PRODUCT_ID, "/admin/products?status=active&page=2"))
+    const { unmount } = renderWithIntl(
+      await renderPage(PRODUCT_ID, "/admin/products?status=active&page=2"),
+    )
     expect(screen.getByRole("link", { name: "Wróć do produktów" })).toHaveAttribute(
       "href",
       "/admin/products?status=active&page=2",
     )
     unmount()
 
-    render(await renderPage(PRODUCT_ID, "https://evil.example/"))
+    renderWithIntl(await renderPage(PRODUCT_ID, "https://evil.example/"))
     expect(screen.getByRole("link", { name: "Wróć do produktów" })).toHaveAttribute(
       "href",
       "/admin/products",
@@ -100,7 +103,7 @@ describe("AdminProductEditPage", () => {
   it("aktywny produkt z wariantem ma link „Zobacz w sklepie” do strony produktu w nowej karcie", async () => {
     mocks.findByIdForAdmin.mockResolvedValue(PRODUCT)
 
-    render(await renderPage(PRODUCT_ID))
+    renderWithIntl(await renderPage(PRODUCT_ID))
 
     const link = screen.getByRole("link", { name: /Zobacz w sklepie/ })
     expect(link).toHaveAttribute("href", "/products/klawiatura-edycja")
@@ -114,7 +117,7 @@ describe("AdminProductEditPage", () => {
   ])("%s nie ma linku „Zobacz w sklepie”", async (_name, product) => {
     mocks.findByIdForAdmin.mockResolvedValue(product)
 
-    render(await renderPage(PRODUCT_ID))
+    renderWithIntl(await renderPage(PRODUCT_ID))
 
     expect(screen.queryByRole("link", { name: /Zobacz w sklepie/ })).not.toBeInTheDocument()
   })

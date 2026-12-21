@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }))
 vi.mock("next/navigation", () => ({ useRouter: () => router }))
 
 import type { AdminProductFilters } from "@/features/products/admin-product-filters"
+import { messages } from "@/i18n/messages"
 
 import { AdminProductsFilters } from "./admin-products-filters"
 import { AdminProductsFiltersProvider } from "./admin-products-filters-state"
@@ -23,9 +25,11 @@ const DEFAULTS: Filters = { status: "all", sort: "created-desc" }
 // Filtry z adresu przychodzą z serwera przez provider; rerender z nowymi filtrami to odpowiedź po nawigacji.
 function page(filters: Filters) {
   return (
-    <AdminProductsFiltersProvider filters={filters}>
-      <AdminProductsFilters categories={CATEGORIES} />
-    </AdminProductsFiltersProvider>
+    <NextIntlClientProvider locale="pl" messages={messages as unknown as AbstractIntlMessages}>
+      <AdminProductsFiltersProvider filters={filters}>
+        <AdminProductsFilters categories={CATEGORIES} />
+      </AdminProductsFiltersProvider>
+    </NextIntlClientProvider>
   )
 }
 function renderFilters(filters: Filters = DEFAULTS) {

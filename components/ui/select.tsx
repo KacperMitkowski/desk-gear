@@ -5,6 +5,7 @@ import { Select as SelectPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
+import { useLocale } from "next-intl"
 
 function Select({ ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
   return <SelectPrimitive.Root data-slot="select" {...props} />
@@ -57,9 +58,12 @@ function SelectContent({
   align = "center",
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
+  // Portal renderuje w <body>, poza kontenerem z lang, więc język bierzemy z najbliższego providera (R12.2).
+  const locale = useLocale()
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
+        lang={locale}
         data-slot="select-content"
         data-align-trigger={position === "item-aligned"}
         className={cn(

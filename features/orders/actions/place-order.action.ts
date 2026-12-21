@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { getLocale } from "next-intl/server"
 
 import { getCartContext } from "@/features/cart/context"
 import { placeOrderSchema, type PlaceOrderInput } from "@/features/orders/schemas"
@@ -9,6 +10,7 @@ import { placeOrder } from "@/features/orders/services/order.service"
 import type { ActionResult } from "@/lib/actions/action-result"
 import { toActionResult } from "@/lib/actions/to-action-result"
 import { clearGuestCartCookie } from "@/lib/cart/guest-cookie"
+import type { Locale } from "@/i18n/locale"
 import { toMoney } from "@/lib/money/types"
 import { reportError } from "@/lib/observability/report-error"
 import { setOrderCookie } from "@/lib/orders/order-cookie"
@@ -34,9 +36,12 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
     getStripeClient()
     const ctx = await getCartContext()
     const data = placeOrderSchema.parse(input)
+    // Język zamówienia to język żądania z serwera, nie dane z przeglądarki (D8, R1).
+    const locale = (await getLocale()) as Locale
 
     const { orderNumber } = await placeOrder(ctx, {
       email: data.email,
+      locale,
       shippingMethod: SHIPPING_METHOD,
       shippingCost: SHIPPING_COST,
       shippingAddress: { ...data.shippingAddress, country: SHIPPING_COUNTRY },

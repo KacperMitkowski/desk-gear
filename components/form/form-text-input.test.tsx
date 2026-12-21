@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { FormProvider, useForm, type UseFormProps } from "react-hook-form"
@@ -10,11 +10,17 @@ import * as z from "zod"
 // gołe komunikaty po angielsku i kaskada `resolveErrorMessage` nie miałaby co dekodować.
 import "@/lib/validation/zod-error-map"
 
+import { renderWithIntl } from "@/tests/intl"
+
 import { FormTextInput } from "./form-text-input"
 
 type FieldValues = { value: string }
 
-function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> = {}) {
+function renderInForm(
+  field: ReactNode,
+  formOptions: UseFormProps<FieldValues> = {},
+  intl?: Parameters<typeof renderWithIntl>[1],
+) {
   function Wrapper() {
     const methods = useForm<FieldValues>({
       mode: "onTouched",
@@ -23,7 +29,7 @@ function renderInForm(field: ReactNode, formOptions: UseFormProps<FieldValues> =
     })
     return <FormProvider {...methods}>{field}</FormProvider>
   }
-  return render(<Wrapper />)
+  return renderWithIntl(<Wrapper />, intl)
 }
 
 describe("FormTextInput", () => {
@@ -100,5 +106,44 @@ describe("FormTextInput", () => {
     // Po pojawieniu się błędu description znika, a aria-describedby wskazuje error.
     expect(screen.queryByText("Widoczna publicznie")).not.toBeInTheDocument()
     expect(input).toHaveAttribute("aria-describedby", "value-error")
+  })
+
+  it("w „en” pokazuje komunikat błędu EN wybrany tym samym kluczem co w „pl”", async () => {
+    const user = userEvent.setup()
+    const schema = z.object({ value: z.string().min(8) })
+    renderInForm(
+      <FormTextInput<FieldValues> name="value" label="Password" />,
+      {
+        resolver: zodResolver(schema),
+      },
+      {
+        locale: "en",
+        messages: { errors: { too_small: { string: "At least {minimum} characters required" } } },
+      },
+    )
+
+    await user.click(screen.getByLabelText("Password"))
+    await user.tab()
+
+    expect(await screen.findByText("At least 8 characters required")).toBeInTheDocument()
+  })
+
+  it("w „en” z brakującym kluczem EN pokazuje tekst PL spod tego samego klucza", async () => {
+    const user = userEvent.setup()
+    const schema = z.object({ value: z.string().min(8) })
+    // Nakładka w i18n/request.ts zostawia pod brakującym kluczem EN tekst PL.
+    renderInForm(
+      <FormTextInput<FieldValues> name="value" label="Password" />,
+      { resolver: zodResolver(schema) },
+      {
+        locale: "en",
+        messages: { errors: { too_small: { string: "Wymagane co najmniej {minimum} znaków" } } },
+      },
+    )
+
+    await user.click(screen.getByLabelText("Password"))
+    await user.tab()
+
+    expect(await screen.findByText("Wymagane co najmniej 8 znaków")).toBeInTheDocument()
   })
 })

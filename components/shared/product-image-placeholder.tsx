@@ -1,8 +1,9 @@
 import { ImageOff } from "lucide-react"
-
-import { t } from "@/i18n/translate"
+import { useTranslations } from "next-intl"
 
 export function ProductImagePlaceholder() {
+  const t = useTranslations()
+
   return (
     <div
       className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground"

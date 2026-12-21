@@ -1,0 +1,54 @@
+{
+  "add": {
+    "quantity": "Quantity",
+    "submit": "Add to basket",
+    "submitting": "Adding…",
+    "success": "Added to basket",
+    "goToCart": "Go to basket"
+  },
+  "page": {
+    "title": "Basket",
+    "retry": "Try again",
+    "empty": {
+      "title": "Your basket is empty",
+      "browseProducts": "Browse products"
+    },
+    "total": "Total: {total}",
+    "checkout": "Checkout",
+    "checkoutUnavailable": "Remove unavailable products from your basket to proceed to checkout."
+  },
+  "item": {
+    "unitPriceValue": "{price} each",
+    "quantityLabel": "Quantity: {name}",
+    "decrease": "Decrease quantity: {name}",
+    "increase": "Increase quantity: {name}",
+    "unavailable": "Unavailable",
+    "onlyAvailable": "Only {stock} available",
+    "remove": "Remove",
+    "removed": "Removed from basket",
+    "removeLabel": "Remove from basket: {name}"
+  },
+  "attributes": {
+    "yes": "Yes",
+    "no": "No",
+    "labels": {
+      "layout": "Layout",
+      "switch": "Switch",
+      "color": "Colour",
+      "connectivity": "Connectivity",
+      "dpi": "DPI",
+      "driverSize": "Driver size",
+      "pattern": "Polar pattern",
+      "diagonal": "Screen size",
+      "refreshRate": "Refresh rate",
+      "panel": "Panel",
+      "capacity": "Capacity",
+      "interface": "Interface",
+      "length": "Length",
+      "standard": "Standard",
+      "armrests": "Armrests",
+      "type": "Type",
+      "size": "Size"
+    }
+  }
+}

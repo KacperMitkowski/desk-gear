@@ -1,5 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
+
+const t = createLocaleTranslator("pl")
 
 export type LowStockEntry = {
   id: string

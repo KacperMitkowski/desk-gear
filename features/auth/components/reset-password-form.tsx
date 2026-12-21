@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { KeyRound } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
 import { FormProvider, useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -11,9 +12,9 @@ import { FormSubmitButton } from "@/components/form/form-submit-button"
 import { resetPasswordAction } from "@/features/auth/actions"
 import { AuthSwitchLink } from "@/features/auth/components/auth-switch-link"
 import { resetPasswordSchema, type ResetPasswordFormValues } from "@/features/auth/schemas"
-import { t } from "@/i18n/translate"
 
 export function ResetPasswordForm({ token }: { token: string }) {
+  const t = useTranslations()
   const router = useRouter()
   // Token niesie formularz w wartościach, bez pola w UI.
   const form = useForm<ResetPasswordFormValues>({
@@ -41,7 +42,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         break
       case "server":
         toast.error(t(error.message), {
-          description: error.traceId ? `ID błędu: ${error.traceId}` : undefined,
+          description: error.traceId ? t("errors.errorId", { id: error.traceId }) : undefined,
         })
         break
       default:

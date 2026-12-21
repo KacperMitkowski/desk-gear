@@ -1,5 +1,6 @@
 "use client"
 
+import { useLocale, useTranslations, type TranslationValues } from "next-intl"
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
@@ -8,7 +9,7 @@ import { toast } from "sonner"
 import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
 import { Button } from "@/components/ui/button"
 import { removeFromWishlistAction } from "@/features/wishlist/actions/remove-from-wishlist.action"
-import { t } from "@/i18n/translate"
+import type { Locale } from "@/i18n/locale"
 import { formatMoney } from "@/lib/money/format"
 
 import type { WishlistEntry } from "../repositories/wishlist.repository"
@@ -37,6 +38,8 @@ function EntryImage({ entry }: { entry: WishlistEntry }) {
 // (R5.2). Wszystkie pozycje naraz, bez dodawania do koszyka (R3). Pusta lista to stan pusty (R4, R8.3).
 // „Usuń” zdejmuje pozycję z widoku od razu, a błąd ją przywraca z toastem (R8, D4).
 export function WishlistList({ entries }: { entries: WishlistEntry[] }) {
+  const t = useTranslations()
+  const locale = useLocale() as Locale
   // Pozycje zdjęte z widoku, których akcja jeszcze trwa albo się udała; po błędzie wracają. Przy sukcesie zostają
   // ukryte, dopóki odświeżenie z R9 nie zwróci listy bez nich.
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(new Set())
@@ -72,8 +75,10 @@ export function WishlistList({ entries }: { entries: WishlistEntry[] }) {
       toast.error(t("errors.unexpected"))
       return
     }
-    toast.error(t(result.error.message, result.error.params), {
-      description: result.error.traceId ? `ID błędu: ${result.error.traceId}` : undefined,
+    toast.error(t(result.error.message, result.error.params as TranslationValues), {
+      description: result.error.traceId
+        ? t("errors.errorId", { id: result.error.traceId })
+        : undefined,
     })
   }
 
@@ -92,7 +97,7 @@ export function WishlistList({ entries }: { entries: WishlistEntry[] }) {
                   {entry.name}
                 </Link>
                 <p className="text-lg font-semibold text-foreground">
-                  {t("products.list.priceFrom", { price: formatMoney(entry.priceFrom) })}
+                  {t("products.list.priceFrom", { price: formatMoney(entry.priceFrom, locale) })}
                 </p>
               </>
             ) : (

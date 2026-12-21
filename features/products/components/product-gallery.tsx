@@ -1,16 +1,17 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import Image from "next/image"
 import { useState } from "react"
 
 import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
-import { t } from "@/i18n/translate"
 
 type GalleryImage = { path: string; alt: string }
 
 // Galeria PDP: jedno duże zdjęcie i pod nim rząd miniatur; klik w miniaturę podmienia duże zdjęcie (R2, R3).
 // Jedno zdjęcie: bez miniatur (R4). Brak zdjęć: ten sam placeholder co na karcie produktu (R5).
 export function ProductGallery({ images }: { images: GalleryImage[] }) {
+  const t = useTranslations()
   const [selected, setSelected] = useState(0)
   const current = images[selected] ?? images[0]
 

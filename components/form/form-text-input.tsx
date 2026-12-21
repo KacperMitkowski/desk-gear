@@ -5,12 +5,13 @@ import { useController, useFormContext, type FieldValues, type Path } from "reac
 
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { t } from "@/i18n/translate"
 import { cn } from "@/lib/utils"
 import {
   resolveErrorMessage,
   type ErrorMessageOverride,
 } from "@/lib/validation/resolve-error-message"
+
+import { useErrorTranslator } from "./use-error-translator"
 
 type FormTextInputProps<T extends FieldValues> = {
   name: Path<T>
@@ -33,11 +34,12 @@ export function FormTextInput<T extends FieldValues>({
   className,
   ...inputProps
 }: FormTextInputProps<T>) {
+  const translateError = useErrorTranslator()
   const { control } = useFormContext<T>()
   const { field, fieldState } = useController({ control, name })
   const hasError = !!fieldState.error
   const errorMsg = hasError
-    ? resolveErrorMessage(fieldState.error?.message ?? "", "string", errorMessages, t)
+    ? resolveErrorMessage(fieldState.error?.message ?? "", "string", errorMessages, translateError)
     : undefined
 
   const describedBy = hasError ? `${name}-error` : description ? `${name}-description` : undefined

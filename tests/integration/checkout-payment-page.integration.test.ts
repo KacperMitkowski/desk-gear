@@ -1,4 +1,6 @@
 import { http, HttpResponse } from "msw"
+import { NextIntlClientProvider } from "next-intl"
+import { createElement, type ComponentProps, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -39,10 +41,25 @@ vi.mock("next/headers", () => ({
   })),
 }))
 
+// Strona bierze teksty z getTranslations, które wymaga konfiguracji żądania (cookies, headers); test podaje tłumacza PL z tych samych komunikatów.
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl")
+  const { messages } = await import("@/i18n/messages")
+  return {
+    getTranslations: async (namespace?: string) =>
+      createTranslator({
+        locale: "pl",
+        messages: messages as never,
+        namespace: namespace as never,
+      }),
+  }
+})
+
 import { notFound } from "next/navigation"
 
 import PaymentPage from "@/app/checkout/[orderNumber]/payment/page"
 import { retryPaymentAction } from "@/features/orders/actions/retry-payment.action"
+import { messages } from "@/i18n/messages"
 import { prisma } from "@/lib/db/prisma"
 import { signOrderCookie } from "@/lib/orders/order-cookie-signature"
 import { server } from "../mocks/server"
@@ -64,6 +81,7 @@ const NUMBERS = {
   paid: "DG-9002-0002",
   cancelled: "DG-9002-0003",
   foreign: "DG-9002-0004",
+  english: "DG-9002-0005",
   unknown: "DG-9002-9999",
 }
 const ATTRS = { categoryType: "keyboard", layout: "TKL", switch: "Brown", color: "Czarny" }
@@ -73,6 +91,17 @@ const ADDRESS = {
   city: "Warszawa",
   postalCode: "00-001",
   country: "Polska",
+}
+
+// Komponenty klienckie strony używają useTranslations: w aplikacji kontekst daje provider z layoutu, tu go podajemy.
+function withIntl(element: ReactNode) {
+  type ProviderProps = ComponentProps<typeof NextIntlClientProvider>
+  const props: Omit<ProviderProps, "children"> = {
+    locale: "pl",
+    timeZone: "Europe/Warsaw",
+    messages: messages as never,
+  }
+  return createElement(NextIntlClientProvider, props as ProviderProps, element)
 }
 
 const userIds = { owner: "" }
@@ -88,6 +117,7 @@ async function createOrder(
   orderNumber: string,
   status: "PENDING" | "PAID" | "CANCELLED",
   userId: string | null,
+  locale: "pl" | "en" = "pl",
 ) {
   await prisma.order.create({
     data: {
@@ -95,6 +125,7 @@ async function createOrder(
       userId,
       email: ORDER_EMAIL,
       status,
+      locale,
       subtotal: "44.98",
       shipping: "0.00",
       total: "44.98",
@@ -146,6 +177,7 @@ beforeAll(async () => {
   await createOrder(NUMBERS.paid, "PAID", null)
   await createOrder(NUMBERS.cancelled, "CANCELLED", null)
   await createOrder(NUMBERS.foreign, "PENDING", userIds.owner)
+  await createOrder(NUMBERS.english, "PENDING", null, "en")
 })
 
 beforeEach(async () => {
@@ -169,7 +201,7 @@ async function renderPage(orderNumber: string, searchParams: Record<string, stri
     params: Promise.resolve({ orderNumber }),
     searchParams: Promise.resolve(searchParams),
   })
-  return renderToStaticMarkup(element)
+  return renderToStaticMarkup(withIntl(element))
 }
 
 // Tekst widoczny na stronie: bez znaczników, spacje twarde jako zwykłe, białe znaki zwinięte.
@@ -324,6 +356,8 @@ describe("retryPaymentAction", () => {
     const order = await prisma.order.findUniqueOrThrow({ where: { orderNumber: NUMBERS.pending } })
     expect(order.stripeCheckoutSessionId).toBe("cs_test_retry_new")
     expect(sent[0]!.get("client_reference_id")).toBe(order.id)
+    expect(sent[0]!.get("locale")).toBe("pl")
+    expect(sent[0]!.get("line_items[0][price_data][product_data][name]")).toContain("Kolor: Czarny")
     expect(
       [0, 1].map((index) => sent[0]!.get(`line_items[${index}][price_data][unit_amount]`)).sort(),
     ).toEqual(["1999", "500"])
@@ -334,6 +368,37 @@ describe("retryPaymentAction", () => {
     expect((await retryPaymentAction(NUMBERS.foreign)).status).toBe("success")
     expect(await sessionIdOf(NUMBERS.foreign)).toBe("cs_test_retry_new")
     expect(sent).toHaveLength(2)
+  })
+
+  it("ponowna płatność zamówienia w „en” dostaje locale „en” i angielskie etykiety atrybutów mimo polskiego języka żądania, a nazwy zostają ze snapshotu", async () => {
+    envOverrides.STRIPE_SECRET_KEY = "sk_test_msw"
+    let sent: URLSearchParams | undefined
+    server.use(
+      http.post(STRIPE_SESSIONS_URL, async ({ request }) => {
+        sent = new URLSearchParams(await request.text())
+        return HttpResponse.json({
+          id: "cs_test_retry_en",
+          object: "checkout.session",
+          url: "https://checkout.stripe.com/c/pay/cs_test_retry_en",
+        })
+      }),
+    )
+    cookieJar.value = issued(NUMBERS.english)
+
+    const result = await retryPaymentAction(NUMBERS.english)
+
+    expect(result).toEqual({
+      status: "success",
+      data: "https://checkout.stripe.com/c/pay/cs_test_retry_en",
+    })
+    expect(sent!.get("locale")).toBe("en")
+    const names = [0, 1].map((index) =>
+      sent!.get(`line_items[${index}][price_data][product_data][name]`),
+    )
+    expect(names.sort()).toEqual([
+      "Klawiatura ze snapshotu (Colour: Czarny · Layout: TKL · Switch: Brown)",
+      "Podkładka ze snapshotu (Colour: Czarny · Layout: TKL · Switch: Brown)",
+    ])
   })
 
   it("gdy Stripe odrzuca żądanie, zwraca błąd serwera z traceId i zostawia id sesji bez zmian", async () => {

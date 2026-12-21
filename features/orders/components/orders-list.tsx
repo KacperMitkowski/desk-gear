@@ -1,6 +1,7 @@
+import { useLocale, useTranslations } from "next-intl"
 import Link from "next/link"
 
-import { t } from "@/i18n/translate"
+import type { Locale } from "@/i18n/locale"
 import { formatDate } from "@/lib/date/format"
 import { formatMoney } from "@/lib/money/format"
 import { ROUTES } from "@/lib/routes"
@@ -12,6 +13,8 @@ const HEADER = "px-4 py-3 text-sm font-medium leading-5 text-muted-foreground"
 // Lista zamówień klienta jako semantyczna tabela (R7, D4): wąski ekran przewija ją poziomo w opakowaniu,
 // więc kolumny nie zawijają się w nieczytelny sposób. Numer to link do szczegółów (R8); do P2 prowadzi na 404 (R9).
 export function OrdersList({ orders }: { orders: OrderListItem[] }) {
+  const t = useTranslations()
+  const locale = useLocale() as Locale
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[32rem] border-collapse text-left">
@@ -44,13 +47,13 @@ export function OrdersList({ orders }: { orders: OrderListItem[] }) {
                 </Link>
               </th>
               <td className="whitespace-nowrap px-4 py-4 text-base leading-6 tabular-nums">
-                {formatDate(order.createdAt)}
+                {formatDate(order.createdAt, locale)}
               </td>
               <td className="whitespace-nowrap px-4 py-4 text-base leading-6">
                 {t(`orders.statuses.${order.status}`)}
               </td>
               <td className="whitespace-nowrap px-4 py-4 text-right text-base leading-6 tabular-nums">
-                {formatMoney(order.total)}
+                {formatMoney(order.total, locale)}
               </td>
             </tr>
           ))}

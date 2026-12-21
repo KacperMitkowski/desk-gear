@@ -2,14 +2,20 @@ import path from "node:path"
 
 import { Document, Font, Page, StyleSheet, Text, View } from "@react-pdf/renderer"
 
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator, type LocaleTranslator } from "@/i18n/translator"
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
+import type { Locale } from "@/i18n/locale"
 import { formatDate } from "@/lib/date/format"
-import { formatMoney } from "@/lib/money/format"
+import { formatAmount, formatMoney } from "@/lib/money/format"
+import type { Money } from "@/lib/money/types"
 
-import { INVOICE_SELLER } from "../invoice-seller"
+import { formatCountry } from "../format-country"
+import { INVOICE_SELLER, INVOICE_SELLER_NOTES } from "../invoice-seller"
 import { VAT_RATE_PERCENT } from "../invoice-vat"
 import type { InvoiceDocumentData, InvoiceLine } from "../types"
+
+// Język dokumentu PDF (R11): „pl-PL” dla zamówienia w „pl”, „en-GB” dla zamówienia w „en”.
+const DOCUMENT_LANGUAGES: Record<Locale, string> = { pl: "pl-PL", en: "en-GB" }
 
 // Standardowe fonty PDF nie mają polskich znaków, więc PDF używa Roboto z repo (D6). Ścieżka od katalogu
 // projektu: next.config.ts dołącza te pliki do funkcji route'a (outputFileTracingIncludes).
@@ -106,7 +112,7 @@ const styles = StyleSheet.create({
 })
 
 // Nazwa pozycji (R13): produkt z wariantem pod nazwą, dostawa z nazwą metody (jak w podsumowaniu zamówienia).
-function lineName(line: InvoiceLine, shippingMethod: string) {
+function lineName(line: InvoiceLine, shippingMethod: string, t: LocaleTranslator) {
   if (line.kind === "shipping") {
     const key = `orders.details.shippingMethods.${shippingMethod}`
     const label = t(key)
@@ -117,36 +123,42 @@ function lineName(line: InvoiceLine, shippingMethod: string) {
       variant: "",
     }
   }
-  return { title: line.productName, variant: formatVariantAttributes(line.attributes) }
+  return { title: line.productName, variant: formatVariantAttributes(line.attributes, t) }
 }
 
+// Faktura jest w języku zamówienia, bez względu na język żądania (R10, R27); tłumacz jest synchroniczny.
 // PDF faktury (R12): nagłówek z numerem, daty wystawienia i sprzedaży, numer zamówienia, a pod nimi kolumny
 // Sprzedawca (R10, stałe z invoice-seller.ts) i Nabywca (R11, z zapisanego zamówienia). `creationDate` to chwila
 // wystawienia, nie bieżąca: od niej zależy też identyfikator pliku, więc każde pobranie daje te same bajty (R5).
 export function InvoicePdfDocument({
+  locale,
   invoice,
   orderNumber,
   buyer,
   shippingMethod,
   calculation,
 }: InvoiceDocumentData) {
+  const t = createLocaleTranslator(locale)
+  const money = (value: Money) => formatMoney(value, locale)
+  // W „en” waluta stoi w nagłówkach kolumn: „PLN 1,234.56” nie mieści się w kolumnach tabeli.
+  const cellMoney = locale === "en" ? (value: Money) => formatAmount(value, locale) : money
   const title = t("orders.invoicePdf.title", { number: invoice.number })
   const address = buyer.billingAddress
   const vatRate = t("orders.invoicePdf.table.rate", { rate: VAT_RATE_PERCENT })
 
   return (
-    <Document title={title} language="pl-PL" creationDate={invoice.issuedAt}>
+    <Document title={title} language={DOCUMENT_LANGUAGES[locale]} creationDate={invoice.issuedAt}>
       <Page size="A4" style={styles.page}>
         <Text style={styles.title}>{title}</Text>
 
         <View style={styles.meta}>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>{t("orders.invoicePdf.issuedAt")}</Text>
-            <Text>{formatDate(invoice.issuedAt)}</Text>
+            <Text>{formatDate(invoice.issuedAt, locale)}</Text>
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>{t("orders.invoicePdf.saleDate")}</Text>
-            <Text>{formatDate(invoice.saleDate)}</Text>
+            <Text>{formatDate(invoice.saleDate, locale)}</Text>
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>{t("orders.invoicePdf.orderNumber")}</Text>
@@ -161,7 +173,7 @@ export function InvoicePdfDocument({
             <Text>{INVOICE_SELLER.street}</Text>
             <Text>{INVOICE_SELLER.postalCity}</Text>
             <Text>{t("orders.invoicePdf.vatId", { vatId: INVOICE_SELLER.vatId })}</Text>
-            <Text style={styles.note}>{INVOICE_SELLER.note}</Text>
+            <Text style={styles.note}>{INVOICE_SELLER_NOTES[locale]}</Text>
           </View>
           <View style={styles.partyGap} />
           <View style={styles.party}>
@@ -175,7 +187,7 @@ export function InvoicePdfDocument({
                 city: address.city,
               })}
             </Text>
-            <Text>{address.country}</Text>
+            <Text>{formatCountry(address.country, t)}</Text>
             <Text>{t("orders.invoicePdf.vatId", { vatId: buyer.vatId })}</Text>
           </View>
         </View>
@@ -211,7 +223,7 @@ export function InvoicePdfDocument({
             </Text>
           </View>
           {calculation.lines.map((line, index) => {
-            const name = lineName(line, shippingMethod)
+            const name = lineName(line, shippingMethod, t)
             return (
               <View key={index} style={styles.tableRow} wrap={false}>
                 <Text style={[styles.cell, styles.colPosition]}>{index + 1}</Text>
@@ -228,17 +240,17 @@ export function InvoicePdfDocument({
                   {t("orders.invoicePdf.table.unitValue")}
                 </Text>
                 <Text style={[styles.cell, styles.colUnitNet, styles.cellRight]}>
-                  {formatMoney(line.unitNet)}
+                  {cellMoney(line.unitNet)}
                 </Text>
                 <Text style={[styles.cell, styles.colNet, styles.cellRight]}>
-                  {formatMoney(line.net)}
+                  {cellMoney(line.net)}
                 </Text>
                 <Text style={[styles.cell, styles.colRate, styles.cellRight]}>{vatRate}</Text>
                 <Text style={[styles.cell, styles.colVat, styles.cellRight]}>
-                  {formatMoney(line.vat)}
+                  {cellMoney(line.vat)}
                 </Text>
                 <Text style={[styles.cell, styles.colGross, styles.cellRight]}>
-                  {formatMoney(line.gross)}
+                  {cellMoney(line.gross)}
                 </Text>
               </View>
             )
@@ -248,24 +260,26 @@ export function InvoicePdfDocument({
         <View style={styles.summary} wrap={false}>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>{t("orders.invoicePdf.summary.totalNet")}</Text>
-            <Text style={styles.summaryValue}>{formatMoney(calculation.totalNet)}</Text>
+            <Text style={styles.summaryValue}>{money(calculation.totalNet)}</Text>
           </View>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>
               {t("orders.invoicePdf.summary.vat", { rate: VAT_RATE_PERCENT })}
             </Text>
-            <Text style={styles.summaryValue}>{formatMoney(calculation.totalVat)}</Text>
+            <Text style={styles.summaryValue}>{money(calculation.totalVat)}</Text>
           </View>
           <View style={[styles.summaryRow, styles.summaryTotal]}>
             <Text style={styles.summaryTotalLabel}>
               {t("orders.invoicePdf.summary.totalGross")}
             </Text>
-            <Text style={styles.summaryTotalValue}>{formatMoney(calculation.totalGross)}</Text>
+            <Text style={styles.summaryTotalValue}>{money(calculation.totalGross)}</Text>
           </View>
           <View style={styles.payment}>
             <Text style={styles.paymentText}>{t("orders.invoicePdf.summary.paymentMethod")}</Text>
             <Text style={styles.paidText}>
-              {t("orders.invoicePdf.summary.paid", { amount: formatMoney(calculation.totalGross) })}
+              {t("orders.invoicePdf.summary.paid", {
+                amount: money(calculation.totalGross),
+              })}
             </Text>
           </View>
         </View>

@@ -41,6 +41,10 @@ vi.mock("next-auth", () => {
   return { AuthError }
 })
 
+// Język żądania (D8): akcja czyta go z `getLocale()`, które wymaga konfiguracji żądania; test ustawia go sam.
+const requestLocale = vi.hoisted(() => ({ value: "pl" as "pl" | "en" }))
+vi.mock("next-intl/server", () => ({ getLocale: async () => requestLocale.value }))
+
 import { requestPasswordResetAction } from "@/features/auth/actions"
 import { prisma } from "@/lib/db/prisma"
 import { server } from "../mocks/server"
@@ -88,6 +92,7 @@ beforeEach(() => {
   for (const key of Object.keys(envOverrides)) delete envOverrides[key]
   envOverrides.AUTH_URL = AUTH_URL
   resendRequests = []
+  requestLocale.value = "pl"
   server.events.on("request:match", ({ request }) => {
     if (request.url === RESEND_URL) resendRequests.push(request.clone())
   })
@@ -167,10 +172,30 @@ describe("requestPasswordResetAction", () => {
       expect(body.html).toContain(`href="${RESET_LINK}"`)
       expect(body.html).toContain("Link jest ważny 60 minut.")
       expect(body.html).toContain("Jeśli to nie Ty, zignoruj tę wiadomość.")
+      expect(body.subject).toBe("Zmiana hasła w DeskGear")
+      expect(body.html).toContain('lang="pl"')
       const stored = await prisma.passwordResetToken.findUnique({
         where: { tokenHash: FIRST_TOKEN_HASH },
       })
       expect(stored?.userId).toBe(testUserId)
+    })
+
+    it("dla żądania w „en” wysyła mail po angielsku: temat, treść i lang (R9, R22.2)", async () => {
+      enableResend()
+      randomFill.byte = 0x01
+      requestLocale.value = "en"
+
+      const result = await requestPasswordResetAction({ email: TEST_EMAIL })
+
+      expect(result).toEqual({ status: "success", data: null })
+      expect(resendRequests).toHaveLength(1)
+      const body = await resendRequests[0]?.json()
+      expect(body.subject).toBe("Password change at DeskGear")
+      expect(body.html).toContain('lang="en"')
+      expect(body.html).toContain(`href="${RESET_LINK}"`)
+      expect(body.html).toContain("The link is valid for 60 minutes.")
+      expect(body.html).toContain("please ignore this message.")
+      expect(body.html).not.toContain("zignoruj")
     })
 
     it("dla emaila bez konta nie woła Resend, nie loguje linku i zwraca sukces", async () => {

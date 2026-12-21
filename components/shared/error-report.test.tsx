@@ -1,6 +1,10 @@
 import * as Sentry from "@sentry/nextjs"
 import { render, screen } from "@testing-library/react"
+import { NextIntlClientProvider } from "next-intl"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { messages } from "@/i18n/messages"
+import { renderWithIntl } from "@/tests/intl"
 
 import { ErrorReport } from "./error-report"
 
@@ -18,7 +22,7 @@ describe("ErrorReport", () => {
   it("zgłasza błąd z digestem do Sentry z tagiem digest i bez użytkownika", () => {
     const error = digestError("abc123")
 
-    render(<ErrorReport error={error} />)
+    renderWithIntl(<ErrorReport error={error} />)
 
     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.calls[0]!
@@ -28,7 +32,7 @@ describe("ErrorReport", () => {
   })
 
   it("pokazuje linię z ID błędu, gdy błąd ma digest", () => {
-    render(<ErrorReport error={digestError("abc123")} />)
+    renderWithIntl(<ErrorReport error={digestError("abc123")} />)
 
     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
   })
@@ -36,7 +40,7 @@ describe("ErrorReport", () => {
   it("zgłasza błąd bez digestu bez tagu digest i nie pokazuje linii z ID", () => {
     const error = digestError()
 
-    render(<ErrorReport error={error} />)
+    renderWithIntl(<ErrorReport error={error} />)
 
     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
     const [sentError, hint] = vi.mocked(Sentry.captureException).mock.calls[0]!
@@ -50,9 +54,28 @@ describe("ErrorReport", () => {
   it("nie zgłasza tego samego błędu drugi raz przy ponownym renderze", () => {
     const error = digestError("abc123")
 
-    const { rerender } = render(<ErrorReport error={error} />)
+    const { rerender } = render(<ErrorReport error={error} />, { wrapper: IntlWrapper })
     rerender(<ErrorReport error={error} />)
 
     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
+  })
+})
+
+function IntlWrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <NextIntlClientProvider locale="pl" messages={messages}>
+      {children}
+    </NextIntlClientProvider>
+  )
+}
+
+describe("ErrorReport w języku EN", () => {
+  it("pokazuje linię z ID błędu po angielsku, gdy komunikat EN jest w providerze", () => {
+    renderWithIntl(<ErrorReport error={digestError("abc123")} />, {
+      locale: "en",
+      messages: { errors: { errorId: "Error ID: {id}" } },
+    })
+
+    expect(screen.getByText("Error ID: abc123")).toBeInTheDocument()
   })
 })

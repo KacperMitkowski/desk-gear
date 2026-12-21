@@ -437,7 +437,7 @@ deskgear/
 │   ├── i18n/
 │   │   ├── pl/                 # patrz sekcja 11 — pliki per feature
 │   │   ├── messages.ts         # collector wszystkich plików per feature
-│   │   └── translate.ts        # helper t(key, params)
+│   │   └── translator.ts       # tłumacz z jawnym językiem (createLocaleTranslator)
 │   ├── env.ts                  # zod-validated env
 │   └── middleware.ts           # ochrona /admin, /account
 ├── tests/
@@ -603,6 +603,7 @@ erDiagram
         decimal shipping
         decimal total
         string currency "default PLN"
+        string locale "pl | en, default pl"
         string shippingMethod
         jsonb shippingAddress
         jsonb billingAddress "nullable"
@@ -897,6 +898,7 @@ model Order {
   shipping        Decimal     @db.Decimal(10, 2)
   total           Decimal     @db.Decimal(10, 2)
   currency        String      @default("PLN")
+  locale          String      @default("pl") // język zamówienia: "pl" | "en" (CHECK w migracji); zapisany przy złożeniu, nie zmienia się później
   shippingMethod  String
   shippingAddress Json        @db.JsonB
   billingAddress  Json?       @db.JsonB
@@ -1013,10 +1015,12 @@ function toProductVariantDto(variant: PrismaProductVariant): ProductVariantDto {
 
 ```typescript
 // lib/money/format.ts
-export function formatMoney(value: Money, locale = "pl-PL", currency = "PLN"): string {
-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(Number(value))
+// Język jest wymagany ("pl" | "en", typ Locale): pominięcie wykrywa tsc.
+export function formatMoney(value: Money, locale: Locale): string {
+  return formatters[locale].format(Number(value))
 }
-// formatMoney("249.00") → "249,00 zł"
+// formatMoney("249.00", "pl") → "249,00 zł"
+// formatMoney("249.00", "en") → "PLN 249.00" (en-GB, twarda spacja U+00A0 po „PLN")
 ```
 
 **Reguła**: arytmetyka tylko w services na `Prisma.Decimal`. Frontend dostaje gotowe wartości.
@@ -1849,9 +1853,9 @@ Flow:
    - Numer zamówienia: `DG-<rok>-<n>`, gdzie `<rok>` to rok chwili utworzenia w strefie Europe/Warsaw, a `<n>` to następna wartość sekwencji Postgresa `order_number_seq`, dopełniona zerami do co najmniej 4 cyfr (powyżej 9999 cyfr przybywa); sekwencja nie jest zerowana co roku (np. `DG-2026-0001`, `DG-2027-0002`). Zamówienia z seedu zachowują numery `ORD-…`
    - Po złożeniu zamówienia, jeszcze przed utworzeniem sesji Stripe (także gdy ono się nie uda), dla gościa: kasowane jest cookie koszyka gościa i ustawiane httpOnly cookie `__dg_order` z numerem zamówienia, ważne 24 godziny (trzyma tylko ostatni numer: kolejne zamówienie gościa nadpisuje poprzedni); zalogowany użytkownik nie dostaje cookie
    - `revalidatePath("/", "layout")` odświeża layout, więc badge koszyka w headerze pokazuje 0
-   - Po transakcji `createCheckoutSession(orderNumber)` (`features/orders/services/checkout-session.service.ts`) tworzy sesję Stripe Checkout: tryb płatności tylko kartą, PLN, pozycje w groszach, `customer_email`, `client_reference_id` = id zamówienia, wygasa po 30 minutach (`expires_at`), `success_url` = strona podziękowania, `cancel_url` = `/checkout/<numer>/payment`. Id sesji zapisuje się w `Order.stripeCheckoutSessionId` (ostatnia sesja zamówienia). Porażka utworzenia sesji nie cofa zamówienia: błąd idzie do Sentry, a klient trafia na stronę płatności z flagą problemu i przyciskiem "Zapłać ponownie" (nowa sesja dla tego samego zamówienia PENDING).
+   - Po transakcji `createCheckoutSession(orderNumber)` (`features/orders/services/checkout-session.service.ts`) tworzy sesję Stripe Checkout: tryb płatności tylko kartą, PLN, pozycje w groszach (etykiety atrybutów w języku zamówienia), `locale` = `Order.locale` („pl” albo „en”, więc strona płatności idzie w języku zamówienia, a nie przeglądarki), `customer_email`, `client_reference_id` = id zamówienia, wygasa po 30 minutach (`expires_at`), `success_url` = strona podziękowania, `cancel_url` = `/checkout/<numer>/payment`. Id sesji zapisuje się w `Order.stripeCheckoutSessionId` (ostatnia sesja zamówienia). Porażka utworzenia sesji nie cofa zamówienia: błąd idzie do Sentry, a klient trafia na stronę płatności z flagą problemu i przyciskiem "Zapłać ponownie" (nowa sesja dla tego samego zamówienia PENDING).
    - Kraj ("Polska") i dostawa (`COURIER`, 0,00 zł) są stałe, klient ich nie wybiera. Faktura jest opcjonalna: na kroku "Adres" klient zaznacza "Chcę fakturę na firmę" i podaje nazwę firmy oraz NIP (10 cyfr, z sumą kontrolną), a pole "Adres do faktury taki sam jak adres dostawy" (domyślnie zaznaczone) kopiuje adres dostawy, odznaczone pokazuje osobny adres faktury (ulica, numer mieszkania, kod pocztowy, miasto, kraj "Polska"). Pola faktury ukryte lub niezaznaczone zachowują wartości, ale nie są walidowane ani wysyłane (zamówienie bez faktury ma `invoiceRequired: false`); nazwa firmy trafia do `billingAddress.fullName`; akcja zwraca `ActionResult` z URL-em sesji Stripe (przy porażce sesji z URL-em strony płatności z flagą problemu) i sama nie przekierowuje; przekierowanie robi formularz
-4. Klient płaci na stronie Stripe; po płatności Stripe wraca na `success_url`, czyli stronę `/checkout/[orderNumber]/thank-you` (Server Component), która pokazuje po polsku nagłówek "Dziękujemy za zamówienie", numer, status, e-mail, adres dostawy, pod nim wpis "Faktura" (po wystawieniu faktury "Numer faktury: FV/<rok>/<n>" i przycisk-link "Pobierz fakturę (PDF)" do route'a `GET /orders/<numer>/invoice`, który zwraca PDF jako załącznik `faktura-FV-<rok>-<n>.pdf` (dostęp jak do strony podziękowania: admin, właściciel albo gość z cookie zamówienia, każdy inny przypadek to 404); dla zamówienia PENDING komunikat "Faktura zostanie wystawiona po opłaceniu zamówienia."; dla zamówienia opłaconego przed wdrożeniem faktur, bez rekordu faktury, bez numeru, przycisku i komunikatu; pod spodem nazwa firmy, "NIP: " i 10 cyfr NIP-u, adres do faktury; brak wpisu, gdy zamówienie jest bez faktury; ten sam wpis jest na stronie zamówienia w koncie i u admina), pozycje ze snapshotów zamówienia (nazwa, atrybuty wariantu, ilość, cena jednostkowa), sumy (wartość produktów, dostawa "Kurier" 0,00 zł, razem) i link "Kontynuuj zakupy" do `/products`. Dostęp:
+4. Klient płaci na stronie Stripe; po płatności Stripe wraca na `success_url`, czyli stronę `/checkout/[orderNumber]/thank-you` (Server Component), która pokazuje w języku żądania (nie zamówienia) nagłówek "Dziękujemy za zamówienie", numer, status, e-mail, adres dostawy, pod nim wpis "Faktura" (po wystawieniu faktury "Numer faktury: FV/<rok>/<n>" i przycisk-link "Pobierz fakturę (PDF)" do route'a `GET /orders/<numer>/invoice`, który zwraca PDF jako załącznik `faktura-FV-<rok>-<n>.pdf` w zamówieniu „pl” albo `invoice-FV-<rok>-<n>.pdf` w „en”, w języku zamówienia (dostęp jak do strony podziękowania: admin, właściciel albo gość z cookie zamówienia, każdy inny przypadek to 404); dla zamówienia PENDING komunikat "Faktura zostanie wystawiona po opłaceniu zamówienia."; dla zamówienia opłaconego przed wdrożeniem faktur, bez rekordu faktury, bez numeru, przycisku i komunikatu; pod spodem nazwa firmy, "NIP: " i 10 cyfr NIP-u, adres do faktury; brak wpisu, gdy zamówienie jest bez faktury; ten sam wpis jest na stronie zamówienia w koncie i u admina), pozycje ze snapshotów zamówienia (nazwa, atrybuty wariantu, ilość, cena jednostkowa), sumy (wartość produktów, dostawa "Kurier" 0,00 zł, razem) i link "Kontynuuj zakupy" do `/products`. Dostęp:
    - zalogowany użytkownik widzi zamówienie tylko, gdy jego `userId` równa się `userId` zamówienia
    - gość widzi je tylko, gdy cookie `__dg_order` niesie ten numer zamówienia (po nadpisaniu cookie nowszym zamówieniem wcześniejsze daje 404)
    - w każdym innym przypadku (nieznany numer, cudze zamówienie, zalogowany przy zamówieniu gościa, brak albo obce cookie) strona odpowiada 404 przez `notFound()`, nie zdradzając, czy zamówienie istnieje
@@ -1864,7 +1868,7 @@ Zdarzenia Stripe (`checkout.session.completed` i `checkout.session.expired`) zmi
 
 - Route Handler `/api/webhooks/stripe` w runtime Node: podpis sprawdzany na surowym body przez `STRIPE_WEBHOOK_SECRET`; zły albo brakujący podpis → 400. Brak `STRIPE_WEBHOOK_SECRET` → nic nie jest przetwarzane, log i raport `reportError` (błąd konfiguracji), odpowiedź 500.
 - Obsługiwane zdarzenia: `checkout.session.completed` i `checkout.session.expired`; inne typy (np. `payment_intent.payment_failed`) → 200 z logiem, bez zmian.
-- `checkout.session.completed` z `payment_status = paid`: zamówienie o id równym `client_reference_id` przechodzi z PENDING do PAID, bez względu na to, która z sesji zamówienia to jest. Wiersz historii nie ma autora i ma powód "Stripe: płatność potwierdzona". Stan magazynowy nie jest dekrementowany, bo towar został zarezerwowany przy złożeniu zamówienia. E-mail z potwierdzeniem wychodzi po zapisaniu PAID, a odpowiedź 200 na niego nie czeka. Gdy `payment_status` nie jest `paid`, zdarzenie tylko się loguje.
+- `checkout.session.completed` z `payment_status = paid`: zamówienie o id równym `client_reference_id` przechodzi z PENDING do PAID, bez względu na to, która z sesji zamówienia to jest. Wiersz historii nie ma autora i ma powód "Stripe: płatność potwierdzona". Stan magazynowy nie jest dekrementowany, bo towar został zarezerwowany przy złożeniu zamówienia. E-mail z potwierdzeniem wychodzi po zapisaniu PAID w języku zamówienia (`Order.locale`), a odpowiedź 200 na niego nie czeka. Gdy `payment_status` nie jest `paid`, zdarzenie tylko się loguje.
 - `checkout.session.expired` liczy się tylko dla ostatniej sesji zamówienia (`Order.stripeCheckoutSessionId`) i tylko gdy zamówienie jest PENDING: wtedy CANCELLED z powodem "Stripe: sesja płatności wygasła", zwrot stanu magazynowego jak przy anulowaniu, bez e-maila. Starsza sesja nie zmienia nic. Rezygnacja na stronie Stripe nie zmienia nic.
 - Zdarzenie bez `client_reference_id` albo z zamówieniem spoza tej bazy → 200, tylko log (bez raportu Sentry i bez wiersza `ProcessedStripeEvent`).
 - Zamówienie, które nie jest już PENDING (np. anulowane przez admina, a potem opłacone w nadal otwartej sesji) → 200 bez zmian, log i raport `reportError` z tagiem `source: stripe-webhook`, żeby płatność wymagającą zwrotu było widać.
@@ -1986,7 +1990,9 @@ export function FormTextField<T extends FieldValues>({
 
 ### 11.1. Faza 1 — minimal viable i18n z plikami per feature
 
-**Nie używamy `next-intl`** w fazie 1. Powód: jedna wersja językowa, ale chcemy żeby **wszystkie stringi były w plikach JSON od dnia 1**, żeby przejście na 2 języki było bezbolesne.
+> **Stan na dziś**: faza 1 jest historyczna. Sklep działa już na `next-intl` (patrz 11.2), a poniższy układ plików, kolektor i `t()` opisują, skąd pochodzą klucze. Rzeczywisty układ to `i18n/pl/<feature>/*.json` i `i18n/en/<feature>/*.json` z kolektorami PL i EN w `i18n/messages.ts`.
+
+W fazie 1 **nie używamy `next-intl`**. Powód: jedna wersja językowa, ale chcemy żeby **wszystkie stringi były w plikach JSON od dnia 1**, żeby przejście na 2 języki było bezbolesne.
 
 **Zasada**: pliki tłumaczeń **per feature**, nie jedna wielka kolekcja. To powtórzenie struktury `src/features/`.
 
@@ -2093,14 +2099,29 @@ export function t(key: string, params?: Record<string, unknown>): string {
 
 Użycie: `t('products.created')` → "Produkt został utworzony".
 
-### 11.2. Faza 2 — next-intl
+### 11.2. Faza 2 — next-intl (wdrożona)
 
-Gdy dodajemy angielski:
+Sklep jest po polsku i po angielsku (brytyjski angielski, `en-GB`). Panel admina zostaje tylko po polsku.
 
-- `t()` → `useTranslations()` (jednorazowy refactor — klucze zostają)
-- Cookie-based locale (`__dg_locale`, bez `[locale]` w URL — decyzja ze Setlist projektu)
-- Middleware ustawia locale na podstawie cookie / Accept-Language
-- Dla każdego pliku `pl.json` powstaje równoległy `en.json`
+- `t()` zastąpiły `useTranslations()` (komponenty klienckie) i `getTranslations()` (serwerowe komponenty sklepu w języku żądania); **klucze zostały te same**.
+- Maile, serwisy, faktura PDF i serwerowa część panelu admina biorą teksty z `createLocaleTranslator(locale)` z `i18n/translator.ts`, zamiast `getTranslations()`: to synchroniczny tłumacz z jawnie podanym językiem, który działa poza żądaniem i bez mocka `next-intl/server` w testach. Język podaje wywołujący: język zamówienia (`Order.locale`) dla maili o zamówieniu i o zmianie statusu, faktury i sesji Stripe, język żądania dla maila z resetem hasła, a `pl` na stałe dla serwerowej części panelu admina.
+  - maile: szablony wołają tłumacza jak zwykłą funkcję, a zagnieżdżone komponenty renderują się później w Resend,
+  - serwisy: temat maila i etykiety atrybutów w pozycjach Stripe,
+  - PDF: wszystkie teksty faktury w języku zamówienia, tak by ta sama faktura dawała te same bajty, w obu językach,
+  - serwerowa część panelu admina: strony, komponenty serwerowe i dane pulpitu mają teksty po polsku bez względu na język żądania; klienckie komponenty panelu używają `useTranslations()` i polskiego providera z layoutu panelu.
+- Język zamówienia (`Order.locale`, wymagana kolumna `pl` | `en`, domyślnie `pl` w bazie, CHECK w migracji) zapisuje `placeOrderAction` z `getLocale()` na serwerze, nie z danych wysłanych przez przeglądarkę, dla zalogowanego i gościa. Późniejsza zmiana języka w sklepie go nie zmienia. Wybiera on język: maila potwierdzenia (wysyłanego z webhooka Stripe, bez ciasteczka klienta) i maila o zmianie statusu (bez względu na język admina), faktury PDF (pobieranej i załączanej do maila, ten sam plik), sesji Stripe Checkout (`locale`) i etykiet atrybutów w jej pozycjach. Nazwa pliku faktury to `faktura-FV-<rok>-<n>.pdf` w „pl” albo `invoice-FV-<rok>-<n>.pdf` w „en”, a `language` dokumentu to `pl-PL` albo `en-GB`; notka sprzedawcy (`INVOICE_SELLER_NOTES`) jest w tym samym języku.
+- Mail z resetem hasła idzie w języku żądania, w którym klient poprosił o reset (`getLocale()` w akcji), nie zamówienia.
+- Kwoty i daty w mailach i fakturze zależą od języka: `formatMoney(value, locale)` (w „en” `en-GB` z walutą PLN, np. „PLN 249.00”; w tabeli pozycji faktury „en” same kwoty z `formatAmount`, a „PLN” w nagłówkach kolumn) i `formatDate(date, locale)` (w „en” `dd/MM/yyyy`, strefa Europe/Warsaw). Kraj zapisany jako „Polska” pokazuje się jako „Poland” w mailach i fakturze według języka zamówienia, a na stronach sklepu według języka żądania (`formatCountry`); panel admina zawsze pokazuje „Polska”, a każda inna zapisana wartość kraju wraca bez zmian.
+- Decyzje i odrzucone warianty języków sklepu: ADR `docs/adr/20261218140000-shop-languages-and-order-locale.md`.
+- Język w ciasteczku `__dg_locale` (wartość `pl` albo `en`, ważność 1 rok), **bez `[locale]` w URL**. Ciasteczko ustawia wyłącznie przełącznik języka; wykryty język nie jest do niego zapisywany, a `proxy.ts` zostaje bez zmian.
+- Język żądania wyznacza `i18n/request.ts` (`resolveLocale` w `i18n/locale.ts`): ciasteczko, a bez niego nagłówek `Accept-Language` (pl albo en), a bez obu `pl`.
+- Dwa kolektory w `i18n/messages.ts`:
+  - `messages` — komunikaty PL z `i18n/pl/**` (łącznie z panelem admina),
+  - `messagesEn` — komunikaty EN z `i18n/en/**`, bez przestrzeni `admin`; jego typ jest wywnioskowany z kolektora PL (`Omit<Messages, "admin">`), więc klucz brakujący w pliku EN wywraca `tsc`.
+- Dla każdego pliku `i18n/pl/**.json` (poza `admin/admin.json`) istnieje plik `i18n/en/**.json` z tymi samymi kluczami. Zgodność pilnuje też test jednostkowy `i18n/keys.test.ts`, uruchamiany przez `npm test` (hook pre-push i CI).
+- Brakujący klucz EN pokazuje tekst PL z ostrzeżeniem w logu; rozstrzygania zależne od istnienia klucza używają `t.has`.
+- Treści z bazy (nazwy i opisy produktów, wartości atrybutów wariantów, teksty alternatywne zdjęć) zostają po polsku w obu językach; tłumaczone są etykiety atrybutów.
+- Teksty strony błędu globalnego (bez providera) są zawsze po polsku, zgodnie z `lang="pl"`.
 
 ---
 
@@ -2120,7 +2141,7 @@ Unit (Vitest, pure functions)  ◄── 20% — helpery, formattery, error map
 
 **Unit (20%)** — `*.test.ts` obok pliku
 
-- `formatMoney("249.00") → "249,00 zł"`
+- `formatMoney("249.00", "pl") → "249,00 zł"`, `formatMoney("249.00", "en") → "PLN 249.00"`
 - `extractParams(zodIssue)` z error map
 - `resolveErrorMessage` z trzech poziomów kaskady
 - `canTransitionStatus(from, to)`
@@ -2910,7 +2931,7 @@ Stan na 2026-12-03: zakres MVP dostarczony, Faza 1 zamknięta ([Gate Fazy 1](#ga
 
 - [ ] `lib/money/types.ts`, `schema.ts`, `format.ts` (patrz 5.6)
 - [ ] Unit testy `formatMoney` dla edge cases (zero, duże liczby)
-- **DoD**: `formatMoney("249.00")` → `"249,00 zł"`
+- **DoD**: `formatMoney("249.00", "pl")` → `"249,00 zł"`, `formatMoney("249.00", "en")` → `"PLN 249.00"`
 
 **E4.5: i18n collector + t()**
 
@@ -3139,7 +3160,7 @@ Zamknięty 2026-12-03 (#45).
 
 - Stripe Checkout Sessions + webhook: zbudowane w issue #73 (§9.1–9.2)
 - ~~Sentry (error tracking + traceId integration)~~: zrobione w fazie 2 (#72)
-- next-intl + tłumaczenia EN
+- ~~next-intl + tłumaczenia EN~~: zrobione (ADR z 2026-12-18: `docs/adr/20261218140000-shop-languages-and-order-locale.md`, §11.2)
 - ~~Image upload (UploadThing) dla admin~~: zrobione (ADR z 2026-12-17: `docs/adr/20261217113659-uploadthing-product-images.md`)
 - Email: faktura VAT PDF (otwarte); ~~statusy wysyłki~~: zrobione (maile przy Wysłane i Dostarczone, wysyłane przez `after()` po zmianie statusu przez admina)
 - ~~Wishlist~~: zrobione (serce na PLP i PDP, strona `/account/wishlist`, issue #78)
@@ -3278,7 +3299,7 @@ Lista decyzji wraz z odrzuconymi alternatywami. **ADR-y są append-only** — gd
 ### ADR-016: i18n per feature (nie monolityczny `pl.json`)
 
 **Status**: Accepted
-**Decyzja**: każdy feature ma `i18n/pl.json`, plus globalne `i18n/pl/common/{errors,nav,forms}.json`. Collector zbiera w `i18n/messages.ts`.
+**Decyzja**: tłumaczenia leżą w plikach per feature (`i18n/pl/<feature>/*.json`, globalne w `i18n/pl/common/`), a od wdrożenia `next-intl` każdy plik PL ma odpowiednik w `i18n/en/` (poza panelem admina). Kolektory PL i EN zbiera `i18n/messages.ts`, a język wybiera ciasteczko `__dg_locale`.
 **Odrzucone**: monolityczny `pl.json` (jeden plik) — szybciej rośnie do nieczytelnego, więcej konfliktów git.
 **Konsekwencje**: trochę więcej plików, ale samowystarczalne feature foldery i łatwiejsze code reviews.
 

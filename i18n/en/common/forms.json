@@ -1,0 +1,10 @@
+{
+  "save": "Save",
+  "cancel": "Cancel",
+  "submit": "Submit",
+  "required": "Required field",
+  "passwordToggle": {
+    "show": "Show password",
+    "hide": "Hide password"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "heart": {
+    "add": "Add to wishlist",
+    "remove": "Remove from wishlist"
+  },
+  "page": {
+    "title": "Wishlist",
+    "listLabel": "Products on your wishlist",
+    "unavailable": "Unavailable",
+    "remove": "Remove",
+    "removeLabel": "Remove from wishlist: {name}"
+  },
+  "empty": {
+    "title": "Your wishlist is empty",
+    "description": "Add products with the heart and you will find them here.",
+    "action": "Browse products"
+  }
+}

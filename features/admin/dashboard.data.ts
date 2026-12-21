@@ -1,4 +1,5 @@
 import { formatVariantAttributes } from "@/features/cart/format-variant-attributes"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { startOfWarsawDay, startOfWarsawWeek } from "@/lib/date/warsaw-day-week-start"
 
 import type { LowStockEntry } from "./components/dashboard-low-stock"
@@ -9,6 +10,9 @@ import {
   findLowStockVariants,
 } from "./dashboard.queries"
 import { toStatusCounts, type StatusCount } from "./status-counts"
+
+// Etykiety atrybutów w panelu zawsze po polsku (D2), bez względu na język żądania.
+const t = createLocaleTranslator("pl")
 
 export type DashboardData = {
   ordersToday: number
@@ -39,7 +43,7 @@ export async function getDashboardData(now: Date = new Date()): Promise<Dashboar
     lowStockVariants: lowStockRows.map((row) => ({
       id: row.id,
       productName: row.productName,
-      attributes: formatVariantAttributes(row.attributes),
+      attributes: formatVariantAttributes(row.attributes, t),
       stock: row.stock,
     })),
   }

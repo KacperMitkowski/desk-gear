@@ -1,7 +1,11 @@
 import * as Sentry from "@sentry/nextjs"
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import type { AbstractIntlMessages } from "next-intl"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { messagesEn } from "@/i18n/messages"
+import { renderWithIntl } from "@/tests/intl"
 
 import AccountOrderDetailsError from "./error"
 
@@ -18,7 +22,7 @@ describe("AccountOrderDetailsError", () => {
 
   it("calls unstable_retry once when the retry button is clicked", async () => {
     const retry = vi.fn()
-    render(<AccountOrderDetailsError error={digestError()} unstable_retry={retry} />)
+    renderWithIntl(<AccountOrderDetailsError error={digestError()} unstable_retry={retry} />)
 
     await userEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }))
 
@@ -28,7 +32,7 @@ describe("AccountOrderDetailsError", () => {
   it("shows the error ID and reports the error with the digest tag when the error has a digest", () => {
     const error = digestError("abc123")
 
-    render(<AccountOrderDetailsError error={error} unstable_retry={vi.fn()} />)
+    renderWithIntl(<AccountOrderDetailsError error={error} unstable_retry={vi.fn()} />)
 
     expect(screen.getByText("ID błędu: abc123")).toBeInTheDocument()
     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
@@ -40,7 +44,7 @@ describe("AccountOrderDetailsError", () => {
   it("reports the error without the digest tag and shows no error ID when the error has no digest", () => {
     const error = digestError()
 
-    render(<AccountOrderDetailsError error={error} unstable_retry={vi.fn()} />)
+    renderWithIntl(<AccountOrderDetailsError error={error} unstable_retry={vi.fn()} />)
 
     expect(screen.queryByText(/ID błędu/)).toBeNull()
     expect(Sentry.captureException).toHaveBeenCalledTimes(1)
@@ -49,5 +53,15 @@ describe("AccountOrderDetailsError", () => {
     expect((hint as { tags?: Record<string, unknown> } | undefined)?.tags ?? {}).not.toHaveProperty(
       "digest",
     )
+  })
+
+  it("shows the English message and retry label when rendered in en", () => {
+    renderWithIntl(<AccountOrderDetailsError error={digestError()} unstable_retry={vi.fn()} />, {
+      locale: "en",
+      messages: messagesEn as unknown as AbstractIntlMessages,
+    })
+
+    expect(screen.getByText("The order could not be loaded.")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument()
   })
 })

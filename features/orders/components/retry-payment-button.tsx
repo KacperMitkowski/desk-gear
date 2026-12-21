@@ -1,17 +1,18 @@
 "use client"
 
 import { Loader2 } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { retryPaymentAction } from "@/features/orders/actions/retry-payment.action"
-import { t } from "@/i18n/translate"
 
 // Przycisk ponownej płatności na stronie płatności (R8.1, R9): akcja tworzy nową sesję Stripe dla tego zamówienia,
 // a przeglądarka przechodzi na jej URL pełną nawigacją (Stripe jest na innej domenie). Przycisk jest zablokowany od
 // kliknięcia do końca nawigacji; po błędzie wraca do stanu aktywnego, a toast niesie traceId, jeśli jest.
 export function RetryPaymentButton({ orderNumber }: { orderNumber: string }) {
+  const t = useTranslations()
   const [busy, setBusy] = useState(false)
 
   async function retry() {

@@ -1,5 +1,5 @@
 import { env } from "@/env"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { isEmailEnabled, sendEmail } from "@/lib/email/resend"
 import { OrderConfirmationEmail } from "@/lib/email/templates/order-confirmation"
 import { reportError } from "@/lib/observability/report-error"
@@ -47,7 +47,9 @@ export async function sendOrderConfirmation(orderNumber: string): Promise<void> 
     }
     await sendEmail({
       to: order.email,
-      subject: t("orders.confirmationEmail.subject", { orderNumber: order.orderNumber }),
+      subject: createLocaleTranslator(order.locale)("orders.confirmationEmail.subject", {
+        orderNumber: order.orderNumber,
+      }),
       react: OrderConfirmationEmail({
         order,
         orderUrl,

@@ -1,0 +1,26 @@
+{
+  "register": {
+    "title": "Create account",
+    "subtitle": "Create an account and start shopping",
+    "email": "Email address",
+    "emailPlaceholder": "Enter your email address",
+    "password": "Password",
+    "passwordPlaceholder": "Create a password",
+    "confirmPassword": "Repeat password",
+    "confirmPasswordPlaceholder": "Enter the password again",
+    "acceptTerms": "I accept the",
+    "acceptTermsLink": "DeskGear Terms and Conditions",
+    "acceptTermsConnector": "and the",
+    "acceptPrivacyLink": "Privacy Policy",
+    "submit": "Create account",
+    "submitting": "Creating account…",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in",
+    "success": "Account created — you can now sign in",
+    "errors": {
+      "email": "Invalid email address",
+      "emailRequired": "Email is required",
+      "acceptTermsRequired": "You must accept the terms and conditions"
+    }
+  }
+}

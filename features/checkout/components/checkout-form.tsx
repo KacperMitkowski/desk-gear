@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AlertCircle } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { FormProvider, useForm, useWatch, type Path } from "react-hook-form"
@@ -10,6 +11,7 @@ import { toast } from "sonner"
 import { FormCheckbox } from "@/components/form/form-checkbox"
 import { FormSubmitButton } from "@/components/form/form-submit-button"
 import { FormTextInput } from "@/components/form/form-text-input"
+import { useErrorTranslator } from "@/components/form/use-error-translator"
 import { Button } from "@/components/ui/button"
 import type { Cart } from "@/features/cart/types"
 import { placeOrderAction } from "@/features/orders/actions/place-order.action"
@@ -19,7 +21,6 @@ import {
   placeOrderSchema,
   type PlaceOrderInput,
 } from "@/features/orders/schemas"
-import { t } from "@/i18n/translate"
 import type { ActionResult } from "@/lib/actions/action-result"
 import { ROUTES } from "@/lib/routes"
 
@@ -97,6 +98,8 @@ function toInvoiceSummary(values: PlaceOrderInput): CheckoutInvoice | null {
 // `defaultEmail`: e-mail konta zalogowanego (R10) albo pusty ciąg dla gościa.
 // `cart`: koszyk odczytany przez stronę; pozycje i kwoty widać tylko na Podsumowaniu (R9, D5).
 export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; cart: Cart }) {
+  const t = useTranslations()
+  const translate = useErrorTranslator()
   const [step, setStep] = useState<Step>(1)
   // Po sukcesie przycisk zostaje zablokowany do końca nawigacji na Stripe Checkout (R4).
   const [redirecting, setRedirecting] = useState(false)
@@ -336,7 +339,7 @@ export function CheckoutForm({ defaultEmail, cart }: { defaultEmail: string; car
           >
             <p className="flex items-start gap-2 font-medium text-destructive">
               <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              {t(
+              {translate(
                 businessError.message,
                 businessError.params ?? businessError.fieldErrors?.[0]?.params,
               )}

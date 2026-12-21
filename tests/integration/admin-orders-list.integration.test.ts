@@ -1,3 +1,5 @@
+import { NextIntlClientProvider } from "next-intl"
+import { createElement, type ComponentProps, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
@@ -9,6 +11,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 
 import AdminOrdersPage from "@/app/admin/orders/(list)/page"
 import { listOrdersForAdmin } from "@/features/orders/services/order.service"
+import { messages } from "@/i18n/messages"
 import { prisma } from "@/lib/db/prisma"
 
 // Realna baza (Prisma → DATABASE_URL) ze wspólnymi zamówieniami seeda, więc test sprawdza tylko własne zamówienia:
@@ -56,17 +59,30 @@ async function createOrder(
   })
 }
 
+// Komponenty klienckie strony używają useTranslations: w aplikacji kontekst daje provider z layoutu, tu go podajemy.
+function withIntl(element: ReactNode) {
+  type ProviderProps = ComponentProps<typeof NextIntlClientProvider>
+  const props: Omit<ProviderProps, "children"> = {
+    locale: "pl",
+    timeZone: "Europe/Warsaw",
+    messages: messages as never,
+  }
+  return createElement(NextIntlClientProvider, props as ProviderProps, element)
+}
+
 const render = async (page?: string, status?: string, from?: string, to?: string, q?: string) =>
   renderToStaticMarkup(
-    await AdminOrdersPage({
-      searchParams: Promise.resolve({
-        ...(page ? { page } : {}),
-        ...(status ? { status } : {}),
-        ...(from ? { from } : {}),
-        ...(to ? { to } : {}),
-        ...(q ? { q } : {}),
+    withIntl(
+      await AdminOrdersPage({
+        searchParams: Promise.resolve({
+          ...(page ? { page } : {}),
+          ...(status ? { status } : {}),
+          ...(from ? { from } : {}),
+          ...(to ? { to } : {}),
+          ...(q ? { q } : {}),
+        }),
       }),
-    }),
+    ),
   )
 const listed = (markup: string) =>
   [...markup.matchAll(/href="\/admin\/orders\/([^"?]+)[^"]*"/g)].map((m) => m[1])

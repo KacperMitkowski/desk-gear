@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -37,6 +37,7 @@ import type {
   AdminProductDetail,
   LeafCategory,
 } from "@/features/products/repositories/product.repository"
+import { renderWithIntl } from "@/tests/intl"
 
 import { AdminProductForm } from "./admin-product-form"
 
@@ -89,7 +90,7 @@ async function fillValidKeyboard(user: ReturnType<typeof userEvent.setup>) {
 describe("AdminProductForm: układ formularza", () => {
   it("pokazuje pola w kolejności nazwa, slug, kategoria, marka, opis, Aktywny, z zaznaczonym Aktywny i jednym pustym wariantem, a „Dodaj wariant” dodaje następny", async () => {
     const user = userEvent.setup()
-    render(<AdminProductForm categories={CATEGORIES} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} />)
 
     const inOrder = [
       field("Nazwa"),
@@ -116,7 +117,7 @@ describe("AdminProductForm: układ formularza", () => {
   })
 
   it("przy tworzeniu pokazuje sekcję zdjęć z pustą siatką, bez miniatur i bez etykiety „Główne”", () => {
-    render(<AdminProductForm categories={CATEGORIES} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} />)
 
     expect(screen.getByRole("heading", { name: "Zdjęcia" })).toBeInTheDocument()
     const grid = screen.getByRole("list", { name: "Zdjęcia" })
@@ -127,7 +128,7 @@ describe("AdminProductForm: układ formularza", () => {
 
   it("grupuje kategorie-liście pod kategorią nadrzędną", async () => {
     const user = userEvent.setup()
-    render(<AdminProductForm categories={CATEGORIES} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} />)
 
     await user.click(combobox("Kategoria"))
 
@@ -149,7 +150,7 @@ describe("AdminProductForm: układ formularza", () => {
 describe("AdminProductForm: slug", () => {
   it("podąża za nazwą, dopóki admin nie wpisze czegoś w pole slug, i potem już nie", async () => {
     const user = userEvent.setup()
-    render(<AdminProductForm categories={CATEGORIES} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} />)
 
     await user.type(field("Nazwa"), "Klawiatura Żółta")
     expect(field("Slug")).toHaveValue("klawiatura-zolta")
@@ -164,7 +165,7 @@ describe("AdminProductForm: slug", () => {
 describe("AdminProductForm: warianty", () => {
   it("pokazuje cenę z przyrostkiem „zł” i atrybuty wybranej kategorii: enumy jako selecty z wartościami, wolne jako pola tekstowe", async () => {
     const user = userEvent.setup()
-    render(<AdminProductForm categories={CATEGORIES} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} />)
 
     expect(screen.getByText("zł")).toBeInTheDocument()
 
@@ -185,7 +186,7 @@ describe("AdminProductForm: warianty", () => {
 
   it("niezapisany wariant ma przycisk usuwania, który usuwa go z formularza", async () => {
     const user = userEvent.setup()
-    render(<AdminProductForm categories={CATEGORIES} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} />)
     await user.type(field("SKU"), "PIERWSZY")
     await user.click(screen.getByRole("button", { name: "Dodaj wariant" }))
 
@@ -207,7 +208,7 @@ describe("AdminProductForm: zmiana kategorii", () => {
 
   it("zmiana na kategorię innego typu zastępuje atrybuty każdego wariantu pustymi polami nowego typu", async () => {
     const user = userEvent.setup()
-    render(<AdminProductForm categories={CATEGORIES} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} />)
     await choose(user, "Kategoria", "Klawiatury")
     await user.click(screen.getByRole("button", { name: "Dodaj wariant" }))
     for (const input of screen.getAllByLabelText(/^Kolor/)) await user.type(input, "Czarny")
@@ -229,7 +230,7 @@ describe("AdminProductForm: zmiana kategorii", () => {
 
   it("zmiana na inny liść tego samego typu zachowuje wpisane atrybuty każdego wariantu", async () => {
     const user = userEvent.setup()
-    render(<AdminProductForm categories={[...CATEGORIES, MECHANICAL]} />)
+    renderWithIntl(<AdminProductForm categories={[...CATEGORIES, MECHANICAL]} />)
     await choose(user, "Kategoria", "Klawiatury")
     await user.click(screen.getByRole("button", { name: "Dodaj wariant" }))
     const colors = ["Czarny", "Biały"]
@@ -248,7 +249,7 @@ describe("AdminProductForm: zapis", () => {
   it("udany zapis woła akcję z wartościami formularza, pokazuje „Produkt utworzony” i przechodzi na edycję zwróconego id", async () => {
     const user = userEvent.setup()
     mocks.createProductAction.mockResolvedValue({ status: "success", data: { id: "new-id" } })
-    render(<AdminProductForm categories={CATEGORIES} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} />)
 
     await fillValidKeyboard(user)
     await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
@@ -280,7 +281,7 @@ describe("AdminProductForm: zapis", () => {
       status: "error",
       error: { type: "server", message: "errors.unexpected", traceId: "trace-123" },
     })
-    render(<AdminProductForm categories={CATEGORIES} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} />)
 
     await fillValidKeyboard(user)
     await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
@@ -308,7 +309,7 @@ describe("AdminProductForm: zapis", () => {
         ],
       },
     })
-    render(<AdminProductForm categories={CATEGORIES} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} />)
 
     await fillValidKeyboard(user)
     await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
@@ -336,7 +337,7 @@ describe("AdminProductForm: zapis", () => {
         ],
       },
     })
-    render(<AdminProductForm categories={CATEGORIES} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} />)
 
     await fillValidKeyboard(user)
     await user.click(screen.getByRole("button", { name: "Dodaj wariant" }))
@@ -367,7 +368,7 @@ describe("AdminProductForm: zapis", () => {
       status: "error",
       error: { type: "business", message: "errors.PRODUCT_UNAVAILABLE" },
     })
-    render(<AdminProductForm categories={CATEGORIES} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} />)
 
     await fillValidKeyboard(user)
     await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
@@ -389,7 +390,7 @@ describe("AdminProductNewPage", () => {
   it("pokazuje link „Wróć do produktów” do adresu listy z parametru back", async () => {
     mocks.findLeafCategories.mockResolvedValue(CATEGORIES)
 
-    render(
+    renderWithIntl(
       await AdminProductNewPage({
         searchParams: Promise.resolve({ back: "/admin/products?status=active&page=2" }),
       }),
@@ -467,7 +468,7 @@ describe("AdminProductForm: edycja", () => {
 
   it("pokazuje zapisane wartości, cenę z przecinkiem, a slug nie podąża za nazwą", async () => {
     const user = userEvent.setup()
-    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
 
     expect(field("Nazwa")).toHaveValue("Klawiatura Edycja")
     expect(field("Slug")).toHaveValue("klawiatura-edycja")
@@ -489,7 +490,7 @@ describe("AdminProductForm: edycja", () => {
   })
 
   it("pokazuje obrazki produktu jako siatkę miniatur w kolejności zapisu, a etykietę „Główne” ma tylko pierwszy", () => {
-    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
 
     const items = within(screen.getByRole("list", { name: "Zdjęcia" })).getAllByRole("listitem")
     const thumbnail = (item: HTMLElement) => within(item).getByRole("img")
@@ -519,7 +520,7 @@ describe("AdminProductForm: edycja", () => {
       screen.getByRole("button", { name: `${action}, zdjęcie ${n} z ${total}` })
 
     it("każda miniatura ma przyciski „Przesuń w lewo”, „Przesuń w prawo” i „Usuń” z nazwą wskazującą zdjęcie", () => {
-      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+      renderWithIntl(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
 
       for (const n of [1, 2, 3]) {
         const item = gridItems()[n - 1]!
@@ -532,7 +533,7 @@ describe("AdminProductForm: edycja", () => {
 
     it("„Przesuń w prawo” zamienia zdjęcie z następnym, a „Główne” zostaje na pierwszej miniaturze", async () => {
       const user = userEvent.setup()
-      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+      renderWithIntl(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
 
       await user.click(imageButton("Przesuń w prawo", 1))
 
@@ -543,7 +544,7 @@ describe("AdminProductForm: edycja", () => {
 
     it("„Przesuń w lewo” zamienia zdjęcie z poprzednim", async () => {
       const user = userEvent.setup()
-      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+      renderWithIntl(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
 
       await user.click(imageButton("Przesuń w lewo", 3))
 
@@ -552,7 +553,7 @@ describe("AdminProductForm: edycja", () => {
     })
 
     it("„Przesuń w lewo” pierwszego i „Przesuń w prawo” ostatniego zdjęcia są wyłączone, środkowe przyciski nie", () => {
-      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+      renderWithIntl(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
 
       expect(imageButton("Przesuń w lewo", 1)).toBeDisabled()
       expect(imageButton("Przesuń w prawo", 3)).toBeDisabled()
@@ -564,7 +565,7 @@ describe("AdminProductForm: edycja", () => {
 
     it("„Usuń” zdejmuje zdjęcie z siatki, a po usunięciu pierwszego „Główne” dostaje nowe pierwsze", async () => {
       const user = userEvent.setup()
-      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+      renderWithIntl(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
 
       await user.click(imageButton("Usuń", 1))
 
@@ -575,7 +576,7 @@ describe("AdminProductForm: edycja", () => {
 
     it("przesunięcie i usunięcie nie wywołują akcji zapisu produktu", async () => {
       const user = userEvent.setup()
-      render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+      renderWithIntl(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
 
       await user.click(imageButton("Przesuń w prawo", 1))
       await user.click(imageButton("Przesuń w lewo", 3))
@@ -588,7 +589,7 @@ describe("AdminProductForm: edycja", () => {
 
   it("zapisany wariant nie ma przycisku usuwania, a wariant dodany na stronie ma i da się go usunąć", async () => {
     const user = userEvent.setup()
-    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
 
     expect(screen.queryByRole("button", { name: /^Usuń wariant/ })).not.toBeInTheDocument()
 
@@ -603,7 +604,7 @@ describe("AdminProductForm: edycja", () => {
   it("udany zapis woła akcję edycji z id produktu i id każdego zapisanego wariantu, bez isFeatured, pokazuje „Zmiany zapisane” i zostaje na stronie z zapisanymi wartościami", async () => {
     const user = userEvent.setup()
     mocks.updateProductAction.mockResolvedValue({ status: "success", data: { id: PRODUCT_ID } })
-    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
 
     await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
 
@@ -622,7 +623,7 @@ describe("AdminProductForm: edycja", () => {
   it("„Zapisz” po przesunięciu i usunięciu zdjęć wysyła do akcji edycji listę id zdjęć w kolejności siatki, bez usuniętego", async () => {
     const user = userEvent.setup()
     mocks.updateProductAction.mockResolvedValue({ status: "success", data: { id: PRODUCT_ID } })
-    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
 
     // Zapisana kolejność d3, d1, d2: ostatnie o jedno miejsce w lewo (d3, d2, d1), potem usunięcie pierwszego (d3).
     await user.click(screen.getByRole("button", { name: "Przesuń w lewo, zdjęcie 3 z 3" }))
@@ -642,7 +643,7 @@ describe("AdminProductForm: edycja", () => {
       status: "error",
       error: { type: "server", message: "errors.unexpected", traceId: "trace-456" },
     })
-    render(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
+    renderWithIntl(<AdminProductForm categories={CATEGORIES} product={PRODUCT} />)
 
     await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
 
@@ -695,12 +696,14 @@ describe("AdminProductForm: wgrywanie zdjęć", () => {
       .map((img) => decodeURIComponent(img.getAttribute("src")!))
 
   it("przy tworzeniu i edycji ma przycisk „Dodaj zdjęcia” z ukrytym polem pliku na wiele plików", () => {
-    const create = render(<AdminProductForm categories={CATEGORIES} />)
+    const create = renderWithIntl(<AdminProductForm categories={CATEGORIES} />)
     expect(screen.getByRole("button", { name: "Dodaj zdjęcia" })).toBeInTheDocument()
     expect(fileInput(create.container)).toHaveAttribute("multiple")
     create.unmount()
 
-    const edit = render(<AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />)
+    const edit = renderWithIntl(
+      <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
+    )
     expect(screen.getByRole("button", { name: "Dodaj zdjęcia" })).toBeInTheDocument()
     expect(fileInput(edit.container)).toHaveAttribute("multiple")
   })
@@ -709,7 +712,7 @@ describe("AdminProductForm: wgrywanie zdjęć", () => {
     const user = userEvent.setup()
     mocks.startUpload.mockResolvedValue(UPLOADED)
     mocks.updateProductAction.mockResolvedValue({ status: "success", data: { id: PRODUCT_ID } })
-    const { container } = render(
+    const { container } = renderWithIntl(
       <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
     )
     const files = [photo("a.png"), photo("b.png")]
@@ -733,7 +736,7 @@ describe("AdminProductForm: wgrywanie zdjęć", () => {
     const user = userEvent.setup()
     mocks.startUpload.mockResolvedValue(UPLOADED)
     mocks.createProductAction.mockResolvedValue({ status: "success", data: { id: "new-id" } })
-    const { container } = render(<AdminProductForm categories={CATEGORIES} />)
+    const { container } = renderWithIntl(<AdminProductForm categories={CATEGORIES} />)
 
     await user.upload(fileInput(container), [photo("a.png"), photo("b.png")])
     await waitFor(() => expect(gridSources()).toHaveLength(2))
@@ -753,7 +756,7 @@ describe("AdminProductForm: wgrywanie zdjęć", () => {
     const user = userEvent.setup()
     let finish!: (files: typeof UPLOADED) => void
     mocks.startUpload.mockReturnValue(new Promise((resolve) => (finish = resolve)))
-    const { container } = render(
+    const { container } = renderWithIntl(
       <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
     )
 
@@ -782,7 +785,7 @@ describe("AdminProductForm: wgrywanie zdjęć", () => {
     async (_name, fail) => {
       const user = userEvent.setup()
       fail()
-      const { container } = render(
+      const { container } = renderWithIntl(
         <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
       )
 
@@ -824,7 +827,7 @@ describe("AdminProductForm: wgrywanie zdjęć", () => {
     ])(
       "%s nie trafia do wgrywania ani do siatki, a przy polu jest komunikat",
       async (_n, file, message) => {
-        const { container } = render(
+        const { container } = renderWithIntl(
           <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
         )
 
@@ -839,7 +842,7 @@ describe("AdminProductForm: wgrywanie zdjęć", () => {
 
     it("plik o dokładnie 4 MB jest przyjmowany", async () => {
       mocks.startUpload.mockResolvedValue([UPLOADED[0]])
-      const { container } = render(
+      const { container } = renderWithIntl(
         <AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />,
       )
 
@@ -853,7 +856,9 @@ describe("AdminProductForm: wgrywanie zdjęć", () => {
 
     it("plik, przez który zapisane i wgrane zdjęcia przekroczyłyby 10, jest odrzucony z komunikatem, a mieszczące się pliki idą do wgrywania", async () => {
       mocks.startUpload.mockResolvedValue([UPLOADED[0]])
-      const { container } = render(<AdminProductForm categories={CATEGORIES} product={nineSaved} />)
+      const { container } = renderWithIntl(
+        <AdminProductForm categories={CATEGORIES} product={nineSaved} />,
+      )
       const fits = photo("miesci.png")
 
       await pick(container, [fits, photo("za-duzo.png")])
@@ -866,7 +871,7 @@ describe("AdminProductForm: wgrywanie zdjęć", () => {
     })
 
     it("przy komplecie 10 zdjęć żaden nowy plik nie idzie do wgrywania", async () => {
-      const { container } = render(
+      const { container } = renderWithIntl(
         <AdminProductForm
           categories={CATEGORIES}
           product={{
@@ -900,7 +905,7 @@ describe("AdminProductForm: wgrywanie zdjęć", () => {
           ],
         },
       })
-      render(<AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />)
+      renderWithIntl(<AdminProductForm categories={CATEGORIES} product={SAVED_PRODUCT} />)
 
       await user.click(screen.getByRole("button", { name: "Zapisz produkt" }))
 

@@ -1,9 +1,9 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { t } from "@/i18n/translate"
 import { ROUTES } from "@/lib/routes"
 
 // Subtitle zależy od aktywnej zakładki. Pathname dostajemy z hooka, więc komponent musi być
@@ -11,6 +11,7 @@ import { ROUTES } from "@/lib/routes"
 // grupy (auth) i nie remountuje się — zmiana subtitle przy przełączeniu /login ↔ /register
 // dzieje się przez prosty re-render.
 export function AuthHeader() {
+  const t = useTranslations()
   const pathname = usePathname()
   const isRegister = pathname?.startsWith(ROUTES.REGISTER) ?? false
   const isForgotPassword = pathname?.startsWith(ROUTES.FORGOT_PASSWORD) ?? false

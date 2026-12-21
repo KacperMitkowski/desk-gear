@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 vi.mock("@/lib/uploadthing/delete-files", () => ({ deleteUploadThingFiles: vi.fn() }))
@@ -17,6 +17,8 @@ vi.mock("@/features/products/repositories/product.repository", () => ({
 
 import * as productRepository from "@/features/products/repositories/product.repository"
 import { listProductsForAdmin } from "@/features/products/services/product.service"
+
+import { renderWithIntl } from "@/tests/intl"
 
 import AdminProductsPage from "./page"
 
@@ -41,7 +43,7 @@ describe("AdminProductsPage", () => {
     vi.mocked(productRepository.findLeafCategories).mockResolvedValue([])
 
     expect(await listProductsForAdmin({ page: 1 })).toMatchObject({ page: 1, pageCount: 1 })
-    render(await AdminProductsPage({ searchParams: Promise.resolve({}) }))
+    renderWithIntl(await AdminProductsPage({ searchParams: Promise.resolve({}) }))
 
     expect(screen.getByRole("heading", { level: 1, name: "Produkty" })).toBeInTheDocument()
   })
@@ -50,7 +52,7 @@ describe("AdminProductsPage", () => {
     mockFindManyForAdmin.mockResolvedValue({ items: [product], total: 1 })
     vi.mocked(productRepository.findLeafCategories).mockResolvedValue([])
 
-    render(await AdminProductsPage({ searchParams: Promise.resolve({}) }))
+    renderWithIntl(await AdminProductsPage({ searchParams: Promise.resolve({}) }))
 
     expect(screen.getByRole("link", { name: "Dodaj produkt" })).toHaveAttribute(
       "href",
@@ -66,7 +68,7 @@ describe("AdminProductsPage", () => {
     mockFindManyForAdmin.mockResolvedValue({ items: [product], total: 40 })
     vi.mocked(productRepository.findLeafCategories).mockResolvedValue([])
 
-    render(
+    renderWithIntl(
       await AdminProductsPage({
         searchParams: Promise.resolve({ status: "active", sort: "name-asc", page: "2" }),
       }),
@@ -87,7 +89,7 @@ describe("AdminProductsPage", () => {
     mockFindManyForAdmin.mockResolvedValue({ items: [], total: 0 })
     vi.mocked(productRepository.findLeafCategories).mockResolvedValue([])
 
-    render(await AdminProductsPage({ searchParams: Promise.resolve({ q: "mysz" }) }))
+    renderWithIntl(await AdminProductsPage({ searchParams: Promise.resolve({ q: "mysz" }) }))
 
     expect(screen.getByRole("link", { name: "Dodaj produkt" })).toHaveAttribute(
       "href",

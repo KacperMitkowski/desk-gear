@@ -1,10 +1,11 @@
+import { useLocale, useTranslations } from "next-intl"
 import Image from "next/image"
 import Link from "next/link"
 
 import { ProductImagePlaceholder } from "@/components/shared/product-image-placeholder"
-import { t } from "@/i18n/translate"
 import { WishlistHeart } from "@/features/wishlist/components/wishlist-heart"
 import type { ProductListItem } from "@/features/products/repositories/product.repository"
+import type { Locale } from "@/i18n/locale"
 import { formatMoney } from "@/lib/money/format"
 
 // aboveFold: karta widoczna bez przewijania; jej zdjęcie jest kandydatem na LCP, więc ładujemy je od razu.
@@ -23,6 +24,9 @@ export function ProductCard({
   isAuthenticated: boolean
   aboveFold?: boolean
 }) {
+  const t = useTranslations()
+  const locale = useLocale() as Locale
+
   return (
     <div className="relative flex">
       <Link
@@ -59,7 +63,7 @@ export function ProductCard({
             {product.name}
           </h3>
           <p className="mt-auto pt-2 text-lg font-semibold text-foreground">
-            {t("products.list.priceFrom", { price: formatMoney(product.priceFrom) })}
+            {t("products.list.priceFrom", { price: formatMoney(product.priceFrom, locale) })}
           </p>
         </div>
       </Link>

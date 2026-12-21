@@ -43,15 +43,20 @@ export async function openAddableProduct(page: Page): Promise<string> {
 }
 
 // Ramka strony Stripe Checkout z formularzem płatności: Stripe renderuje go w iframe, nie w samej stronie.
+// Szukamy po id pola numeru karty, nie po etykiecie, bo etykiety zależą od języka strony (R21, D5).
 async function stripePaymentFrame(page: Page): Promise<Frame> {
   let found: Frame | undefined
   await expect
     .poll(
       async () => {
         for (const frame of page.frames()) {
-          if ((await frame.getByRole("textbox", { name: "Card number" }).count()) > 0) {
-            found = frame
-            return true
+          try {
+            if ((await frame.locator("#payment-numberInput").count()) > 0) {
+              found = frame
+              return true
+            }
+          } catch {
+            // Ramka znika w trakcie ładowania strony Stripe: szukamy w następnym obiegu.
           }
         }
         return false
@@ -63,20 +68,20 @@ async function stripePaymentFrame(page: Page): Promise<Frame> {
 }
 
 // Płaci na hostowanej stronie Stripe Checkout (tryb testowy) kartą 4242 4242 4242 4242 (D12).
-// Pola wskazujemy po rolach i angielskich etykietach Stripe (Desktop Chrome w Playwright ma locale en-US).
+// Pola wskazujemy po id i data-testid formularza Stripe, nie po etykietach: strona jest w języku zamówienia (D5).
 // Kod pocztowy pojawia się tylko dla kraju, który go wymaga; zapis danych w Link wyłączamy, bo żąda telefonu.
 async function payOnStripe(page: Page): Promise<void> {
   await page.waitForURL(/^https:\/\/checkout\.stripe\.com\//, { timeout: 60_000 })
   const form = await stripePaymentFrame(page)
-  await form.getByRole("textbox", { name: "Card number" }).fill("4242424242424242")
-  await form.getByRole("textbox", { name: "Expiration (MM/YY)" }).fill("12/30")
-  await form.getByRole("textbox", { name: "Security code" }).fill("123")
-  await form.getByRole("textbox", { name: "Name on card" }).fill("Jan Kowalski")
-  const zip = form.getByRole("textbox", { name: "ZIP code" })
+  await form.locator("#payment-numberInput").fill("4242424242424242")
+  await form.locator("#payment-expiryInput").fill("12/30")
+  await form.locator("#payment-cvcInput").fill("123")
+  await form.locator("#payment-nameInput").fill("Jan Kowalski")
+  const zip = form.locator("#payment-postalCodeInput")
   if (await zip.isVisible()) await zip.fill("10001")
-  const saveInfo = form.getByRole("checkbox", { name: "Save my information for faster checkout" })
+  const saveInfo = form.locator("#payment-linkOptInInput")
   if ((await saveInfo.count()) > 0 && (await saveInfo.isChecked())) await saveInfo.uncheck()
-  await form.getByRole("button", { name: "Pay", exact: true }).click()
+  await form.locator('[data-testid="payment-form-submit-button"]').click()
 }
 
 // Składa zamówienie gościa od karty produktu, przez płatność na stronie Stripe, do podziękowania,

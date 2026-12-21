@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
+import { renderWithIntl } from "@/tests/intl"
 
 // Mock next/navigation per test — usePathname jest jedynym hookiem którego komponent używa,
 // sterujemy nim po wartości stringa zamiast routera.
@@ -10,12 +11,14 @@ vi.mock("next/navigation", () => ({ usePathname: mockUsePathname }))
 
 import { AuthHeader } from "./auth-header"
 
+const t = createLocaleTranslator("pl")
+
 describe("AuthHeader", () => {
   beforeEach(() => mockUsePathname.mockReset())
 
   it("na /login pokazuje subtitle logowania", () => {
     mockUsePathname.mockReturnValue("/login")
-    render(<AuthHeader />)
+    renderWithIntl(<AuthHeader />)
 
     expect(screen.getByText(t("auth.login.subtitle"))).toBeInTheDocument()
     expect(screen.queryByText(t("auth.register.subtitle"))).not.toBeInTheDocument()
@@ -23,7 +26,7 @@ describe("AuthHeader", () => {
 
   it("na /register pokazuje subtitle rejestracji", () => {
     mockUsePathname.mockReturnValue("/register")
-    render(<AuthHeader />)
+    renderWithIntl(<AuthHeader />)
 
     expect(screen.getByText(t("auth.register.subtitle"))).toBeInTheDocument()
     expect(screen.queryByText(t("auth.login.subtitle"))).not.toBeInTheDocument()
@@ -31,14 +34,14 @@ describe("AuthHeader", () => {
 
   it("przy null/nieznanym pathname defaultuje do login (bezpieczna gałąź)", () => {
     mockUsePathname.mockReturnValue(null)
-    render(<AuthHeader />)
+    renderWithIntl(<AuthHeader />)
 
     expect(screen.getByText(t("auth.login.subtitle"))).toBeInTheDocument()
   })
 
   it("na /forgot-password pokazuje własny subtitle zamiast logowania", () => {
     mockUsePathname.mockReturnValue("/forgot-password")
-    render(<AuthHeader />)
+    renderWithIntl(<AuthHeader />)
 
     expect(screen.getByText("Nie pamiętasz hasła? Wyślemy Ci link do zmiany")).toBeInTheDocument()
     expect(screen.queryByText(t("auth.login.subtitle"))).not.toBeInTheDocument()
@@ -46,7 +49,7 @@ describe("AuthHeader", () => {
 
   it("na /reset-password pokazuje subtitle ustawienia nowego hasła zamiast logowania", () => {
     mockUsePathname.mockReturnValue("/reset-password")
-    render(<AuthHeader />)
+    renderWithIntl(<AuthHeader />)
 
     expect(screen.getByText("Ustaw nowe hasło do swojego konta")).toBeInTheDocument()
     expect(screen.queryByText(t("auth.login.subtitle"))).not.toBeInTheDocument()
@@ -54,9 +57,19 @@ describe("AuthHeader", () => {
 
   it("logo DESKGEAR zawsze linkuje na /", () => {
     mockUsePathname.mockReturnValue("/login")
-    render(<AuthHeader />)
+    renderWithIntl(<AuthHeader />)
 
     const link = screen.getByRole("link", { name: /DESKGEAR/i })
     expect(link).toHaveAttribute("href", "/")
+  })
+
+  it("w „en” z komunikatem EN pokazuje subtitle po angielsku", () => {
+    mockUsePathname.mockReturnValue("/login")
+    renderWithIntl(<AuthHeader />, {
+      locale: "en",
+      messages: { auth: { login: { subtitle: "Sign in to continue shopping" } } },
+    })
+
+    expect(screen.getByText("Sign in to continue shopping")).toBeInTheDocument()
   })
 })

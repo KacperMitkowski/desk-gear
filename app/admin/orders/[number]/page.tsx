@@ -1,17 +1,22 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import {
+  OrderInvoiceEntry,
+  OrderItems,
+  OrderShippingAddress,
+  OrderSummary,
+} from "@/features/admin/components/admin-order-sections"
 import { AdminOrderStatusActions } from "@/features/admin/components/admin-order-status-actions"
 import { AdminOrderStatusHistory } from "@/features/admin/components/admin-order-status-history"
-import { OrderInvoiceEntry } from "@/features/orders/components/order-invoice-entry"
-import { OrderItems } from "@/features/orders/components/order-items"
-import { OrderShippingAddress } from "@/features/orders/components/order-shipping-address"
-import { OrderSummary } from "@/features/orders/components/order-summary"
 import { parseAdminOrderBack } from "@/features/orders/admin-order-back"
 import { getOrderForAdmin } from "@/features/orders/services/order.service"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { formatDateTime } from "@/lib/date/format"
 import type { SearchParams } from "@/lib/url/search-params"
+
+// Panel jest po polsku bez względu na język żądania (D2): tłumacz z jawnym językiem.
+const t = createLocaleTranslator("pl")
 
 type PageProps = { params: Promise<{ number: string }>; searchParams?: Promise<SearchParams> }
 
@@ -47,7 +52,9 @@ export default async function AdminOrderDetailsPage({ params, searchParams }: Pa
         </dt>
         <dd className="text-base font-semibold leading-6">{order.orderNumber}</dd>
         <dt className="text-sm leading-5 text-muted-foreground">{t("orders.details.createdAt")}</dt>
-        <dd className="text-base leading-6 tabular-nums">{formatDateTime(order.createdAt)}</dd>
+        <dd className="text-base leading-6 tabular-nums">
+          {formatDateTime(order.createdAt, "pl")}
+        </dd>
         <dt className="text-sm leading-5 text-muted-foreground">{t("orders.details.status")}</dt>
         <dd className="text-base font-semibold leading-6">
           {t(`orders.statuses.${order.status}`)}

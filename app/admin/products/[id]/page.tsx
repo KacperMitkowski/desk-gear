@@ -7,11 +7,14 @@ import {
   getProductForAdmin,
   listLeafCategories,
 } from "@/features/products/services/product.service"
-import { t } from "@/i18n/translate"
+import { createLocaleTranslator } from "@/i18n/translator"
 import { ROUTES } from "@/lib/routes"
 import type { SearchParams } from "@/lib/url/search-params"
 
 type PageProps = { params: Promise<{ id: string }>; searchParams?: Promise<SearchParams> }
+
+// Panel jest tylko po polsku (D2): tłumacz z językiem „pl”, bez względu na język żądania.
+const t = createLocaleTranslator("pl")
 
 // Tytuł karty to sam nagłówek strony, bez dopisku „| DeskGear”, jak na liście panelu.
 export const metadata: Metadata = { title: t("admin.products.edit.title") }
