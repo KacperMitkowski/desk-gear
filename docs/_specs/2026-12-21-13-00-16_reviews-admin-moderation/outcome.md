@@ -4,7 +4,7 @@ Issue: #79
 
 ## Tasks
 
-- T1 - Add the hiddenAt column to Review: review
+- T1 - Add the hiddenAt column to Review: done
 - T2 - Leave hidden reviews out of the shop list and ratings: todo
 - T3 - Show the author their hidden review marked as moderated: todo
 - T4 - Refuse the author's delete of a hidden review: todo
@@ -12,7 +12,7 @@ Issue: #79
 - T6 - Filter the admin reviews table by visibility: todo
 - T7 - Clamp review text in the admin table with in-place expand: todo
 - T8 - Hide and restore a review from the admin table: todo
-- T9 - Drop the empty rating wrapper on the product page: done
+- T9 - Drop the empty rating wrapper on the product page: done 29b21bc
 
 ## Notes
 

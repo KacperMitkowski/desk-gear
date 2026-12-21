@@ -681,6 +681,7 @@ erDiagram
         int rating
         string text
         datetime createdAt
+        datetime hiddenAt
     }
 ```
 
@@ -961,12 +962,14 @@ model Review {
   productId String   @map("product_id") @db.Uuid
   rating    Int                                   // 1-5, CHECK review_rating_check
   text      String   @db.Text                     // 10-2000 znaków po obcięciu spacji, CHECK review_text_length_check
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  hiddenAt  DateTime? @map("hidden_at") @db.Timestamptz(6) // null = visible; timestamp = hidden since then
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@unique([userId, productId])
   @@index([productId, createdAt])
+  @@index([hiddenAt, createdAt(sort: Desc)])
   @@map("review")
 }
 ```

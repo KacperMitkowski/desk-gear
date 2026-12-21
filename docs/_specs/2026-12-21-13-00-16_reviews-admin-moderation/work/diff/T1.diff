@@ -1,0 +1,60 @@
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index 27ac9de..d2fce8d 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -681,6 +681,7 @@ erDiagram
+         int rating
+         string text
+         datetime createdAt
++        datetime hiddenAt
+     }
+ ```
+ 
+@@ -961,12 +962,14 @@ model Review {
+   productId String   @map("product_id") @db.Uuid
+   rating    Int                                   // 1-5, CHECK review_rating_check
+   text      String   @db.Text                     // 10-2000 znaków po obcięciu spacji, CHECK review_text_length_check
+-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
++  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
++  hiddenAt  DateTime? @map("hidden_at") @db.Timestamptz(6) // null = visible; timestamp = hidden since then
+   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+ 
+   @@unique([userId, productId])
+   @@index([productId, createdAt])
++  @@index([hiddenAt, createdAt(sort: Desc)])
+   @@map("review")
+ }
+ ```
+diff --git a/prisma/migrations/20261221121907_add_review_hidden_at/migration.sql b/prisma/migrations/20261221121907_add_review_hidden_at/migration.sql
+new file mode 100644
+index 0000000..55bfb44
+--- /dev/null
++++ b/prisma/migrations/20261221121907_add_review_hidden_at/migration.sql
+@@ -0,0 +1,5 @@
++-- AlterTable
++ALTER TABLE "review" ADD COLUMN     "hidden_at" TIMESTAMPTZ(6);
++
++-- CreateIndex
++CREATE INDEX "review_hidden_at_created_at_idx" ON "review"("hidden_at", "created_at" DESC);
+diff --git a/prisma/schema.prisma b/prisma/schema.prisma
+index 9ba0a46..4192f17 100644
+--- a/prisma/schema.prisma
++++ b/prisma/schema.prisma
+@@ -337,13 +337,15 @@ model Review {
+   productId String   @map("product_id") @db.Uuid
+   rating    Int
+   text      String   @db.Text
+-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
++  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
++  hiddenAt  DateTime? @map("hidden_at") @db.Timestamptz(6) // null = visible; a timestamp = hidden since then
+ 
+   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+ 
+   @@unique([userId, productId])
+   @@index([productId, createdAt])
++  @@index([hiddenAt, createdAt(sort: Desc)])
+   @@map("review")
+ }
+ 

@@ -2,12 +2,12 @@
   "base": "eede3ffbd8e0a72349248c84ab5d79d6463d6321",
   "tasks": {
     "1": {
-      "state": "review",
+      "state": "done",
       "attempt": 0,
       "round": 0,
       "lost": 0,
       "seq": 2,
-      "open": "T1.review.2",
+      "open": null,
       "after": [],
       "extra": ["prisma/migrations/20261221121907_add_review_hidden_at/migration.sql"],
       "sha": null,
@@ -141,7 +141,7 @@
       "open": null,
       "after": [],
       "extra": ["tests/integration/products-repository.integration.test.ts"],
-      "sha": null,
+      "sha": "29b21bc482f88923517dfca26b244b27fe444a38",
       "fix": null,
       "previous": null,
       "report": "review/T9-2.md",
