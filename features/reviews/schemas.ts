@@ -56,3 +56,8 @@ export const updateReviewSchema = createReviewSchema
 
 export type UpdateReviewInput = z.input<typeof updateReviewSchema>
 export type UpdateReviewValues = z.output<typeof updateReviewSchema>
+
+// Wejście deleteReviewAction: sam slug produktu ze strony produktu; opinię wskazuje sesja (jedna na parę).
+export const deleteReviewSchema = z.object({ productSlug: z.string().min(1) })
+
+export type DeleteReviewInput = z.input<typeof deleteReviewSchema>

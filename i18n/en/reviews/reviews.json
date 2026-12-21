@@ -14,7 +14,14 @@
   },
   "own": {
     "title": "Your review",
-    "edit": "Edit"
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": {
+      "title": "Delete your review?",
+      "description": "Your review will disappear from the product page. You can write a new one later.",
+      "cancel": "Cancel",
+      "confirm": "Delete review"
+    }
   },
   "form": {
     "title": "Write a review",

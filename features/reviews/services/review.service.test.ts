@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 // Zewnętrzny świat (baza) mockowany na granicy repozytorium; serwis działa naprawdę.
 vi.mock("../repositories/review.repository", () => ({
+  deleteOwnReview: vi.fn(),
   countByProduct: vi.fn(),
   findActiveProductIdBySlug: vi.fn(),
   findByProduct: vi.fn(),
@@ -13,6 +14,7 @@ vi.mock("../repositories/review.repository", () => ({
 import { REVIEWS_PAGE_SIZE } from "../constants"
 import {
   countByProduct,
+  deleteOwnReview,
   findActiveProductIdBySlug,
   findByProduct,
   findOwnReview,
@@ -20,7 +22,7 @@ import {
   updateOwnReview,
   type ReviewListItem,
 } from "../repositories/review.repository"
-import { getReviewsSectionData, updateReview } from "./review.service"
+import { deleteReview, getReviewsSectionData, updateReview } from "./review.service"
 
 const mockEligible = vi.mocked(hasDeliveredOrderWithProduct)
 const mockOwnReview = vi.mocked(findOwnReview)
@@ -34,10 +36,12 @@ const OWN_REVIEW: ReviewListItem = {
 
 const mockProductId = vi.mocked(findActiveProductIdBySlug)
 const mockUpdate = vi.mocked(updateOwnReview)
+const mockDelete = vi.mocked(deleteOwnReview)
 
 beforeEach(() => {
   mockProductId.mockReset().mockResolvedValue("p-1")
   mockUpdate.mockReset().mockResolvedValue(true)
+  mockDelete.mockReset().mockResolvedValue(true)
   vi.mocked(countByProduct).mockReset().mockResolvedValue(0)
   vi.mocked(findByProduct).mockReset().mockResolvedValue([])
   mockEligible.mockReset().mockResolvedValue(false)
@@ -152,5 +156,33 @@ describe("updateReview", () => {
     mockUpdate.mockResolvedValue(false)
 
     await expect(updateReview(VIEWER, INPUT)).rejects.toMatchObject({ code: "REVIEW_NOT_FOUND" })
+  })
+})
+
+describe("deleteReview", () => {
+  const VIEWER = { id: "u-1", role: "CUSTOMER" } as const
+  const INPUT = { productSlug: "klawiatura-tkl" }
+
+  it("usuwa własną opinię użytkownika o produkcie, bez sprawdzania uprawnienia (R14)", async () => {
+    await deleteReview(VIEWER, INPUT)
+
+    expect(mockProductId).toHaveBeenCalledWith("klawiatura-tkl")
+    expect(mockDelete).toHaveBeenCalledWith("u-1", "p-1")
+    expect(mockEligible).not.toHaveBeenCalled()
+  })
+
+  it("nieaktywny albo nieistniejący produkt kończy się błędem REVIEW_PRODUCT_UNAVAILABLE i niczego nie usuwa (R14.3)", async () => {
+    mockProductId.mockResolvedValue(null)
+
+    await expect(deleteReview(VIEWER, INPUT)).rejects.toMatchObject({
+      code: "REVIEW_PRODUCT_UNAVAILABLE",
+    })
+    expect(mockDelete).not.toHaveBeenCalled()
+  })
+
+  it("użytkownik bez własnej opinii o produkcie dostaje błąd REVIEW_NOT_FOUND (R14.2)", async () => {
+    mockDelete.mockResolvedValue(false)
+
+    await expect(deleteReview(VIEWER, INPUT)).rejects.toMatchObject({ code: "REVIEW_NOT_FOUND" })
   })
 })

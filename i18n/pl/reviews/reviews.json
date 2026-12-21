@@ -14,7 +14,14 @@
   },
   "own": {
     "title": "Twoja opinia",
-    "edit": "Edytuj"
+    "edit": "Edytuj",
+    "delete": "Usuń",
+    "deleteConfirm": {
+      "title": "Usunąć opinię?",
+      "description": "Opinia zniknie ze strony produktu. Później możesz napisać nową.",
+      "cancel": "Anuluj",
+      "confirm": "Usuń opinię"
+    }
   },
   "form": {
     "title": "Napisz opinię",

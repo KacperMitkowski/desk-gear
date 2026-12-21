@@ -6,8 +6,8 @@ Issue: #79
 
 - T1 - Move review pagination cases to the service unit test: done ac403c7
 - T2 - Add the error for a user without an own review: done 0b7c72f
-- T3 - Edit own review inside the Twoja opinia block: done
-- T4 - Delete own review after confirming in a dialog: todo
+- T3 - Edit own review inside the Twoja opinia block: done 6190cab
+- T4 - Delete own review after confirming in a dialog: done
 - T5 - Show average rating and count on the product page: todo
 - T6 - Show average rating and count on the product list card: todo
 
@@ -24,6 +24,12 @@ Issue: #79
 - decision | where the edit form lives | `ReviewForm` gets an optional `review` prop: with it, the form is in edit mode (no own card or heading, "Zapisz zmiany"/"Anuluj", `updateReviewAction`); `OwnReview` became a client component holding the editing state
 - decision | extra i18n key beyond DoD.10 | `reviews.form.saving` ("Zapisywanie…"/"Saving…") for the submit button's busy label
 - decision | `updateReviewSchema` | an alias of `createReviewSchema` (same fields and slug), so edit validation is identical to a new review
+
+### T4
+
+- decision | how the service tells "no own review" on delete (R14.2) | `deleteOwnReview` in the repository runs one `deleteMany` on userId+productId and returns whether a row was removed; false throws REVIEW_NOT_FOUND (same shape as `updateOwnReview`)
+- decision | where the delete confirm and errors live | in `OwnReview` itself (AlertDialogTrigger on the "Usuń" button, so focus returns to it on cancel or error); a rejected delete shows a `role="alert"` line above the buttons; success needs no client step because the action revalidates the product page and the server swaps the block for the form
+- decision | i18n keys | `reviews.own.delete` and `reviews.own.deleteConfirm.{title,description,cancel,confirm}` in PL and EN; confirm button is "Usuń opinię" so it does not collide with the "Usuń" trigger by accessible name
 
 ## Phases
 

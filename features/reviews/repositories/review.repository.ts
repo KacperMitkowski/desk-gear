@@ -87,3 +87,10 @@ export async function updateOwnReview(
   const { count } = await prisma.review.updateMany({ where: { userId, productId }, data })
   return count > 0
 }
+
+// Usunięcie własnej opinii (R6, R14.2): `false`, gdy użytkownik nie ma opinii o tym produkcie. `deleteMany` z tego
+// samego powodu co `updateOwnReview`: brak wiersza nie jest wyjątkiem Prismy.
+export async function deleteOwnReview(userId: string, productId: string): Promise<boolean> {
+  const { count } = await prisma.review.deleteMany({ where: { userId, productId } })
+  return count > 0
+}

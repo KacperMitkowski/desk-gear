@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -11,6 +11,10 @@ const updateReviewAction = vi.hoisted(() =>
   vi.fn<(input: unknown) => Promise<ActionResult<null>>>(),
 )
 vi.mock("@/features/reviews/actions/update-review.action", () => ({ updateReviewAction }))
+const deleteReviewAction = vi.hoisted(() =>
+  vi.fn<(input: unknown) => Promise<ActionResult<null>>>(),
+)
+vi.mock("@/features/reviews/actions/delete-review.action", () => ({ deleteReviewAction }))
 vi.mock("@/features/reviews/actions/create-review.action", () => ({ createReviewAction: vi.fn() }))
 
 import { renderWithIntl } from "@/tests/intl"
@@ -28,6 +32,7 @@ const REVIEW: ReviewListItem = {
 
 beforeEach(() => {
   updateReviewAction.mockReset()
+  deleteReviewAction.mockReset()
 })
 
 function renderBlock() {
@@ -35,12 +40,13 @@ function renderBlock() {
 }
 
 describe("OwnReview", () => {
-  it("pokazuje opinię autora z przyciskiem „Edytuj” (R2)", () => {
+  it("pokazuje opinię autora z przyciskami „Edytuj” i „Usuń” (R2)", () => {
     renderBlock()
 
     expect(screen.getByRole("heading", { name: "Twoja opinia" })).toBeInTheDocument()
     expect(screen.getByText("Moja własna opinia o produkcie.")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Edytuj" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Usuń" })).toBeInTheDocument()
   })
 
   it("„Edytuj” zamienia opinię w formularz wypełniony oceną i tekstem z „Zapisz zmiany” i „Anuluj” (R3)", async () => {
@@ -87,5 +93,50 @@ describe("OwnReview", () => {
     expect(screen.queryByText(/dopisek/)).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Edytuj" })).toBeInTheDocument()
     expect(updateReviewAction).not.toHaveBeenCalled()
+  })
+
+  it("„Usuń” otwiera potwierdzenie i dopiero jego potwierdzenie woła akcję usunięcia (R6)", async () => {
+    deleteReviewAction.mockResolvedValue({ status: "success", data: null })
+    const user = userEvent.setup()
+    renderBlock()
+
+    await user.click(screen.getByRole("button", { name: "Usuń" }))
+
+    const dialog = await screen.findByRole("alertdialog")
+    expect(deleteReviewAction).not.toHaveBeenCalled()
+
+    await user.click(within(dialog).getByRole("button", { name: "Usuń opinię" }))
+
+    expect(deleteReviewAction).toHaveBeenCalledWith({ productSlug: SLUG })
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
+  })
+
+  it("anulowanie potwierdzenia zostawia opinię i nie woła akcji usunięcia (R6)", async () => {
+    const user = userEvent.setup()
+    renderBlock()
+
+    await user.click(screen.getByRole("button", { name: "Usuń" }))
+    const dialog = await screen.findByRole("alertdialog")
+    await user.click(within(dialog).getByRole("button", { name: "Anuluj" }))
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
+    expect(deleteReviewAction).not.toHaveBeenCalled()
+    expect(screen.getByText("Moja własna opinia o produkcie.")).toBeInTheDocument()
+  })
+
+  it("odrzucone usunięcie zostawia opinię i pokazuje czytelny błąd (R14)", async () => {
+    deleteReviewAction.mockResolvedValue({
+      status: "error",
+      error: { type: "business", message: "errors.REVIEW_NOT_FOUND" },
+    })
+    const user = userEvent.setup()
+    renderBlock()
+
+    await user.click(screen.getByRole("button", { name: "Usuń" }))
+    const dialog = await screen.findByRole("alertdialog")
+    await user.click(within(dialog).getByRole("button", { name: "Usuń opinię" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nie masz opinii o tym produkcie")
+    expect(screen.getByText("Moja własna opinia o produkcie.")).toBeInTheDocument()
   })
 })

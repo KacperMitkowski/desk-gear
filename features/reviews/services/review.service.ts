@@ -7,6 +7,7 @@ import { REVIEWS_PAGE_SIZE } from "../constants"
 import {
   countByProduct,
   createReview as insertReview,
+  deleteOwnReview,
   findActiveProductIdBySlug,
   findByProduct,
   findOwnReview,
@@ -118,4 +119,17 @@ export async function updateReview(
     text: input.text,
   })
   if (!updated) throw AppErrors.reviewNotFound()
+}
+
+// Usunięcie własnej opinii zalogowanego użytkownika (R6, R14, D9): produkt aktywny (R14.3), potem usunięcie; brak
+// własnej opinii o produkcie (R14.2) to błąd. Uprawnienia się nie sprawdza, bo nie wygasa (R14): po usunięciu autor
+// jest znów uprawniony i może napisać nową opinię (R7).
+export async function deleteReview(
+  viewer: NonNullable<ReviewViewer>,
+  input: { productSlug: string },
+): Promise<void> {
+  const productId = await findActiveProductIdBySlug(input.productSlug)
+  if (!productId) throw AppErrors.reviewProductUnavailable()
+  const deleted = await deleteOwnReview(viewer.id, productId)
+  if (!deleted) throw AppErrors.reviewNotFound()
 }
